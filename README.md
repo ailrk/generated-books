@@ -8,8 +8,9 @@ more details.
 
 ## PS
 
-I was very suspicious about LLM generated text, but the result turned out to be
-pretty good.
+It took about 40 minutes to generate, I prompt sloppily about the general topics
+and scopes. I was quite suspicious about if it's gonna be any good, but the
+result turned out to be pretty good.
 
 LLM is good at distilling anything that has a consensus online somewhere, but I
 don't think it generates what you can call "wisdom", which sterms from human
@@ -24,3 +25,8 @@ reading. Now you can generate something like these and read in 2 days, and at
 least get not insignificant amount of ideas about the topic. What's beyond this
 is the deep intuition developed by experience, which I don't think a model can
 do much there.
+
+ALso, I think most documents online we read gonna be something like this in the
+future, even just out of simply laziness. Generating a book is just so much
+eaiser than writing one, and it costs nothing to "share" or to pretend it to be
+original work.

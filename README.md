@@ -29,4 +29,4 @@ do much there.
 ALso, I think most documents online we read gonna be something like this in the
 future, even just out of simply laziness. Generating a book is just so much
 eaiser than writing one, and it costs nothing to "share" or to pretend it to be
-original work.
+original work. "Dead internet" is real, and it's kinda already is now.

@@ -1,0 +1,60 @@
+\chapter{Memory: Management, Models and Safety}
+\label{ch:memory3}
+
+\epigraph{Memory is the treasury and guardian of all things.}{Cicero}
+
+Memory sits at the centre of several research areas: automatic memory management, the semantics of low-level languages' memory (pointers, provenance, undefined behaviour), and memory safety as a property guaranteed by types, runtime checks or hardware. This chapter covers each.
+
+\section{Garbage collection theory}
+
+\paragraph{The tricolour abstraction.} Dijkstra, Lamport, Martin, Scholten and Steffens (1978) described tracing as colouring objects white (unvisited), grey (visited, children pending) and black (done). The invariant for concurrent collection: no black object points to a white one (strong tricolour) or every white object reachable from a black one is also reachable from a grey one through white objects (weak tricolour). Write barriers (Dijkstra's insertion barrier, Yuasa's deletion barrier, and hybrids like Go's) maintain these invariants. Verifying concurrent collectors is a classic challenge (Gammie, Hosking and Engelhardt's verified concurrent collector in Isabelle, 2015).
+
+\paragraph{A unified theory.} Bacon, Cheng and Rajan's ``A Unified Theory of Garbage Collection'' (2004) showed tracing and reference counting are duals: tracing computes the least fixed point of liveness from roots; reference counting computes the greatest fixed point of reference counts, missing cycles. Hybrid collectors (deferred RC, cycle collection, generational RC) occupy points between.
+
+\paragraph{Space and time bounds.} Real-time collection (Baker 1978; Metronome, Bacon, Cheng and Rajan 2003) bounds pause times; Robson's bounds (1971, 1974) show fragmentation can force a non-moving allocator to use $\Theta(M\log n)$ space for live size $M$ and size ratio $n$. Cost models for GC in functional languages connect to space safety (\cref{ch:compilation3}): a compiler should not increase asymptotic space usage (Appel's safe-for-space closure conversion; Minamide's space-profiling semantics; Paraskevopoulou and Appel's verified safe-for-space closure conversion, 2019).
+
+\paragraph{Formal GC correctness.} CakeML and CertiCoq include verified collectors; Hawblitzel and Petrank (2009) verified collectors with Boogie; McCreight, Shao and colleagues built frameworks for certified GC interfaces.
+
+\section{Regions, ownership and static memory management}
+
+Tofte and Talpin's region inference (1994, 1997) annotates programs with \texttt{letregion} and effects; safety follows from a type-and-effect system. Practical problems (region growth for long-lived data) led to combinations with GC (ML Kit). Cyclone added programmer-controlled regions to C. Rust (\cref{ch:substructural}) is the mainstream heir. Recent work on \term{reference counting with reuse} (Lean 4's ``Counting Immutable Beans'', 2019; Koka's Perceus, 2021; and FBIP, ``functional but in-place'') shows that precise RC plus static reuse analysis can make purely functional code allocate like imperative code.
+
+\section{Memory models of C and C++}
+
+What does a pointer \emph{mean} in C? The standard is ambiguous, and compilers optimise based on assumptions that the abstract machine must justify.
+
+\paragraph{Provenance.} Two pointers with the same address may be different: one derived from object \texttt{a}, one from \texttt{b}, one-past-the-end of \texttt{a} coinciding with the start of \texttt{b}. Compilers assume a pointer derived from \texttt{a} can't access \texttt{b}. The ``PNVI-ae-udi'' model (Memarian, Gomes, Sewell et al., 2019, Cerberus; adopted as ISO TS 6010 in 2025) gives integers no provenance but tracks provenance on pointers, restoring it on integer-to-pointer casts for exposed allocations. LLVM's semantics of pointers, \texttt{ptrtoint}/\texttt{inttoptr} and poison have been revised in light of this (Lee, Hur, Jung, Liu, Regehr and Lopes, 2018).
+
+\paragraph{Undefined behaviour.} C's catch-all for unchecked errors gives compilers licence to assume UB never happens. Wang et al.\ (2012) catalogued unstable code eliminated by optimisers; Hathhorn, Ellison and Ro\c{s}u (2015) defined undefinedness in K; Cerberus provides an executable semantics for a large fragment. Rust's \term{Miri} interpreter detects UB in unsafe Rust using operational models of aliasing (Stacked/Tree Borrows) and provenance (Rust's ``strict provenance'' APIs).
+
+\paragraph{Formal C semantics.} CompCert's C semantics, Krebbers's CH$_2$O (C11 memory with effective types; 2015), Cerberus, and K-C (Ellison and Ro\c{s}u, 2012) differ in how they handle unspecified behaviours; these differences matter for verification tools that claim soundness for ``C''.
+
+\section{Memory safety}
+
+\paragraph{Definitions.} Spatial safety (no out-of-bounds access), temporal safety (no use-after-free), type safety for memory (no reinterpreting bytes at incompatible types), initialisation safety. Hicks's ``What is memory safety?'' (2014) and Azevedo de Amorim, Hri\c{t}cu and Pierce's ``The Meaning of Memory Safety'' (2018) formalise memory safety as a noninterference-like property: a program cannot observe or modify memory it doesn't own (Azevedo de Amorim et al.\ prove a frame theorem).
+
+\paragraph{Enforcement.}
+\begin{itemize}
+  \item \textbf{Safe languages}: types plus run-time checks (Java, Go, Rust's safe subset).
+  \item \textbf{Checked C dialects}: Cyclone; CCured (Necula, McPeak and Weimer, 2002) inferring pointer kinds; Checked C (Microsoft Research; Elliott, Ruef, Hicks et al., 2018) for incremental conversion.
+  \item \textbf{Instrumentation}: AddressSanitizer, SoftBound/CETS (Nagarakatte et al., 2009--10), for testing or hardened deployment.
+  \item \textbf{Hardware}: CHERI capabilities (Woodruff et al., 2014; Watson et al.) with bounds and provenance in fat, unforgeable pointers; Arm's Morello prototype (2022); Arm MTE (memory tagging) for probabilistic temporal safety. CHERI's formal ISA model (in Sail) has been verified for security properties (Nienhuis et al., 2020).
+\end{itemize}
+
+\paragraph{Evidence.} Microsoft (Miller, 2019) and Chromium reported about 70\% of serious security bugs as memory-safety issues; Android's data on the effect of shifting new development to memory-safe languages (2019--24) showed a large drop in memory-safety vulnerabilities, consistent with the observation that vulnerabilities concentrate in new code. These results motivated policy in Book~IV.
+
+\section{Interoperability and the FFI boundary}
+
+Safety guarantees end at foreign-function boundaries. Research on safe interoperation: multi-language semantics (Matthews and Findler), semantic typing for unsafe code (RustBelt), linking types (Patterson, Perconti, Dimoulas and Ahmed, 2017), sandboxing untrusted libraries (RLBox in Firefox via WebAssembly; Narayan et al.\ 2020), and verified C--Rust interop. As codebases mix Rust and C++, these questions become central.
+
+\begin{keyidea}
+  Memory is where high-level semantics meets hardware. The research questions run from the abstract (what is a pointer? what is memory safety?) to the concrete (which barrier does a concurrent collector need?), and answers now shape standards (C provenance), compilers (LLVM semantics), languages (Rust), and hardware (CHERI).
+\end{keyidea}
+
+\begin{exercises}
+  \item Show how a deletion barrier preserves the weak tricolour invariant during concurrent marking.
+  \item Write a C program whose behaviour depends on pointer provenance, and explain what PNVI-ae-udi says about it.
+  \item Explain why reference counting computes a greatest fixed point and tracing a least one.
+  \item Give an example where closure conversion that copies the whole environment is not safe for space.
+  \item Formulate spatial memory safety as a noninterference property for a small language with arrays.
+\end{exercises}

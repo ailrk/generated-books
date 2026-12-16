@@ -1,0 +1,129 @@
+\chapter{Linear Algebra: The Language of Representation}
+\label{ch:linalg}
+
+\epigraph{Mathematics is the art of giving the same name to different things.}{Henri Poincaré}
+
+Everything inside an LLM (every word, every intermediate thought, every learned pattern) is stored as lists of numbers and transformed by multiplying them with grids of numbers. Linear algebra is the mathematics of exactly those operations. You need only a small part of it, but you need that part fluently.
+
+\section{Vectors}
+
+A \term{vector} is an ordered list of numbers, $\vect{v} = (v_1, v_2, \ldots, v_d)$. The number of entries $d$ is its \term{dimension}. Geometrically, a vector is an arrow from the origin to a point in $d$-dimensional space. In an LLM, $d$ is typically between 2{,}000 and 20{,}000.
+
+Vectors can be added (entry by entry) and scaled (multiply every entry by a number). Adding two arrows places them tip to tail; scaling stretches or shrinks one. These two operations are what make ``word arithmetic'' like $\text{king} - \text{man} + \text{woman}$ meaningful.
+
+The \term{length} or \term{norm} of a vector is
+\begin{equation}
+  \|\vect{v}\| = \sqrt{v_1^2 + v_2^2 + \cdots + v_d^2},
+\end{equation}
+which is Pythagoras' theorem in $d$ dimensions.
+
+\section{The dot product: similarity in one number}
+
+The \term{dot product} of two vectors multiplies them entry by entry and adds up the results:
+\begin{equation}
+  \vect{a}\cdot\vect{b} = \sum_{i=1}^d a_i b_i = \|\vect{a}\|\,\|\vect{b}\|\cos\theta,
+\end{equation}
+where $\theta$ is the angle between the arrows. If they point the same way, $\cos\theta = 1$ and the dot product is large and positive. At right angles it's zero, and pointing opposite ways it's negative. Dividing out the lengths gives the \term{cosine similarity}, which ranges from $-1$ to $1$ and measures direction alone.
+
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[scale=1.2]
+    \draw[ink!20] (-0.3,0) -- (3.6,0) (0,-0.3) -- (0,2.4);
+    \draw[arr, accent, thick] (0,0) -- (3.2,0.9) node[right, font=\small]{$\vect b$};
+    \draw[arr, accent2, thick] (0,0) -- (1.4,2.0) node[above, font=\small]{$\vect a$};
+    \draw[dashed, ink!50] (1.4,2.0) -- (1.89,0.53);
+    \draw[ultra thick, accent3] (0,0) -- (1.89,0.53);
+    \draw[ink!60] (0.75,0.21) arc (15.7:55:0.78); \node[font=\scriptsize] at (0.62,0.62) {$\theta$};
+    \node[font=\scriptsize, accent3, anchor=north west] at (0.9,0.2) {projection $= \|\vect a\|\cos\theta$};
+  \end{tikzpicture}
+  \caption{The dot product $\vect a\cdot\vect b = \|\vect a\|\,\|\vect b\|\cos\theta$: the length of $\vect a$'s shadow on $\vect b$, times $\|\vect b\|$. Aligned vectors give large positive values, perpendicular ones give zero.}
+\end{figure}
+\begin{worked}[Cosine similarity]
+  Suppose (in a toy 3-dimensional space) $\vect{cat} = (0.9, 0.8, 0.1)$, $\vect{dog} = (0.8, 0.9, 0.2)$, and $\vect{car} = (0.1, 0.2, 0.9)$.
+  \begin{align*}
+    \vect{cat}\cdot\vect{dog} &= 0.72 + 0.72 + 0.02 = 1.46, \\
+    \|\vect{cat}\| &= \sqrt{0.81+0.64+0.01} \approx 1.208, \quad \|\vect{dog}\| \approx 1.221,\\
+    \cos(\text{cat},\text{dog}) &\approx 1.46/(1.208 \times 1.221) \approx 0.99 .
+  \end{align*}
+  Similarly $\cos(\text{cat},\text{car}) \approx (0.09+0.16+0.09)/(1.208\times 0.94) \approx 0.30$. Cat and dog point almost the same way; cat and car don't.
+\end{worked}
+
+The dot product is the most important single operation in this book. Attention scores are dot products. Retrieval systems rank documents by dot products. The final prediction of the next token is a dot product between the model's internal state and each token's output vector.
+
+\section{Matrices as functions}
+
+A \term{matrix} is a rectangular grid of numbers. An $m\times n$ matrix $W$ has $m$ rows and $n$ columns, and it acts on an $n$-dimensional vector $\vect{x}$ to produce an $m$-dimensional vector $\vect{y} = W\vect{x}$:
+\begin{equation}
+  y_i = \sum_{j=1}^{n} W_{ij}\, x_j .
+\end{equation}
+There are two useful ways to read this formula.
+
+\paragraph{Row view: a bank of detectors.} Each output $y_i$ is the dot product of row $i$ of $W$ with $\vect{x}$. So each row is a ``template,'' and $y_i$ measures how much the input matches it. A matrix with 4{,}096 rows asks 4{,}096 questions of its input at once.
+
+\paragraph{Column view: a recipe.} Alternatively, $\vect{y}$ is a weighted sum of the \emph{columns} of $W$, with the weights given by the entries of $\vect{x}$. Each input feature ``votes'' for an output direction.
+
+Geometrically, multiplying by a matrix is a \term{linear transformation}: it can rotate, stretch, shear, reflect and project space, but it keeps straight lines straight and the origin fixed. Applying two matrices in a row is the same as applying their product, $W_2(W_1\vect{x}) = (W_2W_1)\vect{x}$. That's why neural networks need non-linear functions between layers (\cref{ch:nn}). Without them, a hundred layers would collapse into one matrix.
+
+\section{Matrix multiplication and its cost}
+
+Multiplying an $m\times k$ matrix by a $k\times n$ matrix gives an $m\times n$ matrix, and each of the $mn$ entries needs $k$ multiplications and $k$ additions: about $2mnk$ floating-point operations in total. This simple count underlies all the compute estimates in this book.
+
+\begin{worked}[The cost of one layer]
+  A model with width $d = 4096$ processes a batch of 1{,}000 tokens through a matrix of size $4096\times 4096$. The cost is $2 \times 1000 \times 4096 \times 4096 \approx 3.4\times10^{10}$ operations, about 34 billion. A modern GPU doing $10^{15}$ operations per second finishes in about 34 microseconds. A full model has hundreds of such matrices, and training processes trillions of tokens.
+\end{worked}
+
+\section{Shapes: how data flows through a model}
+
+In practice an LLM processes many tokens at once, so its data is stored in multi-dimensional arrays (often called \term{tensors}). A typical activation tensor has shape
+\[
+  (\text{batch size}) \times (\text{sequence length}) \times d,
+\]
+meaning: several documents, each a sequence of tokens, each token a $d$-dimensional vector. Most of a Transformer is matrix multiplication applied independently to every token vector, plus the attention step, which mixes information \emph{across} positions in the sequence. Keeping track of shapes is the single most useful habit for understanding model code.
+
+\section{Subspaces, projections and rank}
+
+A \term{subspace} is a flat slice of space through the origin: a line, a plane, or a higher-dimensional analogue. \term{Projecting} a vector onto a subspace finds its ``shadow'' there: the closest point in the subspace. Projection onto a single unit-length direction $\vect{u}$ is just $(\vect{x}\cdot\vect{u})\,\vect{u}$: the dot product tells you how far to go along $\vect{u}$.
+
+The \term{rank} of a matrix is the dimension of the space its outputs can fill. An $n\times n$ matrix of full rank can reach every direction. A low-rank matrix squashes everything onto a small subspace. A rank-$r$ matrix can always be written as a product of an $n\times r$ and an $r\times n$ matrix, which takes $2nr$ numbers instead of $n^2$.
+
+\begin{intuition}[Why low rank matters]
+  Many useful changes to a model are ``simple'' in this sense: they move things along a few directions only. That's the idea behind LoRA, a popular way to fine-tune huge models cheaply: instead of changing a $4096\times4096$ matrix (16.8 million numbers), you learn a rank-16 update (about 131{,}000 numbers) and add it on. We'll meet LoRA again in \cref{ch:posttrain}.
+\end{intuition}
+
+\section{Eigenvectors and the SVD, briefly}
+
+Some vectors are special for a given matrix: the matrix only stretches them, without changing their direction. These are \term{eigenvectors}, and the stretch factors are \term{eigenvalues}. More generally, any matrix can be broken into three simple steps by the \term{singular value decomposition} (SVD),
+\begin{equation}
+  W = U\Sigma V^\top,
+\end{equation}
+meaning: rotate (by $V^\top$), stretch along the axes (by the diagonal matrix $\Sigma$), rotate again (by $U$). The stretch factors in $\Sigma$, the \term{singular values}, tell you which directions the matrix amplifies most. Researchers use the SVD to analyse what a model's weight matrices do, and to compress them by keeping only the largest singular values.
+
+\section{The strange geometry of high dimensions}
+
+Our intuitions come from two or three dimensions, and several of them fail badly in thousands.
+
+\paragraph{Random vectors are almost perpendicular.} Pick two random directions in $d$-dimensional space. Their cosine similarity is typically about $1/\sqrt{d}$, so for $d = 10{,}000$ it's around $0.01$, essentially perpendicular. In 3D you can fit only three mutually perpendicular directions. In high dimensions you can fit \emph{exponentially many} directions that are all \emph{nearly} perpendicular to each other.
+
+\begin{keyidea}[Room for many more concepts than dimensions]
+  Because high-dimensional space has room for vast numbers of nearly perpendicular directions, a model with a 4{,}096-dimensional representation can encode far more than 4{,}096 distinct features, each as its own direction, with only slight interference between them. This phenomenon, called \term{superposition}, turns out to be central to how LLMs store knowledge and why they're hard to interpret (\cref{ch:safety}).
+\end{keyidea}
+
+\paragraph{Most volume is near the surface.} In high dimensions, almost all of a ball's volume lies in a thin shell near its boundary, and randomly sampled points are almost all about the same distance from each other. This is one reason models normalise vectors to a fixed length: what carries meaning is mostly \emph{direction}, not distance from the origin.
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Vectors represent everything; the dot product measures alignment and drives attention, retrieval and prediction.
+    \item Matrices are linear functions: banks of detectors (rows) or recipes (columns).
+    \item Multiplying $m\times k$ by $k\times n$ costs about $2mnk$ operations; this underlies all compute estimates.
+    \item Low-rank structure enables cheap fine-tuning; the SVD reveals what a matrix amplifies.
+    \item High-dimensional spaces hold exponentially many nearly perpendicular directions, which enables superposition.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Compute the cosine similarity between $(1,2,2)$ and $(2,1,-2)$. Are they related, unrelated or opposed?
+  \item How many parameters does a rank-8 LoRA update to a $8192\times8192$ matrix have? What fraction of the full matrix is that?
+  \item A model has 80 layers, each with four $8192\times8192$ matrices and two $8192\times 28672$ matrices. Roughly how many parameters is that? (Ignore everything else.)
+  \item Why would stacking linear layers with no non-linearity in between be pointless?
+\end{exercises}

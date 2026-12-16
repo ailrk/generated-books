@@ -1,0 +1,79 @@
+\chapter{Embedded and Mobile Computing}
+\label{ch:embedded}
+
+\epigraph{The most profound technologies are those that disappear.}{Mark Weiser, 1991}
+
+By count, almost all computers are embedded: hidden inside other products, running one program for their whole lives. And the most widely used general-purpose computer is the smartphone. This chapter covers both: microcontrollers and real-time systems, the mobile system-on-chip, and the special constraints of automotive and safety-critical computing.
+
+\section{Microcontrollers}
+
+A \term{microcontroller} (MCU) puts a processor, flash memory for the program, a small SRAM, and peripherals (timers, analog-to-digital converters, serial interfaces, PWM outputs) on one chip, often costing well under a dollar. The lineage runs from the Texas Instruments TMS1000 (1974) and Intel 8048 (1976) and 8051 (1980), which remains in production in derivatives, through Microchip's PIC and Atmel's AVR (the chip in the original Arduino, 2005), to today's dominant Arm Cortex-M cores and a growing number of RISC-V designs. Tens of billions of MCUs ship every year; a modern car contains on the order of a hundred.
+
+Embedded design is about constraints: cost measured in cents, memory measured in kilobytes, power measured in microwatts. A sensor node might sleep at under a microamp, wake for a millisecond to measure and transmit, and run for ten years on a coin cell.
+
+\section{Real-time systems}
+
+A \term{real-time system} must respond within deadlines. In a \emph{hard} real-time system (airbag controller, engine timing, flight control) a missed deadline is a failure; in a \emph{soft} one (video playback) it degrades quality. Real-time operating systems (FreeRTOS, Zephyr, VxWorks, QNX) provide predictable scheduling. Liu and Layland's 1973 analysis showed that \term{rate-monotonic scheduling} (shorter period, higher priority) guarantees all deadlines if CPU utilisation is below $n(2^{1/n}-1)$, about 69\% for many tasks; \term{earliest deadline first} achieves 100\%.
+
+Predictability conflicts with performance tricks: caches, branch predictors and out-of-order execution make timing variable. Safety-critical systems compute \term{worst-case execution time} bounds with static analysis tools, and sometimes use simpler processors or lock caches.
+
+\begin{history}[Priority inversion on Mars]
+  In July 1997, a few days after landing, NASA's Mars Pathfinder lander began resetting itself repeatedly. Engineers diagnosed \emph{priority inversion} in its VxWorks software: a low-priority task held a lock needed by a high-priority task, while medium-priority tasks pre-empted the low-priority one, so the high-priority task missed its deadline and a watchdog reset the system. The fix, enabling priority inheritance on the lock, was uploaded from Earth. It is a classic example of a real-time bug that testing missed.
+\end{history}
+
+\section{The mobile system-on-chip}
+
+A smartphone's main chip is a \term{system-on-chip} (SoC) integrating:
+\begin{itemize}
+  \item CPU clusters of heterogeneous Arm cores;
+  \item a GPU;
+  \item a neural processing unit;
+  \item an image signal processor that turns raw sensor data into photographs, now performing heavy computational photography (multi-frame HDR, night modes);
+  \item video encoders and decoders;
+  \item a digital signal processor for audio and sensors;
+  \item a secure enclave for keys and biometrics;
+  \item the cellular modem (integrated or separate), Wi-Fi and Bluetooth;
+  \item memory controllers for LPDDR stacked on or next to the SoC.
+\end{itemize}
+
+The phone's thermal budget is a few watts sustained, with brief bursts higher. Every block is power-gated when idle; the SoC adjusts voltage and frequency per cluster many times a second. Apple's A-series (designed in-house since the A4 in 2010) and later its M-series for Macs (from 2020) showed how far a vertically integrated company could push performance per watt; Qualcomm's Snapdragon, MediaTek's Dimensity, Samsung's Exynos and Google's Tensor compete in Android.
+
+\begin{industry}[The modem moat]
+  Cellular modems are among the hardest chips to build: they must implement thousands of pages of 3GPP standards, interoperate with networks worldwide, and pass carrier certification. Qualcomm's dominance in modems, backed by its large portfolio of standard-essential patents and licensing fees on phones, was the subject of antitrust battles worldwide. Intel exited the smartphone modem business in 2019, selling it to Apple, which spent years developing its own and introduced its first in-house modem, the C1, in 2025.
+\end{industry}
+
+\section{Automotive computing}
+
+Cars evolved from a few dozen independent electronic control units (ECUs) toward centralised architectures with a few powerful domain or zonal controllers and a central computer, the ``software-defined vehicle''. Driver assistance and autonomous driving need serious compute: Nvidia's Drive platforms, Mobileye's EyeQ chips, Qualcomm's Snapdragon Ride, and Tesla's in-house FSD chips (from 2019). Automotive chips must survive $-40$ to $125$\textdegree{}C, vibration, and 15-year lifetimes, and meet the ISO~26262 functional safety standard, which requires techniques like lockstep cores (two cores executing the same code and comparing results).
+
+The 2021 chip shortage exposed the industry's fragility: carmakers, who had cancelled orders during the 2020 pandemic slump, found foundry capacity taken by consumer electronics when demand returned. Many cheap, mature-node microcontrollers became unavailable, and global car production fell by millions of vehicles. Carmakers responded with direct relationships with chipmakers and larger inventories.
+
+\section{Safety- and security-critical embedded systems}
+
+Medical devices, aircraft, rail signalling and industrial control demand evidence of correctness. Standards like DO-178C (avionics) require traceability from requirements to code and extensive testing; some projects use formal methods (Airbus verified absence of runtime errors in flight-control code with Astr\'ee; the Paris M\'etro line 14's driverless control software was developed with the B method in the 1990s). Security is a growing concern as embedded devices connect to networks: the Stuxnet worm (discovered 2010) sabotaged Iranian centrifuges by reprogramming Siemens industrial controllers; the Mirai botnet (2016) used hundreds of thousands of insecure cameras and routers to launch record-breaking denial-of-service attacks.
+
+\section{TinyML and the edge}
+
+Machine learning increasingly runs on embedded devices: keyword spotting (``Hey Siri'') on always-on low-power DSPs, gesture and anomaly detection on microcontrollers with frameworks like TensorFlow Lite Micro, and on-device large language models on phones and laptops. Running AI at the edge saves bandwidth, reduces latency and protects privacy, at the cost of tight memory and power budgets that push aggressive quantisation and model compression.
+
+\begin{keyidea}
+  Embedded computers vastly outnumber visible ones and are defined by constraints of cost, power and timing. Real-time scheduling theory provides deadline guarantees; mobile SoCs integrate many specialised blocks under a few-watt budget; cars are becoming data centres on wheels subject to safety standards. Security for connected embedded devices is a growing weak point.
+\end{keyidea}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item MCUs integrate CPU, memory and peripherals for cents; tens of billions ship yearly.
+    \item Real-time systems use RMS or EDF scheduling; WCET analysis fights hardware unpredictability.
+    \item Mobile SoCs integrate CPUs, GPU, NPU, ISP, codecs, modem and security under a few watts.
+    \item Automotive computing is centralising; safety standards and long lifetimes shape it; the 2021 shortage exposed supply fragility.
+    \item Safety-critical and connected embedded systems demand formal assurance and security.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Three tasks have periods 10, 20 and 40~ms and execution times 3, 5 and 8~ms. Is the set schedulable under RMS by the Liu--Layland bound? Under EDF?
+  \item A sensor sleeps at 1~$\mu$A and wakes for 5~ms at 10~mA every 10 seconds. What's the average current? Battery life on a 220~mAh coin cell?
+  \item Explain priority inheritance and how it fixes priority inversion.
+  \item Why do automotive safety systems use lockstep cores? What failures do they catch and miss?
+  \item $\star$ Discuss the benefits and risks of over-the-air software updates in cars.
+\end{exercises}

@@ -1,0 +1,149 @@
+\chapter{Information Theory and Statistical Learning}
+\label{ch:infostats}
+
+\epigraph{All models are wrong, but some are useful.}{George Box}
+
+This chapter gathers the information-theoretic and statistical ideas used throughout the book: divergences and their asymmetries, the typical set, Fisher information, and the theory of generalisation. Classical generalisation theory famously fails to explain deep learning, and understanding \emph{how} it fails is part of the background every researcher needs.
+
+\section{Entropy, divergence and mutual information}
+
+For distributions $p,q$ over a discrete set:
+\begin{align}
+  H(p) &= -\sum_x p(x)\log p(x), &
+  \KL{p}{q} &= \sum_x p(x)\log\frac{p(x)}{q(x)} .
+\end{align}
+\term{Gibbs' inequality}: $\KL{p}{q}\ge0$, with equality iff $p=q$. (Proof: apply Jensen's inequality to the concave function $\log$.) The \term{mutual information} between random variables $X$ and $Y$ is $I(X;Y) = \KL{p(x,y)}{p(x)p(y)}$, the information each carries about the other.
+
+\paragraph{Data processing inequality.} If $X\to Y\to Z$ is a Markov chain (so $Z$ depends on $X$ only through $Y$), then $I(X;Z)\le I(X;Y)$. No processing of $Y$ can create information about $X$. In a Transformer, each layer is a deterministic function of the previous layer's residual stream, so later layers can't contain more information about the input than earlier ones. They can, however, make information far more \emph{accessible}, for example linearly decodable, which is what matters for prediction.
+
+\subsection*{Forward and reverse KL}
+
+The asymmetry of KL has practical consequences. Fitting $q$ to $p$:
+\begin{itemize}
+  \item \textbf{Forward} $\KL{p}{q}$ (MLE): penalises $q$ for missing regions where $p$ has mass. Result: \emph{mass-covering}, spreading $q$ over all modes.
+  \item \textbf{Reverse} $\KL{q}{p}$: penalises $q$ for putting mass where $p$ has little. Result: \emph{mode-seeking}, concentrating $q$ on one or a few modes.
+\end{itemize}
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[width=6.2cm, height=3.8cm, axis lines=left, ticks=none, ymin=0, ymax=0.5, xmin=-5, xmax=5,
+      title={\small forward KL (MLE)}]
+      \addplot[thick, ink, domain=-5:5, samples=120] {0.5*exp(-(x+2)^2/0.5)/sqrt(2*pi*0.25) + 0.5*exp(-(x-2)^2/0.5)/sqrt(2*pi*0.25)};
+      \addplot[thick, accent, dashed, domain=-5:5, samples=120] {exp(-x^2/(2*4.5))/sqrt(2*pi*4.5)};
+    \end{axis}
+  \end{tikzpicture}\hspace{0.3cm}
+  \begin{tikzpicture}
+    \begin{axis}[width=6.2cm, height=3.8cm, axis lines=left, ticks=none, ymin=0, ymax=0.5, xmin=-5, xmax=5,
+      title={\small reverse KL}]
+      \addplot[thick, ink, domain=-5:5, samples=120] {0.5*exp(-(x+2)^2/0.5)/sqrt(2*pi*0.25) + 0.5*exp(-(x-2)^2/0.5)/sqrt(2*pi*0.25)};
+      \addplot[thick, accent, dashed, domain=-5:5, samples=120] {exp(-(x-2)^2/(2*0.3))/sqrt(2*pi*0.3)};
+    \end{axis}
+  \end{tikzpicture}
+  \caption{Fitting a single Gaussian (dashed) to a two-mode target (solid). Forward KL covers both modes; reverse KL picks one.}
+\end{figure}
+
+Pre-training uses forward KL. RL fine-tuning with a KL penalty optimises a reward plus a \emph{reverse} KL to the reference model, which is mode-seeking. This helps explain why RL-tuned models are less diverse and less calibrated than base models. Knowledge distillation can use either direction, with correspondingly different results (\cref{ch:infsys}).
+
+\paragraph{$f$-divergences.} KL is one member of a family $D_f(p\|q) = \sum_x q(x)f(p(x)/q(x))$ for convex $f$ with $f(1)=0$. Others include total variation, the Jensen--Shannon divergence (used in the original GAN analysis), and $\chi^2$. Several preference-optimisation variants (\cref{ch:prefs}) correspond to different choices of $f$.
+
+\section{The typical set}
+
+The \term{asymptotic equipartition property} says that for long sequences of independent draws from $p$, almost all probability mass lies on sequences whose per-symbol log-probability is close to $-H(p)$: the \term{typical set}. There are about $2^{nH}$ typical sequences, each with probability about $2^{-nH}$. Crucially, the single \emph{most likely} sequence is usually \emph{not} typical.
+
+Language isn't independent draws, but the intuition transfers: human text has a characteristic level of surprise per token, and decoding methods that seek maximum likelihood produce text that is atypically predictable, the repetitive, bland output of greedy and beam search. Sampling methods that target typical surprise (\cref{ch:decoding}) produce more human-like text.
+
+\section{Maximum likelihood: asymptotics}
+
+Under regularity conditions and a correctly specified model ($p^\star = p_{\theta^\star}$ for some $\theta^\star$), MLE is:
+\begin{itemize}
+  \item \textbf{Consistent}: $\hat\theta\to\theta^\star$ as $n\to\infty$.
+  \item \textbf{Asymptotically normal}: $\sqrt n(\hat\theta-\theta^\star)\to\N(0, \mathcal{I}(\theta^\star)^{-1})$, where the \term{Fisher information} is
+  \begin{equation}
+    \mathcal{I}(\theta) = \E_{x\sim p_\theta}\big[\nabla_\theta\log p_\theta(x)\,\nabla_\theta\log p_\theta(x)^\top\big] = -\E\big[\nabla^2_\theta\log p_\theta(x)\big].
+  \end{equation}
+  \item \textbf{Efficient}: no unbiased estimator has lower asymptotic variance (the Cramér--Rao bound).
+\end{itemize}
+The Fisher information matrix reappears as a natural geometry on parameter space: \emph{natural gradient descent} preconditions the gradient by $\mathcal{I}^{-1}$, and many practical optimisers (K-FAC, Shampoo, and in a crude diagonal sense Adam) can be read as approximations to it (\cref{ch:optim}).
+
+LLMs violate almost every assumption here: the model is misspecified, parameters vastly outnumber what classical theory would allow, the optimum is never reached, and data aren't independent. These results are best treated as intuition about what good estimation looks like, not as guarantees.
+
+\section{Generalisation: the classical picture}
+
+Classical learning theory bounds the gap between training and test error by the \emph{capacity} of the model class. For a class with VC dimension $h$ and $n$ samples, with high probability,
+\begin{equation}
+  \text{test error} \le \text{training error} + O\!\left(\sqrt{\frac{h\log(n/h)}{n}}\right).
+\end{equation}
+Capacity grows with parameter count, so the theory predicts that models with more parameters than data points should overfit. The bias--variance trade-off gives the same intuition: small models have high bias, large models high variance, and the best model sits in between.
+
+\section{Why the classical picture fails}
+
+Deep networks contradict this in striking ways.
+\begin{itemize}
+  \item Zhang et al. (2017) showed that standard image networks can perfectly fit \emph{random labels}, so their capacity is enormous, yet on real labels the same networks generalise well. Capacity-based bounds can't distinguish the two cases.
+  \item \term{Double descent} (Belkin et al., 2019; Nakkiran et al., 2019): as model size increases, test error first follows the classical U-shape, peaks near the \emph{interpolation threshold} where the model can just fit the training data, and then \emph{falls again}, often below the classical optimum.
+\end{itemize}
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[width=8.5cm, height=4.5cm, axis lines=left, xlabel={model size}, ylabel={test error}, ticks=none,
+      xmin=0, xmax=10, ymin=0, ymax=1.1, label style={font=\small}]
+      \addplot[thick, accent, domain=0.3:10, samples=200] {0.25 + 0.35*exp(-x) + 0.55*exp(-(x-4)^2/0.5) + 0.03*(10-x)/10 - 0.0*x};
+      \draw[dashed, ink!40] (axis cs:4,0) -- (axis cs:4,1.05) node[above, font=\scriptsize\sffamily, ink]{interpolation threshold};
+      \node[font=\scriptsize\sffamily, accent2] at (axis cs:1.6,0.95) {classical regime};
+      \node[font=\scriptsize\sffamily, accent2] at (axis cs:7.8,0.7) {modern regime};
+    \end{axis}
+  \end{tikzpicture}
+  \caption{Schematic double descent.}
+\end{figure}
+
+\paragraph{Explanations.} No single theory is accepted, but several ideas carry weight:
+\begin{itemize}
+  \item \textbf{Implicit regularisation}: among the many parameter settings that fit the data, gradient descent from small initialisation tends to find ``simple'' ones, such as minimum-norm solutions in linear models, and flat minima in deep ones.
+  \item \textbf{Flatness and compression}: solutions in wide, flat basins can be described with fewer bits (perturbing them barely changes the loss), and PAC-Bayes bounds tie generalisation to that description length.
+  \item \textbf{Benign overfitting}: in high dimensions, a model can interpolate noisy training data while the noise is absorbed by many weak directions that barely affect predictions.
+\end{itemize}
+
+\paragraph{Non-vacuous bounds for LLMs.} Using compression-based PAC-Bayes arguments, Lotfi et al. (2023) obtained the first non-vacuous generalisation bounds for large language models: bounds that are actually below the trivial value. The argument rests on the fact that LLMs can be compressed (quantised, pruned, represented in low-dimensional subspaces) without much loss in performance, so their effective description length is far smaller than their parameter count.
+
+\section{Generalisation in the LLM regime}
+
+For LLM pre-training, the classical question takes a different form. Models usually see each token once or a few times, so training loss and test loss track each other closely and overfitting in the classical sense is rare. The interesting questions are instead:
+\begin{itemize}
+  \item \textbf{Memorisation versus generalisation}: which training sequences are memorised verbatim, and why? Memorisation rises with model size, repetition in the data, and sequence length, and is concentrated on duplicated text.
+  \item \textbf{Out-of-distribution generalisation}: how models behave on inputs unlike their training data, such as new task combinations, longer sequences, or novel reasoning chains.
+  \item \textbf{Compositional generalisation}: combining known skills in new ways, which models do inconsistently.
+\end{itemize}
+
+\begin{keyidea}
+  Classical theory measures capacity by counting parameters and predicts overfitting; deep learning shows that the optimiser and the data, not raw capacity, determine what is learned. The most promising theoretical accounts measure complexity by compressibility, which LLMs, being heavily compressible, satisfy.
+\end{keyidea}
+
+\section{Research frontier}
+
+\begin{itemize}
+  \item A predictive theory of generalisation for Transformers trained by SGD/Adam on natural data remains open.
+  \item When and why models memorise specific sequences, with implications for privacy and copyright.
+  \item Formal accounts of out-of-distribution and compositional generalisation.
+\end{itemize}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item KL is asymmetric: forward (MLE) covers modes; reverse (RL with KL penalty) seeks modes.
+    \item Data processing can't create information but can make it accessible.
+    \item Typical sequences, not the most likely one, carry the probability mass.
+    \item Fisher information gives MLE's asymptotic variance and a natural geometry for optimisation.
+    \item Classical capacity bounds fail for deep nets; double descent, implicit regularisation and compression-based bounds offer partial explanations.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Compute $\KL{p}{q}$ and $\KL{q}{p}$ for $p = (0.5, 0.5)$ and $q = (0.9, 0.1)$. Which is larger and why?
+  \item Show that the two expressions for the Fisher information are equal under suitable regularity conditions. (Hint: differentiate $\sum_x p_\theta(x) = 1$ twice.)
+  \item $\star$ For a Bernoulli model with parameter $\theta$, compute $\mathcal{I}(\theta)$ and the asymptotic variance of the MLE.
+  \item Explain in words why the single most probable 100-token sequence from a language model is unlikely to look like typical human text.
+\end{exercises}
+
+\section*{Notes and references}
+Cover and Thomas, \emph{Elements of Information Theory}, for information theory; Shalev-Shwartz and Ben-David, \emph{Understanding Machine Learning}, for classical learning theory. Zhang et al., ``Understanding Deep Learning Requires Rethinking Generalization'' (2017); Belkin et al., ``Reconciling Modern Machine Learning Practice and the Bias-Variance Trade-off'' (2019); Nakkiran et al., ``Deep Double Descent'' (2019); Lotfi et al., ``Non-Vacuous Generalization Bounds for Large Language Models'' (2023); Carlini et al., ``Quantifying Memorization Across Neural Language Models'' (2022).

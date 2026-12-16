@@ -1,0 +1,52 @@
+\chapter{Outlook}
+\label{ch:outlook}
+
+\epigraph{It's tough to make predictions, especially about the future.}{Yogi Berra (attributed)}
+
+This final chapter steps back to ask how the forces described in this book are likely to play out over the next decade. Predictions about programming have a poor track record, so we focus on structural trends and the key uncertainties rather than specific forecasts.
+
+\section{Structural trends}
+
+\paragraph{Safety becomes a requirement.} The combination of evidence (\cref{ch:security}), policy and emerging liability (\cref{ch:law}) means memory safety and secure-by-design practices are shifting from best practice to expectation. Expect continued growth of Rust in systems software, hardened and partly safe C++, and memory-safe defaults in new projects, alongside a very long tail of C and C++ that must be managed rather than replaced.
+
+\paragraph{Types and checking spread.} Typed languages (TypeScript, typed Python, Kotlin, Rust) continue to gain, partly because AI tools work better with them (\cref{ch:ai}). Static analysis, fuzzing and lightweight formal methods become routine, and verified components (kernels, compilers, crypto) become infrastructure (\cref{ch:formalindustry}).
+
+\paragraph{AI reshapes the work.} AI will write a growing share of code. The scarce resources become clear specifications, good review, trustworthy checking, and people who understand systems deeply. Languages and tools that make code easy to check gain value.
+
+\paragraph{Incumbents strengthen, but platforms still create openings.} Network effects, reinforced by AI training data, favour today's popular languages. New languages will still emerge where new platforms or crises arise: AI accelerators and ML compilers, quantum computers, hardware description, smart contracts, safety-critical autonomy, and possibly languages designed for human--AI collaboration.
+
+\paragraph{Sustainability and governance mature.} Language infrastructure is increasingly recognised as public infrastructure. Expect more public and corporate funding for maintainers, more formal governance, more attention to supply-chain security, and continued tension between open collaboration and geopolitics (\cref{ch:culture,ch:global}).
+
+\section{Key uncertainties}
+
+\begin{enumerate}
+  \item \textbf{How far will AI go?} If AI systems become reliable at large-scale software engineering, the economics of language choice, legacy migration and verification could change faster than any previous shift. If progress plateaus, AI becomes a powerful but bounded productivity tool.
+  \item \textbf{Will liability bite?} If regulators and courts make software makers pay for preventable defects, investment in safe languages and verification will accelerate sharply.
+  \item \textbf{Can C++ become safe enough?} Whether the C++ community can deliver a credible memory-safe path will determine how much code migrates to other languages.
+  \item \textbf{Will verification become mainstream?} The combination of AI-generated proofs and proof assistants could make formal verification routine, or remain confined to specialists.
+  \item \textbf{How fragmented will the global stack become?} Sanctions and sovereignty efforts could split ecosystems along geopolitical lines, or open source could remain a shared commons.
+\end{enumerate}
+
+\section{What doesn't change}
+
+Through all of this, some things are likely to stay constant:
+\begin{itemize}
+  \item Programs will still need to mean something precise, and someone will need to know what.
+  \item Most software that matters will outlive the fashions of its day, so legacy will keep accumulating.
+  \item Economic and social forces will keep mattering more than technical elegance for adoption.
+  \item The core ideas of programming language theory (syntax, semantics, types, logic, verification, abstraction), developed over ninety years, will remain the toolkit for understanding and trusting software, whoever or whatever writes it.
+\end{itemize}
+
+\begin{keyidea}
+  The future of programming languages will be decided by the same forces that shaped their past: platforms, network effects, crises, institutions and people, now joined by AI and public policy. The constant is the need to know what programs mean.
+\end{keyidea}
+
+\begin{summarybox}
+\begin{itemize}
+  \item Safety, types and checking are becoming expectations, driven by evidence, policy and AI.
+  \item AI shifts scarce skills toward specification, review and verification.
+  \item Incumbent languages are strengthening; new platforms still create openings.
+  \item Key uncertainties: AI's trajectory, liability, safe C++, mainstream verification, geopolitical fragmentation.
+  \item The fundamental ideas of PL theory remain the basis for trusting software.
+\end{itemize}
+\end{summarybox}

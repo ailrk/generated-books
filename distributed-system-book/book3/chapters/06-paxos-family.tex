@@ -1,0 +1,110 @@
+\chapter{The Paxos Family}
+\label{ch:paxos}
+
+\epigraph{I thought, and still think, that Paxos is an important algorithm.}{Leslie Lamport, 2001}
+
+Book~II presented Paxos operationally. This chapter treats it as a research object: its abstract structure, the invariant-based proof, the generalisations that relax quorum requirements and leader dependence, and the theory of reconfiguration. The aim is to understand Paxos as a \emph{design space}, so that new variants can be designed and proved correct.
+
+\section{Abstract Paxos: votes and quorums}
+
+Strip Paxos to its essentials. There is a set of acceptors and a totally ordered set of ballots. Each acceptor $a$ maintains $\textit{maxBal}(a)$ and a set of votes $(b, v)$. Two actions:
+\begin{itemize}
+  \item $\textit{IncreaseMaxBal}(a, b)$: if $b > \textit{maxBal}(a)$, set $\textit{maxBal}(a) \leftarrow b$.
+  \item $\textit{VoteFor}(a, b, v)$: enabled if $\textit{maxBal}(a) \le b$, $a$ has not voted in $b$, no other acceptor has voted for a different value in $b$, and $v$ is \emph{safe at} $b$. Then record vote $(b, v)$ and set $\textit{maxBal}(a) \leftarrow b$.
+\end{itemize}
+A value $v$ is \term{chosen at} $b$ if a quorum has voted $(b, v)$. A value $v$ is \term{safe at} $b$ if no value other than $v$ has been or can ever be chosen at any $c < b$. A ballot $c$ ``can still choose'' $w$ if some quorum $Q$ has every member either voting $(c, w)$ or having $\textit{maxBal} \le c$ (so it might still vote at $c$).
+
+This is Lamport's \emph{Voting} specification. Paxos refines it by implementing ``safe at'' with a local check:
+
+\begin{lemma}[Safety check]
+  Let $Q$ be a quorum all of whose members have $\textit{maxBal} \ge b$. Let $c$ be the highest ballot $< b$ in which some member of $Q$ voted, and $v$ that vote's value (or let $c = -\infty$ if none voted). Then $v$ (or any value, if $c = -\infty$) is safe at $b$.
+\end{lemma}
+\begin{proof}
+  Ballots in $(c, b)$: no member of $Q$ voted there and all have $\textit{maxBal} \ge b$ so never will; any quorum intersects $Q$, so nothing is chosen in $(c, b)$. Ballot $c$: only $v$ can be chosen there (one value per ballot). Ballots $< c$: since some acceptor voted $(c, v)$, $v$ was safe at $c$ (inductively), so nothing other than $v$ is chosen below $c$.
+\end{proof}
+
+Phase~1 of Paxos gathers exactly the information this lemma needs; Phase~2 performs \textit{VoteFor}. This abstract view makes variants easy to check: a variant is correct if it implements ``safe at'' soundly.
+
+\section{Multi-Paxos and the log}
+
+For a sequence of instances, a stable leader executes Phase~1 for all instances $\ge i$ at once. Practical concerns:
+\begin{itemize}
+  \item \textbf{Gaps}: a new leader may find instances with no safe value constraint while later ones are chosen; it fills gaps with no-ops.
+  \item \textbf{Pipelining and batching}: many instances in flight; one Phase~2 message carrying many commands.
+  \item \textbf{Learning}: acceptors can send \textsc{Accepted} directly to all learners (one fewer delay, $\Oh(n^2)$ messages) or via the leader.
+  \item \textbf{Reads}: leases or a round of confirmation (\cref{ch:smr}).
+\end{itemize}
+\term{Viewstamped Replication} (Oki and Liskov, 1988; revisited by Liskov and Cowling, 2012) and \term{Zab} (Junqueira, Reed and Serafini, 2011) are Multi-Paxos variants differing in how a new leader synchronises logs. VR's new primary collects logs from a majority and adopts the most up-to-date one wholesale; Raft does the same by restricting elections to up-to-date candidates; Paxos merges per instance.
+
+\section{Flexible Paxos}
+
+\begin{theorem}[Howard, Malkhi and Spiegelman 2016]
+  Paxos remains safe if every Phase~1 quorum intersects every Phase~2 quorum; Phase~2 quorums need not intersect each other, nor Phase~1 quorums each other.
+\end{theorem}
+
+The safety-check lemma only uses intersection between the Phase~1 quorum $Q$ and the Phase~2 quorum that might have chosen a value. Phase~2 quorums never need to intersect because only one leader proposes per ballot.
+
+Consequences: with $n$ acceptors, one can use $|Q_2| = 2$ and $|Q_1| = n-1$, making the common case (Phase~2) faster and more available at the cost of slow, fragile leader changes. Grid quorums give $|Q_1|, |Q_2| \approx \sqrt n$ with one row and one column. Further generalisations (Howard and Mortier's ``Paxos vs Raft: Have we reached consensus on distributed consensus?'' 2020; ``Fast Flexible Paxos'') map out the space.
+
+\section{Fast Paxos}
+
+In classic Multi-Paxos, a client's command takes three message delays to be chosen: client $\to$ leader $\to$ acceptors $\to$ learners. \term{Fast Paxos} (Lamport, 2006) lets the leader issue an ``any'' message for a ballot, after which clients send commands directly to acceptors, which vote for the first one they receive: two message delays.
+
+The catch: concurrent clients may cause acceptors to vote for different values in the same fast ballot, and a recovering leader must determine which value might have been chosen. This requires larger quorums. With fast quorums of size $q_f$ and classic quorums $q_c$, safety requires any two fast quorums and one classic quorum to share an acceptor:
+\begin{equation}
+  2q_f + q_c > 2n \quad\text{and}\quad q_c + q_c > n .
+\end{equation}
+If classic quorums are majorities, this forces fast quorums of about $3n/4$ (for $n = 5$: classic 3, fast 4). If instead fast and classic quorums are the same size, both must exceed $2n/3$. Collisions fall back to a classic round, costing extra delays.
+
+\section{Generalized Paxos and EPaxos}
+
+Commands that commute (e.g.\ writes to different keys) needn't be ordered. \term{Generalized Paxos} (Lamport, 2005) agrees on a growing \emph{command structure} (a partial order, or c-struct) rather than a sequence. \term{Egalitarian Paxos} (EPaxos; Moraru, Andersen and Kaminsky, SOSP 2013) made this practical without a designated leader:
+\begin{itemize}
+  \item Any replica can be the \emph{command leader} for a command. It sends the command with the set of interfering commands it knows (\emph{dependencies}) and a sequence number to a fast quorum.
+  \item If all replies agree on dependencies, the command commits in one round trip (the \emph{fast path}).
+  \item Otherwise, the leader takes the union of dependencies and runs a Paxos-like accept phase with a majority (\emph{slow path}).
+  \item Execution orders commands by building the dependency graph, finding strongly connected components, and ordering within them by sequence number.
+\end{itemize}
+EPaxos gives optimal commit latency in wide-area deployments when conflicts are rare, and spreads load evenly. However, it proved notoriously subtle: in 2019--2021, researchers (Sutra; Tollman, Park and Ousterhout) identified bugs in the original recovery procedure and in the sequence-number logic, leading to corrected versions. Successors include Atlas (Enes et al., 2020), Tempo (2021), and Tollman et al.'s EPaxos Revisited (NSDI 2021).
+
+\section{Leaderless and multi-leader alternatives}
+
+\textbf{Mencius} (Mao, Junqueira and Marzullo, 2008) pre-assigns instances round-robin to replicas, letting each replica lead its own instances and skip them with no-ops when idle. \textbf{WPaxos} (Ailijiang et al., 2017--2019) uses flexible grid quorums across regions with object ownership that migrates to where it's accessed. \textbf{Compartmentalized Paxos} (Whittaker et al., VLDB 2021) decouples roles (proxy leaders, acceptor grids, replicas) to scale throughput by an order of magnitude on commodity hardware.
+
+\section{Reconfiguration}
+
+Real systems change their membership. Reconfiguration is where many published and deployed protocols have had bugs.
+
+\paragraph{Configuration as log entries (the $\alpha$ approach).} Lamport's original suggestion: the configuration used for instance $i + \alpha$ is determined by the log up to $i$. This limits pipelining to $\alpha$ instances.
+
+\paragraph{Stop-the-world (Vertical Paxos).} Lamport, Malkhi and Zhou (2009): an external, reliable configuration master assigns each ballot a configuration. A new configuration's leader learns state from the previous configuration's Phase~1 quorum before activating. Vertical Paxos~II allows the old configuration to stop only after the new one has the state.
+
+\paragraph{Joint consensus and single-server changes} (Raft, \cref{ch:smr}).
+
+\paragraph{Matchmaker Paxos} (Whittaker et al., 2021) separates configuration knowledge into a small set of \emph{matchmakers} that, for each ballot, record which configurations a leader must contact in Phase~1, enabling fast reconfiguration without stopping.
+
+\paragraph{Generalisation.} The key invariant in every approach: a new configuration's Phase~1 must intersect the Phase~2 quorums of every configuration that might have chosen a value in a lower ballot. Reconfiguration protocols are ways to discover and bound that set.
+
+\section{Paxos as a framework}
+
+Research has increasingly treated consensus protocols as instances of common frameworks: Lampson's ``abstract Paxos''; van Renesse, Schiper and Schneider's refinement from a common specification to Paxos, VR and Zab; Howard's ``generalised solution to distributed consensus'' (2019), which presents all quorum-based protocols as operations on write-once registers; and García-Pérez et al.'s ``Paxos consensus, deconstructed and abstracted'' (2018). These frameworks let new protocols be derived and verified as refinements, rather than proved from scratch.
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Abstract Paxos: acceptors vote in ballots; values must be \emph{safe at} a ballot; Phase~1 gathers what the safety-check lemma needs.
+    \item Multi-Paxos, VR and Zab differ mainly in how new leaders synchronise logs.
+    \item Flexible Paxos: only Phase~1/Phase~2 intersection is needed.
+    \item Fast Paxos saves a delay with larger fast quorums; EPaxos exploits commutativity leaderlessly but is subtle to get right.
+    \item Reconfiguration must ensure new Phase~1 quorums intersect any old Phase~2 quorum that might have chosen a value.
+  \end{itemize}
+\end{summarybox}
+
+\section*{Research directions}
+Formally verified EPaxos-style leaderless protocols; reconfiguration that is fast, safe and simple; protocols co-designed with modern hardware (RDMA, programmable switches, as in NOPaxos and Hydra); consensus that adapts its quorum system to observed failures and latency.
+
+\begin{exercises}
+  \item Using the safety-check lemma, prove that Flexible Paxos is safe.
+  \item For $n = 5$ with majority classic quorums ($q_c = 3$), what is the minimum fast quorum size $q_f$? Verify the intersection condition.
+  \item In Multi-Paxos, a new leader finds instance 7 with an accepted value at ballot 3 reported by one acceptor, and instance 8 with nothing reported. Instance 9 has a value reported by two acceptors at ballot 4. What must the leader propose for each instance?
+  \item Describe a scenario in which naive reconfiguration (switching directly from configuration $\{A,B,C\}$ to $\{C,D,E\}$) leads to two different values being chosen.
+\end{exercises}

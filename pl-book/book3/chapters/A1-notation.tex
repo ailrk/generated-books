@@ -1,0 +1,52 @@
+\chapter{Notation}
+\label{app:notation}
+
+\begin{center}
+\small
+\begin{tabular}{@{}lp{8cm}@{}}
+\toprule
+\textbf{Notation} & \textbf{Meaning} \\
+\midrule
+$e\step e'$ & small-step reduction \\
+$e\steps e'$ & reflexive transitive closure of $\step$ \\
+$e\bigstep v$ & big-step evaluation to value $v$ \\
+$e\Uparrow$ & divergence (often coinductive) \\
+$E[e]$ & evaluation context $E$ with $e$ in its hole \\
+$\subst{e}{v}{x}$ & capture-avoiding substitution of $v$ for $x$ in $e$ \\
+$\fv(e)$ & free variables of $e$ \\
+$\Gamma\vdash e:\tau$ & typing judgement \\
+$\Delta;\Gamma\vdash e:\tau$ & typing with type-variable context $\Delta$ \\
+$\Gamma\vdash e\Rightarrow\tau$, $\Gamma\vdash e\Leftarrow\tau$ & bidirectional synthesis and checking \\
+$\Gamma\models e:\tau$ & semantic typing \\
+$S<:T$ & subtyping \\
+$\tau\sim\sigma$ & consistency (gradual typing) \\
+$\sqsubseteq$ & information/approximation order; precision \\
+$\bot$, $\top$ & least and greatest elements \\
+$\bigsqcup D$ & least upper bound of a directed set \\
+$\mu F$, $\nu F$ & least and greatest fixed points; initial algebra and final coalgebra \\
+$\sem{e}$ & denotation of $e$ \\
+$\mathcal{V}\sem{\tau}$, $\mathcal{E}\sem{\tau}$ & value and expression interpretations in a logical relation \\
+$\ctxeq$ & contextual equivalence \\
+$\sim$ & bisimilarity (in process calculi) \\
+$\hoare{P}{c}{Q}$ & Hoare triple (partial correctness) \\
+$[P]\,c\,[Q]$ & incorrectness triple \\
+$\wpre(c,Q)$ & weakest precondition \\
+$P\sepand Q$, $P\wand Q$ & separating conjunction, magic wand \\
+$x\mapsto v$ & points-to assertion \\
+$\boxed{P}^\iota$ & Iris invariant \\
+$\triangleright P$ & later modality \\
+$\Box A$, $\Diamond A$ & necessity, possibility \\
+$\mathbf{G},\mathbf{F},\mathbf{X},\mathbf{U}$ & LTL always, eventually, next, until \\
+$\mathbf{A}, \mathbf{E}$ & CTL path quantifiers \\
+$A\multimap B$, $A\otimes B$, $A\mathbin{\&}B$, $A\oplus B$, $!A$ & linear logic connectives \\
+$\Pi(x{:}A).B$, $\Sigma(x{:}A).B$ & dependent function and pair types \\
+$\mathrm{Id}_A(a,b)$, $a =_A b$ & identity type \\
+$\mathcal{U}_i$ & universe at level $i$ \\
+$A\simeq B$ & type of equivalences \\
+$\alpha$, $\gamma$ & abstraction and concretisation in a Galois connection \\
+$\nabla$, $\Delta$ & widening, narrowing \\
+$T$, $\eta$, $\mu$ & monad, unit, multiplication \\
+$F\dashv G$ & adjunction \\
+\bottomrule
+\end{tabular}
+\end{center}

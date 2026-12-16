@@ -1,0 +1,86 @@
+\chapter{Type Inference Beyond Hindley--Milner}
+\label{ch:inference3}
+
+\epigraph{Annotations should be required where they help the reader, and nowhere else.}{A design principle of modern type inference}
+
+Hindley--Milner is a local optimum: complete, principal, nearly linear in practice, and annotation-free. Almost every extension (higher-rank types, subtyping, GADTs, type classes with extensions, dependent types) breaks some of these properties. This chapter covers the main approaches to inference for richer type systems: constraint-based inference, bidirectional typing, qualified types, and inference for GADTs and type families.
+
+\section{HM as constraint solving}
+
+Separating constraint generation from solving clarifies HM and makes it extensible. Pottier and R\'emy's presentation (in \emph{ATTAPL}, 2005) generates constraints
+\[
+  C ::= \mathit{true}\mid\tau = \tau\mid C\land C\mid\exists\alpha.C\mid\kw{let}\ x:\forall\vec\alpha[C].\tau\ \kw{in}\ C\mid x\preceq\tau
+\]
+whose solution yields typings. Let-generalisation becomes a constraint form; solving uses unification under a mixed prefix with \term{levels} (R\'emy, 1992) to generalise efficiently: each type variable records the let-depth at which it was created, and generalisation quantifies variables deeper than the current level. OCaml's type checker uses levels; Kiselyov's ``How OCaml type checker works'' (2013) is a lucid account.
+
+\paragraph{HM(X).} Odersky, Sulzmann and Wehr (1999) parameterised HM by a constraint domain $X$: equality gives HM; subtyping constraints, records, or type-class predicates give other systems. Principal types exist whenever $X$ has principal solutions.
+
+\section{Qualified types and type classes}
+
+Jones's \term{qualified types} (1992) give polymorphic types predicates: $\forall\alpha.\,\ty{Eq}\,\alpha\Rightarrow\alpha\to\alpha\to\Bool$. Inference collects predicates alongside equalities and simplifies them via instance declarations (context reduction). Semantics: \term{dictionary-passing elaboration} to System F.
+
+Key properties and problems:
+\begin{itemize}
+  \item \textbf{Coherence}: every elaboration of a program gives the same meaning. It requires that instance resolution be unambiguous; ambiguous types like \texttt{show (read s)} are rejected, with defaulting rules as a pragmatic escape.
+  \item \textbf{Termination of resolution}: with multi-parameter classes, flexible instances and undecidable instances, resolution is a Prolog-like search that may not terminate.
+  \item \textbf{Functional dependencies} (Jones, 2000) and \textbf{associated types / type families} (Chakravarty, Keller, Peyton Jones, 2005) express type-level functions; they need equality reasoning beyond unification.
+\end{itemize}
+Rust's trait solver is the same problem with different rules (coherence via orphan rules, associated types, specialisation proposals); its new solver (2023--) is designed around a formal model.
+
+\section{Bidirectional typing}
+
+\term{Bidirectional typing} (Pierce and Turner, 2000, ``Local Type Inference''; Dunfield and Krishnaswami's survey, 2021) splits the typing judgement into two modes:
+\[
+  \Gamma\vdash e\Rightarrow\tau \;\;\text{(synthesis: compute } \tau\text{)} \qquad \Gamma\vdash e\Leftarrow\tau \;\;\text{(checking: } \tau\text{ is given)}
+\]
+Rules are chosen so that information flows sensibly:
+\begin{mathpar}
+  \inferrule{x{:}\tau\in\Gamma}{\Gamma\vdash x\Rightarrow\tau}
+  \and
+  \inferrule{\Gamma,x{:}\tau_1\vdash e\Leftarrow\tau_2}{\Gamma\vdash\lam{x}{e}\Leftarrow\tau_1\to\tau_2}
+  \and
+  \inferrule{\Gamma\vdash e_1\Rightarrow\tau_1\to\tau_2 \\ \Gamma\vdash e_2\Leftarrow\tau_1}{\Gamma\vdash e_1\,e_2\Rightarrow\tau_2}
+  \and
+  \inferrule{\Gamma\vdash e\Rightarrow\tau' \\ \tau' = \tau}{\Gamma\vdash e\Leftarrow\tau}
+  \and
+  \inferrule{\Gamma\vdash e\Leftarrow\tau}{\Gamma\vdash(e:\tau)\Rightarrow\tau}
+\end{mathpar}
+Unannotated lambdas are \emph{checked}; applications \emph{synthesise} from the function's type; annotations switch from checking to synthesis. The Pfenning recipe: introduction forms check, elimination forms synthesise, with the principal judgement of an elimination form's major premise synthesising.
+
+Bidirectional typing scales where unification-based inference fails: higher-rank polymorphism (Peyton Jones, Vytiniotis, Weirich and Shields, 2007; Dunfield and Krishnaswami's ``Complete and Easy'' algorithm, 2013), subtyping, intersection and union types, refinement types, and dependent types, where it is the standard architecture of elaborators (Agda, Lean, Idris). It also gives predictable error locations.
+
+\paragraph{Combining with unification.} Modern elaborators mix the two: bidirectional structure with \term{metavariables} solved by unification. Lean 4 and Agda postpone constraints they can't yet solve, and use \term{higher-order unification} (undecidable; Huet's semi-algorithm, 1975) restricted to \term{higher-order pattern} fragments (Miller, 1991) that have most general unifiers.
+
+\section{GADTs and local assumptions}
+
+Pattern matching on a GADT constructor introduces \emph{local type equalities}: matching \texttt{IntE n : Expr t} brings $t\sim\Int$ into scope for that branch. Inference with local assumptions is hard: principal types can be lost, since a branch might have type $t$ or $\Int$ under the assumption $t\sim\Int$. GHC's \term{OutsideIn(X)} (Vytiniotis, Peyton Jones, Schrijvers and Sulzmann, 2011) requires annotations on GADT matches and only propagates information from outside a match into it, never out; it is parameterised by a constraint domain covering type classes, type families and equalities. Its solver works on \term{implication constraints} $\forall\vec\alpha.\,Q\Rightarrow C$.
+
+\section{Inference with subtyping}
+
+Constraint-based inference with subtyping generates inequalities $\tau_1\le\tau_2$; solving them yields types with many constraints and poor readability. For decades this seemed a dead end, until Dolan and Mycroft's \term{MLsub} (2017) and Parreaux's \term{Simple-sub} (2020): with a restricted type language (polarity-restricted unions and intersections, recursive types), inference with subtyping admits principal types that can be simplified to readable forms using automata techniques. Algebraic subtyping is now used in research languages (MLscript) and has influenced industrial checkers.
+
+\section{Local and flow-sensitive inference in practice}
+
+Industrial languages use pragmatic, local inference:
+\begin{itemize}
+  \item \textbf{Scala, C\#, Java, Kotlin, Swift}: local type inference (Pierce--Turner style) with bidirectional propagation into lambdas and generic method calls. Java's inference for generic methods (JLS chapter 18) is a constraint solver over bounds.
+  \item \textbf{TypeScript and Flow}: \term{flow-sensitive typing} (occurrence typing): the type of a variable is refined by control flow (\texttt{if (typeof x === "string")}). Tobin-Hochstadt and Felleisen's occurrence typing for Typed Racket (2008, 2010) formalised it with logical propositions attached to types.
+  \item \textbf{Rust}: HM-style unification within function bodies, mandatory signatures at function boundaries, plus trait resolution and lifetime inference (region inference with outlives constraints; Polonius reformulates borrow checking as Datalog).
+\end{itemize}
+The shared lesson: requiring signatures at top-level definitions costs little, documents code, keeps errors local, and allows richer type systems.
+
+\section{Inference and error messages}
+
+Unification-based inference can blame the wrong location: the error is reported where unification fails, which may be far from the mistake. Research on type error localisation includes Wand's error sources (1986), slicing (Haack and Wells, 2003), SHErrLoc (Zhang and Myers, 2014; constraint-graph analysis with Bayesian ranking), and MinErrLoc via MaxSMT (Pavlinovic, King and Wies, 2014). Elm and Rust are often cited for carefully designed error messages, an under-studied area with large practical impact.
+
+\begin{keyidea}
+  There is a trade-off triangle: expressive types, complete inference, predictable behaviour. HM picks the first two for a limited type language. Modern systems mostly pick expressiveness and predictability, with bidirectional checking and local unification, accepting annotations at boundaries.
+\end{keyidea}
+
+\begin{exercises}
+  \item Implement HM with levels for a small ML. Show how levels avoid scanning the context at generalisation.
+  \item Give bidirectional rules for pairs, sums and $\kw{let}$. Which forms should check and which synthesise?
+  \item Write a GADT match whose most general type is ambiguous without annotation.
+  \item Find a TypeScript program where flow-sensitive typing accepts code that a flow-insensitive checker would reject.
+  \item Show that $\ty{Eq}\,[a]$ reduces to $\ty{Eq}\,a$ by instance resolution, and describe the dictionary produced.
+\end{exercises}

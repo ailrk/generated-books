@@ -1,0 +1,64 @@
+\chapter{Open Source and Its Business Models}
+\label{ch:opensource}
+
+\epigraph{Given enough eyeballs, all bugs are shallow.}{Eric Raymond, 1999}
+
+Almost every distributed system described in this series exists as open-source software: Linux, Kubernetes, etcd, Kafka, PostgreSQL, Cassandra, Redis, Spark, Envoy, and thousands of libraries. This chapter examines how open source became the foundation of cloud infrastructure, how companies try to make money from it, the ``licence wars'' between open-source companies and cloud providers, and the fragility of underfunded critical projects.
+
+\section{Why infrastructure went open}
+
+Several forces made open source dominant in infrastructure. Companies like Google, Yahoo, Facebook and LinkedIn published papers and then code (Hadoop, Cassandra, Kafka, Kubernetes) to attract engineers, establish standards and commoditise layers they didn't want to compete on. Open source avoids vendor lock-in, which customers value. And widely used open-source software becomes a common skill set, reducing hiring costs.
+
+\term{Foundations} provide neutral governance: the Linux Foundation and its Cloud Native Computing Foundation (CNCF, home of Kubernetes, Prometheus, Envoy and etcd), the Apache Software Foundation (Kafka, Cassandra, Spark, Hadoop), and others. Kubernetes's donation to the CNCF in 2015 was a strategic move by Google to establish a standard that wasn't controlled by AWS.
+
+\section{Business models}
+
+\begin{description}[leftmargin=1.2em, style=nextline]
+  \item[Support and services] Red Hat's model: sell subscriptions for supported, certified versions of free software. IBM bought Red Hat for \$34 billion in 2019.
+  \item[Open core] A free core plus proprietary enterprise features (security, management, scale).
+  \item[Managed cloud service] Run the software as a service: MongoDB Atlas, Confluent Cloud, Elastic Cloud, Databricks. This became the dominant model in the 2010s.
+  \item[Dual licensing] Free under a copyleft licence, paid licence for those who don't want copyleft obligations.
+\end{description}
+
+\section{The licence wars}
+
+The managed-service model ran into a problem: the cloud providers could run the same open-source software as a service, often with better integration and bundled into existing spending commitments, without contributing proportionally. Amazon's managed Elasticsearch (2015) and its managed Kafka, Redis-compatible and MongoDB-compatible services were frequently cited. Open-source companies responded by changing licences:
+\begin{itemize}
+  \item \textbf{MongoDB} (2018): moved to the Server Side Public License (SSPL), requiring anyone offering the software as a service to open-source their entire service stack. The Open Source Initiative didn't recognise SSPL as open source.
+  \item \textbf{Elastic} (2021): moved Elasticsearch and Kibana to SSPL and its own Elastic License. AWS forked the last open version as \textbf{OpenSearch}, later moved to the Linux Foundation. In 2024 Elastic added the AGPL as an option, returning to an OSI-approved licence.
+  \item \textbf{HashiCorp} (2023): moved Terraform and other tools to the Business Source License. The community forked Terraform as \textbf{OpenTofu} under the Linux Foundation. IBM completed its acquisition of HashiCorp in early 2025.
+  \item \textbf{Redis} (2024): moved to dual RSAL/SSPL licensing. The Linux Foundation, backed by AWS, Google, Oracle and others, launched the \textbf{Valkey} fork within weeks. In 2025, with Redis~8, Redis added the AGPL as an option.
+  \item Others (CockroachDB, Confluent's components, Sentry) adopted source-available licences for some or all of their code.
+\end{itemize}
+
+\begin{intuition}[The free-rider dilemma, in reverse]
+  Classic open-source economics worried about users free-riding on volunteers. The cloud era created a different dilemma: a commercial company funds most of a project's development, and a larger company captures much of the value by hosting it. Licence changes are attempts to restore the balance; forks are the community's (and the clouds') response. The pattern of the 2020s was: licence change, fork under a neutral foundation, and sometimes, years later, a partial return to open licensing.
+\end{intuition}
+
+\section{Consolidation}
+
+The independent infrastructure-software companies of the 2010s have increasingly been absorbed. IBM bought Red Hat (2019), HashiCorp (2025) and Confluent (March 2026, for about \$11 billion). Databricks, still private, raised money at valuations exceeding \$100 billion in 2025 and expanded through acquisitions. Snowflake, MongoDB and Elastic remained independent public companies. Consolidation reflects both the maturity of these markets and the AI-era emphasis on owning the data layer that feeds models and agents.
+
+\section{The fragility of critical open source}
+
+Much critical infrastructure depends on small, underfunded projects. The 2014 \textbf{Heartbleed} bug in OpenSSL, maintained at the time by a handful of mostly volunteer developers on a budget of a few thousand dollars a year, exposed private keys on a large fraction of the web's servers. The December 2021 \textbf{Log4Shell} vulnerability in Log4j, a ubiquitous Java logging library, affected countless systems. The 2024 \textbf{XZ Utils} backdoor showed that an attacker could patiently gain maintainer trust over years to insert malicious code into a compression library used by core Linux components; it was discovered by chance by a Microsoft engineer who noticed a half-second delay in SSH logins.
+
+Responses include the Open Source Security Foundation (OpenSSF), Germany's Sovereign Tech Fund (now Agency), which funds maintenance of critical open-source infrastructure, corporate funding programmes, software bills of materials (SBOMs) required by some government procurement, and the EU's Cyber Resilience Act (2024), which imposes security obligations on software sold in the EU with carefully negotiated (and debated) exemptions for non-commercial open-source developers.
+
+\begin{keyidea}[Open source is critical infrastructure]
+  The world's distributed systems run on code that is free to use but not free to maintain. Its security and continuity depend on maintainers whose work is often unpaid. Treating key open-source projects as public infrastructure, with corresponding public and private funding, is a growing policy theme.
+\end{keyidea}
+
+\section{Open source as sovereignty}
+
+For governments seeking independence from US providers (\cref{ch:sovereignty}), open source offers a route: software that can be run by anyone, anywhere, without licence dependence on a foreign company. European sovereign-cloud efforts lean heavily on open-source stacks (OpenStack, Kubernetes, PostgreSQL), and several European governments have announced migrations from proprietary office and collaboration software to open-source alternatives. Whether open software suffices for sovereignty when the hardware, the expertise and the scale remain concentrated elsewhere is an open question.
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Open source dominates infrastructure for strategic, economic and hiring reasons; foundations provide neutral governance.
+    \item Business models: support, open core, managed services, dual licensing.
+    \item Cloud providers' hosting of open-source software triggered licence changes (MongoDB, Elastic, HashiCorp, Redis) and forks (OpenSearch, OpenTofu, Valkey).
+    \item Consolidation absorbed many independents (Red Hat, HashiCorp, Confluent into IBM).
+    \item Critical projects are often underfunded (Heartbleed, Log4Shell, XZ); open source is increasingly treated as public infrastructure and a sovereignty tool.
+  \end{itemize}
+\end{summarybox}

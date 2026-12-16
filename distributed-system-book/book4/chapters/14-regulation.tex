@@ -1,0 +1,66 @@
+\chapter{Regulation and Competition}
+\label{ch:regulation}
+
+\epigraph{With great power comes great responsibility.}{Spider-Man (and, increasingly, financial regulators)}
+
+For most of its history, cloud computing was lightly regulated: a business-to-business service governed by contracts. That changed in the 2020s. Two concerns drove regulators: \emph{resilience} (what happens to banks, hospitals and governments when a provider fails) and \emph{competition} (whether a few providers have too much market power). This chapter surveys the main regulatory responses, focusing on Europe and the UK, which moved first, and the US.
+
+\section{Resilience regulation in finance}
+
+Financial regulators were the first to treat cloud concentration as a systemic risk, because banks moved core systems to the cloud and a few providers came to host much of the sector.
+
+\paragraph{DORA.} The EU's Digital Operational Resilience Act, applying from 17 January 2025, requires financial entities to manage information and communication technology (ICT) risk, report major incidents, test resilience (including threat-led penetration testing for large firms), maintain registers of all ICT third-party arrangements, and have exit strategies for critical providers. Its most novel feature is direct oversight of \term{critical ICT third-party providers} (CTPPs): the European supervisory authorities designate providers critical to the financial sector, assign a lead overseer, and can inspect them, demand information, and issue recommendations, with penalties for non-compliance. The first designations, made in 2025, were expected to include the major cloud providers.
+
+\paragraph{The UK's critical third parties regime.} The Financial Services and Markets Act 2023 gave HM Treasury power to designate critical third parties to the UK financial sector, which the Bank of England, PRA and FCA then oversee, with rules in force from January 2025.
+
+\paragraph{Elsewhere.} US banking regulators issued guidance on third-party risk management (2023) and studied cloud concentration; the Financial Stability Board published a toolkit on third-party risk (2023); regulators in Singapore, Australia and elsewhere adopted similar outsourcing and resilience rules.
+
+\section{Critical infrastructure and cybersecurity}
+
+Beyond finance, the EU's \textbf{NIS2 Directive} (applicable from October 2024) classifies cloud computing providers, data centres, CDNs and DNS providers as essential entities subject to cybersecurity risk management and incident reporting obligations. The \textbf{Critical Entities Resilience Directive} addresses physical resilience. The \textbf{Cyber Resilience Act} (2024) sets security requirements for software and connected products. In the US, the Cyber Incident Reporting for Critical Infrastructure Act (2022) mandated incident reporting rules, and agencies debated whether cloud providers should be formally designated as critical infrastructure in their own right. The CrowdStrike and AWS incidents prompted congressional hearings and calls, so far without legislation, for stronger obligations on providers whose failures affect the whole economy.
+
+\section{Competition: the concerns}
+
+Competition authorities identified several practices as potentially harmful:
+\begin{itemize}
+  \item \textbf{Egress fees} that make moving data out expensive (\cref{ch:economics}).
+  \item \textbf{Technical barriers to interoperability} and multi-cloud.
+  \item \textbf{Committed-spend discounts} that encourage customers to concentrate spending with one provider.
+  \item \textbf{Software licensing}: Microsoft's licensing terms, changed in 2019, made running Windows Server, SQL Server and Office products on rival clouds (AWS, Google, Alibaba) more expensive than on Azure. Rivals and customer groups complained to regulators in Europe and the UK.
+  \item \textbf{Self-preferencing and bundling}, such as bundling AI tools or productivity software with cloud.
+  \item \textbf{Investments in AI labs} by cloud providers (Microsoft--OpenAI, Amazon and Google--Anthropic), examined for whether they lock AI developers into particular clouds.
+\end{itemize}
+
+\section{The UK's cloud market investigation}
+
+Ofcom's market study (2022--2023) led to a referral to the Competition and Markets Authority (CMA), whose cloud services market investigation concluded in July 2025. It found that competition was not working well, that AWS and Microsoft each held roughly 30--40\% of UK cloud infrastructure spending, and that egress fees, interoperability barriers and Microsoft's licensing practices harmed customers. Rather than imposing remedies directly, it recommended using the new digital markets regime (the Digital Markets, Competition and Consumers Act 2024) to consider designating AWS and Microsoft with \term{strategic market status} (SMS), which allows tailored conduct requirements.
+
+In March 2026 the CMA announced a package: AWS and Microsoft made commitments on egress fees and interoperability, and the CMA decided to open an SMS investigation into Microsoft's business software ecosystem (launched May 2026), as the route to address licensing. In October 2026 it published a proposed decision to designate Microsoft with SMS in relation to its business software ecosystem. It did not, at that point, open an SMS investigation into AWS, choosing to monitor the commitments.
+
+\section{The EU: Data Act, DMA and antitrust}
+
+\paragraph{The Data Act.} Applying from September 2025, the Data Act's cloud-switching chapter requires providers to enable customers to switch to another provider or to on-premises infrastructure within defined periods, to support data and application portability, to reduce switching charges progressively, and to eliminate them (including egress fees for switching) from January 2027. It also requires providers to work toward interoperability and to take measures against unlawful foreign government access to non-personal data.
+
+\paragraph{Digital Markets Act.} The DMA (applying since 2023) designates ``gatekeepers'' with core platform services; cloud computing is a listed category, but no cloud service had been designated by 2026. In late 2025 the Commission opened market investigations into whether AWS and Azure cloud services should be designated despite not meeting the quantitative thresholds, and whether the DMA is adequate for cloud.
+
+\paragraph{Antitrust.} Microsoft settled complaints by the European cloud trade association CISPE in 2024 by agreeing to licensing changes for smaller European cloud providers; Google's separate complaint to the Commission about Microsoft's licensing continued. Microsoft also offered commitments in 2025 to resolve a long-running case over bundling Teams with Office.
+
+\section{The US}
+
+US competition authorities studied the market (the FTC's 2023 request for information on cloud computing, and its 2024--2025 inquiries into AI partnerships between cloud providers and AI labs) and opened an investigation of Microsoft covering cloud, licensing and AI in late 2024. US policy priorities in 2025--2026 shifted toward promoting AI infrastructure build-out, energy supply and US technological leadership, with less emphasis on cloud competition enforcement than in Europe. Data-centre permitting, power, and export controls on AI chips and computing became the dominant federal cloud-adjacent policy issues.
+
+\section{Assessing the regulatory turn}
+
+\begin{keyidea}[Resilience and competition point the same way, mostly]
+  Lower switching costs make multi-cloud resilience cheaper and competition stronger; incident reporting and testing improve resilience and give regulators information about concentration. But some measures conflict: sovereignty requirements fragment capacity and can reduce resilience; strict resilience requirements raise costs that favour the largest providers. Good regulation must account for the distributed-systems properties of what it regulates.
+\end{keyidea}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Finance led: DORA (EU, January 2025) and the UK critical third parties regime oversee critical cloud providers directly.
+    \item NIS2, the Cyber Resilience Act and US incident reporting extend obligations beyond finance.
+    \item Competition concerns include egress fees, interoperability, committed spend, Microsoft licensing and AI partnerships.
+    \item The UK CMA secured egress and interoperability commitments and moved to designate Microsoft's business software ecosystem with SMS in 2026.
+    \item The EU Data Act eliminates switching charges by 2027; DMA cloud investigations are under way; US policy emphasises build-out over competition enforcement.
+  \end{itemize}
+\end{summarybox}

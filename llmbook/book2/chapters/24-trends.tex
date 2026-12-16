@@ -1,0 +1,69 @@
+\chapter{Trends and Open Questions}
+\label{ch:trends}
+
+\epigraph{It is difficult to make predictions, especially about the future.}{Danish proverb}
+
+This final chapter takes stock as of late 2026: the trends that seem durable, the open technical problems, and the questions that will shape what comes next. Specifics will date; the underlying forces should last longer.
+
+\section{Durable trends}
+
+\paragraph{From chat to agents.} The centre of gravity has moved from answering questions to completing tasks. Coding agents are routine for many developers; research, browsing and computer-use agents are maturing. By METR's measurements, the length of tasks frontier agents can complete has been doubling every few months, with its late-2026 update estimating roughly 3.6 months on its combined task suites (with wide uncertainty and weaker performance on tasks without clear feedback).
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}
+    \begin{semilogyaxis}[width=9cm, height=4.8cm, xmin=2019, xmax=2027, ymin=0.001, ymax=200, axis lines=left,
+      xlabel={model release year}, ylabel={50\% task horizon (hours)}, label style={font=\small}, tick label style={font=\scriptsize},
+      xticklabel style={/pgf/number format/1000 sep=}, ytick={0.0167,0.25,1,8,40,160}, yticklabels={1 min,15 min,1 h,8 h,1 wk,1 mo}]
+      \addplot[thick, accent2, domain=2019:2027, samples=40] {2^((x-2025.1)*12/7)};
+      \addplot[thick, accent, dashed, domain=2024.5:2027, samples=40] {0.49*2^((x-2024.5)*3)};
+    \end{semilogyaxis}
+    \node[font=\scriptsize, accent2] at (3.9,0.45) {doubling $\approx$ 7 months};
+    \node[font=\scriptsize, accent] at (4.9,3.3) {recent: $\approx$ 4 months};
+  \end{tikzpicture}
+  \caption{Schematic of the exponential growth in the length of tasks AI agents can complete half the time (after METR). Small changes in doubling time make large differences within a few years.}
+\end{figure}
+
+
+\paragraph{Reasoning and RL at scale.} Reinforcement learning on verifiable tasks has become a major phase of training, and test-time compute a standard dial. Models reached gold-medal level at the International Mathematical Olympiad in 2025 and are increasingly used as research assistants in mathematics and science.
+
+\paragraph{Cheaper intelligence.} The price of a fixed capability level has fallen roughly tenfold per year through better hardware, MoE, quantisation, distillation and inference engineering. What was frontier capability two years ago is now cheap enough to embed everywhere.
+
+\paragraph{Open models close behind.} Open-weight models, many from Chinese labs, have stayed within months of the closed frontier, keeping prices down and capabilities widely available.
+
+\paragraph{Multimodality and embodiment.} Models increasingly see, hear, speak and generate images and video natively; the same foundations are being applied to robotics.
+
+\paragraph{Industrial scale.} Training and serving AI has become one of the largest investment programmes in history, constrained by chips, memory and electricity (Book~IV).
+
+\section{Open technical problems}
+
+\begin{itemize}
+  \item \textbf{Reliability.} Models remain ``jagged'': superhuman at some tasks, unreliable at nearby ones. For many real deployments, closing this gap matters more than raising peak scores.
+  \item \textbf{Continual learning.} Models mostly stop learning when training ends; in-context learning and memory systems are partial substitutes. Systems that genuinely learn from experience on the job would be a major step.
+  \item \textbf{Long-horizon judgement.} Agents still struggle to plan over days, to know when they're stuck, and to exercise judgement on tasks without clear feedback.
+  \item \textbf{Data.} High-quality human text is finite. Synthetic data, multimodal data and self-generated RL experience must carry more of the load.
+  \item \textbf{Generalising RL beyond verifiable domains.} Rewarding good work in writing, strategy and research without reward hacking is unsolved.
+  \item \textbf{Efficiency of learning.} Humans learn language from perhaps a hundred million words; models use a hundred thousand times more. Closing even part of that gap would change the field.
+  \item \textbf{Interpretability and alignment at scale.} Can we verify that increasingly capable systems are doing what we intend?
+\end{itemize}
+
+\section{Big questions}
+
+\paragraph{How far will this go?} Some researchers and lab leaders expect systems that match or exceed human experts at most cognitive work within a few years; others expect progress to slow as easy gains run out, or argue that current methods lack something essential, such as grounding, causal models of the world, or genuine continual learning. Forecasts disagree widely, and the track record of confident predictions in either direction is poor.
+
+\paragraph{Who benefits?} Whether gains are broadly shared or concentrated, and whether AI widens or narrows inequality between people and between countries, depends on policy, competition and institutions as much as technology.
+
+\paragraph{How do we keep control?} As AI systems take on more autonomous work, questions of oversight, accountability and safety move from research papers into everyday operations, law and international relations.
+
+\section{A closing thought}
+
+In 1948 Claude Shannon modelled English as a process that generates one symbol after another, each depending on what came before. Seventy-eight years later, systems built on that idea write software, prove theorems, tutor children and keep millions of people company. Nobody planned it in detail: researchers found that one simple objective, pursued at enormous scale, kept producing abilities nobody had explicitly built.
+
+That history argues for humility about what comes next, and for understanding. The more people who grasp how these systems work, where they shine and where they fail, the better our collective choices about them will be. If this book has given you a working picture you can build on, it has done its job. Book~III goes deeper still.
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Durable trends: agents, RL-based reasoning, falling costs, strong open models, multimodality, industrial scale.
+    \item Open problems: reliability, continual learning, long-horizon judgement, data, RL beyond verification, interpretability.
+    \item Big questions: how far progress goes, who benefits, and how we keep meaningful control.
+  \end{itemize}
+\end{summarybox}

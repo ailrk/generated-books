@@ -1,0 +1,93 @@
+\chapter{The Stack as an Economy}
+\label{ch:stack}
+
+\epigraph{The computer industry is the only industry that is more fashion-driven than women's fashion.}{Larry Ellison}
+
+Book I described the computer as a tower of abstraction layers: physics, transistors, gates, microarchitecture, instruction set, operating system, applications. Each layer is also a market, with its own companies, margins and competitive dynamics. This chapter maps that economy: how big each layer is, where the profits concentrate, and the recurring economic forces that explain why.
+
+\section{From sand to services}
+
+Follow the money upward.
+
+\begin{table}[tbp]
+  \centering\small
+  \begin{tabular}{p{3.6cm}p{3.0cm}p{4.6cm}}
+    \toprule
+    Layer & Rough annual revenue (mid-2020s) & Leading firms \\
+    \midrule
+    Semiconductor equipment & \$100--130 bn & ASML, Applied Materials, Lam, Tokyo Electron, KLA \\
+    Semiconductor materials & $\sim$\$70 bn & Shin-Etsu, SUMCO, JSR, Entegris \\
+    EDA and IP & $\sim$\$20 bn & Synopsys, Cadence, Siemens EDA, Arm \\
+    Semiconductors (chips) & \$630--700 bn (2024--25) & Nvidia, Samsung, TSMC (foundry), Intel, SK hynix, Broadcom, Qualcomm \\
+    Electronics hardware (devices, servers) & trillions & Apple, Samsung, Dell, Lenovo, Foxconn (assembly) \\
+    Cloud infrastructure & \$300--400 bn & AWS, Microsoft Azure, Google Cloud \\
+    Software and IT services & trillions & Microsoft, Oracle, SAP, Accenture \\
+    \bottomrule
+  \end{tabular}
+  \caption{The computing economy by layer, very approximate. Foundry revenue is counted within semiconductors.}
+\end{table}
+
+Each layer is a customer of the one below. Equipment makers sell to fabs; fabs sell wafers to chip designers; chip designers sell to device and server makers; those sell to consumers, enterprises and cloud providers; cloud providers sell computation to everyone. A characteristic of the industry is that small layers can wield enormous leverage: ASML's annual revenue (around \texteuro28 billion in 2024) is tiny relative to the trillions that depend on its machines.
+
+\section{Recurring economic forces}
+
+\paragraph{High fixed costs, low marginal costs.} Designing a leading-edge chip costs hundreds of millions of dollars; building a fab, tens of billions; writing an operating system, billions. Copying software costs nothing, and making one more chip in an existing fab costs relatively little. Such economics reward scale and push markets toward concentration.
+
+\paragraph{Learning curves.} Manufacturing costs fall with cumulative volume as yields improve; the industry has tracked this since the 1960s (Texas Instruments and Boston Consulting Group popularised the ``experience curve'' partly from semiconductor data). The leader's volume advantage compounds into a cost advantage.
+
+\paragraph{Network effects and standards.} A processor architecture is valuable because software runs on it; software is written for architectures with many users. The same for operating systems, programming platforms (CUDA), and app stores. Standards produce lock-in and durable monopolies (x86 in PCs, Windows, iOS/Android duopoly).
+
+\paragraph{Modularity and disaggregation.} When interfaces between layers stabilise (the ISA, the foundry design kit, the PCIe bus), layers can be supplied by different companies, and the industry disaggregates into specialists. When performance demands tight integration across layers, vertical integration returns. The pendulum has swung several times: integrated (IBM, 1960s), disaggregated (PC era), re-integrated (Apple silicon, hyperscaler chips, Nvidia's full-stack systems).
+
+\paragraph{Cycles.} Semiconductor demand is volatile and capacity takes years to build, producing boom--bust cycles, most violent in memory. Industry revenue fell around 30\% in 2001, about 9\% in 2009, about 12\% in 2019, and roughly 8--10\% in 2023, before rising roughly 20\% in 2024 on AI demand.
+
+\section{Where profits pool}
+
+Profits are not distributed in proportion to revenue. Christensen's ``law of conservation of attractive profits'' suggests profits migrate to the layer where integration is hardest and performance matters most at a given time. In the PC era, profits pooled in Intel (processors) and Microsoft (operating system), while PC assemblers earned thin margins. In the smartphone era, Apple captured most of the industry's profit. In the AI era, Nvidia's data-centre gross margins rose above 70\%, and TSMC's gross margin rose to nearly 60\%, while many downstream AI application companies were unprofitable.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[ybar, width=10cm, height=5cm, bar width=12pt, ymin=0, ymax=85,
+      symbolic x coords={Nvidia,TSMC,ASML,Apple,Intel,Foxconn}, xtick=data,
+      ylabel={gross margin (\%)}, axis lines*=left, nodes near coords, nodes near coords style={font=\scriptsize},
+      label style={font=\small}, tick label style={font=\scriptsize}]
+      \addplot[fill=accent4!50, draw=accent4] coordinates {(Nvidia,75) (TSMC,56) (ASML,51) (Apple,46) (Intel,33) (Foxconn,6)};
+    \end{axis}
+  \end{tikzpicture}
+  \caption{Approximate gross margins around fiscal 2024--2025. Firms with hard-to-replicate positions earn far more per dollar of sales than assemblers.}
+\end{figure}
+
+\section{The firm types}
+
+\begin{itemize}
+  \item \textbf{Integrated device manufacturers} (IDMs): design and manufacture their own chips. Intel, Samsung, Texas Instruments, Micron, SK hynix, Infineon, STMicroelectronics.
+  \item \textbf{Fabless}: design only. Nvidia, Qualcomm, Broadcom, AMD (since spinning off its fabs as GlobalFoundries in 2009), MediaTek, Marvell, Apple's chip group.
+  \item \textbf{Foundries}: manufacture only. TSMC, GlobalFoundries, UMC, SMIC, plus Samsung Foundry and Intel Foundry as divisions of IDMs.
+  \item \textbf{OSATs}: outsourced assembly and test. ASE, Amkor, JCET.
+  \item \textbf{IP vendors}: license designs. Arm, Synopsys, Cadence, Imagination, SiFive.
+  \item \textbf{Systems companies}: Apple, Dell, HPE, Lenovo, Supermicro; contract manufacturers like Foxconn (Hon Hai), Quanta and Wistron that build devices and servers.
+  \item \textbf{Hyperscalers}: Amazon, Microsoft, Google, Meta, and in China Alibaba, Tencent, ByteDance, which buy computing at enormous scale and increasingly design their own chips and servers.
+\end{itemize}
+
+\begin{industry}[How an iPhone's value is split]
+  Studies of iPhone teardowns (Kraemer, Linden and Dedrick, 2011, and later analyses) found that Apple captured roughly half or more of the retail price as gross profit; component suppliers (Samsung, LG, Sony, TSMC, Qualcomm, Broadcom, memory makers) captured a substantial share; and final assembly in China, by Foxconn and others, captured only a few percent despite employing the most workers. The geography of value differs sharply from the geography of labour, a fact that shapes trade statistics and politics alike.
+\end{industry}
+
+\section{The capital intensity spiral}
+
+Each layer's capital needs have escalated. Fab cost, design cost and, most recently, AI data-centre cost have all risen faster than inflation for decades. In 2025 the largest US technology companies' combined capital expenditure exceeded \$350 billion, mostly for AI data centres, larger than the entire semiconductor industry's capital spending. Capital intensity raises barriers to entry, favours incumbents with cash flow, and draws in governments and sovereign funds. It also raises the stakes of mistakes: an over-built fab or an under-used data centre can destroy enormous value.
+
+\begin{keyidea}
+  Each layer of the computing stack is a market with high fixed costs, learning curves and network effects, which drive concentration. Profits pool where integration is hardest and alternatives scarcest; that location has moved from mainframes to PC processors and software, to smartphones, to AI accelerators and leading-edge foundry.
+\end{keyidea}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item The stack runs from equipment and materials (\$100s of billions) through chips (\$600--700 billion) to devices, cloud and software (trillions).
+    \item High fixed costs, learning curves, network effects and cycles shape every layer.
+    \item Profits concentrate in hard-to-replicate positions; margins vary from 75\% to single digits.
+    \item Firm types include IDMs, fabless, foundries, OSATs, IP vendors, systems makers and hyperscalers.
+    \item Capital intensity has escalated across the stack, raising barriers and stakes.
+  \end{itemize}
+\end{summarybox}

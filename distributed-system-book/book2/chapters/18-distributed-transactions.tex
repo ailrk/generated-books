@@ -1,0 +1,101 @@
+\chapter{Distributed Transactions}
+\label{ch:disttx}
+
+\epigraph{We believe it is better to have application programmers deal with performance problems due to overuse of transactions as bottlenecks arise, rather than always coding around the lack of transactions.}{Corbett et al., \emph{Spanner}, 2012}
+
+When a transaction touches data on several machines, those machines must agree on whether it commits, and their concurrency control must cooperate to provide isolation. This chapter covers atomic commit protocols (two-phase commit and its fault-tolerant descendants), the designs of Spanner, Percolator and Calvin, and the saga pattern for long-running workflows.
+
+\section{Atomic commit}
+
+The \term{atomic commit} problem: participants each vote yes or no; all must reach the same decision, commit or abort; the decision must be commit only if all voted yes; and if all vote yes and nothing fails, the decision must be commit. Unlike consensus, a single ``no'' forces abort.
+
+\section{Two-phase commit}
+
+\begin{enumerate}
+  \item \textbf{Prepare}: the coordinator sends \textsc{Prepare} to all participants. Each participant ensures it can commit (acquires locks, validates, and writes all the transaction's changes plus a ``prepared'' record to its durable log), then votes \textsc{Yes}. Or it votes \textsc{No} and aborts locally.
+  \item \textbf{Commit}: if all vote yes, the coordinator writes \textsc{Commit} to its own log (this is the \term{commit point}) and sends \textsc{Commit} to all; otherwise \textsc{Abort}. Participants apply the decision, release locks, and acknowledge.
+\end{enumerate}
+
+The key promise: a participant that has voted yes has given up its right to abort unilaterally. It must keep its locks and wait for the decision, even across crashes.
+
+\begin{worked}[The blocking scenario]
+  Coordinator C, participants P1 and P2. Both vote yes. C writes \textsc{Commit} to its log and then crashes before sending any \textsc{Commit} messages. P1 and P2 are \term{in doubt}: they've voted yes, so they can't abort (C may have committed, and might have told someone). They can't commit (perhaps someone voted no and C decided abort). They can ask each other, but both are in doubt. They must hold their locks until C recovers. If C's disk is lost, a human must decide.
+\end{worked}
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[node distance=1.3cm and 1.5cm, every node/.style={font=\sffamily\scriptsize}]
+    \node[blk, minimum width=1.7cm] (init) {working};
+    \node[blk, minimum width=1.7cm, right=of init] (prep) {prepared\\(in doubt)};
+    \node[blk, minimum width=1.7cm, right=of prep, fill=accent3!20] (com) {committed};
+    \node[blk, minimum width=1.7cm, below=of prep, fill=accent!15] (ab) {aborted};
+    \draw[arr] (init) -- node[above]{vote yes} (prep);
+    \draw[arr] (prep) -- node[above]{commit msg} (com);
+    \draw[arr] (prep) -- node[right]{abort msg} (ab);
+    \draw[arr] (init) |- node[pos=0.3, left]{vote no / timeout} (ab);
+  \end{tikzpicture}
+  \caption{A 2PC participant's states. Once prepared, only the coordinator's decision can move it on.}
+\end{figure}
+
+\paragraph{Three-phase commit} (Skeen, 1981) adds a pre-commit phase so participants can decide on their own if the coordinator fails, but it is correct only in a synchronous model with no partitions; under partitions it can violate atomicity. It's rarely used.
+
+\section{Making the coordinator fault tolerant}
+
+The modern solution is not a cleverer protocol but replication: make the coordinator's decision, and each participant's vote, durable in a consensus-replicated log. If the coordinator's leader crashes, a new leader of the coordinator's Raft or Paxos group reads the decision from the log and carries on. Gray and Lamport's \term{Paxos Commit} (2006) formalised this, showing that it costs little more than 2PC in message delays.
+
+Spanner, CockroachDB, TiDB and YugabyteDB all follow this pattern: each data partition is a consensus group, and 2PC runs between partition leaders, with each step a replicated log entry. A partition leader crashing doesn't block the transaction; another replica takes over within seconds.
+
+\section{Spanner}
+
+Spanner (Google, 2012) provides strictly serializable (Google calls it \term{externally consistent}) read--write transactions across globally distributed data.
+\begin{itemize}
+  \item Data is split into partitions (``splits''), each replicated with Paxos across zones or regions.
+  \item Read--write transactions use strict two-phase locking at partition leaders, and 2PC across partitions, with the coordinator itself a Paxos group.
+  \item Each transaction gets a commit timestamp $s$ from TrueTime. The coordinator picks $s \ge \texttt{TT.now().latest}$ and then performs \term{commit wait}: it doesn't release locks or report commit until $\texttt{TT.now().earliest} > s$. This guarantees that any transaction starting after the commit is reported will see a later true time, and so get a larger timestamp.
+  \item Read-only transactions and snapshot reads at a timestamp need no locks: any sufficiently up-to-date replica can serve them, using MVCC.
+\end{itemize}
+
+\begin{worked}[The cost of commit wait]
+  If TrueTime's uncertainty $\varepsilon$ is about 4\,ms, then $s$ is roughly 4\,ms ahead of the earliest possible true time when chosen, and commit wait lasts until the uncertainty window has passed: about $2\varepsilon \approx 8$\,ms in the worst case, and usually less, since it overlaps with Paxos replication. Google reported that improving its clock infrastructure reduced $\varepsilon$, and therefore commit-wait latency, substantially over time.
+\end{worked}
+
+CockroachDB, lacking atomic clocks, uses hybrid logical clocks with a configured maximum clock offset (default 500\,ms). Rather than waiting out the offset on every commit, a transaction that reads a value with a timestamp in its ``uncertainty window'' restarts at a higher timestamp. This gives serializability and, for most practical purposes, real-time ordering, at the cost of occasional retries; nodes whose clocks drift beyond the limit shut themselves down.
+
+\section{Percolator}
+
+Google's Percolator (2010), built for incremental web indexing on top of Bigtable, provides snapshot isolation using a central \term{timestamp oracle} and a clever trick: the lock and commit state of each transaction live in the data itself. One written cell is designated \term{primary}; committing the transaction is a single atomic write that replaces the primary's lock with a commit record. Other cells' locks point to the primary, so any reader encountering a stale lock can check the primary to see whether the transaction committed, and clean up. TiDB's storage layer, TiKV, uses a Percolator-style protocol.
+
+\section{Deterministic databases: Calvin}
+
+Calvin (Thomson, Abadi et al., 2012) inverts the usual order. Instead of executing transactions and then agreeing on the outcome, it first agrees, via a replicated log, on the \emph{order} of transaction inputs; then every replica executes them deterministically in that order. Since all replicas execute the same transactions in the same order, they reach the same state without 2PC. Aborts due to concurrency can't happen, because locks are acquired in the agreed order. The cost: transactions must declare their read and write sets in advance (or discover them with a reconnaissance step), and a slow transaction delays those behind it. FaunaDB was built on Calvin's ideas.
+
+\section{Sagas}
+
+Many business processes span services owned by different teams, take seconds to days, and can't hold locks that long. A \term{saga} (Garcia-Molina and Salem, 1987) splits such a process into a sequence of local transactions $T_1, T_2, \ldots, T_n$, each with a \term{compensating transaction} $C_i$ that semantically undoes it. If $T_k$ fails, run $C_{k-1}, \ldots, C_1$.
+
+\begin{itemize}
+  \item \textbf{Orchestration}: a central workflow engine (such as Temporal, AWS Step Functions, or a homegrown state machine) drives the steps and compensations, persisting its progress so it can resume after crashes.
+  \item \textbf{Choreography}: each service reacts to events from the previous one and emits its own, with no central coordinator.
+\end{itemize}
+
+Sagas give atomicity in the weak sense (eventually all-or-compensated) but not isolation: other transactions can see intermediate states, such as a hotel booked for a trip whose flight will be cancelled. Compensations may not perfectly undo (an email can't be unsent), and each step must be idempotent, since the orchestrator may retry it.
+
+\begin{pitfall}[Dual writes]
+  A service that updates its database and then publishes an event to a message broker, as two separate operations, will eventually crash between them, leaving the two out of sync. The \term{transactional outbox} pattern fixes this: write the event into an ``outbox'' table in the same local transaction as the data change, and have a separate process relay the outbox to the broker (at least once), or tail the database's change log directly.
+\end{pitfall}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Atomic commit requires unanimous yes to commit; 2PC solves it but blocks if the coordinator fails after participants prepare.
+    \item Replicating coordinator and participant state with consensus removes blocking; this is how modern distributed databases work.
+    \item Spanner combines Paxos, 2PL, 2PC and TrueTime commit wait for external consistency; CockroachDB uses HLCs and uncertainty restarts.
+    \item Percolator stores transaction state in the data with a primary lock; Calvin agrees on order first and executes deterministically.
+    \item Sagas use compensations for long-running cross-service workflows, without isolation; use an outbox to avoid dual writes.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item In 2PC, a participant times out waiting for \textsc{Prepare}. May it abort unilaterally? What if it times out after voting yes?
+  \item Spanner's TrueTime uncertainty is $\varepsilon=7$\,ms. What is the worst-case commit wait? How would doubling $\varepsilon$ affect throughput of a single hot row that every transaction updates?
+  \item Design a saga for ordering a product: reserve inventory, charge payment, create shipment. Give the compensating action for each step and identify one that can't be perfectly compensated.
+\end{exercises}

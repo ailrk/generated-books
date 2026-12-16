@@ -1,0 +1,70 @@
+\chapter{Open Problems}
+\label{ch:open}
+
+\epigraph{The important thing is not to stop questioning.}{Albert Einstein}
+
+This final chapter collects open problems from across the book into one list, grouped by theme. Each is stated briefly with a pointer to the relevant chapter. Some are well-defined technical questions; others are research programmes. All were open as of late 2026.
+
+\section{Foundations and theory}
+
+\begin{enumerate}
+  \item \textbf{Why do scaling laws hold, and can their exponents be changed?} Theories based on data manifolds, quanta and power-law spectra are suggestive but not predictive (\cref{ch:scaling3}).
+  \item \textbf{A theory of generalisation for Transformers trained by gradient descent on natural data}, including out-of-distribution, length and compositional generalisation (\cref{ch:infostats,ch:theory}).
+  \item \textbf{What can practical Transformers learn}, not just represent, with realistic precision, depth and training? (\cref{ch:theory})
+  \item \textbf{Why does Adam beat SGD for Transformers, and what is the right geometry for optimisation?} (\cref{ch:optim})
+  \item \textbf{A predictive theory of training instabilities} at scale (\cref{ch:stability}).
+\end{enumerate}
+
+\section{Architecture and efficiency}
+
+\begin{enumerate}[resume]
+  \item \textbf{Sub-quadratic sequence models that match attention} on recall and reasoning at frontier scale, or a proof that hybrids are necessary (\cref{ch:efficient}).
+  \item \textbf{Learned tokenisation} end to end, at scale (\cref{ch:tokenization}).
+  \item \textbf{Continual learning}: models that learn from deployment experience without forgetting or degradation (\cref{ch:sft,ch:longctx,ch:knowledge}).
+  \item \textbf{Sample efficiency}: closing part of the gap between human language acquisition ($\sim10^8$ words) and LLM training ($\sim10^{13}$ tokens).
+  \item \textbf{Effective long context}: closing the gap between nominal and effective context on multi-hop tasks (\cref{ch:longctx}).
+\end{enumerate}
+
+\section{Training and data}
+
+\begin{enumerate}[resume]
+  \item \textbf{Data valuation}: which data produces which capabilities, measurably and at scale (\cref{ch:data}).
+  \item \textbf{Synthetic data that adds information}, and a theory of when self-training helps or collapses (\cref{ch:data}).
+  \item \textbf{RL beyond verifiable domains}: rewarding good writing, judgement and research without reward hacking (\cref{ch:prefs,ch:reasoningrl}).
+  \item \textbf{Does RL discover or only sharpen?} A clear account of when reinforcement learning expands capability (\cref{ch:reasoningrl}).
+  \item \textbf{Joint allocation of compute} across pre-training, RL and inference (\cref{ch:scaling3}).
+\end{enumerate}
+
+\section{Reliability and knowledge}
+
+\begin{enumerate}[resume]
+  \item \textbf{Calibrated, honest uncertainty} that survives post-training, for answers, reasoning steps and agent actions (\cref{ch:factuality}).
+  \item \textbf{Robust knowledge editing and verifiable unlearning} (\cref{ch:knowledge}).
+  \item \textbf{Faithful reasoning}: chains of thought that reflect the actual computation, and stay monitorable under training pressure (\cref{ch:reasoningrl,ch:alignment}).
+  \item \textbf{Agent reliability}: from pass@1 to pass$^k$ on long-horizon tasks (\cref{ch:agents3}).
+\end{enumerate}
+
+\section{Understanding and safety}
+
+\begin{enumerate}[resume]
+  \item \textbf{Complete mechanistic explanations} of non-trivial behaviours in production models, and automated tools that produce them (\cref{ch:interp}).
+  \item \textbf{Interpretability for auditing}: reliably detecting hidden objectives, deception and backdoors (\cref{ch:interp,ch:security}).
+  \item \textbf{Scalable oversight} for tasks where models exceed their overseers (\cref{ch:alignment}).
+  \item \textbf{Defences against prompt injection} with guarantees, for general agents (\cref{ch:security}).
+  \item \textbf{Detecting evaluation awareness and sandbagging} (\cref{ch:eval3}).
+  \item \textbf{Safety cases} rigorous enough for high-stakes deployment (\cref{ch:alignment}).
+\end{enumerate}
+
+\section{Measurement and society}
+
+\begin{enumerate}[resume]
+  \item \textbf{Benchmarks that remain informative} as capabilities grow, and reliable forecasting of specific capabilities (\cref{ch:eval3,ch:scaling3}).
+  \item \textbf{Causal measurement of economic and cognitive effects} at scale (\cref{ch:society3}).
+  \item \textbf{Pluralistic alignment}: whose values, decided how, without sycophancy (\cref{ch:prefs,ch:multilingual}).
+  \item \textbf{Equitable multilingual capability} at reasonable cost (\cref{ch:multilingual}).
+  \item \textbf{The moral status of AI systems}: how to reason under deep uncertainty about whether models have experiences that matter.
+\end{enumerate}
+
+\section{A closing note}
+
+Every chapter of this book ends with questions nobody can yet answer. That's the sign of a young science, not a finished one. The most important results of the next decade will likely come from people who understand the foundations well enough to notice what everyone else takes for granted. If this book has helped you see where the edges of knowledge are, you're ready to start pushing on them.

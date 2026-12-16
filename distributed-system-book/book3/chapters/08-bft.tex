@@ -1,0 +1,110 @@
+\chapter{Byzantine Agreement: From PBFT to Blockchains}
+\label{ch:bft}
+
+\epigraph{The problem of reaching agreement in the presence of faults \ldots{} is surprisingly subtle.}{Pease, Shostak and Lamport, 1980}
+
+Byzantine fault tolerance went from a theoretical curiosity in the 1980s, to a practical technique with PBFT in 1999, to a multi-billion-dollar research and engineering field with blockchains in the 2010s. This chapter covers the main protocols and their analysis: authenticated synchronous agreement, PBFT and its view change, HotStuff and the drive to linear communication, asynchronous BFT, DAG-based protocols, and the formal analysis of Nakamoto consensus.
+
+\section{Problems and definitions}
+
+\begin{description}[leftmargin=1.2em, style=nextline]
+  \item[Byzantine broadcast] A designated sender has an input; all correct processes must output the same value, which is the sender's input if the sender is correct.
+  \item[Byzantine agreement (consensus)] Every process has an input; correct processes output the same value; if all correct processes have the same input $v$, they output $v$ (\emph{weak} or \emph{unanimity} validity). \emph{External validity} (Cachin et al., 2001) instead requires the output to satisfy an application predicate, such as ``is a valid block.''
+  \item[State machine replication / atomic broadcast] Agreement on an ever-growing sequence, with liveness: every transaction submitted by a correct client is eventually included.
+\end{description}
+
+\section{Synchronous protocols}
+
+\paragraph{Dolev--Strong} (1983) solves authenticated broadcast for any $f < n$ in $f+1$ rounds: the sender signs its value; in round $r$, a process accepting a value with $r$ distinct signatures (including the sender's) adds its own and forwards it. At the end, a process outputs the value if it accepted exactly one, else a default. The signature chain prevents faulty processes from introducing new values late.
+
+Modern synchronous protocols (Sync HotStuff, 2020; Abraham et al.'s work on optimal good-case latency) aim for latency close to the actual delay $\delta$ in the common case while tolerating $f < n/2$, using the known bound $\Delta$ only for safety. The \emph{good-case latency} of synchronous BFT has been characterised precisely (Abraham, Nayak, Ren and Xiang, 2021).
+
+\section{PBFT revisited}
+
+PBFT (Castro and Liskov, 1999; full version in \emph{ACM TOCS} 2002) achieves SMR in partial synchrony with $n = 3f + 1$. Book~II described its three normal-case phases. Here we focus on why the \emph{view change} is correct.
+
+\paragraph{Certificates.} A \emph{prepared certificate} for $(v, n, d)$ (view, sequence number, digest) consists of a pre-prepare and $2f$ matching prepares from distinct replicas. A \emph{commit certificate} consists of $2f+1$ commits.
+
+\begin{lemma}
+  No two prepared certificates exist for the same $(v, n)$ with different digests.
+\end{lemma}
+\begin{proof}
+  Each certificate has $2f+1$ distinct replicas; two such sets intersect in at least $f+1$, including a correct replica, which prepares at most one digest per $(v,n)$.
+\end{proof}
+
+\paragraph{View change.} When replicas time out on primary $v$, they send \textsc{View-Change} messages to the new primary containing their prepared certificates. The new primary collects $2f+1$ view-change messages and computes, for each sequence number, the request with a prepared certificate in the highest view (or a null request), and broadcasts a \textsc{New-View} message containing the proofs. Backups verify the computation.
+
+\begin{lemma}
+  If a request commits at $(v, n)$ at a correct replica, then the \textsc{New-View} for any $v' > v$ assigns that request to $n$.
+\end{lemma}
+\begin{proof}[Sketch]
+  Commit at a correct replica implies $2f+1$ replicas (so $\ge f+1$ correct) prepared it at $v$. The new primary's $2f+1$ view-change messages intersect those in a correct replica, which reports its prepared certificate. Any prepared certificate for $n$ in a view in $(v, v')$ must be for the same request (by induction on views). So the highest-view certificate is for this request.
+\end{proof}
+
+PBFT's original view change sends $\Oh(n)$ certificates of size $\Oh(n)$ each to each of $n$ replicas: $\Oh(n^3)$ total. Checkpoints garbage-collect logs; MACs replaced signatures for speed in the original implementation, complicating the view change considerably.
+
+\section{HotStuff and linearity}
+
+\paragraph{Responsiveness versus linearity.} Tendermint (2016) and Casper FFG achieved linear normal-case communication by sending votes to a leader, but their view change waited a fixed $\Delta$ to ensure the new leader learned the highest locked value: not optimistically responsive. PBFT is responsive but quadratic. HotStuff (Yin, Malkhi, Reiter, Gueta and Abraham, PODC 2019) achieved both by adding a phase.
+
+\paragraph{Mechanism.} Each phase, replicas send votes to the leader, which combines $2f+1$ votes into a \emph{quorum certificate} (QC), compactly represented with threshold signatures, and broadcasts it. Three chained phases (prepare, pre-commit, commit) then decide. A replica \emph{locks} on a value when it sees a pre-commit QC. A new leader simply proposes extending the highest QC it knows (from $n - f$ replicas' new-view messages); a replica votes if the proposal extends its locked block, \emph{or} the proposal's justifying QC is from a higher view than its lock. The extra phase guarantees that if any correct replica locked on a value, a new leader can always obtain a QC high enough to convince everyone, without waiting.
+
+\paragraph{Chaining and pipelining.} In \emph{Chained HotStuff}, each block's QC serves as the next phase for its predecessors, so one phase per block suffices in steady state, and leaders can rotate every block. A block commits when it heads a ``three-chain'' of consecutive-view QCs.
+
+\paragraph{Successors.} Fast-HotStuff and Jolteon/DiemBFT v4 (2021) recover two-phase latency in the common case with quadratic view changes only on failures; HotStuff-2 (Malkhi and Nayak, 2023) shows two phases suffice for optimistic responsiveness with linear view change in most cases. A long line of work analyses \emph{view synchronisation}: getting correct replicas into the same view after GST with linear communication (Cogsworth, Naor--Keidar, LP22).
+
+\section{Asynchronous BFT}
+
+Partially synchronous protocols lose liveness when the network is adversarial (e.g.\ during a targeted denial-of-service against leaders). Asynchronous protocols remain live, at the cost of randomisation.
+
+\paragraph{Building blocks.} \emph{Reliable broadcast} (Bracha, 1987): with $n > 3f$, echo and ready phases ensure all correct processes deliver the same message or none. \emph{Asynchronous binary agreement} (ABA) with a common coin, e.g.\ Mostéfaoui, Moumen and Raynal (2014). \emph{Asynchronous common subset} (ACS): agree on a subset of at least $n - f$ proposals (Ben-Or, Kelmer and Rabin, 1994).
+
+\paragraph{HoneyBadgerBFT} (Miller, Xia, Croman, Shi and Song, CCS 2016) runs ACS each epoch: every replica reliably broadcasts a batch of (threshold-encrypted) transactions, then $n$ parallel ABA instances decide which batches to include. Threshold encryption prevents the adversary from censoring transactions based on content. \textbf{Dumbo} (2020) and successors reduce the number of ABA instances; \textbf{VABA} (Abraham, Malkhi and Spiegelman, 2019) achieves expected constant rounds and $\Oh(n^2)$ messages for validated agreement, optimal for asynchronous BFT.
+
+\section{DAG-based BFT}
+
+A recent and practically important family separates \emph{data dissemination} from \emph{ordering}. Replicas continuously broadcast blocks of transactions, each referencing $\ge n - f$ blocks from the previous round, forming a round-structured DAG. Reliable broadcast (or certificates of availability) ensures every correct replica eventually has the same DAG. Ordering is then derived \emph{locally} from the DAG, with no extra messages:
+\begin{itemize}
+  \item \textbf{DAG-Rider} (Keidar, Kokoris-Kogias, Naor and Spiegelman, PODC 2021): asynchronous, uses a common coin to select a leader block every few rounds; a leader block is committed if enough later blocks reference it.
+  \item \textbf{Narwhal and Tusk} (Danezis et al., EuroSys 2022): Narwhal is the dissemination layer, achieving very high throughput by sharding workers; Tusk the asynchronous ordering layer.
+  \item \textbf{Bullshark} (Spiegelman et al., CCS 2022): partially synchronous fast path on the same DAG.
+  \item \textbf{Mysticeti} (Babel et al., 2023--2024) and \textbf{Shoal} reduce latency by committing uncertified DAG blocks or pipelining leaders; deployed in Sui and Aptos.
+\end{itemize}
+
+\begin{keyidea}[Throughput from dissemination, latency from ordering]
+  Leader-based BFT bottlenecks on the leader's bandwidth. DAG protocols let every replica disseminate data in parallel, and the ``consensus'' becomes a zero-message interpretation of the shared DAG. The research frontier is cutting the latency added by certification and leader selection.
+\end{keyidea}
+
+\section{Nakamoto consensus, formally}
+
+Garay, Kiayias and Leonardos's ``Bitcoin Backbone Protocol'' (Eurocrypt 2015) gave the first rigorous analysis. In a synchronous round model where each of $n$ parties makes $q$ hash queries per round, with honest fraction of computational power $> 1/2$ (with a margin depending on the block production rate relative to delay), the protocol satisfies:
+\begin{itemize}
+  \item \textbf{Common prefix}: for honest parties' chains at any two rounds, removing the last $k$ blocks from one gives a prefix of the other, except with probability exponentially small in $k$.
+  \item \textbf{Chain quality}: any $\ell$ consecutive blocks contain a fraction of honest blocks close to the honest fraction of power.
+  \item \textbf{Chain growth}: chains grow at a rate proportional to the honest block production rate.
+\end{itemize}
+Pass, Seeman and shelat (2017) extended this to partial synchrony with bounded delay $\Delta$, showing the honest majority required increases with $\Delta$ relative to block time. \textbf{Selfish mining} (Eyal and Sirer, 2014) showed that miners with roughly a third of the power (less with favourable network position) can gain more than their fair share by withholding blocks, so incentive compatibility doesn't hold at the 50\% threshold.
+
+\paragraph{Proof of stake.} Ouroboros (Kiayias et al., 2017) and its successors analyse longest-chain protocols where leaders are elected in proportion to stake, using verifiable random functions. Algorand (Gilad et al., SOSP 2017) uses cryptographic sortition to select a small random committee per step that runs a BFT protocol, achieving finality in seconds with scalability in the number of users. Ethereum's Gasper combines a longest-chain-like fork choice (LMD-GHOST) with a finality gadget (Casper FFG); its analysis revealed balancing attacks and other subtleties, motivating newer designs such as single-slot finality.
+
+\paragraph{The availability--finality dilemma.} Neu, Tas and Tse (2021) proved that no protocol can be both \emph{dynamically available} (live when participation fluctuates unpredictably) and \emph{finalising} under partitions; Ethereum's ``ebb-and-flow'' design provides a dynamically available chain with a finalised prefix, a blockchain-flavoured CAP theorem.
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Dolev--Strong gives synchronous authenticated broadcast for any $f$; modern synchronous protocols target good-case latency.
+    \item PBFT's safety across view changes rests on intersecting $2f+1$ certificates; its view change is $\Oh(n^3)$.
+    \item HotStuff achieves linear, responsive BFT by adding a phase and using threshold-signature QCs; successors trade phases and view-change cost.
+    \item Asynchronous BFT (HoneyBadger, VABA) uses reliable broadcast, ACS and common coins; DAG protocols separate dissemination from ordering.
+    \item Nakamoto consensus satisfies common prefix, chain quality and chain growth with honest majority; incentives and dynamic availability add new impossibility results.
+  \end{itemize}
+\end{summarybox}
+
+\section*{Research directions}
+Latency-optimal DAG protocols; accountability (identifying and punishing provably faulty replicas, as in Polygraph and BFT forensics); MEV and fair ordering (preventing replicas or leaders from profiting by reordering transactions); BFT with heterogeneous trust; post-quantum signatures in BFT protocols.
+
+\begin{exercises}
+  \item Prove that Dolev--Strong requires $f+1$ rounds: what goes wrong if processes stop after $f$ rounds?
+  \item In HotStuff, explain why removing the pre-commit phase breaks optimistic responsiveness. Give the execution in which a new leader can't make progress without waiting.
+  \item Show that Bracha's reliable broadcast guarantees totality: if one correct process delivers $m$, every correct process does.
+  \item Using the Nakamoto white paper's calculation, compute the probability that an attacker with 30\% of hash power ever catches up from 6 blocks behind.
+\end{exercises}

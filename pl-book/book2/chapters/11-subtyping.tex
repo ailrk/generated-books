@@ -1,0 +1,120 @@
+\chapter{Subtyping, Objects and Classes}
+\label{ch:subtyping}
+
+\epigraph{If for each object $o_1$ of type $S$ there is an object $o_2$ of type $T$ such that for all programs $P$ defined in terms of $T$, the behavior of $P$ is unchanged when $o_1$ is substituted for $o_2$, then $S$ is a subtype of $T$.}{Barbara Liskov, 1987}
+
+Object-oriented languages let you pass a \texttt{Cat} where an \texttt{Animal} is expected. This is \term{subtyping}, and it is subtler than it looks: getting it wrong for function types, mutable fields or generics produces unsound type systems, and several mainstream languages have shipped with exactly those bugs. This chapter develops subtyping formally and then uses it to understand objects and classes.
+
+\section{The subsumption rule}
+
+Write $S <: T$ for ``$S$ is a subtype of $T$''. The intended meaning is \term{substitutability}: a value of type $S$ can be used wherever a $T$ is expected. Typing gets one new rule:
+\[
+  \inferrule{\hast{\Gamma}{e}{S} \\ S <: T}{\hast{\Gamma}{e}{T}}\;\rulename{T-Sub}
+\]
+The subtype relation is reflexive and transitive, and is defined by rules for each type constructor.
+
+\section{Records: width and depth}
+
+For records:
+\begin{mathpar}
+  \inferrule{ }{\{l_1{:}\tau_1, \ldots, l_n{:}\tau_n, l_{n+1}{:}\tau_{n+1}\} <: \{l_1{:}\tau_1, \ldots, l_n{:}\tau_n\}}\;\rulename{S-Width}
+  \and
+  \inferrule{\sigma_i <: \tau_i \text{ for each } i}{\{l_i{:}\sigma_i\} <: \{l_i{:}\tau_i\}}\;\rulename{S-Depth}
+\end{mathpar}
+A record with \emph{more} fields is a subtype: anything that only needs \texttt{x} and \texttt{y} can be given a record with \texttt{x}, \texttt{y} and \texttt{z}. Also, field order doesn't matter (permutation).
+
+\section{Functions: contravariance}
+
+When is $S_1 \to S_2 <: T_1 \to T_2$? A function of type $S_1 \to S_2$ is used where a $T_1 \to T_2$ is expected. The context will call it with arguments of type $T_1$, so it must accept those: $T_1 <: S_1$. The context will use the results as $T_2$s, so $S_2 <: T_2$:
+\[
+  \inferrule{T_1 <: S_1 \\ S_2 <: T_2}{S_1 \to S_2 <: T_1 \to T_2}\;\rulename{S-Arrow}
+\]
+The function type is \term{contravariant} in its argument (the order flips) and \term{covariant} in its result (the order is preserved).
+
+\begin{worked}[Why contravariance]
+Let $\ty{Cat} <: \ty{Animal}$. Suppose \texttt{groom : Animal -> Unit} and \texttt{feedCat : Cat -> Unit}. A procedure \texttt{daily(f : Cat -> Unit)} calls \texttt{f(tom)} with a cat. Passing \texttt{groom} is fine: it can handle any animal, including cats. So $\ty{Animal}\to\Unit <: \ty{Cat}\to\Unit$. Conversely, a procedure expecting \texttt{Animal -> Unit} might call it on a dog; passing \texttt{feedCat} would be unsafe.
+\end{worked}
+
+\section{Mutable references: invariance}
+
+For a mutable reference cell $\ty{Ref}\ \tau$ you can read (a covariant use) and write (a contravariant use). Both together force \term{invariance}: $\ty{Ref}\ S <: \ty{Ref}\ T$ only if $S = T$ (or more precisely $S <: T$ and $T <: S$).
+
+\begin{pitfall}[Java's covariant arrays]
+  Java (and C\#) made arrays covariant: \texttt{String[]} is a subtype of \texttt{Object[]}. That's unsound for writing:
+\begin{lstlisting}[language=Java]
+String[] strs = new String[1];
+Object[] objs = strs;        // allowed by covariance
+objs[0] = Integer.valueOf(1); // type checks, but...
+String s = strs[0];           // ...would be an Integer!
+\end{lstlisting}
+  Java patches the hole with a run-time check on every array store, which throws \texttt{ArrayStoreException}. The decision predates generics; it let methods like \texttt{sort(Object[])} work on all arrays. Generic collections, added later, are invariant.
+\end{pitfall}
+
+\section{Variance in generics}
+
+A generic type constructor $F$ can be covariant ($S <: T$ implies $F\,S <: F\,T$), contravariant (implies $F\,T <: F\,S$) or invariant. Immutable lists are naturally covariant; consumers (comparators, sinks) are contravariant. Languages express this in two ways:
+\begin{itemize}
+  \item \textbf{Declaration-site variance}: annotate the type parameter where the type is declared. Scala's \texttt{List[+A]}, C\#'s \texttt{IEnumerable<out T>}, Kotlin's \texttt{out}/\texttt{in}.
+  \item \textbf{Use-site variance}: annotate at each use. Java's wildcards \texttt{List<? extends Animal>} (read-only, covariant) and \texttt{Comparator<? super Cat>} (contravariant). The mnemonic is PECS: ``producer extends, consumer super''.
+\end{itemize}
+
+\section{Bounded quantification}
+
+Combining subtyping with polymorphism gives \term{bounded quantification}, $\forall \alpha <: T.\,\tau$: ``for every type $\alpha$ that is a subtype of $T$''. Cardelli and Wegner (1985) introduced it; the calculus $F_{<:}$ (``F-sub'') is its standard formalisation. Java's \texttt{<T extends Comparable<T>>} is \term{F-bounded} quantification, where the bound mentions the variable (Canning et al.\ 1989).
+
+Benjamin Pierce proved in 1992 that subtyping in full $F_{<:}$ is undecidable. Real languages use restricted variants, and their type checkers can still loop or blow up on adversarial inputs. Radu Grigore showed in 2017 that Java's generics are Turing complete, so Java type checking is undecidable.
+
+\section{Nominal and structural subtyping}
+
+\begin{itemize}
+  \item \textbf{Nominal}: $S <: T$ only if declared (\texttt{class Cat extends Animal}). Java, C\#, C++, Swift, Kotlin.
+  \item \textbf{Structural}: $S <: T$ if $S$ has at least the members of $T$, with compatible types, whatever the declarations. OCaml objects, TypeScript, Go interfaces.
+\end{itemize}
+Nominal typing captures intent (two types with the same shape may mean different things) and gives clearer error messages; structural typing is more flexible and composes better for code you don't own. TypeScript chose structural typing to describe existing JavaScript; Go chose it so that types satisfy interfaces implicitly.
+
+\section{Objects}
+
+What is an object, type-theoretically? The simplest model: a record of functions (methods) sharing hidden state.
+\begin{lstlisting}[language=ML]
+let counter () =
+  let n = ref 0 in
+  { get = (fun () -> !n); inc = (fun () -> n := !n + 1) }
+\end{lstlisting}
+The state \texttt{n} is encapsulated by the closure. \term{Dynamic dispatch} is just calling a function stored in a record. The type of objects is a record type, and record subtyping gives object subtyping.
+
+The difficulty is \term{self}: methods in a class can call other methods of the same object via \texttt{this}, and a subclass can override them, so \texttt{this} must refer to the \emph{final} object. Modelling self requires recursion over the object (\term{open recursion}). Abadi and Cardelli's \emph{A Theory of Objects} (1996) gave object calculi with self as primitive; Kim Bruce, Pierce and others studied encodings in typed lambda calculi with recursive and existential types.
+
+\paragraph{Binary methods.} A method like \texttt{equals(other)} should take another object of the \emph{same} type. With subtyping this is awkward: a \texttt{Point.equals(Point)} overridden in \texttt{ColorPoint} should take a \texttt{ColorPoint}, but contravariance demands it accept any \texttt{Point}. This is a classic, still-debated design problem.
+
+\section{Classes and inheritance}
+
+\term{Classes} are templates for objects; \term{inheritance} reuses a class's implementation in another. Two different relations are often conflated:
+\begin{itemize}
+  \item \textbf{Subtyping} is about interfaces: can an $S$ be used as a $T$?
+  \item \textbf{Inheritance} is about implementation reuse: is $S$'s code built from $T$'s?
+\end{itemize}
+Cook, Hill and Canning's ``Inheritance Is Not Subtyping'' (1990) showed they can diverge. Most mainstream languages tie them together (a subclass is a subtype), and this is the source of the \term{fragile base class} problem: changing a superclass's implementation can break subclasses that depended on how its methods call each other.
+
+The Liskov Substitution Principle in the epigraph is \emph{behavioural} subtyping: subtypes must satisfy the superclass's specification, not just its type signature (Liskov and Wing, 1994). The classic counterexample is a \texttt{Square} that inherits from \texttt{Rectangle}: setting the width of a square also changes its height, violating what clients of \texttt{Rectangle} may assume.
+
+\paragraph{Featherweight Java.} Igarashi, Pierce and Wadler (1999) captured the core of Java's classes in a calculus small enough to prove type safety in a few pages: classes, fields, methods, inheritance, casts, and nothing else, not even assignment. It has been extended to model generics, inner classes, lambdas and more.
+
+\paragraph{Alternatives to inheritance.} \term{Mixins} (Bracha and Cook, 1990) and \term{traits} (Sch\"arli et al., 2003; Scala, PHP, Rust's different trait concept) compose behaviour without single-inheritance hierarchies. Go and Rust have no implementation inheritance at all.
+
+\begin{summarybox}
+\begin{itemize}
+  \item Subsumption lets a subtype stand in for a supertype.
+  \item Records: width, depth and permutation subtyping.
+  \item Functions are contravariant in arguments and covariant in results; mutable references are invariant.
+  \item Java's covariant arrays are unsound and need run-time checks.
+  \item Variance can be declared at the definition site or at the use site; bounded quantification combines subtyping with polymorphism and is undecidable in general.
+  \item Objects can be modelled as records of closures; self needs open recursion. Inheritance is not subtyping.
+\end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Is $(\ty{Animal}\to\ty{Cat})\to\Unit <: (\ty{Cat}\to\ty{Animal})\to\Unit$? Justify with the rules.
+  \item Show that if $\ty{Ref}$ were covariant, preservation would fail. Construct the program.
+  \item Write a \texttt{max} method in Java with signature \texttt{<T extends Comparable<? super T>> T max(List<? extends T>)}. Explain each bound.
+  \item Give an example where two classes have the same structure but should not be interchangeable.
+\end{exercises}

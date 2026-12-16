@@ -1,0 +1,115 @@
+\chapter{Evaluation: Knowing What a Model Can Do}
+\label{ch:eval}
+
+\epigraph{Not everything that can be counted counts, and not everything that counts can be counted.}{William Bruce Cameron}
+
+How good is a model? Better than last month's? Good enough for your use? Safe to release? These questions sound simple, and they're among the hardest in the field. Evaluation shapes what gets built, because labs optimise what they measure. This chapter covers the main approaches and their pitfalls.
+
+\section{Benchmarks}
+
+A \term{benchmark} is a fixed set of tasks with a scoring rule. Some landmarks:
+
+\begin{table}[H]
+  \centering
+  \small
+  \begin{tabular}{@{}p{2.6cm}p{5.6cm}p{2.8cm}@{}}
+    \toprule
+    Benchmark & What it tests & Fate \\
+    \midrule
+    GLUE / SuperGLUE (2018--19) & Sentence-level language understanding & Saturated within about a year \\
+    MMLU (2020) & Multiple-choice questions in 57 academic subjects & Saturated around 90\% \\
+    GSM8K (2021) & Grade-school maths word problems & Saturated \\
+    HumanEval (2021) & Writing short Python functions & Saturated \\
+    GPQA (2023) & ``Google-proof'' graduate-level science questions & Largely saturated \\
+    SWE-bench (2023) & Fixing real GitHub issues & Still informative in harder variants \\
+    Humanity's Last Exam (2025) & Very hard expert questions across fields & Rising quickly \\
+    FrontierMath (2024) & Research-level mathematics problems & Rising quickly \\
+    \bottomrule
+  \end{tabular}
+  \caption{Some influential benchmarks. Most were ``solved'' far faster than their creators expected.}
+\end{table}
+
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[width=9cm, height=4.6cm, xmin=2019, xmax=2026.5, ymin=0, ymax=100, axis lines=left,
+      xlabel={year}, ylabel={best score (\%)}, label style={font=\small}, tick label style={font=\scriptsize},
+      xticklabel style={/pgf/number format/1000 sep=}, xtick={2019,2020,2021,2022,2023,2024,2025,2026}]
+      \addplot[thick, ink!45, domain=2019:2026.5, samples=60] {90/(1+exp(-3*(x-2019.6)))};
+      \addplot[thick, accent2, domain=2019:2026.5, samples=60] {90/(1+exp(-1.7*(x-2022.2)))};
+      \addplot[thick, accent3, domain=2019:2026.5, samples=60] {95/(1+exp(-2.2*(x-2022.8)))};
+      \addplot[thick, accent, domain=2019:2026.5, samples=60] {85/(1+exp(-2*(x-2024.6)))};
+      \node[font=\scriptsize, ink!60] at (axis cs:2019.6,95) {GLUE-like};
+      \node[font=\scriptsize, accent2] at (axis cs:2021.3,58) {MMLU-like};
+      \node[font=\scriptsize, accent3] at (axis cs:2023.6,40) {GSM8K-like};
+      \node[font=\scriptsize, accent] at (axis cs:2025.6,25) {SWE-bench-like};
+    \end{axis}
+  \end{tikzpicture}
+  \caption{Schematic benchmark lifecycles: each new benchmark starts hard and saturates within a few years, prompting a harder successor.}
+\end{figure}
+The pattern is consistent: a benchmark is introduced as very hard, frontier models improve on it steadily, and within one to three years it's \term{saturated}, with top scores near the ceiling and no longer distinguishing models. Benchmark designers have responded with ever harder tests, written by experts and kept private.
+
+\section{Contamination}
+
+LLMs are trained on huge web scrapes, and benchmark questions often end up in that data, sometimes with answers. A model that has seen the test can score well by memory rather than skill. This is \term{contamination}. Signs include suspiciously good performance on old benchmarks but not on fresh questions of the same kind. Defences include private held-out test sets, benchmarks built from material created after a model's training cutoff, and canary strings that let labs filter benchmark data out of training sets.
+
+\section{Goodhart again}
+
+Once a benchmark becomes a target, labs (consciously or not) tune toward it: choosing data mixtures that boost it, tweaking prompts, reporting the best of several runs. Scores rise faster than the underlying ability. A healthy habit is to look at many benchmarks across different skills, prefer recent ones, and treat any single number with suspicion.
+
+\section{Human evaluation and arenas}
+
+For open-ended tasks like writing, conversation and advice, there may be no single right answer. Human judges can compare outputs, but carefully designed human evaluations are slow and expensive. \term{Chatbot Arena} (LMArena), launched in 2023, crowdsourced the process: users chat with two anonymous models side by side and vote for the better response, and an Elo-style rating (as in chess) ranks models. Arenas capture real user preferences at scale, but they reward what casual users like, such as length, formatting and confident tone, which isn't always what's correct or useful, and they can be gamed.
+
+\section{LLM-as-judge}
+
+A strong model can grade another model's outputs against a rubric. This is fast, cheap and surprisingly consistent with human judgement for many tasks, and it has become the workhorse of everyday evaluation. Its known biases include a preference for longer answers, for answers in the first position, and for outputs that resemble its own style. Good practice: use clear rubrics, randomise order, check agreement with human judgement on a sample, and never let a model grade itself on tasks where it has a stake.
+
+\section{Statistics matter}
+
+Benchmark differences are often small, and small test sets are noisy. If a benchmark has $n$ questions and a model gets a fraction $p$ right, the standard error of that accuracy is about
+\begin{equation}
+  \mathrm{SE} = \sqrt{\frac{p(1-p)}{n}} .
+\end{equation}
+
+\begin{worked}[Is the difference real?]
+  On a 500-question benchmark, model A scores 82\% and model B 80\%. The standard error for each is about $\sqrt{0.81\times0.19/500}\approx1.8$ percentage points. A 2-point gap is within the noise; you can't confidently say A is better. On 10{,}000 questions, the standard error would be about 0.4 points, and the same gap would be meaningful.
+\end{worked}
+
+Results also vary with prompt wording, sampling temperature, and the number of attempts allowed (``pass@1'' versus ``pass@10''). Comparisons are only fair when these are held fixed.
+
+\section{Evaluating for your own use}
+
+Public benchmarks tell you little about whether a model will work for \emph{your} task. The most valuable evaluation is usually a custom one:
+\begin{enumerate}
+  \item Collect real examples of the task, including hard and unusual cases.
+  \item Define what a good output is, as concretely as possible.
+  \item Score automatically where you can (exact matches, tests, schema validity), with an LLM judge where you must, and with human review on a sample.
+  \item Re-run the evaluation whenever you change the model, the prompt or the pipeline.
+\end{enumerate}
+Teams that build such evaluations early ship more reliable products, because they can tell whether a change actually helped.
+
+\section{Safety and capability evaluations}
+
+Before releasing frontier models, labs and government institutes test for dangerous capabilities: whether the model gives meaningful help toward biological or chemical weapons, can carry out cyberattacks, can replicate itself or evade oversight, or behaves deceptively in tests. These evaluations feed into release decisions under labs' safety frameworks (\cref{ch:safety}). They're hard to design: a model might hide capabilities, the right threshold is debatable, and tests can't cover every way a capability could be used.
+
+\begin{keyidea}
+  Evaluation is a moving target. Benchmarks saturate and leak; arenas reward style; judges have biases; small differences are noise. Trust converging evidence from many sources, and build your own tests for anything that matters to you.
+\end{keyidea}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Benchmarks measure fixed skills but saturate quickly and can be contaminated.
+    \item Arenas capture user preferences but reward style; LLM judges are cheap but biased.
+    \item Report uncertainty: small benchmarks have large standard errors.
+    \item Custom evaluations on real tasks are the most useful for applications.
+    \item Dangerous-capability evaluations inform release decisions but are hard to make complete.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Compute the standard error for a model scoring 50\% on a 200-question benchmark. How many questions would you need to halve it?
+  \item Suggest two ways a lab could detect whether its model has memorised a benchmark.
+  \item Design a five-item evaluation for an assistant that drafts polite replies to customer complaints. How would you score it?
+\end{exercises}

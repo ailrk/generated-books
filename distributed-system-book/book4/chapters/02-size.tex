@@ -1,0 +1,83 @@
+\chapter{How Big Is the Cloud?}
+\label{ch:size}
+
+\epigraph{The cloud is just someone else's computer, and someone else is getting very rich.}{Industry joke}
+
+Measuring the cloud is harder than it sounds: definitions differ, companies report revenue in incompatible categories, and the AI boom has redrawn the boundaries. This chapter gives the best available figures as of late 2026 and explains what they do and don't measure.
+
+\section{Definitions}
+
+Analysts distinguish:
+\begin{itemize}
+  \item \textbf{Cloud infrastructure services}: infrastructure as a service (IaaS), platform as a service (PaaS), and hosted private cloud. This is the market in which AWS, Azure and Google Cloud compete most directly, and the one most often quoted.
+  \item \textbf{Software as a service} (SaaS): applications delivered over the network, from Microsoft 365 to Salesforce. Larger in total revenue but far more fragmented.
+  \item \textbf{AI cloud services}: GPU capacity, model APIs and AI platforms, which analysts began reporting separately and then folding into infrastructure totals in 2025--2026.
+\end{itemize}
+
+Company-reported figures add confusion: Microsoft reports ``Intelligent Cloud'' and ``Microsoft Cloud'' revenue that include software licences; Google Cloud includes Workspace; Oracle reports ``cloud'' revenue spanning infrastructure and applications.
+
+\section{The infrastructure market}
+
+According to Synergy Research Group (since 2025 part of TechInsights), worldwide spending on cloud infrastructure services was about \$107 billion in the third quarter of 2025. By the third quarter of 2026, under a definition that now explicitly includes AI-specific services, it reported about \$168 billion for the quarter, growth of roughly 55\% year on year, the fastest growth in many years. Synergy estimated that AI-specific services made up about a third of the total.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[ybar, width=10cm, height=5cm, bar width=10pt, ylabel={\small US\$bn per quarter},
+      symbolic x coords={Q3'19,Q3'20,Q3'21,Q3'22,Q3'23,Q3'24,Q3'25,Q3'26}, xtick=data, ymin=0, ymax=190,
+      axis lines=left, tick label style={font=\scriptsize}, label style={font=\small},
+      nodes near coords, every node near coord/.append style={font=\tiny}]
+      \addplot[fill=accent2!60, draw=none] coordinates {(Q3'19,28) (Q3'20,37) (Q3'21,50) (Q3'22,57) (Q3'23,68) (Q3'24,84) (Q3'25,107) (Q3'26,168)};
+    \end{axis}
+  \end{tikzpicture}
+  \caption{Approximate quarterly cloud infrastructure services spending, third quarters, per Synergy Research (rounded; the 2026 figure uses a broader definition including AI services, so the final step overstates like-for-like growth).}
+\end{figure}
+
+\section{Market shares}
+
+In Synergy's Q3 2026 figures:
+\begin{center}\small
+\begin{tabular}{lrr}
+  \toprule
+  Provider & Share Q3 2025 & Share Q3 2026 \\
+  \midrule
+  Amazon Web Services & 29\% & 26\% \\
+  Microsoft Azure & 20\% & 19\% \\
+  Google Cloud & 13\% & 16\% \\
+  Oracle & 3\% & 4\% \\
+  Alibaba Cloud & 4\% & 4\% \\
+  \bottomrule
+\end{tabular}
+\end{center}
+(Shares are rounded and depend on the analyst's definitions; the 2025 Google figure is not strictly comparable to 2026.) The three hyperscalers together held a little over 60\% of the market. AWS remained the largest but kept losing share to faster-growing rivals, largely because of AI demand: Microsoft through its partnership with OpenAI, Google through its own models and TPU capacity. A notable change in 2026 was the appearance in Synergy's top ten of companies that a few years earlier wouldn't have been called cloud providers: AI-focused players such as Anthropic and the merged SpaceX--xAI, alongside \term{neoclouds}, GPU-specialist providers such as CoreWeave.
+
+\begin{pitfall}[Market share isn't market power, exactly]
+  A 26\% global share understates AWS's position in some segments and countries, and overstates it in others. The UK's Competition and Markets Authority estimated in 2025 that AWS and Microsoft each held 30--40\% of UK cloud infrastructure spending. In China, the US providers are marginal, and Alibaba leads (\cref{ch:world}). Concentration must be measured in the market that matters for the question being asked.
+\end{pitfall}
+
+\section{Revenue and profit}
+
+Cloud is now a very large business for each of the leaders:
+\begin{itemize}
+  \item \textbf{AWS} had annual revenue above \$100 billion by 2024 and continued to grow in the high teens to around 20\% per year through 2025--2026, with operating margins usually between 30\% and 40\%, making it the bulk of Amazon's operating profit.
+  \item \textbf{Microsoft} does not report Azure revenue in dollars, only growth rates, which ran at roughly 30--40\% through 2025 and 2026, accelerated by AI demand.
+  \item \textbf{Google Cloud} became consistently profitable in 2023 and grew 30\%+ through 2025--2026, with a rapidly growing backlog of contracted revenue.
+  \item \textbf{Oracle} reported cloud revenue growth above 50\% year on year in 2026 and announced remaining performance obligations (contracted future revenue) of hundreds of billions of dollars, mostly from AI infrastructure contracts, a figure that attracted both excitement and scepticism about counterparty risk.
+\end{itemize}
+
+\section{The backlog}
+
+One of the most important and least visible numbers is \term{backlog}: revenue that customers have committed to under signed contracts but that hasn't yet been recognised. By 2026 the hyperscalers and Oracle collectively reported backlogs in the high hundreds of billions to over a trillion dollars, much of it from a small number of AI companies. Backlog makes future revenue more predictable, but it also concentrates risk: if a handful of AI customers can't pay, the backlog shrinks, and with it the justification for the capital spending described in \cref{ch:capital}.
+
+\section{What fraction of computing is in the cloud?}
+
+Surveys of enterprise IT spending suggested that by the mid-2020s, public cloud accounted for a large and growing share of new spending on infrastructure, though most large enterprises still ran substantial workloads in their own data centres or colocation facilities. Gartner and others projected that a majority of enterprise IT spending in key categories would shift to cloud by the late 2020s. Some companies moved workloads \emph{back} from the cloud (\term{repatriation}), usually for steady, predictable workloads where owning hardware is cheaper (\cref{ch:economics}), but this has so far been a counter-current, not a reversal.
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Cloud infrastructure spending was about \$107bn in Q3 2025 and about \$168bn in Q3 2026 under a broader, AI-inclusive definition.
+    \item AWS (26\%), Microsoft (19\%) and Google (16\%) lead, with AWS losing share to AI-driven rivals; Oracle, Alibaba, neoclouds and AI labs follow.
+    \item Cloud is highly profitable for the leaders; Oracle and neoclouds grew fastest on AI contracts.
+    \item Contracted backlogs approaching a trillion dollars make future revenue visible but concentrated in a few AI customers.
+  \end{itemize}
+\end{summarybox}

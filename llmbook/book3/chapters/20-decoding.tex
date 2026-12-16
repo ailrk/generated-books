@@ -1,0 +1,148 @@
+\chapter{Decoding and Sampling Theory}
+\label{ch:decoding}
+
+\epigraph{The most probable outcome is not always the most representative one.}{A lesson from information theory}
+
+A language model defines a distribution; decoding turns it into text. This chapter treats decoding as a research topic: why maximising probability fails, how truncation methods relate to typicality, why speculative decoding is exactly correct, how constrained decoding works, and how statistical watermarks can be embedded in sampled text.
+
+\section{The decoding problem}
+
+Given $p_\theta(y\mid x)$, a decoder chooses an output. Two goals pull in different directions:
+\begin{itemize}
+  \item \textbf{Mode-seeking}: find $\argmax_y p_\theta(y\mid x)$, appropriate when there's one right answer.
+  \item \textbf{Sampling}: draw $y\sim p_\theta$ (or a modified version), appropriate for open-ended generation, diversity, and exploration in RL.
+\end{itemize}
+
+\section{The failure of maximisation}
+
+Exact MAP decoding is intractable (the search space is exponential), and beam search is the usual approximation. Surprisingly, better search often gives \emph{worse} output.
+\begin{itemize}
+  \item \textbf{Degeneration}: greedy and beam decoding produce repetitive loops. Once a phrase repeats, the model assigns high probability to repeating again, a self-reinforcing trap (Holtzman et al., 2019).
+  \item \textbf{The empty-string problem}: in translation, exact search finds that the most probable output is often empty or very short (Stahlberg and Byrne, 2019), because every extra token multiplies in a probability below one. Beam search ``works'' partly because it fails to find the true mode.
+  \item \textbf{The inadequacy of the mode}: in high-entropy distributions, the mode carries negligible probability mass and is atypical (\cref{ch:infostats}).
+\end{itemize}
+Length normalisation (dividing log-probability by length) and coverage penalties are partial fixes.
+
+\section{Truncation sampling}
+
+Pure sampling occasionally picks a low-probability token that derails the text, because the long tail collectively holds substantial mass. Truncation methods cut off the tail:
+\begin{itemize}
+  \item \textbf{Top-$k$}: keep the $k$ most probable tokens.
+  \item \textbf{Top-$p$ (nucleus)}: keep the smallest set with cumulative probability $\ge p$ (Holtzman et al., 2019). Adapts to the shape of the distribution.
+  \item \textbf{$\eta$-sampling}: keep tokens with probability above a threshold that depends on the distribution's entropy (Hewitt et al., 2022), motivated by viewing the true distribution as a smoothed version of a sparse one.
+  \item \textbf{Min-$p$}: keep tokens with probability at least a fraction of the top token's probability.
+  \item \textbf{Typical sampling} (Meister et al., 2022): keep tokens whose surprise $-\log p$ is close to the distribution's entropy, explicitly targeting the typical set.
+\end{itemize}
+Temperature $\tau$ is applied before truncation: $p_i\propto p_i^{1/\tau}$. Low temperature plus truncation suits factual tasks; higher temperature suits brainstorming and RL exploration.
+
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[ybar, width=10cm, height=4.4cm, bar width=8pt, ymin=0, ymax=0.4, axis lines*=left,
+      symbolic x coords={t1,t2,t3,t4,t5,t6,t7,t8,t9,t10,t11,t12}, xtick=\empty, ylabel={probability},
+      label style={font=\small}, tick label style={font=\scriptsize}, enlarge x limits=0.06]
+      \addplot[fill=accent!60, draw=accent] coordinates {(t1,0.34) (t2,0.22) (t3,0.14) (t4,0.09) (t5,0.06)};
+      \addplot[fill=ink!15, draw=ink!40] coordinates {(t6,0.04) (t7,0.03) (t8,0.025) (t9,0.02) (t10,0.015) (t11,0.01) (t12,0.01)};
+    \end{axis}
+    \node[font=\scriptsize\sffamily, accent] at (2.6,2.9) {nucleus: cumulative $\ge0.85$};
+    \node[font=\scriptsize\sffamily, ink!60] at (6.6,1.5) {long tail: cut off};
+  \end{tikzpicture}
+  \caption{Top-$p$ sampling keeps the smallest set of tokens whose probabilities sum past $p$ (here 0.85) and renormalises; the tail, collectively risky, is discarded.}
+\end{figure}
+\section{Minimum Bayes risk decoding}
+
+Instead of the most probable output, choose the output with the highest expected utility against the model's own distribution:
+\begin{equation}
+  \hat y = \argmax_{y\in\mathcal H}\ \E_{y'\sim p_\theta}\big[u(y, y')\big] \approx \argmax_{y\in\mathcal H}\frac1n\sum_{i=1}^n u(y, y'_i),
+\end{equation}
+where $\mathcal H$ is a set of sampled candidates and $u$ a similarity metric. MBR picks the ``consensus'' candidate, most similar to everything else the model might say. Majority voting over final answers (self-consistency) is MBR with exact-match utility.
+
+\section{Speculative decoding}
+
+Decoding is memory-bandwidth-bound (\cref{ch:infsys}): verifying several tokens costs about the same as generating one. Speculative decoding (Leviathan et al., 2023; Chen et al., 2023) exploits this with a cheap draft distribution $q$ and the target $p$.
+
+\paragraph{Algorithm.} The draft model proposes $\gamma$ tokens $\tilde y_1,\ldots,\tilde y_\gamma$ autoregressively. The target computes $p(\cdot\mid\ldots)$ at all $\gamma+1$ positions in one parallel pass. For each proposed token in order: accept $\tilde y$ with probability $\min\big(1, p(\tilde y)/q(\tilde y)\big)$. At the first rejection, sample a replacement from the residual distribution
+\begin{equation}
+  r(y) = \frac{\max\big(0,\ p(y)-q(y)\big)}{\sum_{y'}\max\big(0,\ p(y')-q(y')\big)},
+\end{equation}
+and stop. If all are accepted, sample one more token from $p$.
+
+\begin{theorem}
+  Each token emitted by speculative decoding is distributed exactly according to $p$.
+\end{theorem}
+
+\begin{derivation}[Proof for one token]
+  The probability of emitting $y$ is the probability of drafting and accepting it, plus the probability of rejecting the draft and then sampling $y$ from $r$:
+  \begin{align*}
+    \Pr[y] &= q(y)\min\Big(1,\frac{p(y)}{q(y)}\Big) + \Pr[\text{reject}]\,r(y)\\
+    &= \min(q(y),p(y)) + \Pr[\text{reject}]\,r(y).
+  \end{align*}
+  The rejection probability is $1 - \sum_y\min(q(y),p(y)) = \sum_y\max(0, p(y)-q(y))$, which is exactly the normaliser of $r$. So the second term is $\max(0, p(y)-q(y))$, and $\Pr[y] = \min(q,p) + \max(0,p-q) = p(y)$.
+\end{derivation}
+
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[x=0.9cm, y=0.8cm]
+    \node[font=\scriptsize\sffamily, anchor=east] at (-0.2,1) {draft $q$};
+    \node[font=\scriptsize\sffamily, anchor=east] at (-0.2,0) {target $p$};
+    \foreach \i/\w in {0/the,1/cat,2/sat,3/down} \node[tok, fill=accent2!20] at (\i*1.1+0.5,1) {\w};
+    \node[blk, fill=bluebox, minimum width=4.3cm, minimum height=0.5cm, font=\scriptsize] at (2.15,0) {one parallel pass scores all 4};
+    \foreach \i/\m/\c in {0/\checkmark/accent3, 1/\checkmark/accent3, 2/\checkmark/accent3, 3/$\times$/accent} \node[font=\small, \c] at (\i*1.1+0.5,-0.8) {\m};
+    \node[tok, fill=accent!20] at (4.9,-0.8) {on};
+    \node[font=\scriptsize, anchor=west] at (5.5,-0.8) {resample from residual $r$};
+    \node[font=\scriptsize\sffamily, anchor=west] at (5.5,0.4) {4 tokens for $\approx$ the price of 1 pass};
+  \end{tikzpicture}
+  \caption{Speculative decoding: a cheap draft proposes several tokens, the target model verifies them in one pass, accepts a prefix, and replaces the first rejected token by sampling from the residual distribution.}
+\end{figure}
+\paragraph{Speed-up.} The acceptance probability per token is $\alpha = \sum_y\min(p(y),q(y)) = 1 - \mathrm{TV}(p,q)$. With $\gamma$ drafted tokens and independent acceptances, the expected number of tokens per target pass is $(1-\alpha^{\gamma+1})/(1-\alpha)$. With $\alpha=0.8$ and $\gamma=4$, that's about 3.4 tokens per pass. Variants replace the separate draft model with extra decoding heads (Medusa), feature-level drafting (EAGLE), or n-gram lookup from the prompt; tree-structured drafts verify several candidate continuations at once.
+
+\section{Constrained decoding}
+
+To guarantee output in a formal language (JSON matching a schema, a regular expression, a grammar), mask at each step every token that can't extend the current prefix to a valid string. For regular languages, compile the constraint into a finite automaton and precompute, for each automaton state, which tokens are allowed (Willard and Louf, 2023). Context-free grammars need a pushdown automaton and more careful indexing. One subtlety: masking changes the distribution. The constrained sampler draws from $p$ restricted to valid prefixes at each step, which isn't the same as $p$ conditioned on the whole output being valid, and can distort outputs when the model ``wanted'' to go somewhere the grammar forbids.
+
+\section{Watermarking}
+
+Can generated text be marked so it's detectable later, without visibly changing it? Kirchenbauer et al. (2023) proposed a simple scheme:
+\begin{enumerate}
+  \item At each step, hash the previous token to seed a random partition of the vocabulary into a ``green list'' (fraction $\gamma$) and a ``red list.''
+  \item Add a bias $\delta$ to the logits of green tokens before sampling.
+  \item To detect, count green tokens in a text of length $T$. Without a watermark the count is $\mathrm{Binomial}(T,\gamma)$; compute the z-score
+  \begin{equation}
+    z = \frac{|s|_G - \gamma T}{\sqrt{T\gamma(1-\gamma)}} .
+  \end{equation}
+\end{enumerate}
+A few hundred tokens give overwhelming statistical evidence. Distortion-free variants (Aaronson; Kuditipudi et al., 2023; Google DeepMind's SynthID-Text, deployed in 2024) use the randomness of sampling itself, selecting tokens with pseudorandom functions that preserve the output distribution in expectation. All text watermarks are vulnerable to paraphrasing and degrade on low-entropy text (code, factual answers), where there's little freedom to choose tokens.
+
+\begin{keyidea}
+  Decoding is where probability meets purpose. Maximising probability fails for open-ended text because the mode is atypical; truncation and MBR target typical or consensus outputs; speculative decoding provably preserves the distribution while exploiting parallel verification; constrained decoding and watermarking reshape sampling for structure and provenance.
+\end{keyidea}
+
+\section{Research frontier}
+
+\begin{itemize}
+  \item Decoding for reasoning models: how temperature and truncation interact with long chains of thought and RL exploration.
+  \item Distribution-preserving constrained generation.
+  \item Robust watermarks and the limits of detectability (theoretical results suggest strong paraphrasing can always remove them).
+\end{itemize}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item MAP decoding degenerates; the mode is atypical and sometimes empty.
+    \item Top-$k$, top-$p$, $\eta$, min-$p$ and typical sampling truncate the tail; temperature reshapes it.
+    \item MBR selects consensus candidates; self-consistency is MBR with exact match.
+    \item Speculative decoding is exact; expected tokens per pass $=(1-\alpha^{\gamma+1})/(1-\alpha)$ with $\alpha=1-\mathrm{TV}(p,q)$.
+    \item Constrained decoding masks invalid tokens; green-list and distortion-free watermarks enable detection.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item For $p = (0.5, 0.3, 0.2)$ and $q = (0.2, 0.5, 0.3)$, compute $\alpha$ and the residual distribution $r$.
+  \item Derive the expected number of tokens per target pass $(1-\alpha^{\gamma+1})/(1-\alpha)$.
+  \item A 200-token text has 130 green tokens with $\gamma=0.5$. Compute the z-score. Is it watermarked?
+  \item $\star$ Give an example where step-wise masked sampling from a grammar produces a different distribution from conditioning $p$ on validity.
+\end{exercises}
+
+\section*{Notes and references}
+Holtzman et al., ``The Curious Case of Neural Text Degeneration'' (2019); Stahlberg and Byrne, ``On NMT Search Errors and Model Errors'' (2019); Meister et al., ``Locally Typical Sampling'' (2022); Hewitt et al., ``Truncation Sampling as Language Model Desmoothing'' (2022); Kumar and Byrne (2004) and Eikema and Aziz (2020) on MBR; Leviathan et al. (2023) and Chen et al. (2023) on speculative decoding; Cai et al., ``Medusa'' (2024); Li et al., ``EAGLE'' (2024); Willard and Louf, ``Efficient Guided Generation'' (2023); Kirchenbauer et al., ``A Watermark for Large Language Models'' (2023); Dathathri et al., ``Scalable Watermarking for Identifying LLM Outputs'' (SynthID, 2024).

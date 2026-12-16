@@ -1,0 +1,68 @@
+\chapter{Semantics: What Programs Mean}
+\label{ch:semantics}
+
+\epigraph{The meaning of a program is what it does.}{A common answer, and the start of the problem}
+
+Suppose you write \texttt{x = x + 1}. What does it mean? ``Add one to \texttt{x}'' seems obvious, until you ask what happens if \texttt{x} is the largest integer the machine can hold, or a string, or shared with another thread that is changing it at the same moment. Real language manuals are hundreds of pages long and still leave such questions open. Different compilers then answer them differently, and programs behave differently depending on which compiler built them.
+
+\term{Formal semantics} is the project of defining meaning precisely, with mathematics, so that there is exactly one right answer. There are three classic approaches. Each answers the question ``what does a program mean?'' in its own way.
+
+\section{Operational semantics: meaning as execution}
+
+The most intuitive answer is: a program means what it does when executed step by step. \term{Operational semantics} defines an idealised machine and gives rules for how each kind of program takes a step.
+
+For a tiny language of arithmetic, the rules might say: to evaluate \texttt{e1 + e2}, first evaluate \texttt{e1} to a number, then \texttt{e2}, then add. Written as a sequence of steps:
+\[
+  (1 + 2) + (3 + 4) \;\step\; 3 + (3 + 4) \;\step\; 3 + 7 \;\step\; 10
+\]
+Each arrow is one step, justified by a rule. This is how a teacher explains a program, and it is close to how an interpreter works. Gordon Plotkin's 1981 lecture notes, \emph{A Structural Approach to Operational Semantics}, made this style rigorous and popular. It is now the most common way to define languages in research. Two flavours exist: \term{small-step} semantics shows each individual step, as above; \term{big-step} semantics relates a program directly to its final result, $(1+2)+(3+4) \bigstep 10$.
+
+\begin{intuition}
+  Operational semantics is a referee's rulebook. It doesn't say what the game is \emph{for}; it says precisely which moves are legal from each position. If two implementations disagree, you consult the rulebook.
+\end{intuition}
+
+\section{Denotational semantics: meaning as mathematics}
+
+The second answer says a program \emph{denotes} a mathematical object. The expression \texttt{(1+2)+(3+4)} denotes the number 10. A function definition denotes a mathematical function. A whole program might denote a function from inputs to outputs. We write $\sem{P}$ for the meaning of $P$, and define it by structure: the meaning of a compound program is built from the meanings of its parts:
+\[
+  \sem{e_1 + e_2} = \sem{e_1} + \sem{e_2}.
+\]
+This property, \term{compositionality}, is the heart of the approach. It is also what makes reasoning modular: if two pieces of code have the same meaning, you can swap one for the other anywhere without changing the whole program's meaning.
+
+The difficulty is recursion and loops. What mathematical function does a loop that might run forever denote? In 1969 Dana Scott found the answer, \term{domain theory}: a way of treating ``not yet defined'' as a value and loops as limits of better and better approximations. Scott and Christopher Strachey turned it into a method for defining whole languages. Denotational semantics is demanding mathematics, but it has influenced language design deeply, especially in functional programming, where the idea that programs denote mathematical functions is taken literally.
+
+\begin{history}[A Scott tale]
+  Scott spent the autumn of 1969 trying to show that the untyped lambda calculus (\cref{ch:lambda}) \emph{couldn't} have a mathematical model, since in it a function can be applied to itself, which seemed paradoxical. Instead he found a model. The construction, a space $D$ that is isomorphic to the space of its own continuous functions, launched domain theory.
+\end{history}
+
+\section{Axiomatic semantics: meaning as what you can prove}
+
+The third answer comes from verification. Instead of saying what a program does or denotes, say what can be \emph{proved} about it. Tony Hoare (1969), building on Robert Floyd (1967), introduced triples
+\[
+  \hoare{P}{\;C\;}{Q}
+\]
+meaning: if condition $P$ holds before command $C$ runs, then $Q$ holds afterwards (if it finishes). For example $\hoare{x = 5}{x := x + 1}{x = 6}$. Rules for each kind of command let you prove triples for whole programs. Chapter~\ref{ch:formal} returns to this \term{Hoare logic}, which is the ancestor of most modern program verifiers.
+
+\section{Why bother?}
+
+Most languages in use today have no complete formal semantics. Their definition is an English document plus whatever the main implementation does. Why go further?
+
+\begin{itemize}
+  \item \textbf{Ambiguity costs money.} C's standard leaves many behaviours ``undefined'', and compilers exploit this for optimisation in ways that have produced security holes. A precise semantics makes the rules explicit.
+  \item \textbf{Proofs need a definition.} You cannot prove a compiler correct, or a program safe, without saying precisely what correct means.
+  \item \textbf{Design becomes clearer.} Writing down rules exposes features that interact badly. Standard ML (1990) was defined with full formal semantics, and the exercise improved the language. WebAssembly (2017) was specified formally from the start, and its specification has been mechanically checked.
+\end{itemize}
+
+\begin{keyidea}
+  The three styles agree when done right: they are different views of the same meaning. Operational semantics tells you how to run programs, denotational semantics what they are, and axiomatic semantics what you can prove about them. Showing that two such definitions agree is a classic kind of theorem in PL.
+\end{keyidea}
+
+\begin{summarybox}
+\begin{itemize}
+  \item Informal language definitions leave gaps that cause real bugs and disagreements.
+  \item Operational semantics defines meaning by execution steps (Plotkin).
+  \item Denotational semantics maps programs to mathematical objects, compositionally (Scott and Strachey).
+  \item Axiomatic semantics defines meaning through provable properties (Floyd and Hoare).
+  \item Formal semantics enables proofs about compilers and programs, and improves language design.
+\end{itemize}
+\end{summarybox}

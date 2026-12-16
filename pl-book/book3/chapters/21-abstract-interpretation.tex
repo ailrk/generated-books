@@ -1,0 +1,84 @@
+\chapter{Abstract Interpretation and Static Analysis}
+\label{ch:absint3}
+
+\epigraph{Abstract interpretation is a theory of sound approximation of the semantics of computer programs.}{Patrick Cousot}
+
+Abstract interpretation provides a unifying theory of static analysis: dataflow analysis, type inference, model checking and many program logics can all be seen as abstract interpretations of a concrete semantics. This chapter develops the lattice-theoretic framework, the classical numerical and pointer domains, interprocedural and higher-order analysis, Datalog-based analysis, and current directions.
+
+\section{The framework}
+
+\paragraph{Collecting semantics.} Start from a concrete semantics, typically the set of reachable states at each program point, $\mathcal{C} = \mathcal{P}(\Sigma)$, as the least fixed point of a monotone transfer function $F:\mathcal{C}\to\mathcal{C}$ derived from the program's control-flow graph. It is uncomputable in general.
+
+\paragraph{Galois connections.} An abstract domain $(\mathcal{A},\sqsubseteq)$ is related to $\mathcal{C}$ by monotone $\alpha:\mathcal{C}\to\mathcal{A}$ and $\gamma:\mathcal{A}\to\mathcal{C}$ with
+\[
+  \alpha(c)\sqsubseteq a \iff c\subseteq\gamma(a).
+\]
+Then $\alpha\circ\gamma$ is reductive and $\gamma\circ\alpha$ extensive. The \term{best abstract transformer} for $F$ is $F^\sharp = \alpha\circ F\circ\gamma$. Any $F^\sharp$ with $\alpha\circ F\sqsubseteq F^\sharp\circ\alpha$ is sound, and then
+\[
+  \alpha(\mathrm{lfp}\,F)\sqsubseteq\mathrm{lfp}\,F^\sharp.
+\]
+When no best abstraction exists (e.g.\ polyhedra have no best approximation of a disc), one uses only $\gamma$ (concretisation-based framework; Cousot and Cousot 1992).
+
+\paragraph{Widening and narrowing.} If $\mathcal{A}$ has infinite ascending chains, the Kleene iteration may not terminate. A \term{widening} $\nabla$ satisfies $a\sqcup b\sqsubseteq a\nabla b$ and makes every sequence $a_0, a_1 = a_0\nabla F^\sharp(a_0),\ldots$ stabilise; the result is a post-fixed point. \term{Narrowing} $\Delta$ then refines downward while terminating. Interval widening sends unstable bounds to $\pm\infty$; widening with thresholds, delayed widening and lookahead improve precision. Widening is not monotone, so the result depends on iteration strategy (Bourdoncle's weak topological ordering, 1993, chooses widening points at loop heads).
+
+\section{Numerical domains}
+
+\begin{center}
+\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Domain} & \textbf{Constraints} & \textbf{Cost} \\
+\midrule
+signs, parity, constants & per variable & $O(n)$ \\
+intervals (Cousot 1976) & $l\le x\le u$ & $O(n)$ \\
+congruences (Granger 1989) & $x\equiv a \bmod m$ & $O(n)$ \\
+zones/DBMs (Min\'e 2001) & $x - y\le c$ & $O(n^3)$ \\
+octagons (Min\'e 2001) & $\pm x\pm y\le c$ & $O(n^3)$ \\
+TVPI, octahedra & two variables per row, etc. & varies \\
+polyhedra (Cousot--Halbwachs 1978) & $\sum a_ix_i\le c$ & exponential \\
+linear equalities (Karr 1976) & $\sum a_ix_i = c$ & $O(n^3)$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+Domains combine via \term{reduced products} (exchanging information between components), \term{packing} (relational domains on small groups of variables, crucial to Astr\'ee's scalability), \term{disjunctive completion} and trace partitioning (precision along paths), and domain-specific abstractions (Astr\'ee's filters and floating-point domains). ELINA and Apron are standard libraries; Crab, IKOS, Mopsa and Frama-C/Eva are analysers.
+
+\section{Heap and pointer analysis}
+
+\paragraph{Points-to analysis.} Which allocation sites may a pointer reference? Andersen's (1994) inclusion-based analysis generates subset constraints ($p\supseteq q$ for $p = q$) and solves them in cubic time; Steensgaard's (1996) unification-based analysis is near-linear but less precise. Sensitivity choices trade precision for cost: flow-, context- (call strings, $k$-CFA, object sensitivity, Milanova, Rountev and Ryder 2002; type sensitivity, Smaragdakis et al.\ 2011) and field-sensitivity.
+
+\paragraph{Shape analysis.} Properties of linked structures (acyclic list, tree) need richer abstractions: three-valued logic analysis (TVLA; Sagiv, Reps and Wilhelm, 1999/2002) with canonical abstraction; separation-logic-based shape analysis (Distefano, O'Hearn and Yang 2006; Calcagno et al.'s bi-abduction 2009/2011, the basis of Infer), which is compositional: each procedure is summarised by pre/post pairs inferred by solving frame and anti-frame problems.
+
+\section{Interprocedural and higher-order analysis}
+
+\paragraph{Functional and call-string approaches.} Sharir and Pnueli (1981) gave two approaches: summarise procedures as transformers (functional), or tag facts with bounded call strings. For distributive problems over finite domains, \term{IFDS} (Reps, Horwitz and Sagiv, 1995) reduces interprocedural analysis to graph reachability over an exploded supergraph, in $O(ED^3)$; IDE extends it to environment transformers. Pushdown and CFL-reachability formulations unify these (Reps, 1998), and CFL-reachability underlies precise pointer analyses (Sridharan and Bod\'ik, 2006).
+
+\paragraph{Control-flow analysis.} For higher-order languages, which functions may be called at each site? Shivers's $k$-CFA (1988, 1991) parameterised by call-string length; Van Horn and Mairson (2008) showed $k$-CFA is EXPTIME-complete for $k\ge 1$ (but polynomial for OO languages, Might, Smaragdakis and Van Horn 2010). Abstracting abstract machines (\cref{ch:machines}) derives such analyses systematically, and pushdown CFAs (CFA2; PDCFA; AAC) match calls and returns precisely.
+
+\section{Datalog and declarative analysis}
+
+Many analyses are naturally expressed as recursive relations. Datalog (Horn clauses without function symbols) has polynomial-time least-fixed-point semantics. Reps (1994) suggested using it for program analysis; bddbddb (Whaley and Lam, 2004) scaled context-sensitive pointer analysis with BDDs; Doop (Bravenboer and Smaragdakis, 2009) expressed a full Java points-to analysis in Datalog with large speedups; Souffl\'e (Jordan, Scholz and Suboti\'c, 2016) compiles Datalog to parallel C++; CodeQL exposes code as a queryable database; Flix (Madsen, Yee and Lhot\'ak, 2016) and Datafun (Arntzenius and Krishnaswami, 2016) extend Datalog with lattices and higher-order functions. Rust's Polonius borrow checker is written in Datalog.
+
+\section{Soundness, precision and practice}
+
+\begin{itemize}
+  \item \textbf{Soundiness}: practical analyses deliberately ignore reflection, dynamic loading, native code or \texttt{eval} (Livshits et al., ``In Defense of Soundiness'', 2015).
+  \item \textbf{Incremental and compositional analysis}: industrial deployment (Infer at Meta, Zoncolan for security, Google's Tricorder) requires analysing code changes quickly and reporting at code review. Distefano, F\"ahndrich, Logozzo and O'Hearn's ``Scaling Static Analyses at Facebook'' (2019) describes the lessons: diff-time deployment, low false-positive rates, actionable reports.
+  \item \textbf{Alarm triage}: ranking and learning to suppress false alarms; Bayesian and learning-based ranking (Raghothaman et al., 2018).
+  \item \textbf{Proving vs.\ bug-finding}: Astr\'ee for zero-alarm proofs in narrow domains vs.\ under-approximate bug finders (incorrectness logic, \cref{ch:logics3}).
+\end{itemize}
+
+\section{Abstract interpretation as a unifying theory}
+
+Cousot's programme interprets many techniques as abstract interpretations: type inference as abstraction of a collecting semantics (Cousot, ``Types as abstract interpretations'', 1997); model checking of temporal properties as fixpoint computation on abstract states; Hoare logic as abstraction of trace semantics; even program transformations and obfuscation. Calculational design (Cousot 1999, 2021's book) derives analysers by calculation from the semantics. The theory also explains completeness: an abstract domain is \emph{complete} for an operation if no precision is lost (Giacobazzi, Ranzato and Scozzari, 2000), and completeness can be achieved by domain refinement.
+
+\begin{keyidea}
+  Abstract interpretation turns a static analysis into three design choices: an abstract domain (what to remember), abstract transformers (how to update it soundly), and a fixed-point strategy (how to converge, via widening). Everything else, including the soundness proof, follows from the Galois connection.
+\end{keyidea}
+
+\begin{exercises}
+  \item Define a Galois connection between $\mathcal{P}(\Z)$ and intervals. Compute the best abstract transformer for $x := x\times x$.
+  \item Show that interval analysis of \texttt{x := 0; while (x < n) x := x + 1} with widening yields $[0,+\infty]$ at the loop head, and recover $x = n$ at exit with a relational domain when $n\ge0$.
+  \item Write Andersen's analysis in Datalog for a language with \texttt{p = \&a}, \texttt{p = q}, \texttt{*p = q}, \texttt{p = *q}.
+  \item Show a program where 0-CFA is imprecise and 1-CFA is precise.
+  \item Explain why widening is not monotone and give an example where iteration order changes the result.
+\end{exercises}

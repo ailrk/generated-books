@@ -1,0 +1,153 @@
+\chapter{Linear Algebra and High-Dimensional Geometry}
+\label{ch:geometry}
+
+\epigraph{In high dimensions, everything is far from everything else, and yet almost everything is orthogonal.}{Folklore of high-dimensional probability}
+
+Book~II introduced vectors, matrices and dot products. This chapter collects the tools a researcher needs on top of that: norms and the singular value decomposition, the calculus of matrix expressions (especially softmax), and the counter-intuitive geometry of high-dimensional spaces, which underlies everything from initialisation to superposition.
+
+\section{Norms and what they measure}
+
+For a vector $\vect{x}\in\R^d$ the Euclidean norm is $\|\vect{x}\|_2 = \sqrt{\sum_i x_i^2}$. For matrices, two norms matter most:
+\begin{itemize}
+  \item The \term{Frobenius norm} $\|A\|_F = \sqrt{\sum_{ij}A_{ij}^2}$: the Euclidean norm of the matrix viewed as a long vector.
+  \item The \term{spectral norm} $\|A\|_2 = \max_{\|\vect{x}\|=1}\|A\vect{x}\|$: the most the matrix can stretch any vector.
+\end{itemize}
+The spectral norm is what governs how signals and gradients grow through layers. If every layer stretches vectors by at most $\|W\|_2$, then $L$ layers stretch by at most $\prod_\ell\|W_\ell\|_2$. Keeping these products near 1 is the goal of initialisation and normalisation (\cref{ch:dynamics}), and some recent optimisers control spectral norms directly (\cref{ch:optim}).
+
+\section{The singular value decomposition}
+
+Every real $m\times n$ matrix factorises as
+\begin{equation}
+  A = U\Sigma V^\top = \sum_{i=1}^{r}\sigma_i\,\vect{u}_i\vect{v}_i^\top,
+\end{equation}
+with orthonormal $\vect{u}_i$ (left singular vectors), orthonormal $\vect{v}_i$ (right singular vectors) and $\sigma_1\ge\sigma_2\ge\cdots\ge\sigma_r>0$, where $r$ is the rank. Read the sum as: $A$ is a superposition of rank-one ``read $\vect{v}_i$, write $\vect{u}_i$'' maps, each with strength $\sigma_i$. Then $\|A\|_2 = \sigma_1$ and $\|A\|_F^2 = \sum_i\sigma_i^2$.
+
+\begin{theorem}[Eckart--Young]
+  The best rank-$k$ approximation to $A$, in both spectral and Frobenius norm, is the truncated SVD $A_k = \sum_{i\le k}\sigma_i\vect{u}_i\vect{v}_i^\top$, with errors $\|A-A_k\|_2 = \sigma_{k+1}$ and $\|A-A_k\|_F^2 = \sum_{i>k}\sigma_i^2$.
+\end{theorem}
+
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[scale=0.62]
+    \foreach \i/\sx/\sy/\rot/\lab in {0/1/1/35/{input: $\vect v_1,\vect v_2$}, 1/1/1/0/{after $V^\top$}, 2/1.8/0.55/0/{after $\Sigma$}, 3/1.8/0.55/-25/{after $U$: $\sigma_1\vect u_1,\sigma_2\vect u_2$}} {
+      \begin{scope}[xshift=\i*4.6cm]
+        \draw[ink!20] (-2,0)--(2,0) (0,-1.6)--(0,1.6);
+        \draw[thick, accent2, rotate=\rot] (0,0) ellipse ({\sx} and {\sy});
+        \draw[arr, accent, rotate=\rot] (0,0) -- (\sx,0);
+        \draw[arr, accent3, rotate=\rot] (0,0) -- (0,\sy);
+        \node[font=\scriptsize, align=center] at (0,-2.1) {\lab};
+      \end{scope}
+    }
+    \foreach \i/\t in {0/rotate,1/stretch,2/rotate} \draw[arr, ink!50] (\i*4.6+2.0,0.9) -- node[above, font=\scriptsize\sffamily]{\t} (\i*4.6+2.6,0.9);
+  \end{tikzpicture}
+  \caption{The SVD $A = U\Sigma V^\top$: rotate the right singular vectors onto the axes, stretch by the singular values, rotate onto the left singular vectors. The unit circle becomes an ellipse with semi-axes $\sigma_1,\sigma_2$.}
+\end{figure}
+This theorem justifies low-rank compression of weights, explains why LoRA works when weight updates have rapidly decaying spectra (\cref{ch:sft}), and gives a language for analysing attention: the bilinear form $W_Q^\top W_K$ that defines attention scores has rank at most $d_{\text{head}}$, so each head can only compare tokens along a low-dimensional subspace.
+
+\paragraph{Effective rank.} Real weight matrices are full-rank but have spread-out spectra. A useful summary is the \term{stable rank} $\|A\|_F^2/\|A\|_2^2$, which counts roughly how many directions carry substantial energy.
+
+\section{Symmetric matrices and quadratic forms}
+
+A symmetric matrix $S = S^\top$ has real eigenvalues and orthonormal eigenvectors, $S = Q\Lambda Q^\top$. It's \term{positive semidefinite} (PSD) if $\vect{x}^\top S\vect{x}\ge0$ for all $\vect{x}$, equivalently all eigenvalues are non-negative. Two PSD matrices appear constantly:
+\begin{itemize}
+  \item The \term{Hessian} $\nabla^2\mathcal{L}$ near a minimum: its eigenvalues describe the curvature of the loss in each direction, and its largest eigenvalue limits stable learning rates (\cref{ch:optim}).
+  \item The \term{covariance} $\E[\vect{x}\vect{x}^\top]$ of activations or gradients: its spectrum shows which directions vary. Adaptive optimisers approximate its inverse square root.
+\end{itemize}
+
+\section{Matrix calculus you will use}
+
+Gradients of a few expressions come up again and again:
+\begin{align}
+  \nabla_{\vect{x}}(\vect{a}^\top\vect{x}) &= \vect{a}, &
+  \nabla_{\vect{x}}(\vect{x}^\top A\vect{x}) &= (A + A^\top)\vect{x}, &
+  \nabla_{W}(\vect{u}^\top W\vect{v}) &= \vect{u}\vect{v}^\top .
+\end{align}
+The last one is worth internalising: \emph{the gradient of a linear layer's output with respect to its weights is an outer product of the upstream gradient and the input}. Every weight gradient in a network is a sum of such outer products over the batch, which is one reason weight gradients often have low effective rank.
+
+\subsection*{The softmax and log-sum-exp}
+
+Let $\vect{p} = \softmax(\vect{z})$, $p_i = e^{z_i}/\sum_j e^{z_j}$. Its Jacobian is
+\begin{equation}
+  \frac{\partial p_i}{\partial z_j} = p_i(\delta_{ij} - p_j), \qquad\text{i.e.}\qquad J = \diag(\vect{p}) - \vect{p}\vect{p}^\top .
+\end{equation}
+$J$ is symmetric PSD with $\vect{1}$ in its null space (adding a constant to all logits changes nothing). When $\vect{p}$ is nearly one-hot, $J\approx 0$: \emph{saturated softmaxes pass almost no gradient}. This fact explains the $\sqrt{d_k}$ scaling in attention (\cref{ch:attention3}) and several training instabilities (\cref{ch:stability}).
+
+The log-sum-exp function $\mathrm{LSE}(\vect{z}) = \log\sum_j e^{z_j}$ has gradient $\softmax(\vect{z})$, and the cross-entropy loss for target class $y$ is $\mathcal{L} = \mathrm{LSE}(\vect{z}) - z_y$. Hence:
+\begin{equation}
+  \boxed{\;\nabla_{\vect{z}}\mathcal{L} = \vect{p} - \vect{e}_y\;}
+\end{equation}
+The gradient of cross-entropy with respect to the logits is simply ``predicted minus actual.'' It's bounded, never saturates while the prediction is wrong, and is the starting point of every backward pass in an LLM.
+
+\section{High-dimensional geometry}
+
+Let $\vect{g}\sim\N(0, I_d)$ be a standard Gaussian vector in $\R^d$.
+
+\paragraph{Norms concentrate.} $\|\vect{g}\|^2 = \sum_i g_i^2$ has mean $d$ and variance $2d$, so $\|\vect{g}\| = \sqrt{d}\,(1 + O(1/\sqrt d))$. Nearly all the mass of a high-dimensional Gaussian lies in a thin shell of radius $\sqrt d$. ``Typical'' vectors aren't near the origin, even though the density is highest there.
+
+\paragraph{Random directions are nearly orthogonal.} For independent $\vect{g},\vect{h}$, the cosine $\langle\vect{g},\vect{h}\rangle/(\|\vect{g}\|\|\vect{h}\|)$ is approximately $\N(0,1/d)$. With $d = 4096$, typical cosines are about $\pm0.016$.
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[width=9cm, height=4.6cm, xmin=-1, xmax=1, ymin=0, ymax=13.5, axis lines=left,
+      xlabel={cosine between two random directions}, ytick=\empty, label style={font=\small}, tick label style={font=\scriptsize},
+      legend style={font=\scriptsize, draw=none, at={(0.98,0.95)}, anchor=north east}]
+      \addplot[thick, ink!45, domain=-1:1, samples=200] {sqrt(10/(2*pi))*exp(-10*x^2/2)};
+      \addplot[thick, accent2, domain=-1:1, samples=300] {sqrt(100/(2*pi))*exp(-100*x^2/2)};
+      \addplot[thick, accent, domain=-0.3:0.3, samples=300] {sqrt(1000/(2*pi))*exp(-1000*x^2/2)};
+      \legend{$d=10$, $d=100$, $d=1000$}
+    \end{axis}
+  \end{tikzpicture}
+  \caption{Distribution of the cosine between independent random directions. As dimension grows it concentrates sharply around zero: almost every pair is nearly orthogonal.}
+\end{figure}
+
+
+\begin{proposition}[Many nearly orthogonal vectors]
+  For any $\epsilon\in(0,1)$ there exist at least $\exp(c\,\epsilon^2 d)$ unit vectors in $\R^d$ whose pairwise cosines are all at most $\epsilon$ in absolute value, for an absolute constant $c>0$.
+\end{proposition}
+
+\begin{derivation}[Sketch]
+  Draw $M$ random unit vectors. For any pair, a concentration inequality gives $\Pr[|\cos|>\epsilon]\le 2e^{-\epsilon^2 d/2}$. A union bound over $M^2/2$ pairs shows that all pairs satisfy the bound with positive probability if $M^2 e^{-\epsilon^2 d/2}<1$, that is, $M<e^{\epsilon^2 d/4}$. So such a set exists.
+\end{derivation}
+
+This is the mathematical heart of \term{superposition}: a $d$-dimensional residual stream can host exponentially many feature directions with small mutual interference. The cost is noise, since reading one feature picks up small contributions from all the others. Sparsity keeps that noise manageable: if only a few features are active at once, the interference sums over few terms. \Cref{ch:interp} develops this into the toy model of superposition.
+
+\begin{theorem}[Johnson--Lindenstrauss]
+  For any $n$ points in a high-dimensional space and $\epsilon\in(0,1)$, a random linear projection to $k = O(\epsilon^{-2}\log n)$ dimensions preserves all pairwise distances up to a factor $1\pm\epsilon$, with high probability.
+\end{theorem}
+
+JL says that the \emph{intrinsic} dimensionality needed to preserve the geometry of $n$ points grows only logarithmically with $n$. It's the theoretical backbone of random projections, of sketching methods, and of the intuition that embedding spaces of a few thousand dimensions can faithfully represent relationships among millions of items.
+
+\section{Random matrices}
+
+If $W$ is $m\times n$ with independent entries of variance $\sigma^2$, then for large dimensions its singular values spread over roughly $[\sigma(\sqrt m - \sqrt n), \sigma(\sqrt m+\sqrt n)]$ (the Marchenko--Pastur law), and $\|W\vect{x}\|\approx\sigma\sqrt m\,\|\vect{x}\|$ for a fixed $\vect{x}$. To keep activations at constant scale through a layer with fan-in $n$ (so $m\approx n$), choose $\sigma^2\approx 1/n$. This is the origin of standard initialisation rules (\cref{ch:dynamics}).
+
+Random-matrix theory is also a diagnostic. Trained weight matrices show spectra that deviate from the random baseline, with heavy tails and outlying large singular values, and the degree of deviation correlates with how much structure has been learned.
+
+\section{Research frontier}
+
+\begin{itemize}
+  \item \textbf{Geometry of representations.} Are LLM representations organised as linear features, as low-dimensional manifolds (for example, circles for days of the week, which have been observed), or something richer? How does the geometry change with depth?
+  \item \textbf{Anisotropy.} Embedding spaces of trained models are often \emph{anisotropic}: dominated by a few directions with large variance and ``massive activations'' in specific dimensions. Why this happens and whether it helps or hurts is debated.
+  \item \textbf{Spectral views of training.} How weight spectra evolve during training and what they reveal about learning and generalisation.
+\end{itemize}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Spectral norms govern signal growth through layers; the SVD writes a matrix as a sum of rank-one maps.
+    \item Eckart--Young justifies low-rank approximation; stable rank measures effective dimensionality.
+    \item $\nabla_{\vect{z}}\mathrm{CE} = \vect{p}-\vect{e}_y$; saturated softmaxes pass almost no gradient.
+    \item In high dimensions, norms concentrate and random directions are nearly orthogonal; exponentially many near-orthogonal directions enable superposition.
+    \item JL shows logarithmic dimension suffices to preserve geometry; random-matrix scaling sets initialisation.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Derive the softmax Jacobian $J = \diag(\vect{p})-\vect{p}\vect{p}^\top$ and show that $J\vect{1} = \vect{0}$.
+  \item Show that $\|A\|_F^2 = \sum_i\sigma_i^2$ using $\|A\|_F^2 = \tr(A^\top A)$.
+  \item Simulate (or compute) the expected squared cosine between two independent random unit vectors in $\R^d$. (Answer: $1/d$.)
+  \item $\star$ Using the bound in the proposition, estimate how many directions with pairwise $|\cos|\le0.1$ exist in $\R^{4096}$, taking $c=1/4$.
+\end{exercises}
+
+\section*{Notes and references}
+Vershynin, \emph{High-Dimensional Probability} (2018), is the standard reference for concentration and JL. Trefethen and Bau, \emph{Numerical Linear Algebra}, covers the SVD and conditioning. Martin and Mahoney (2019--2021) study heavy-tailed spectra of trained weights. Elhage et al. (2022) connect near-orthogonality to superposition.

@@ -1,0 +1,121 @@
+\chapter{A Research History of Language Modelling}
+\label{ch:history3}
+
+\epigraph{If I have seen further it is by standing on the shoulders of giants.}{Isaac Newton}
+
+Book~II told the history of language models as a story. This chapter retells it as a lineage of \emph{ideas}: which papers changed what researchers believed, which problems each solved, and which they left open. Knowing this lineage helps you read new papers. Most new ideas are recombinations or extensions of old ones, and recognising the ancestry tells you what to expect.
+
+\section{Thread 1: From counts to continuous representations}
+
+\paragraph{Smoothing as the central problem.} Statistical language modelling from the 1980s to 2010 was dominated by n-grams, and its central problem was estimating probabilities for unseen events. Good--Turing estimation (from Turing and Good's wartime codebreaking work, published 1953), Katz back-off (1987), and Kneser--Ney smoothing (1995; refined by Chen and Goodman, 1998) were the high points. The lesson Chen and Goodman drew, that careful smoothing matters enormously, was overturned by the lesson Brants et al. (2007) drew: with two trillion tokens, crude ``stupid back-off'' was nearly as good. Data beat cleverness.
+
+\paragraph{Distributed representations.} The alternative to counting discrete events is to map symbols to vectors so that similar symbols share statistical strength. Hinton (1986) described distributed representations; Elman (1990) trained simple recurrent networks on language; Bengio et al. (2003) built the first neural language model that learned embeddings jointly with prediction. Collobert and Weston (2008, 2011) showed that one network with shared embeddings could do many NLP tasks, an early form of multi-task pre-training that was widely ignored at the time.
+
+\paragraph{Embeddings as a product.} Mikolov et al.'s word2vec (2013) and Pennington et al.'s GloVe (2014) made embeddings cheap, and showed their linear structure. Levy and Goldberg (2014) showed that skip-gram with negative sampling implicitly factorises a matrix of shifted pointwise mutual information, connecting neural embeddings back to count-based methods. A recurring theme in this book: neural methods often rediscover, in learnable and scalable form, structure that earlier statistical methods identified explicitly.
+
+\section{Thread 2: Sequence models}
+
+\paragraph{Recurrence.} Mikolov's RNN language model (2010) beat state-of-the-art n-gram models in perplexity. LSTMs (Hochreiter and Schmidhuber, 1997) and their training at scale (Graves, 2013; Jozefowicz et al., 2016, ``Exploring the Limits of Language Modeling'') pushed perplexities steadily down. Jozefowicz et al. trained on the One Billion Word benchmark with large LSTMs and character-level inputs, a clear early signal that bigger models kept improving.
+
+\paragraph{Encoder--decoder and attention.} Sutskever et al. (2014) and Cho et al. (2014) introduced sequence-to-sequence learning; Bahdanau et al. (2014) added attention; Luong et al. (2015) simplified it with multiplicative (dot-product) scores. By 2016, Google's neural machine translation system (Wu et al.) had replaced phrase-based translation in production.
+
+\paragraph{The Transformer.} Vaswani et al. (2017) removed recurrence and kept attention, adding multi-head attention, positional encodings, residual connections and layer normalisation. The paper's own framing was efficiency and translation quality; its long-term significance was making very large-scale training practical on parallel hardware.
+
+\section{Thread 3: Pre-training and transfer}
+
+Computer vision had shown, by 2014, that features from a network pre-trained on ImageNet transfer to many tasks. NLP's equivalent came in three steps:
+\begin{enumerate}
+  \item \textbf{Pre-trained embeddings} (word2vec, GloVe): transfer of the first layer only.
+  \item \textbf{Pre-trained contextual encoders}: Dai and Le (2015) pre-trained LSTMs as language models; ULMFiT (Howard and Ruder, 2018) gave a recipe for fine-tuning a pre-trained LM; ELMo (Peters et al., 2018) used deep contextual representations from bidirectional LSTM LMs.
+  \item \textbf{Pre-trained Transformers}: GPT (Radford et al., 2018) fine-tuned a pre-trained decoder; BERT (Devlin et al., 2018) introduced masked-language-model pre-training of an encoder and dominated benchmarks; T5 (Raffel et al., 2019) ran a systematic study of objectives and architectures in a unified text-to-text framework; XLNet, RoBERTa, ELECTRA and others refined objectives and training.
+\end{enumerate}
+
+\paragraph{From fine-tuning to prompting.} GPT-2 (Radford et al., 2019) argued that a sufficiently large LM trained on diverse text performs tasks \emph{zero-shot}, because the tasks appear implicitly in the data. GPT-3 (Brown et al., 2020) made the case decisively with in-context learning. The paradigm shifted from ``pre-train, then fine-tune a copy per task'' to ``pre-train one model, then prompt it.''
+
+\section{Thread 4: Scale as a research programme}
+
+\begin{itemize}
+  \item Hestness et al. (2017, Baidu) found power-law learning curves across domains, an underappreciated precursor.
+  \item Kaplan et al. (2020) established scaling laws for Transformer LMs in model size, data and compute, and argued for large models trained short of convergence.
+  \item Henighan et al. (2020) extended scaling laws to other modalities.
+  \item Hoffmann et al. (2022, Chinchilla) corrected the compute-optimal allocation to roughly equal scaling of parameters and tokens.
+  \item Sparse scaling: Shazeer et al. (2017) introduced sparsely gated mixture-of-experts layers; GShard (2020) and Switch Transformer (2021) scaled them to hundreds of billions and then trillions of parameters.
+  \item Wei et al. (2022) catalogued emergent abilities; Schaeffer et al. (2023) argued many were metric artefacts.
+\end{itemize}
+
+\section{Thread 5: Learning from feedback}
+
+\paragraph{Preference-based RL.} Christiano et al. (2017), ``Deep Reinforcement Learning from Human Preferences,'' trained agents in simulated environments from pairwise human comparisons via a learned reward model. Ziegler et al. (2019) applied the idea to language models; Stiennon et al. (2020) used it for summarisation and showed that optimising a learned reward eventually degrades true quality, an early measurement of over-optimisation. Ouyang et al. (2022, InstructGPT) brought SFT plus RLHF together into the recipe behind ChatGPT.
+
+\paragraph{AI feedback and direct methods.} Bai et al. (2022) introduced Constitutional AI and RLAIF; Rafailov et al. (2023) introduced DPO, removing the explicit reward model; a large family of variants followed (IPO, KTO, ORPO, SimPO).
+
+\paragraph{Reasoning.} Chain-of-thought prompting (Wei et al., 2022; Kojima et al., 2022), self-consistency (Wang et al., 2022), and bootstrapped reasoning (STaR, Zelikman et al., 2022) showed that reasoning traces help and can be self-improved. Process supervision (Lightman et al., 2023, ``Let's Verify Step by Step'') showed step-level feedback beats outcome-level feedback for training verifiers. OpenAI's o1 (2024) and DeepSeek-R1 (2025) demonstrated large-scale RL with verifiable rewards producing long, self-correcting reasoning; R1's paper made the recipe public, including GRPO (introduced in DeepSeekMath, Shao et al., 2024).
+
+\section{Thread 6: Efficiency and openness}
+
+FlashAttention (Dao et al., 2022) made exact attention memory-efficient; LoRA (Hu et al., 2021) and QLoRA (Dettmers et al., 2023) made fine-tuning cheap; quantisation methods (LLM.int8, GPTQ, AWQ) made inference cheap; vLLM's PagedAttention (Kwon et al., 2023) made serving efficient. Meta's LLaMA (Touvron et al., 2023) released strong weights to researchers, and its leak and successors started the open-weight ecosystem. DeepSeek-V3 (2024) showed frontier-class training at reported modest cost through MoE, multi-head latent attention, FP8 training and multi-token prediction.
+
+\section{Thread 7: Understanding models}
+
+\begin{itemize}
+  \item \textbf{Probing} (2016 onward) asked what linguistic information is linearly decodable from representations; Hewitt and Manning (2019) found syntax trees embedded in BERT's geometry.
+  \item \textbf{Circuits}: Olah et al.'s work on vision models (2017--2020) proposed reverse-engineering networks into human-understandable mechanisms. Elhage et al. (2021) developed a mathematical framework for Transformer circuits; Olsson et al. (2022) identified induction heads.
+  \item \textbf{Superposition and dictionary learning}: Elhage et al. (2022), ``Toy Models of Superposition''; Bricken et al. (2023) and Templeton et al. (2024) used sparse autoencoders to extract interpretable features from small and then production models.
+  \item \textbf{Attribution graphs} (Ameisen, Lindsey et al., 2025) traced multi-step computations in production models.
+  \item \textbf{Knowledge editing}: Meng et al. (2022, ROME) located factual associations in mid-layer MLPs and edited them.
+\end{itemize}
+
+\section{Recurring lessons}
+
+\begin{enumerate}
+  \item \textbf{General methods plus scale beat specialised methods} (Sutton's ``bitter lesson''), though specialised methods often point the way and get absorbed.
+  \item \textbf{Ideas arrive before their time.} Neural LMs (2003), multi-task pre-training (2008), MoE (1991 in its original form, by Jacobs, Jordan, Nowlan and Hinton) and preference-based RL (2017) all waited years for compute and data to make them pay off.
+  \item \textbf{Objectives matter more than architectures.} The biggest shifts (pre-training, in-context learning, RLHF, RLVR) changed what models were trained to do, not their basic structure.
+  \item \textbf{Evaluation drives the field, and is repeatedly outgrown.} Each era's benchmarks (Penn Treebank perplexity, GLUE, MMLU) shaped research until they saturated.
+\end{enumerate}
+
+\begin{table}[H]
+  \centering
+  \footnotesize
+  \begin{tabular}{@{}lp{3.4cm}p{6.0cm}@{}}
+    \toprule
+    Year & Paper & What it changed \\
+    \midrule
+    2003 & Bengio et al. & Neural LM with learned embeddings \\
+    2013 & Mikolov et al. & Cheap embeddings with linear structure \\
+    2014 & Bahdanau et al. & Attention for sequence models \\
+    2017 & Vaswani et al. & The Transformer \\
+    2017 & Christiano et al. & RL from human preferences \\
+    2018 & Devlin et al. & Masked LM pre-training (BERT) \\
+    2020 & Brown et al. & In-context learning at scale (GPT-3) \\
+    2020 & Kaplan et al. & Scaling laws \\
+    2022 & Hoffmann et al. & Compute-optimal scaling (Chinchilla) \\
+    2022 & Ouyang et al. & SFT + RLHF recipe (InstructGPT) \\
+    2022 & Wei et al. & Chain-of-thought prompting \\
+    2022 & Dao et al. & FlashAttention \\
+    2023 & Rafailov et al. & Direct preference optimisation \\
+    2024 & Templeton et al. & Interpretable features at production scale \\
+    2025 & DeepSeek-AI & Open recipe for RL-trained reasoning (R1) \\
+    \bottomrule
+  \end{tabular}
+  \caption{A minimal reading list of milestone papers.}
+\end{table}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Counting methods gave way to continuous representations that share statistical strength.
+    \item Recurrence gave way to attention; pre-training and prompting replaced per-task models.
+    \item Scaling laws turned scale into a predictable research programme.
+    \item Learning from feedback (RLHF, AI feedback, verifiable rewards) shaped assistants and reasoners.
+    \item Efficiency work and open weights democratised research; interpretability grew from probing to circuits.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Pick one milestone paper from the table and identify (a) the problem it solved, (b) the earlier idea it built on, and (c) a limitation that later work addressed.
+  \item Levy and Goldberg showed that skip-gram implicitly factorises a PMI matrix. Why is this a useful kind of result for a field dominated by empirical methods?
+  \item $\star$ Find an idea from before 2015 that has \emph{not} yet been successfully scaled in LLMs, and argue whether it might be.
+\end{exercises}
+
+\section*{Notes and references}
+Full citations for the papers named in this chapter are in the bibliography. Jurafsky and Martin's \emph{Speech and Language Processing} (3rd edition draft, online) covers n-grams and smoothing in depth. Chen and Goodman, ``An Empirical Study of Smoothing Techniques for Language Modeling'' (1998), remains the definitive account of the pre-neural era.

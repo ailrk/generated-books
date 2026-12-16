@@ -1,0 +1,51 @@
+\chapter{China's AI Industry}
+\label{ch:china}
+
+\epigraph{Necessity is the mother of invention.}{Proverb}
+
+China is the only country besides the United States with a full-stack AI industry: leading model labs, large technology platforms, a domestic chip industry, enormous data-centre construction, and a government that treats AI as a national priority. Its path has been shaped above all by one constraint: restricted access to the best chips.
+
+\section{The players}
+
+\paragraph{The platforms.} China's large internet companies all build models. \textbf{Alibaba}'s Qwen family became, by most counts, the most downloaded open-weight model family in the world, and the most common base for derivative models on the Hugging Face platform. \textbf{ByteDance} (owner of TikTok) runs Doubao, one of China's most used consumer assistants. \textbf{Tencent}, \textbf{Baidu} (an early mover with its Ernie models) and others compete as well.
+
+\paragraph{The start-ups.} \textbf{DeepSeek}, a lab spun out of a quantitative hedge fund, became world-famous in January 2025 when its R1 reasoning model matched leading Western models on many benchmarks, was released with open weights, and was reported to have cost far less to train. Its follow-up, DeepSeek V4, arrived in April 2026; Huawei announced same-day support for it on Ascend chip clusters. \textbf{Moonshot AI} (Kimi), \textbf{Zhipu} (GLM), \textbf{MiniMax}, \textbf{StepFun} and others release competitive models, many of them open-weight and many with very large mixture-of-experts architectures.
+
+\section{The ``DeepSeek moment''}
+
+On 27 January 2025, after DeepSeek's app briefly topped the US App Store, Nvidia's market value fell by about \$590 billion in a single day, the largest one-day loss of market value for any company in history. Investors feared that if frontier-level models could be trained cheaply, demand for chips might collapse.
+
+It didn't. Cheaper training made AI more useful and more widely used, and total demand for compute kept rising, an example of what economists call the \term{Jevons paradox}: making a resource more efficient to use can increase total consumption. But the episode changed perceptions in three lasting ways. Chinese labs were not years behind but months. Export controls had not stopped Chinese progress, though they shaped it. And open-weight models could be strategically powerful.
+
+\section{Doing more with less}
+
+Facing limits on chip imports, Chinese labs became known for efficiency: mixture-of-experts architectures that activate only a small fraction of parameters per token, low-precision training, clever attention variants that reduce memory use, and heavy engineering of every layer of the software stack. Several of these techniques, published openly, were then adopted by Western labs.
+
+\section{Chips: Huawei and self-reliance}
+
+China's most important domestic AI chip designer is \textbf{Huawei}, whose Ascend accelerators are manufactured domestically, chiefly by SMIC, without access to EUV lithography. Each Ascend chip is less powerful and less efficient than Nvidia's best, and analysts disagree sharply about the size of the gap. Some estimate Western chips are several times more capable per chip; others point out that Huawei's rack-scale systems (such as CloudMatrix 384) offset weaker chips by linking many more of them together, at the cost of more power. Domestic HBM supply is a particular constraint. Other designers include Cambricon, Hygon, and in-house chip efforts at Alibaba and Baidu.
+
+Beijing has pushed hard for self-reliance, discouraging and at times reportedly barring major companies from buying certain Nvidia chips even when US rules allowed their sale, investigating Nvidia under antitrust law, and directing state-funded data centres toward domestic hardware.
+
+\section{Open weights as strategy}
+
+Most leading Chinese labs release their models' weights openly. This has several effects. It builds global adoption and goodwill. It lets companies everywhere run Chinese models on their own hardware, sidestepping concerns about sending data to China. It undercuts the pricing power of Western closed models. And it creates an ecosystem of developers building on Chinese foundations. By various 2026 measures (downloads, derivative models, share of tokens on developer platforms), Chinese open models had gone from a negligible share at the end of 2024 to somewhere between a third and a majority of open-model usage, depending on how it's measured.
+
+\begin{intuition}[Why give away the crown jewels?]
+  A lab that can't win on access to the most compute can still win on adoption. If developers worldwide build on your models, you set standards, attract talent, and gain influence. Openness also makes export controls on models nearly meaningless, since released weights can't be recalled.
+\end{intuition}
+
+Interestingly, in October 2026 China's commerce and science ministries jointly proposed export restrictions on certain advanced AI models, exempting weights already released. It's a sign that Beijing, too, has begun to treat frontier models as strategic assets.
+
+\section{Government and governance}
+
+China regulates AI earlier and more directly than most countries (\cref{ch:regulation}). Generative AI services offered to the public must be registered with regulators, pass security assessments, and produce content consistent with ``core socialist values''; AI-generated content must be labelled. Within those limits, the state supports the industry heavily through national and local funds, subsidised computing vouchers, data-centre programmes in western provinces with cheap power, and AI adoption targets across manufacturing and government.
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item China has a full AI stack: platforms (Alibaba, ByteDance, Tencent, Baidu), start-ups (DeepSeek, Moonshot, Zhipu, MiniMax) and domestic chips (Huawei).
+    \item DeepSeek's January 2025 release shocked markets and showed Chinese labs were months, not years, behind.
+    \item Chip restrictions pushed Chinese labs toward efficiency and Beijing toward self-reliance.
+    \item Open weights are a deliberate strategy; Chinese models became a large share of global open-model use.
+  \end{itemize}
+\end{summarybox}

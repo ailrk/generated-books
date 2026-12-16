@@ -1,0 +1,89 @@
+\chapter{Foundations of Cryptography}
+\label{ch:crypto}
+
+\epigraph{A cryptosystem should be secure even if everything about the system, except the key, is public knowledge.}{Auguste Kerckhoffs, 1883}
+
+Modern cryptography is complexity theory applied to adversaries. It replaces ``nobody has broken it'' with ``breaking it is as hard as solving a well-studied problem''. This chapter covers the definitional framework, the minimal assumption of one-way functions and what follows from it, public-key cryptography and its assumptions, lattices and post-quantum security, and advanced primitives such as fully homomorphic encryption and obfuscation.
+
+\section{Definitions}
+
+Shannon (1949) showed \emph{perfect secrecy} requires keys as long as messages (the one-time pad). Computational cryptography relaxes this: security holds against \emph{efficient} adversaries, with \emph{negligible} advantage (smaller than any inverse polynomial in the security parameter $\lambda$).
+
+\begin{definition}[Semantic security / IND-CPA; Goldwasser--Micali 1982]
+  An encryption scheme is IND-CPA secure if no probabilistic polynomial-time adversary, given access to an encryption oracle, can choose two messages $m_0,m_1$, receive $\mathrm{Enc}(m_b)$ for random $b$, and guess $b$ with probability more than $1/2+\mathrm{negl}(\lambda)$.
+\end{definition}
+
+Encryption must therefore be randomised. Stronger notions: IND-CCA2 (adversary may also decrypt chosen ciphertexts other than the challenge), required in practice after Bleichenbacher's 1998 attack on RSA PKCS\#1 v1.5 padding. Security proofs are \emph{reductions}: an adversary breaking the scheme yields an algorithm for the underlying hard problem. \emph{Simulation-based} definitions (ideal/real paradigm, Canetti's universal composability, 2001) capture protocols.
+
+\section{One-way functions and Minicrypt}
+
+A \term{one-way function} is efficiently computable but hard to invert on random inputs. Their existence implies $\cc{P}\ne\cc{NP}$ (indeed more), so it's unproven, but candidates abound (factoring-based, AES-based, SHA-based). From one-way functions alone one gets:
+
+\begin{itemize}
+  \item pseudorandom generators (H\aa stad, Impagliazzo, Levin, Luby, 1999) via hard-core predicates (Goldreich and Levin, 1989: the inner product $\langle x,r\rangle$ is hard-core for $f'(x,r)=(f(x),r)$);
+  \item pseudorandom functions (Goldreich, Goldwasser, Micali, 1986) via a tree of PRG evaluations, and pseudorandom permutations (Luby and Rackoff, 1988, from Feistel networks);
+  \item symmetric encryption, message authentication codes, digital signatures (Rompel, 1990; via Lamport one-time signatures and Merkle trees);
+  \item commitments (Naor, 1991) and zero-knowledge proofs for NP.
+\end{itemize}
+
+This is \emph{Minicrypt}. Impagliazzo and Rudich (1989) showed that key agreement can't be built from one-way functions by black-box reductions: public-key cryptography seems to need more structure.
+
+\begin{industry}[Theory and practice of symmetric crypto]
+  Deployed block ciphers (AES, selected in 2000 from Rijndael by Daemen and Rijmen) and hash functions (SHA-2, SHA-3/Keccak) are not proven secure from one-way functions; they're designed to resist known attacks (differential and linear cryptanalysis) and studied by the community. Modes of operation (GCM, the de facto standard for authenticated encryption) and constructions (HMAC) do have reductions to the assumption that the primitive is a PRF or PRP. AES runs at tens of gigabytes per second per core with hardware instructions (AES-NI, 2010), and cryptographic acceleration is standard in every CPU, phone and network card.
+\end{industry}
+
+\section{Public-key cryptography}
+
+Diffie and Hellman (1976) proposed public-key cryptography and key exchange based on discrete logarithms; RSA (Rivest, Shamir, Adleman, 1977) on factoring. (Ellis, Cocks and Williamson at GCHQ had found the same ideas secretly in 1970--74.) Assumptions:
+\begin{itemize}
+  \item \textbf{Factoring/RSA}: best classical attack is the general number field sieve, $L_N[1/3,1.923]$; RSA-250 (829 bits) was factored in 2020.
+  \item \textbf{Discrete log} in $\Z_p^*$ (also $L[1/3]$) and in elliptic-curve groups (Koblitz, Miller, 1985), where only generic $\Oh(\sqrt p)$ attacks are known for well-chosen curves, so 256-bit keys suffice.
+  \item \textbf{Pairings} on elliptic curves enabled identity-based encryption (Boneh and Franklin, 2001) and many SNARKs.
+\end{itemize}
+Shor's algorithm breaks all of these on a large quantum computer.
+
+\section{Lattices and post-quantum cryptography}
+
+A lattice is $\{Bz: z\in\Z^n\}$ for a basis $B$. Hard problems: the shortest vector problem (SVP) and approximate versions; the best algorithms (lattice sieving, enumeration, BKZ reduction) are exponential in dimension, even quantumly. Ajtai (1996) proved \emph{worst-case to average-case} reductions: breaking random instances of a lattice-based function is as hard as solving approximate SVP on \emph{every} lattice, a uniquely strong foundation.
+
+\begin{definition}[Learning With Errors; Regev 2005]
+  Given $(A, As+e)$ with $A\in\Z_q^{m\times n}$ uniform, secret $s\in\Z_q^n$, and small error $e$, recover $s$ (or distinguish from uniform).
+\end{definition}
+
+Regev showed LWE is as hard as worst-case lattice problems for quantum algorithms (Peikert gave a classical reduction for some parameters, 2009); Regev received the 2018 G\"odel Prize. Ring-LWE and Module-LWE (Lyubashevsky, Peikert, Regev, 2010; Langlois and Stehl\'e) add algebraic structure for efficiency. NIST's 2024 post-quantum standards are ML-KEM (Kyber) and ML-DSA (Dilithium), both Module-LWE-based, plus hash-based SLH-DSA (SPHINCS+); HQC (code-based) was selected in 2025 as a backup KEM. Some candidates fell: SIKE (isogeny-based) was broken in 2022 by Castryck and Decru with a classical attack running in about an hour; Rainbow (multivariate) was broken by Beullens in 2022, a reminder that new assumptions need years of scrutiny.
+
+\section{Fully homomorphic encryption}
+
+Rivest, Adleman and Dertouzos (1978) asked for encryption allowing arbitrary computation on ciphertexts. Gentry (2009) gave the first construction, using ideal lattices and \emph{bootstrapping}: homomorphically evaluating the scheme's own decryption circuit to refresh noisy ciphertexts. Brakerski, Gentry, Vaikuntanathan (2011--12) and Fan--Vercauteren based FHE on (Ring-)LWE; GSW (2013), TFHE/FHEW (fast bootstrapping of single gates in milliseconds), and CKKS (2017, approximate arithmetic for real numbers, suited to machine learning) followed. FHE is still roughly $10^4$--$10^6$ times slower than plaintext computation; DARPA's DPRIVE programme and several startups built FHE accelerator chips to close the gap.
+
+\section{Obfuscation and the crypto zoo}
+
+\term{Indistinguishability obfuscation} (iO) makes programs computing the same function indistinguishable. Barak et al.\ (2001) showed ``virtual black-box'' obfuscation is impossible in general; Garg, Gentry, Halevi, Raykova, Sahai and Waters (2013) proposed iO candidates from multilinear maps, many subsequently broken; Jain, Lin and Sahai (2021) built iO from well-founded assumptions (LPN over fields, DLIN on bilinear groups, PRGs in NC$^0$), a landmark. iO implies a vast range of primitives (``crypto-complete''), but is far from practical.
+
+Other primitives: secure multiparty computation (Yao 1986; GMW 1987), now practical for many tasks; oblivious transfer; threshold cryptography; functional encryption; verifiable delay functions; and succinct non-interactive arguments (\cref{ch:pcp}).
+
+\begin{frontier}[Cryptography in 2026]
+  Major threads: deployment of post-quantum KEMs (hybrid X25519+ML-KEM in TLS, Signal's PQXDH and later protocols, Apple's PQ3) and signature migration; continued cryptanalysis of lattice parameters; meta-complexity foundations of one-way functions (Liu--Pass); cryptography from worst-case hardness beyond lattices; quantum cryptography (pseudorandom quantum states as a primitive possibly weaker than one-way functions, Kretschmer 2021; Ananth, Qian, Yuen; Morimae and Yamakawa); practical FHE and ZK hardware; and formal verification of cryptographic implementations (HACL*, Fiat-Crypto code shipping in Firefox, Chrome and Linux).
+\end{frontier}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Security is defined against efficient adversaries with negligible advantage; proofs are reductions.
+    \item One-way functions give PRGs, PRFs, signatures, commitments and ZK (Minicrypt), but not black-box key agreement.
+    \item RSA and (EC)DLP underpin classical public-key crypto and fall to Shor's algorithm.
+    \item LWE gives worst-case-hard, post-quantum cryptography; NIST standardised ML-KEM and ML-DSA in 2024.
+    \item FHE and iO are theoretically realised; FHE is approaching practicality with hardware help.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Show the one-time pad is perfectly secret and that perfect secrecy requires $|K|\ge|M|$.
+  \item Show that a deterministic encryption scheme can't be IND-CPA secure.
+  \item Construct a PRF from a length-doubling PRG (GGM tree) and sketch the hybrid argument.
+  \item Explain how textbook RSA is malleable, and why padding (OAEP) is needed.
+  \item Describe Regev's LWE public-key encryption of a single bit and its correctness condition.
+  \item $\star$ Prove the Goldreich--Levin theorem for the case where the predictor succeeds with probability $3/4+\varepsilon$.
+\end{exercises}
+
+\section*{Notes}
+Goldreich, \emph{Foundations of Cryptography} I--II (2001, 2004); Katz and Lindell, \emph{Introduction to Modern Cryptography} (3rd ed., 2020); Boneh and Shoup, \emph{A Graduate Course in Applied Cryptography} (online); Peikert, ``A decade of lattice cryptography'' (2016).

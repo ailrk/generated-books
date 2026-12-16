@@ -1,0 +1,115 @@
+\chapter{Long Context and Memory}
+\label{ch:longctx}
+
+\epigraph{Memory is the treasury and guardian of all things.}{Cicero}
+
+Context windows grew from 2{,}048 tokens in 2020 to millions by 2025. This chapter asks what it takes to make long context work, what ``using'' a long context means, how to measure it, and how long context relates to other forms of memory: retrieval, compression and learning at test time.
+
+\section{Why long context is hard}
+
+Four obstacles, each addressed in earlier chapters:
+\begin{enumerate}
+  \item \textbf{Compute}: attention is $O(n^2)$; beyond a few tens of thousands of tokens it dominates FLOPs (\cref{ch:transformer3}).
+  \item \textbf{Memory}: the KV cache grows linearly and can exceed model size (\cref{ch:efficient}).
+  \item \textbf{Positional generalisation}: positions beyond the training length are out of distribution (\cref{ch:transformer3}).
+  \item \textbf{Learning to use it}: models must be trained on tasks that actually require long-range information, which natural data rarely provides.
+\end{enumerate}
+
+\section{Training for long context}
+
+The standard recipe:
+\begin{enumerate}
+  \item Pre-train mostly at moderate length (4k--8k tokens), where compute is cheap.
+  \item \textbf{Extend}: continue training on longer sequences (32k, 128k, then longer) with an adjusted RoPE base or YaRN-style scaling, typically for a few percent of total tokens.
+  \item Use data with genuine long-range dependencies: books, long code repositories, concatenated related documents, and synthetic tasks (retrieval over long contexts, multi-document question answering).
+  \item Include long-context tasks in post-training so the assistant behaviour transfers.
+\end{enumerate}
+Fu et al. (2024) found that the ability to retrieve from long contexts is largely latent after standard pre-training and can be unlocked with modest continued training (a few billion tokens) on properly upsampled long documents, as long as the domain mixture isn't distorted.
+
+\section{Measuring long-context ability}
+
+\paragraph{Needle in a haystack.} Insert a fact at varying depths in a long filler document and ask for it. Most modern models score near-perfectly, so the test is too easy.
+
+\paragraph{Lost in the middle.} Liu et al. (2023) found that models used information at the beginning and end of a long context much better than information in the middle: a U-shaped accuracy curve. Training improvements have flattened but not eliminated this effect.
+
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[width=8cm, height=4.3cm, xmin=0, xmax=100, ymin=40, ymax=90, axis lines=left,
+      xlabel={position of relevant passage in context (\%)}, ylabel={accuracy (\%)}, label style={font=\small}, tick label style={font=\scriptsize}]
+      \addplot[thick, accent, mark=*, mark size=1.5pt] coordinates {(0,78) (25,62) (50,56) (75,61) (100,80)};
+      \addplot[thick, accent2, dashed, mark=o, mark size=1.5pt] coordinates {(0,84) (25,79) (50,77) (75,79) (100,85)};
+    \end{axis}
+    \node[font=\scriptsize\sffamily, accent] at (3.3,1.2) {earlier models};
+    \node[font=\scriptsize\sffamily, accent2] at (3.3,2.7) {improved training};
+  \end{tikzpicture}
+  \caption{Schematic ``lost in the middle'': accuracy is highest when the relevant information is at the start or end of a long context.}
+\end{figure}
+\paragraph{Harder benchmarks.} RULER (Hsieh et al., 2024) adds multiple needles, multi-hop tracing of variables through the context, aggregation (counting frequent words) and question answering with distractors, and defines \emph{effective context length} as the longest length at which a model stays above a threshold. Many models' effective length was a fraction of their advertised window. Benchmarks like LongBench, $\infty$Bench, HELMET and Michelangelo test realistic long-document tasks and latent structure; NoLiMa removes literal word overlap between question and needle, which sharply reduces performance and shows how much ``retrieval'' relied on surface matching.
+
+\begin{intuition}[Finding versus using]
+  Retrieving one planted sentence is like finding a word with Ctrl-F: attention does it naturally. Reasoning over a long document (tracking how a character changes across a novel, reconciling contradictory clauses in a contract, aggregating figures from fifty tables) requires combining many pieces, each of which must be attended to and integrated. That is much harder, and it's where effective context falls short of nominal context.
+\end{intuition}
+
+\section{Attention dilution}
+
+With softmax attention, adding more tokens spreads attention mass thinner. If relevant information competes with $n$ irrelevant tokens of similar score, its weight falls roughly as $1/n$. Remedies include sharper attention at long range (log-length scaling of attention logits, as in YaRN's temperature correction), learned scalable softmax variants, and training that teaches heads to attend selectively. Differential attention (Ye et al., 2024), computing the difference of two softmax maps to cancel common-mode noise, is one architectural response.
+
+\section{Long context versus retrieval}
+
+Retrieval-augmented generation (\cref{ch:icl}) and long context are complementary:
+\begin{itemize}
+  \item Long context avoids retrieval errors and lets the model see relations across the whole document, but costs compute on every query and suffers dilution.
+  \item Retrieval scales to unbounded corpora and focuses attention, but can miss relevant passages and breaks cross-document reasoning.
+\end{itemize}
+With prefix caching (\cref{ch:infsys}), a long shared context can be processed once and reused across many queries, which shifts the economics toward long context for moderately sized, frequently queried corpora. Studies comparing the two find the best choice depends on corpus size, query type and budget, and hybrids are common.
+
+\section{Compressing context}
+
+\begin{itemize}
+  \item \textbf{KV-cache eviction}: keep only tokens that receive high attention (heavy hitters, H2O), plus recent tokens and attention sinks (StreamingLLM).
+  \item \textbf{KV quantisation} to 4 or even 2 bits.
+  \item \textbf{Learned compression}: train the model to summarise segments into a few ``memory tokens'' or ``gist tokens'' that later segments attend to.
+  \item \textbf{Recurrent memory}: process long inputs in segments, carrying a learned state forward (Recurrent Memory Transformer, and SSM/hybrid architectures, \cref{ch:efficient}).
+\end{itemize}
+
+\section{Memory beyond the context window}
+
+For assistants and agents that persist across sessions, ``memory'' includes:
+\begin{itemize}
+  \item \textbf{Explicit external memory}: the agent writes notes, summaries and files, and retrieves them later. The model decides what to store. This is how most deployed assistant memory works.
+  \item \textbf{Parametric memory}: updating weights with new information (continual learning, knowledge editing, \cref{ch:knowledge}). It's attractive but risks forgetting and interference.
+  \item \textbf{Test-time training}: temporarily updating some weights (or fast-weight states) on the current context, so that long inputs are absorbed into parameters rather than attended to. Test-time-training layers (Sun et al., 2024) and related ideas reframe long-context modelling as online learning.
+\end{itemize}
+
+\begin{keyidea}
+  A long context window is necessary but not sufficient for long-context ability. Models must learn to integrate information spread across many tokens, which requires suitable positional schemes, training data with real long-range dependencies, and attention that doesn't dilute. Beyond the window, memory becomes a design space spanning retrieval, compression and learning at test time.
+\end{keyidea}
+
+\section{Research frontier}
+
+\begin{itemize}
+  \item Closing the gap between nominal and effective context on multi-hop and aggregation tasks.
+  \item Agent memory: what to remember, how to retrieve it, and how to forget safely.
+  \item Architectures that turn context into weights efficiently (test-time training, fast weights).
+\end{itemize}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Long context faces compute, memory, positional and learning obstacles.
+    \item Extension via RoPE rescaling plus continued training on long data unlocks latent retrieval ability.
+    \item Needle tests are easy; RULER-style and realistic benchmarks reveal much shorter effective lengths.
+    \item Attention dilutes with length; logit scaling and differential attention counteract it.
+    \item Long context, retrieval, KV compression, recurrent memory and test-time training are complementary memory mechanisms.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item If a relevant token has score $s$ and $n$ irrelevant tokens have score $s-\Delta$, what's its attention weight? How large must $\Delta$ be to keep the weight above 0.5 at $n = 10^5$?
+  \item Design a synthetic task that requires aggregating information from at least ten places in a long context.
+  \item $\star$ Compare the per-query compute of (a) a 500k-token context with prefix caching across 100 queries, and (b) retrieving 5k tokens per query, for an 8B model, counting only matrix-multiplication FLOPs.
+\end{exercises}
+
+\section*{Notes and references}
+Liu et al., ``Lost in the Middle'' (2023); Hsieh et al., ``RULER'' (2024); Fu et al., ``Data Engineering for Scaling Language Models to 128K Context'' (2024); Xiao et al., ``StreamingLLM'' (2023); Zhang et al., ``H2O'' (2023); Bulatov et al., ``Recurrent Memory Transformer'' (2022); Mu et al., ``Learning to Compress Prompts with Gist Tokens'' (2023); Ye et al., ``Differential Transformer'' (2024); Sun et al., ``Learning to (Learn at Test Time)'' (2024); Modarressi et al., ``NoLiMa'' (2025).

@@ -1,0 +1,99 @@
+\chapter{Neuromorphic, Analog and Physical Computing}
+\label{ch:neuromorphic}
+
+\epigraph{We have no idea how the brain computes, but we know it does so with twenty watts.}{common refrain}
+
+This chapter examines computation with non-digital physics at research depth: the theory of analog computation and its relation to digital complexity, in-memory computing with emerging devices and its error analysis, spiking neural networks and neuromorphic hardware, physical neural networks trained in situ, Ising and probabilistic machines, and the comparative energetics of brains and chips.
+
+\section{Theory of analog computation}
+
+Shannon's \term{general purpose analog computer} (GPAC, 1941) models Bush's differential analyser: integrators, adders, constant multipliers connected in feedback. Shannon showed it generates exactly the differentially algebraic functions; Gra\c{c}a, Bournez, Campagnolo and others (2004--2017) proved that with a suitable notion of computing (convergence with rate), polynomial ODEs compute exactly the computable functions, and \emph{polynomial-length} trajectories correspond to polynomial time (Bournez, Gra\c{c}a, Pouly, 2017), giving an analog characterisation of $\cc{P}$. This suggests analog continuous-time systems don't escape digital complexity under realistic resource measures.
+
+The other key theoretical point is noise. Analog values with precision $\varepsilon$ carry $\log(1/\varepsilon)$ bits; with Gaussian noise of variance $\sigma^2$, a single analog value at signal power $P$ carries at most $\frac12\log(1+P/\sigma^2)$ bits (Shannon). Without restoration, errors accumulate through computation; Sarpeshkar (1998) analysed when analog beats digital in energy: for low required precision (a few bits) analog wins, because digital energy grows linearly with bits while analog energy grows exponentially with bits (noise must be reduced by a factor $2$ per bit, requiring $4\times$ power). This crossover around 6--8 bits frames all modern analog AI work.
+
+\section{In-memory computing}
+
+A crossbar of conductances $G_{ij}$ computes $I=G^\top V$ in one step. Device options:
+
+\begin{itemize}
+  \item \textbf{Flash/floating-gate}: mature, multi-level, high retention; slow and high-voltage programming.
+  \item \textbf{Phase-change memory} (PCM): conductance set by amorphous/crystalline fraction; drift over time ($G\propto t^{-\nu}$) and stochastic programming; IBM's 64-core PCM chip (2023) ran inference at high efficiency.
+  \item \textbf{Resistive RAM} (RRAM/memristors): filamentary switching in oxides; variability, limited endurance.
+  \item \textbf{Ferroelectric} (FeFET, ferroelectric capacitors): CMOS-compatible HfO$_2$ ferroelectrics revived interest.
+  \item \textbf{SRAM} with charge- or current-domain summation: digital-compatible, high precision, lower density.
+\end{itemize}
+
+Error sources: device variation and drift, IR drop along wires (which grows with array size and corrupts sums), thermal and shot noise, ADC quantisation and offset, and nonlinearity. Mitigations: hardware-aware training with noise injection; differential encoding; periodic recalibration; bit-slicing across multiple arrays; and limiting array size. ADC energy and area typically dominate (an ADC's Walden figure of merit sets energy per conversion $\propto2^{\text{ENOB}}$), so architectures minimise conversions by accumulating in the analog domain across arrays. Honest system-level comparisons with digital accelerators at the same technology node find advantages of a few to tens of times for inference at 4--8 bit precision, much less than raw crossbar numbers suggest.
+
+\section{Spiking neural networks}
+
+Biological neurons integrate input currents, fire a spike when their membrane potential crosses threshold, and reset. The leaky integrate-and-fire (LIF) model,
+\[
+  \tau_m\frac{dV}{dt} = -(V-V_{rest}) + RI(t),\qquad V\ge V_{th}\Rightarrow\text{spike},\ V\gets V_{reset},
+\]
+is the workhorse; Hodgkin--Huxley (1952) and Izhikevich (2003) models add biophysical detail. Information may be coded in rates, precise timing, or population patterns. Maass (1997) showed spiking networks with temporal coding are at least as powerful as sigmoidal networks and sometimes require fewer neurons.
+
+Training is the main difficulty, because spikes are non-differentiable. Approaches: converting trained conventional networks to spiking ones (rate coding, with latency costs); \emph{surrogate gradients} (Neftci, Mostafa, Zenke, 2019), replacing the spike's derivative with a smooth proxy and using backpropagation through time; local learning rules (spike-timing-dependent plasticity, e-prop, Bellec et al.\ 2020) suited to on-chip learning; and event-based exact gradients (EventProp, Wunderlich and Pehle, 2021).
+
+Energy advantage depends on sparsity: a spike-driven synaptic operation (accumulate, no multiply) can be cheaper than a MAC, but only if activity is sparse enough to offset overheads of event routing and state maintenance. Analyses (Davies et al., ``Advancing neuromorphic computing with Loihi'', 2021) report large gains for problems with sparse, temporal, event-based structure (optimisation via spiking LCA, constraint satisfaction, gesture recognition with event cameras), and little advantage for dense feed-forward workloads.
+
+\section{Neuromorphic hardware}
+
+\begin{table}[H]
+  \centering\small
+  \begin{tabular}{p{2.6cm}p{1.8cm}p{6.4cm}}
+    \toprule
+    System & Year & Notes \\
+    \midrule
+    Mead's silicon retina & 1988 & analog subthreshold circuits mimicking biology \\
+    SpiNNaker / 2 & 2011/2021 & many Arm cores with packet-based spike routing, brain simulation \\
+    TrueNorth (IBM) & 2014 & 4096 digital cores, 1M neurons, 70 mW, inference only \\
+    BrainScaleS (Heidelberg) & 2011-- & wafer-scale analog, 1000--10{,}000$\times$ accelerated time \\
+    Loihi / Loihi 2 (Intel) & 2017/2021 & digital asynchronous, on-chip plasticity, programmable neurons \\
+    Hala Point (Intel) & 2024 & 1152 Loihi 2 chips, 1.15 billion neurons \\
+    Akida (BrainChip), Speck (SynSense) & 2020s & edge products for low-power sensing \\
+    \bottomrule
+  \end{tabular}
+  \caption{Selected neuromorphic systems.}
+\end{table}
+
+Event cameras (dynamic vision sensors; Lichtsteiner, Posch, Delbruck, 2008) are the most commercially successful neuromorphic technology: microsecond temporal resolution, 120+~dB dynamic range, and data rates proportional to scene activity.
+
+\section{Physical neural networks and in-situ training}
+
+Any physical system with tunable parameters can implement a learned function. Wright et al.\ (2022) trained ``physical neural networks'' built from optical, mechanical and electronic systems using \emph{physics-aware training}: forward passes run on the physical system, backward passes use a differentiable digital model. Alternatives that avoid digital models include equilibrium propagation (Scellier and Bengio, 2017), where gradients emerge from comparing equilibrium states under nudged outputs, and contrastive local learning in self-learning electrical and mechanical networks (Dillavou et al., 2022--24). Optical neural networks (Shen et al., 2017 with Mach--Zehnder meshes; diffractive networks, Lin et al., 2018) compute linear transforms at light speed; nonlinearity, precision and I/O conversion remain bottlenecks.
+
+\section{Ising machines and probabilistic computing}
+
+Combinatorial optimisation problems map to Ising Hamiltonians $H=-\sum J_{ij}s_is_j-\sum h_is_i$ (Lucas, 2014, gave Ising formulations of Karp's 21 problems). Physical Ising machines search for low-energy states: quantum annealers (D-Wave), coherent Ising machines (optical parametric oscillator networks; Inagaki et al., 2016; McMahon et al., 2016), oscillator networks, and digital annealers. Benchmarking against strong classical heuristics (parallel tempering, simulated bifurcation, specialised solvers) is essential; claims of speedup must account for problem embedding overhead and solution quality at fixed time.
+
+\term{Probabilistic bits} (p-bits) are binary stochastic neurons whose output fluctuates with a tunable bias; networks of p-bits sample Boltzmann distributions via Gibbs sampling in hardware, with stochastic magnetic tunnel junctions providing cheap randomness (Camsari, Sutton, Datta, 2017; Borders et al., 2019). Applications include invertible logic (running a multiplier backwards to factor), Bayesian inference and training energy-based models.
+
+\section{Brains versus chips}
+
+The human brain: about $8.6\times10^{10}$ neurons, $10^{14}$--$10^{15}$ synapses, mean firing rates of perhaps 0.1--1~Hz in cortex (sparse), consuming about 20~W, of which a large part goes to maintaining resting potentials and signalling. Estimates of ``brain FLOP/s'' range over orders of magnitude ($10^{13}$--$10^{17}$ synaptic operations per second), so comparisons with accelerators (about $10^{15}$--$10^{16}$ low-precision operations per second at about 1~kW) are fraught. The brain's apparent advantages: extreme sparsity, co-located memory and compute (synapses store and compute), 3D wiring with low-energy slow signals, and learning algorithms we don't yet understand. Its disadvantages: slow components (milliseconds), noisy and imprecise. Whether its efficiency comes primarily from physics or from algorithms is a central open question; the success of deep learning on digital hardware suggests algorithms matter at least as much.
+
+\begin{frontier}[Physical computing frontiers]
+  Open questions: rigorous system-level energy comparisons of analog/neuromorphic hardware with digital at equal accuracy; learning algorithms native to physical substrates (local, noise-robust, without weight transport); scaling in-memory computing to large language models (weights in the billions, precision demands of attention); thermodynamic computing that harnesses noise for sampling; and connections between analog complexity theory and practical device constraints.
+\end{frontier}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Polynomial ODEs compute exactly the computable functions, and polynomial-length trajectories capture P; noise caps analog precision.
+    \item Analog beats digital in energy at low precision; crossbars compute MVMs in place but are limited by variation, IR drop and ADCs.
+    \item Spiking networks gain efficiency only with sparse, event-driven activity; surrogate gradients made training practical.
+    \item Physical neural networks, Ising machines and p-bits use physics directly for learning, optimisation and sampling.
+    \item Brain--chip comparisons are uncertain by orders of magnitude; the brain's edge may be algorithmic as much as physical.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Using Sarpeshkar's argument, show analog energy grows as $4^b$ for $b$ bits of precision when thermal noise dominates.
+  \item A $256\times256$ crossbar has wire resistance 1~$\Omega$ per cell and device conductances around 10~$\mu$S. Estimate the IR drop at the far end of a row when all devices conduct.
+  \item Simulate (by hand or code) a LIF neuron with constant input current and derive its firing rate as a function of current.
+  \item Formulate MAX-CUT on a graph as an Ising Hamiltonian and show ground states correspond to maximum cuts.
+  \item $\star$ Derive the equilibrium propagation gradient estimator for a Hopfield-like energy function in the limit of small nudging.
+\end{exercises}
+
+\section*{Notes}
+Mead, ``Neuromorphic electronic systems'' (Proc.\ IEEE 1990); Sarpeshkar, ``Analog versus digital'' (Neural Computation 1998); Sebastian et al., ``Memory devices and applications for in-memory computing'' (Nature Nanotech.\ 2020); Roy, Jaiswal and Panda, ``Towards spike-based machine intelligence with neuromorphic computing'' (Nature 2019); Mohseni, McMahon and Byrnes, ``Ising machines as hardware solvers of combinatorial optimization problems'' (Nature Rev.\ Phys.\ 2022).

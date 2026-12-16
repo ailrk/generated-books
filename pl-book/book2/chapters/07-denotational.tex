@@ -1,0 +1,119 @@
+\chapter{Denotational and Axiomatic Semantics}
+\label{ch:denot2}
+
+\epigraph{The basic idea is to give, for each phrase of the language, a mathematical object as its meaning.}{Christopher Strachey}
+
+Operational semantics tells us how programs run. Denotational semantics tells us what they \emph{are}, as mathematical objects. Axiomatic semantics tells us what we can prove about them. This chapter introduces both, enough to see the main ideas and to understand why recursion requires domain theory.
+
+\section{Compositional meaning}
+
+A denotational semantics is a function $\sem{-}$ from syntax to some mathematical domain, defined compositionally: the meaning of a phrase is a function of the meanings of its immediate parts. For arithmetic expressions with variables:
+\[
+\begin{array}{rcl}
+\sem{n}\sigma &=& n \\
+\sem{x}\sigma &=& \sigma(x) \\
+\sem{a_1 + a_2}\sigma &=& \sem{a_1}\sigma + \sem{a_2}\sigma
+\end{array}
+\]
+so $\sem{a} : \mathit{Store} \to \Z$. Commands denote state transformers, \emph{partial} functions on stores since they may loop: $\sem{c} : \mathit{Store} \rightharpoonup \mathit{Store}$.
+\[
+\begin{array}{rcl}
+\sem{\kw{skip}} &=& \mathrm{id} \\
+\sem{x := a}\sigma &=& \sigma[x \mapsto \sem{a}\sigma] \\
+\sem{c_1 ; c_2} &=& \sem{c_2} \circ \sem{c_1} \\
+\sem{\kw{if}\ b\ \kw{then}\ c_1\ \kw{else}\ c_2}\sigma &=& \text{if } \sem{b}\sigma \text{ then } \sem{c_1}\sigma \text{ else } \sem{c_2}\sigma
+\end{array}
+\]
+
+\begin{keyidea}
+  Compositionality gives a congruence principle for free: if $\sem{c} = \sem{c'}$, then replacing $c$ by $c'$ inside any larger program leaves its meaning unchanged. This is what justifies optimisations and refactorings.
+\end{keyidea}
+
+\section{The problem of loops}
+
+What is $\sem{\kw{while}\ b\ \kw{do}\ c}$? The unrolling law from \cref{ch:opsem} says it should satisfy
+\[
+  W = \lambda\sigma.\ \text{if } \sem{b}\sigma \text{ then } W(\sem{c}\sigma) \text{ else } \sigma
+\]
+This is an equation, not a definition: $W$ appears on both sides. Define the functional
+\[
+  \Phi(w) = \lambda\sigma.\ \text{if } \sem{b}\sigma \text{ then } w(\sem{c}\sigma) \text{ else } \sigma
+\]
+Then $W$ must be a fixed point of $\Phi$. But $\Phi$ may have many fixed points. For $\kw{while}\ \kw{true}\ \kw{do}\ \kw{skip}$, every function is a fixed point of $\Phi(w) = w$. Which one is the meaning?
+
+The answer: the \term{least defined} one. Order partial functions by $f \sqsubseteq g$ iff $g$ agrees with $f$ wherever $f$ is defined ($g$ is ``at least as defined''). Start from the everywhere-undefined function $\bot$ and iterate:
+\[
+  \bot \;\sqsubseteq\; \Phi(\bot) \;\sqsubseteq\; \Phi(\Phi(\bot)) \;\sqsubseteq\; \cdots
+\]
+$\Phi^k(\bot)$ is the meaning of ``run the loop, but give up (undefined) if it hasn't finished after $k$ iterations''. The limit, the union of this chain, is the loop's meaning. For $\kw{while}\ \kw{true}\ \kw{do}\ \kw{skip}$, every approximant is $\bot$, so the meaning is $\bot$: the loop never terminates. Exactly right.
+
+\section{Domains and continuity}
+
+Scott's insight was to generalise this. A \term{complete partial order} (cpo) is a partial order in which every increasing chain $d_0 \sqsubseteq d_1 \sqsubseteq \cdots$ has a least upper bound $\bigsqcup_i d_i$; a \term{pointed} cpo also has a least element $\bot$ (``undefined'', ``no information yet''). A function between cpos is \term{continuous} if it is monotone and preserves least upper bounds of chains. Intuitively, a continuous function's output on a limit is determined by its outputs on finite approximations. That captures computability: a program can only inspect finitely much of its input in finite time.
+
+\begin{theorem}[Kleene fixed-point theorem]
+  Every continuous function $f : D \to D$ on a pointed cpo has a least fixed point
+  \[ \mathrm{fix}(f) = \bigsqcup_{n \ge 0} f^n(\bot). \]
+\end{theorem}
+
+This single theorem explains loops and recursive functions. A recursive definition $f = F(f)$ denotes $\mathrm{fix}(F)$.
+
+\begin{worked}[Factorial as a fixed point]
+Let $F(f) = \lambda n.\ \text{if } n = 0 \text{ then } 1 \text{ else } n \cdot f(n-1)$, on partial functions $\Nat \rightharpoonup \Nat$.
+\begin{itemize}
+  \item $F^0(\bot) = \bot$: defined nowhere.
+  \item $F^1(\bot)$: defined at $0$, giving $1$.
+  \item $F^2(\bot)$: defined at $0, 1$.
+  \item $F^k(\bot)$: defined on $\{0, \ldots, k-1\}$, equal to $n!$ there.
+\end{itemize}
+The least upper bound is the factorial function on all of $\Nat$.
+\end{worked}
+
+\section{PCF and the full abstraction problem}
+
+Plotkin's PCF (1977) is the typed lambda calculus with natural numbers, booleans and a fixed-point operator. Its denotational model interprets types as domains ($\sem{\ty{nat}} = \Nat_\bot$, the naturals plus $\bot$) and function types as continuous function spaces. Two results relate this to the operational semantics:
+\begin{itemize}
+  \item \textbf{Adequacy}: a closed program of type $\ty{nat}$ evaluates to $n$ iff its denotation is $n$. So the model correctly predicts observable behaviour.
+  \item \textbf{Full abstraction fails}: there are terms that behave identically in every program context, yet have different denotations. The culprit is ``parallel or'', a continuous function in the model that no sequential PCF program can compute.
+\end{itemize}
+The search for a fully abstract model of PCF lasted until \term{game semantics} (Abramsky, Jagadeesan and Malacaria; Hyland and Ong; Nickau; all 1994), in which types are games between a program and its environment and programs are strategies. Book~III covers this.
+
+\section{Axiomatic semantics}
+
+Axiomatic semantics defines a language by a \term{program logic}. Hoare logic for IMP uses triples $\hoare{P}{c}{Q}$ (\term{partial correctness}: if $P$ holds and $c$ terminates, $Q$ holds afterward). The rules:
+\begin{mathpar}
+  \inferrule{ }{\hoare{P}{\kw{skip}}{P}} \and
+  \inferrule{ }{\hoare{\subst{Q}{a}{x}}{x := a}{Q}} \and
+  \inferrule{\hoare{P}{c_1}{R} \\ \hoare{R}{c_2}{Q}}{\hoare{P}{c_1;c_2}{Q}} \and
+  \inferrule{\hoare{P \land b}{c_1}{Q} \\ \hoare{P \land \lnot b}{c_2}{Q}}{\hoare{P}{\kw{if}\ b\ \kw{then}\ c_1\ \kw{else}\ c_2}{Q}} \and
+  \inferrule{\hoare{I \land b}{c}{I}}{\hoare{I}{\kw{while}\ b\ \kw{do}\ c}{I \land \lnot b}} \and
+  \inferrule{P \Rightarrow P' \\ \hoare{P'}{c}{Q'} \\ Q' \Rightarrow Q}{\hoare{P}{c}{Q}}
+\end{mathpar}
+The assignment axiom looks backwards: to have $Q$ after $x := a$, you need $Q$ with $a$ in place of $x$ beforehand. For example, $\hoare{y + 1 > 0}{x := y + 1}{x > 0}$. The while rule needs an \term{invariant} $I$. The last rule, \term{consequence}, lets you strengthen preconditions and weaken postconditions.
+
+\Cref{ch:hoare2} develops Hoare logic as a verification tool. Here the point is that it is also a semantics: it characterises a program by the triples it satisfies.
+
+\begin{theorem}[Soundness and relative completeness]
+  Every derivable triple is valid with respect to the operational (or denotational) semantics. Conversely (Cook, 1978), every valid triple is derivable, provided the logic of assertions can express the needed intermediate conditions and we have an oracle for valid assertions.
+\end{theorem}
+
+\begin{intuition}
+  The three styles answer three questions. Operational: ``how does it run?'' (for implementers). Denotational: ``what is it?'' (for reasoning about equivalence and language design). Axiomatic: ``what can I prove about it?'' (for verification). Soundness and adequacy theorems are the bridges between them.
+\end{intuition}
+
+\begin{summarybox}
+\begin{itemize}
+  \item Denotational semantics maps syntax to mathematical objects compositionally.
+  \item Loops and recursion denote least fixed points, constructed as limits of finite approximations.
+  \item Domains (cpos) and continuous functions make the theory work; Kleene's theorem gives fixed points.
+  \item PCF's standard model is adequate but not fully abstract; game semantics solved this.
+  \item Hoare logic is an axiomatic semantics, sound and relatively complete for IMP.
+\end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Compute the first four approximants $\Phi^k(\bot)$ for $\kw{while}\ x > 0\ \kw{do}\ x := x - 2$, as partial functions of the initial value of $x$.
+  \item Prove using the denotational semantics that $c ; \kw{skip}$ and $c$ are equivalent.
+  \item Derive $\hoare{x = n \land n \ge 0}{y := 1;\ \kw{while}\ x > 0\ \kw{do}\ (y := y \times x;\ x := x - 1)}{y = n!}$. (Hint: invariant $y \cdot x! = n! \land x \ge 0$.)
+  \item Why must a continuous function be monotone? Give a non-monotone function on $\Nat_\bot$ and explain why no program can compute it.
+\end{exercises}

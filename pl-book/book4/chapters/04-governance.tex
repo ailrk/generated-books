@@ -1,0 +1,52 @@
+\chapter{Governance: Foundations, Committees and Communities}
+\label{ch:governance}
+
+\epigraph{Rough consensus and running code.}{David Clark, describing the IETF, 1992}
+
+Who decides what goes into a language? The answer ranges from a single designer to international standards committees with national delegations. Governance determines how a language evolves, how disputes are resolved, and whether users can trust it for the long term. This chapter surveys the main models and their trade-offs.
+
+\section{Models of governance}
+
+\paragraph{The benevolent dictator.} Many languages began with a single designer holding final authority: Guido van Rossum (Python), Larry Wall (Perl), Yukihiro Matsumoto (Ruby), Rich Hickey (Clojure), Martin Odersky (Scala). The term ``Benevolent Dictator For Life'' (BDFL) came from Python. Dictatorship gives coherence and speed, but concentrates load and risk on one person. In July 2018, after an exhausting debate over PEP 572 (the ``walrus operator'' \texttt{:=}), van Rossum stepped down, writing that he didn't ``ever want to have to fight so hard for a PEP and find that so many people despise my decisions.'' Python's community then chose, by vote, a five-person elected Steering Council (PEP 13).
+
+\paragraph{RFC processes and teams.} Rust is governed through public Requests for Comments, decided by teams (language, compiler, library, and so on) by consensus, with a Leadership Council (since 2023) replacing an earlier core team after governance disputes in 2021--22. Swift Evolution, Kotlin's KEEP, Java's JEPs and Python's PEPs are similar public proposal processes, though in corporate languages the sponsor retains final say.
+
+\paragraph{Standards committees.} C, C++, Fortran, COBOL and Ada are international standards, developed by working groups of ISO/IEC JTC1/SC22: WG14 for C, WG21 for C++, WG5 for Fortran, WG9 for Ada. Participants are mostly employees of companies (compiler vendors, large users) acting through national bodies. JavaScript is standardised by Ecma International's TC39, whose staged process (Stage 0 to Stage 4) requires two shipping implementations and tests before a feature becomes standard. WebAssembly is standardised by the W3C.
+
+\paragraph{Foundations.} Non-profit foundations hold trademarks, infrastructure and funds, and sometimes employ developers: the Python Software Foundation (2001), the Rust Foundation (2021), the Eclipse Foundation (Java tooling, Jakarta EE, Adoptium), the OpenJS Foundation (Node.js and others), the Linux Foundation and its many sub-foundations, the Haskell Foundation (2020), the OCaml Software Foundation (2018), and the Zig Software Foundation. Corporate membership tiers fund them, which gives large companies influence; most foundations try to separate technical decisions (made by maintainers) from money (managed by the board).
+
+\section{Standards: the slow lane}
+
+ISO standardisation is slow and deliberate. C has had standards in 1989/90, 1999, 2011, 2018 and 2024 (C23); C++ moved in 2011 to a three-year ``train model'' (C++14, 17, 20, 23, 26). Standards matter because they define what multiple compilers must agree on, and they are referenced by procurement and certification. But they have drawbacks: they rarely include formal semantics, rely heavily on ``undefined behaviour'' to accommodate implementations, and are hard for outsiders to influence. Participation requires travel and organisational sponsorship, which shapes whose voices are heard. The C++ committee's debates over memory safety in 2023--25 (safety profiles versus a borrow-checked ``Safe C++'' proposal) showed both the strengths and the limits of committee governance when a language faces an external crisis.
+
+\section{Multiple implementations}
+
+A language with several independent implementations (C, C++, JavaScript, Java, Python to some extent) has a natural check on any one vendor; a language with one dominant implementation (Rust, Go, Swift, until recently most others) is governed in practice by whoever controls that implementation. JavaScript's multiple engines (V8, SpiderMonkey, JavaScriptCore) give TC39's two-implementation rule teeth. Python's reference implementation CPython dominates, but PyPy, MicroPython and others create pressure to specify semantics. Rust gained a second compiler front end effort (gccrs) and, in 2023, the Ferrocene Language Specification donated by Ferrous Systems, used for safety certification and adopted as the starting point for an official Rust specification.
+
+\section{Package registries as governance}
+
+Package registries (npm, PyPI, crates.io, Maven Central, RubyGems, Hackage) are critical infrastructure that their languages' communities govern, often with very small staffs. Registry policy decisions are governance decisions with large consequences:
+\begin{itemize}
+  \item In March 2016, a developer unpublished his packages from npm after a trademark dispute, including \texttt{left-pad}, an eleven-line function that thousands of projects depended on transitively; builds broke across the industry. npm changed its unpublishing policy.
+  \item Registries have had to adopt policies on typosquatting, malware, name disputes, mandatory two-factor authentication for critical packages (PyPI from 2023), and trusted publishing.
+  \item Supply-chain attacks (\cref{ch:culture}) target registries and maintainers.
+\end{itemize}
+
+\section{Codes of conduct and moderation}
+
+Since the mid-2010s most major language communities have adopted codes of conduct, often based on the Contributor Covenant (2014). They were adopted after visible incidents of harassment and in an effort to broaden participation, and they also generated controversy. Moderation decisions (in Rust, Python, Node.js and elsewhere) have occasionally triggered governance crises. Effective governance now includes community health alongside technical decision-making.
+
+\begin{intuition}
+  A language's governance is like a constitution. A dictator is efficient until they burn out; a committee is legitimate but slow; an RFC process is open but noisy; a foundation provides stability but can be captured by its funders. Healthy languages often combine several of these, and evolve their governance as they grow.
+\end{intuition}
+
+\begin{summarybox}
+\begin{itemize}
+  \item Governance models: benevolent dictators, RFC processes with teams, standards committees, foundations.
+  \item Python moved from a BDFL to an elected council in 2018; Rust from a core team to a Leadership Council in 2023.
+  \item ISO and Ecma standards provide multi-vendor stability but are slow and rarely formal.
+  \item Multiple implementations check vendor power; specifications enable them.
+  \item Package registries are critical infrastructure with governance consequences.
+  \item Codes of conduct and moderation are now part of language governance.
+\end{itemize}
+\end{summarybox}

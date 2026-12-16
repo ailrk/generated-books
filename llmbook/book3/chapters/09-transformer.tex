@@ -1,0 +1,133 @@
+\chapter{The Transformer: Full Specification}
+\label{ch:transformer3}
+
+\epigraph{The devil is in the details.}{Proverb}
+
+This chapter gives a precise specification of a modern decoder-only Transformer, derives rotary position embeddings and the main context-extension methods, does exact parameter and FLOP accounting, and introduces the ``path expansion'' view of the residual stream that underpins interpretability.
+
+\section{The model}
+
+Given token IDs $x_1,\ldots,x_n$, embedding matrix $E\in\R^{|\mathcal V|\times d}$ and unembedding $U\in\R^{|\mathcal V|\times d}$:
+\begin{align}
+  \vect h^{(0)}_i &= E_{x_i},\\
+  \tilde{\vect h}^{(\ell)} &= \vect h^{(\ell-1)} + \mathrm{MHA}_\ell\big(\mathrm{Norm}(\vect h^{(\ell-1)})\big),\\
+  \vect h^{(\ell)} &= \tilde{\vect h}^{(\ell)} + \mathrm{MLP}_\ell\big(\mathrm{Norm}(\tilde{\vect h}^{(\ell)})\big), \qquad \ell=1,\ldots,L,\\
+  \vect z_i &= U\,\mathrm{Norm}(\vect h^{(L)}_i), \qquad p(x_{i+1}\mid x_{\le i}) = \softmax(\vect z_i).
+\end{align}
+With RMSNorm, $\mathrm{Norm}(\vect x) = \vect g\odot\vect x/\mathrm{rms}(\vect x)$; with SwiGLU, $\mathrm{MLP}(\vect x) = W_2\big(\mathrm{SiLU}(W_1\vect x)\odot W_3\vect x\big)$ with $W_1,W_3\in\R^{d_{\text{ff}}\times d}$ and $W_2\in\R^{d\times d_{\text{ff}}}$; and MHA is as in \cref{ch:attention3} with $h$ query heads and $h_{kv}$ key/value heads of dimension $d_h$ (grouped-query attention when $h_{kv}<h$). Most modern models omit biases. Some also use \emph{logit soft-capping}, $z\mapsto c\tanh(z/c)$, on attention scores or final logits to prevent extreme values.
+
+\section{Why gated MLPs?}
+
+Gated linear units (Dauphin et al., 2017; Shazeer, 2020) multiply a linear projection by a non-linearly transformed projection. Empirically SwiGLU consistently beats ReLU and GELU MLPs at equal parameter count (with $d_{\text{ff}}$ reduced to about $\tfrac{8}{3}d$ to compensate for the third matrix). One interpretation: the product lets each hidden unit compute a \emph{bilinear} function of the input, an ``if feature A, then pass feature B'' interaction that ReLU units can only approximate.
+
+\section{Positional information}
+
+Without position information, causal attention is still sensitive to order (the mask breaks permutation symmetry), and models trained without explicit positions (``NoPE'') can learn to infer position. But explicit positional signals help a lot. The main options:
+
+\begin{description}[leftmargin=1.2em]
+  \item[Absolute sinusoidal] (Vaswani et al., 2017): add $\sin(i\omega_k)$, $\cos(i\omega_k)$ at frequencies $\omega_k = 10000^{-2k/d}$ to the embeddings.
+  \item[Learned absolute] (GPT-2): a trainable vector per position; can't extrapolate beyond the training length.
+  \item[Relative biases] (T5; ALiBi, Press et al., 2021): add a bias depending on $i-j$ to attention scores. ALiBi uses a fixed linear penalty $-m_h(i-j)$ with head-specific slopes, which encourages locality and extrapolates gracefully.
+  \item[Rotary] (RoPE, Su et al., 2021): rotate queries and keys; now the default.
+\end{description}
+
+\subsection*{Deriving RoPE}
+
+We want a transformation $f(\vect q, i)$ of the query at position $i$ and $f(\vect k, j)$ of the key at position $j$ such that the score depends on positions only through $i-j$:
+\begin{equation}
+  \langle f(\vect q,i), f(\vect k,j)\rangle = g(\vect q,\vect k, i-j).
+\end{equation}
+
+\begin{derivation}[RoPE from complex numbers]
+  Pair up coordinates and view each pair as a complex number: $q = q_1 + \mathrm{i}\,q_2$. Define $f(q, i) = q\,e^{\mathrm{i}i\omega}$, a rotation by angle $i\omega$. The real inner product of two pairs equals $\mathrm{Re}(q\,\bar k)$, so
+  \[
+    \mathrm{Re}\big(q e^{\mathrm{i}i\omega}\,\overline{k e^{\mathrm{i}j\omega}}\big) = \mathrm{Re}\big(q\bar k\,e^{\mathrm{i}(i-j)\omega}\big),
+  \]
+  which depends only on $i-j$. Applying this to each of the $d_h/2$ pairs with its own frequency $\omega_k = b^{-2k/d_h}$ (base $b$ typically $10^4$ to $10^6$) gives RoPE. In real form, each pair is multiplied by the $2\times2$ rotation matrix $R(i\omega_k)$.
+\end{derivation}
+
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[scale=1.6]
+    \draw[ink!25] (-0.4,0) -- (2.6,0) (0,-1.3) -- (0,2.3);
+    \draw[ink!12] (0,0) circle (1.9);
+    \draw[arr, ink!45, dashed] (0,0) -- (20:1.9) node[right, font=\scriptsize, ink!70]{$\vect q$ (original)};
+    \draw[arr, ink!45, dashed] (0,0) -- (-30:1.5) node[right, font=\scriptsize, ink!70]{$\vect k$ (original)};
+    \draw[arr, accent, thick] (0,0) -- (70:1.9) node[above, font=\scriptsize]{$R(m\omega)\vect q$};
+    \draw[arr, accent2, thick] (0,0) -- (0:1.5) node[below right, font=\scriptsize]{$R(n\omega)\vect k$};
+    \draw[accent!70, -{Stealth[length=1.5mm]}] (20:1.2) arc (20:70:1.2); \node[font=\tiny, accent] at (45:1.38) {$m\omega$};
+    \draw[accent2!80, -{Stealth[length=1.5mm]}] (-30:0.95) arc (-30:0:0.95); \node[font=\tiny, accent2] at (-15:1.12) {$n\omega$};
+    \draw[ink, thick] (0:0.45) arc (0:70:0.45); \node[font=\scriptsize, anchor=east] at (-0.05,0.75) {angle $=\Delta+(m-n)\omega$};
+  \end{tikzpicture}
+  \caption{RoPE in one coordinate pair. The query at position $m$ and key at position $n$ are rotated by $m\omega$ and $n\omega$; their dot product depends only on the angle between them, which changes with $m-n$ but not with absolute position.}
+\end{figure}
+High-frequency pairs rotate quickly and resolve fine positional differences; low-frequency pairs rotate slowly and carry coarse, long-range position (or, at very low frequency, act almost position-independently, carrying semantic content). RoPE has no parameters, adds negligible cost, and encodes relative position directly in the score.
+
+\subsection*{Extending the context}
+
+A RoPE model trained on length $n_{\text{train}}$ sees rotation angles only up to $n_{\text{train}}\omega_k$. At longer lengths, low-frequency pairs reach unseen angles and attention degrades. Remedies:
+\begin{itemize}
+  \item \textbf{Position interpolation} (Chen et al., 2023): rescale positions by $n_{\text{train}}/n_{\text{target}}$, so all angles stay in range. This compresses high frequencies too, blurring local order, but works well with brief fine-tuning.
+  \item \textbf{NTK-aware scaling}: increase the base $b$ instead, which stretches low frequencies a lot and high frequencies barely.
+  \item \textbf{YaRN} (Peng et al., 2023): interpolate per frequency band (leave high frequencies alone, interpolate low ones, blend in between), plus a temperature correction to attention logits. This is widely used.
+\end{itemize}
+In practice, long-context capability also requires continued training on long documents (\cref{ch:longctx}).
+
+\section{Parameter and FLOP accounting}
+
+Ignoring norms and biases, a layer has
+\begin{equation}
+  N_{\text{layer}} = \underbrace{d\,d_h(2h + 2h_{kv})}_{\text{attention}} + \underbrace{3\,d\,d_{\text{ff}}}_{\text{SwiGLU MLP}},
+\end{equation}
+and the model has $N = L\,N_{\text{layer}} + 2|\mathcal V|d$ (or $|\mathcal V|d$ with tied embeddings).
+
+\paragraph{Forward FLOPs per token.} Each parameter in a matrix multiplication contributes one multiply and one add: about $2N_{\text{nonembed}}$ FLOPs, plus the unembedding's $2|\mathcal V|d$. Attention adds the score and value computations: for a token attending to $n_{\text{ctx}}$ previous tokens, about $4\,L\,n_{\text{ctx}}\,h\,d_h$ FLOPs (2 for $QK^\top$, 2 for $AV$). So
+\begin{equation}
+  C_{\text{fwd}}\approx 2N + 4\,L\,n_{\text{ctx}}\,h\,d_h .
+\end{equation}
+Training (forward + backward) is about three times this, giving the familiar $6N$ per token plus the attention term (Kaplan et al., 2020).
+
+\begin{worked}[When does attention dominate?]
+  For $L=32$, $h\,d_h=4096$, $N=8\times10^9$: the attention term at context $n_{\text{ctx}}$ is $4\times32\times4096\times n_{\text{ctx}}\approx5.2\times10^5\,n_{\text{ctx}}$. It equals the $2N = 1.6\times10^{10}$ term when $n_{\text{ctx}}\approx31{,}000$. So for an 8B model, attention FLOPs dominate beyond about 30k tokens of context. For larger models the crossover is at longer contexts, roughly in proportion to $N/(Lhd_h)\propto d$.
+\end{worked}
+
+\section{The residual stream as a sum of paths}
+
+Because every block adds to the residual stream, the final representation is a sum of contributions. Ignoring normalisation (which is approximately a per-token rescaling), a one-layer attention-only Transformer's logits are
+\begin{equation}
+  \vect z_i = U\Big(E_{x_i} + \sum_{\text{heads}}\sum_j A^{(h)}_{ij}\,W^{(h)}_{OV}{}^{\top} E_{x_j}\Big).
+\end{equation}
+The first term, $UE_{x_i}$, is a \emph{direct path} acting as a bigram model: the current token predicts the next. Each head adds a path in which the attended token's embedding is transformed by the head's OV circuit and unembedded: a ``skip-trigram'' model, ``if I'm at token $b$ and attend to token $a$, boost token $c$.'' In deeper models, paths compose: the output of one head can feed the query, key or value of a later head (\term{Q-, K- and V-composition}). Induction heads are exactly a K-composition between a previous-token head and a later head (\cref{ch:interp}).
+
+\begin{intuition}[An ensemble of shallow paths]
+  Unrolled, a deep residual network is a sum over exponentially many paths of different lengths. Veit et al. (2016) found that residual networks behave like ensembles of relatively shallow paths, and that deleting individual layers degrades performance gracefully. Transformers show similar robustness, and interpretability methods exploit the additive structure to attribute outputs to specific components.
+\end{intuition}
+
+\section{Design variations worth knowing}
+
+\begin{itemize}
+  \item \textbf{Parallel blocks} (GPT-J, PaLM): compute attention and MLP from the same normalised input and add both, which saves some latency.
+  \item \textbf{Post-norm vs pre-norm vs ``sandwich'' norm}: pre-norm is standard; some models add norms after sublayers too for stability.
+  \item \textbf{Tied embeddings}: share $E$ and $U$, common in small models to save parameters.
+  \item \textbf{Width/depth ratios}: frontier models typically have $d/L$ around 50--130. Very deep, narrow models are harder to parallelise; very wide, shallow ones underuse compositional depth.
+\end{itemize}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Modern decoder: embed, $L\times$(pre-RMSNorm GQA + pre-RMSNorm SwiGLU, both residual), norm, unembed.
+    \item RoPE rotates query/key pairs so scores depend on relative position; PI, NTK scaling and YaRN extend context.
+    \item $N\approx L(d\,d_h(2h+2h_{kv})+3d\,d_{\text{ff}})+2|\mathcal V|d$; forward FLOPs $\approx2N+4Ln_{\text{ctx}}hd_h$.
+    \item Attention FLOPs dominate beyond a context of order $N/(2Lhd_h)$ tokens.
+    \item The residual stream decomposes into paths (direct, single-head, composed), the basis of circuit analysis.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Write out the $2\times2$ real rotation form of RoPE for one coordinate pair and verify the relative-position property directly.
+  \item For a model with $d=8192$, $L=80$, $h=64$, $h_{kv}=8$, $d_h=128$, $d_{\text{ff}}=28672$, $|\mathcal V|=128256$, compute $N$ and the context length at which attention FLOPs equal $2N$.
+  \item $\star$ Explain why position interpolation harms local order resolution while NTK-aware scaling doesn't, in terms of RoPE frequencies.
+\end{exercises}
+
+\section*{Notes and references}
+Vaswani et al. (2017); Shazeer, ``GLU Variants Improve Transformer'' (2020); Su et al., ``RoFormer'' (2021); Press et al., ``ALiBi'' (2021); Chen et al., ``Position Interpolation'' (2023); Peng et al., ``YaRN'' (2023); Kazemnejad et al., ``The Impact of Positional Encoding on Length Generalization'' (2023); Elhage et al. (2021) for path expansion; Veit et al., ``Residual Networks Behave Like Ensembles of Relatively Shallow Networks'' (2016).

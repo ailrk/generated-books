@@ -1,0 +1,92 @@
+\chapter{Continual Learning and Adaptation}
+\label{ch:continual}
+
+\epigraph{Live as if you were to die tomorrow. Learn as if you were to live forever.}{Attributed to Mahatma Gandhi}
+
+Today's LLMs are trained once, frozen, and then deployed for months. Their knowledge goes stale, they can't learn from their mistakes on the job, and personalisation is limited to what fits in a prompt. Continual learning, updating models over time without losing what they know, is widely seen as one of the most important missing capabilities. This chapter covers the problem, classical methods, what's known for LLMs, and promising directions.
+
+\section{The problem}
+
+A model trained on a sequence of data distributions $\mathcal D_1,\mathcal D_2,\ldots$ should, after training on $\mathcal D_k$, perform well on all distributions seen so far (\emph{stability}) and learn $\mathcal D_k$ efficiently (\emph{plasticity}). Naïve sequential fine-tuning achieves plasticity at the cost of \term{catastrophic forgetting} (McCloskey and Cohen, 1989): gradient updates for new data overwrite weights important for old data. Three settings matter for LLMs:
+\begin{itemize}
+  \item \textbf{Continual pre-training}: absorbing new knowledge (recent events, new domains, new languages) into a pre-trained model.
+  \item \textbf{Continual post-training}: adding skills or behaviours without degrading existing ones.
+  \item \textbf{Learning during deployment}: improving from interaction, feedback and experience, the most ambitious form.
+\end{itemize}
+
+\section{Classical approaches}
+
+\paragraph{Regularisation.} Penalise changes to important parameters. Elastic weight consolidation (Kirkpatrick et al., 2017) uses the diagonal Fisher information $F_i$ (\cref{ch:infostats}) as importance:
+\begin{equation}
+  \mathcal L(\theta) = \mathcal L_{\text{new}}(\theta) + \frac\lambda2\sum_iF_i\,(\theta_i-\theta_i^{\text{old}})^2,
+\end{equation}
+a quadratic approximation to the old task's loss around the old solution. Related: synaptic intelligence, and KL penalties to the old model's outputs (learning without forgetting).
+
+\paragraph{Replay.} Mix in old data (or generated pseudo-data) while training on new data. Simple and the most reliable method in practice; for LLMs, mixing a small fraction of original pre-training data is standard.
+
+\paragraph{Architectural isolation.} Add new parameters for new tasks (adapters, LoRA modules, new experts) while freezing old ones, avoiding interference by construction, at the cost of growth and of routing between modules.
+
+\section{What we know for LLMs}
+
+\begin{itemize}
+  \item \textbf{Continual pre-training works with care}: re-warming the learning rate (raising it again) and re-decaying, combined with replay of a few percent of original data, lets models absorb new domains or languages with limited forgetting, matching re-training from scratch at a fraction of the cost (Ibrahim et al., 2024).
+  \item \textbf{Forgetting scales}: larger models forget less in some studies and absorb more new data per update; but forgetting of rarely used capabilities (safety behaviours, niche skills) can be severe and hard to detect.
+  \item \textbf{Knowledge acquisition is inefficient}: facts must appear many times and in varied phrasings to become extractable (\cref{ch:knowledge}). A single document about a new event, fine-tuned once, is poorly learned. Augmenting new documents into many paraphrases and question--answer pairs (``synthetic continued pre-training,'' Yang et al., 2024) improves absorption substantially.
+  \item \textbf{Fine-tuning on unknown facts promotes hallucination} (\cref{ch:sft}), so naïve knowledge updates can hurt reliability.
+  \item \textbf{Loss of plasticity}: networks trained for a long time can lose the ability to learn new things (dormant neurons, growing weight norms), observed in continual RL and supervised settings (Dohare et al., 2024). Remedies include periodically re-initialising low-utility units.
+\end{itemize}
+
+\section{Alternatives to updating weights}
+
+Because weight updates are risky, deployed systems mostly adapt in other ways:
+\begin{itemize}
+  \item \textbf{Retrieval} of up-to-date documents (\cref{ch:icl}).
+  \item \textbf{Long context and memory} files that persist across sessions (\cref{ch:longctx}).
+  \item \textbf{In-context learning} from feedback within a session.
+  \item \textbf{Skill libraries}: agents that write reusable code or instructions for themselves and retrieve them later (Voyager, Wang et al., 2023).
+\end{itemize}
+These have limits: retrieval doesn't integrate knowledge into reasoning as deeply as training does, and contexts are finite and expensive.
+
+\section{Directions}
+
+\begin{itemize}
+  \item \textbf{Test-time training}: update a subset of weights (or fast-weight states) on the current input or task, then discard or keep (Sun et al., 2024; \cref{ch:efficient}). This blurs the line between in-context learning and fine-tuning.
+  \item \textbf{Self-editing}: models generate their own fine-tuning data and update directives from new information, trained with RL to make self-updates effective (SEAL, Zweiger et al., 2025).
+  \item \textbf{Modular growth}: adding experts or adapters for new knowledge, with routing learned over time.
+  \item \textbf{Learning from deployment feedback}: online RL from user interactions, with safeguards against reward hacking, manipulation and privacy leakage.
+\end{itemize}
+
+\begin{intuition}[Why humans don't forget like this]
+  The brain appears to use complementary learning systems: a fast system (the hippocampus) records new experiences quickly, and a slow system (the neocortex) integrates them gradually, partly through replay during sleep. LLMs have only the slow system (pre-training) plus a context window that vanishes after each session. Many continual-learning proposals amount to building the missing fast system and a consolidation process between the two.
+\end{intuition}
+
+\begin{keyidea}
+  Continual learning requires balancing stability and plasticity. For LLMs, replay with learning-rate re-warming makes continual pre-training practical, but efficient, reliable absorption of new knowledge and learning from experience during deployment remain unsolved, and are among the most consequential open problems in the field.
+\end{keyidea}
+
+\section{Research frontier}
+
+\begin{itemize}
+  \item Efficient knowledge injection from few documents without hallucination side effects.
+  \item Safe online learning from deployment with guarantees against forgetting safety behaviours.
+  \item Architectures with fast and slow memory and consolidation between them.
+\end{itemize}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Continual learning trades plasticity against stability; naïve fine-tuning forgets catastrophically.
+    \item Classical tools: regularisation (EWC), replay, architectural isolation.
+    \item LLM continual pre-training works with LR re-warming and replay; knowledge absorption needs diverse repetition.
+    \item Deployed systems adapt via retrieval, memory, ICL and skill libraries instead of weight updates.
+    \item Test-time training, self-editing and modular growth are promising directions.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Derive the EWC penalty as a second-order Taylor approximation of the old task's loss around $\theta^{\text{old}}$, using the Fisher information as the Hessian.
+  \item Why might re-warming the learning rate help continual pre-training, and why does it increase forgetting without replay?
+  \item $\star$ Design an evaluation that detects whether continual training on new medical literature degraded a model's refusal behaviour on dangerous requests.
+\end{exercises}
+
+\section*{Notes and references}
+McCloskey and Cohen (1989); French, ``Catastrophic Forgetting in Connectionist Networks'' (1999); Kirkpatrick et al., ``EWC'' (2017); Li and Hoiem, ``Learning without Forgetting'' (2016); Ibrahim et al., ``Simple and Scalable Strategies to Continually Pre-train LLMs'' (2024); Yang et al., ``Synthetic Continued Pretraining'' (2024); Dohare et al., ``Loss of Plasticity in Deep Continual Learning'' (2024); Wang et al., ``Voyager'' (2023); Sun et al., ``Learning to (Learn at Test Time)'' (2024); Zweiger et al., ``Self-Adapting Language Models'' (2025); McClelland et al., ``Complementary Learning Systems'' (1995).

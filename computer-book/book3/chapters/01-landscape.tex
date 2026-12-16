@@ -1,0 +1,90 @@
+\chapter{The Research Landscape}
+\label{ch:landscape}
+
+\epigraph{The theory of computation is the study of what can and cannot be done efficiently by mechanical means, and computing machines are its laboratory.}{after Christos Papadimitriou}
+
+The foundations of computing are not one field but a federation. This chapter maps it: the main research communities, their central questions, how they interact, and the ways they have changed. It also introduces a theme that runs through the book, the relationship between abstract models and physical machines.
+
+\section{Three questions}
+
+Most foundational research in computing addresses one of three questions.
+
+\begin{enumerate}
+  \item \textbf{What is computable?} Recursion theory, the theory of computable functions and degrees of unsolvability, descends from G\"odel, Church, Turing, Kleene and Post. Today much of it is pure mathematical logic, but its methods (diagonalisation, priority arguments, effective reductions) and its questions about the computability of real-valued, continuous and physical processes remain live.
+  \item \textbf{What is efficiently computable?} Computational complexity theory classifies problems by the resources needed to solve them. It encompasses structural complexity (classes and their relationships), lower bounds, pseudorandomness, probabilistically checkable proofs, cryptography, quantum complexity, and, more recently, fine-grained and meta-complexity.
+  \item \textbf{How should we build computers?} Computer architecture, VLSI design, device physics and the physics of computation address how to realise computation in matter efficiently, and what the fundamental limits are.
+\end{enumerate}
+
+Algorithms research sits between the second and third: it designs procedures that are efficient in a model, and increasingly asks whether that model reflects the machine.
+
+\section{Communities and venues}
+
+Theoretical computer science's flagship conferences are STOC (ACM Symposium on Theory of Computing, since 1969) and FOCS (IEEE Symposium on Foundations of Computer Science, since 1960 under earlier names), with CCC (Computational Complexity), SODA (Discrete Algorithms), ICALP, ITCS and CRYPTO among many others. Architecture's top venues are ISCA, MICRO, HPCA and ASPLOS; circuits and devices have ISSCC, VLSI Symposium and IEDM; design automation has DAC and ICCAD. Physics of computation spans \emph{Physical Review} journals and quantum-information venues like QIP. Unusually among sciences, computer science publishes its most important results in conference proceedings, a cultural fact with consequences for pace and review.
+
+\begin{industry}[Where research happens]
+  Theory is mostly academic, with substantial contributions from industrial labs (IBM Research historically; Microsoft Research, Google Research). Architecture and devices are far more industrial: much leading-edge device research happens inside Intel, TSMC, Samsung and IBM, at consortia like imec in Belgium, and in equipment companies, and is published selectively. Many architecture advances appear first in products and only later, if ever, in papers. This asymmetry means academic architects often work several generations behind the frontier of manufacturing, and focus on ideas (new accelerators, memory systems, security mechanisms) that can be evaluated by simulation.
+\end{industry}
+
+\section{The model--machine relationship}
+
+A recurring theme is the relationship between models and machines. Three patterns recur.
+
+\paragraph{Models abstract machines.} The RAM model abstracts the von Neumann machine; the PRAM abstracts shared-memory multiprocessors; the external-memory model abstracts the memory hierarchy; Boolean circuits abstract hardware. A model's value lies in what it lets you prove and in how well its costs predict reality.
+
+\paragraph{Machines drift from models.} Hardware evolves faster than models. Unit-cost memory access was realistic in 1970 and badly wrong by 2000. Parallel models of the 1980s (PRAM) assumed free synchronisation; later models (BSP, LogP) charged for communication. Today's accelerators make arithmetic nearly free relative to data movement; models like the roofline, communication-avoiding algorithms and I/O complexity respond.
+
+\paragraph{Theory shapes machines.} Sometimes the arrow points the other way. Error-correcting codes, cryptography, consensus protocols, cache-oblivious algorithms, systolic arrays and quantum error correction all moved from theory into hardware or deployed systems. Complexity theory's notion of a reduction shaped how chip-design tools are built; information theory set targets for memory and communication engineers.
+
+\begin{keyidea}
+  Models are lenses, not truths. A good researcher knows which model a result lives in, what that model ignores, and whether the ignored costs dominate on the machines that matter.
+\end{keyidea}
+
+\section{How the field has changed}
+
+Several shifts over the past three decades shape current research.
+
+\begin{itemize}
+  \item \textbf{From worst case to beyond worst case.} Smoothed analysis (Spielman and Teng, 2001), average-case and instance-optimal analysis, and the study of why heuristics such as SAT solvers succeed in practice.
+  \item \textbf{From polynomial to fine-grained.} Rather than asking whether a problem is in \cc{P}, ask whether its $n^2$ algorithm can be improved to $n^{1.99}$, conditioned on hypotheses like SETH.
+  \item \textbf{From sequential to parallel and communication-bound.} Massively parallel computation (MPC), streaming, and communication complexity as central tools.
+  \item \textbf{From classical to quantum.} Quantum complexity (BQP, QMA, MIP$^*$), quantum error correction, and quantum advantage experiments.
+  \item \textbf{From general-purpose to specialised hardware.} Post-Dennard architecture is dominated by accelerators, memory systems and energy.
+  \item \textbf{From silicon scaling to system scaling.} Chiplets, 3D integration, packaging and data-centre-scale design.
+  \item \textbf{Learning everywhere.} Machine learning as a subject of theory (what can networks represent and learn?), as a workload shaping hardware, and as a tool for algorithm and hardware design.
+\end{itemize}
+
+\section{How to read research}
+
+Readers new to research may find it useful to keep a few questions in mind for any paper:
+
+\begin{enumerate}
+  \item In what model is the result stated, and what does that model charge for?
+  \item Is the result unconditional, or does it rest on a hypothesis ($\cc{P}\ne\cc{NP}$, SETH, a cryptographic assumption, a physical assumption)?
+  \item Is it worst case, average case, or empirical? On which benchmarks?
+  \item What is the strongest baseline, and was it compared fairly?
+  \item What would falsify it?
+\end{enumerate}
+
+\begin{frontier}[Meta-science]
+  Several fields covered in this book have reproducibility concerns. Architecture results often depend on simulators of uncertain fidelity; quantum advantage claims have repeatedly been weakened by improved classical simulation; machine-learning-for-systems results (for example, learned chip placement) have been disputed on baseline fairness. Theory has its own issue: long proofs refereed by few experts. Machine-checked proofs (in Lean, Coq/Rocq, Isabelle) are increasingly used in mathematics and are starting to appear in complexity theory and hardware verification.
+\end{frontier}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Foundations of computing address computability, efficiency and realisation.
+    \item Theory is largely academic; architecture and devices are heavily industrial.
+    \item Models abstract machines, drift from them, and sometimes shape them.
+    \item The field has shifted towards fine-grained, parallel, quantum, specialised and learning-centred questions.
+    \item Read papers by asking about model, assumptions, baselines and falsifiability.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Pick a recent STOC/FOCS paper and a recent ISCA/MICRO paper. For each, identify the model of computation (explicit or implicit) and what it charges for.
+  \item Give an example of an algorithm whose relative ranking versus another algorithm flips between the RAM model and a real machine.
+  \item List three theoretical ideas that became hardware features, with approximate dates.
+  \item $\star$ Write a short critique of a published quantum-advantage claim, identifying the classical baseline and how it was later improved.
+\end{exercises}
+
+\section*{Notes}
+Papadimitriou's \emph{Computational Complexity} (1994) and Arora and Barak's \emph{Computational Complexity: A Modern Approach} (2009) remain the standard references for complexity; Hennessy and Patterson for architecture. Wigderson's \emph{Mathematics and Computation} (2019) is a panoramic survey of theory and its connections.

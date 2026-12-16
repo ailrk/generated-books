@@ -1,0 +1,133 @@
+\chapter{Logic for Programming Languages}
+\label{ch:logic2}
+
+\epigraph{Logic is the hygiene the mathematician practices to keep his ideas healthy and strong.}{Hermann Weyl}
+
+PL borrows heavily from mathematical logic: type systems are logics, program verification is proof, and specifications are formulas. This chapter covers the logic a PL researcher needs: propositional and first-order logic, their proof systems, the difference between classical and intuitionistic reasoning, and a glimpse of higher-order, modal and temporal logics.
+
+\section{Syntax and semantics of propositional logic}
+
+Formulas: $\phi ::= p \mid \top \mid \bot \mid \phi\land\phi \mid \phi\lor\phi \mid \phi\to\phi \mid \lnot\phi$, with $\lnot\phi$ often defined as $\phi\to\bot$. A \term{valuation} assigns true or false to each atom; truth tables extend it to formulas. A formula is \term{valid} (a \term{tautology}) if it is true under every valuation, \term{satisfiable} if true under some. Checking satisfiability is the SAT problem (\cref{ch:auto}).
+
+This is \term{semantics}: truth defined by models. \term{Proof theory} defines provability by rules. The two are linked by:
+\begin{itemize}
+  \item \textbf{Soundness}: every provable formula is valid.
+  \item \textbf{Completeness}: every valid formula is provable.
+\end{itemize}
+Writing $\vdash\phi$ for provability and $\models\phi$ for validity, soundness is $\vdash\phi \Rightarrow \models\phi$ and completeness its converse.
+
+\section{Natural deduction}
+
+Gentzen's natural deduction (1935) has, for each connective, introduction rules (how to prove it) and elimination rules (how to use it). We write judgements $\Gamma \vdash \phi$ where $\Gamma$ is a set of assumptions.
+\begin{mathpar}
+  \inferrule{\phi \in \Gamma}{\Gamma\vdash\phi}\;\rulename{Hyp}
+  \and
+  \inferrule{\Gamma\vdash\phi \\ \Gamma\vdash\psi}{\Gamma\vdash\phi\land\psi}\;\rulename{$\land$I}
+  \and
+  \inferrule{\Gamma\vdash\phi\land\psi}{\Gamma\vdash\phi}\;\rulename{$\land$E$_1$}
+  \and
+  \inferrule{\Gamma,\phi\vdash\psi}{\Gamma\vdash\phi\to\psi}\;\rulename{$\to$I}
+  \and
+  \inferrule{\Gamma\vdash\phi\to\psi \\ \Gamma\vdash\phi}{\Gamma\vdash\psi}\;\rulename{$\to$E}
+  \and
+  \inferrule{\Gamma\vdash\phi}{\Gamma\vdash\phi\lor\psi}\;\rulename{$\lor$I$_1$}
+  \and
+  \inferrule{\Gamma\vdash\phi\lor\psi \\ \Gamma,\phi\vdash\chi \\ \Gamma,\psi\vdash\chi}{\Gamma\vdash\chi}\;\rulename{$\lor$E}
+  \and
+  \inferrule{\Gamma\vdash\bot}{\Gamma\vdash\phi}\;\rulename{$\bot$E}
+\end{mathpar}
+Compare these with the typing rules of \cref{ch:stlc,ch:data}: \rn{$\to$I} is \rn{T-Abs} without the terms, \rn{$\to$E} is \rn{T-App}, $\lor$E is $\kw{case}$. This is no accident (\cref{ch:ch2}).
+
+\begin{worked}[Proving $(A\land B)\to(B\land A)$]
+\small\[
+\inferrule*[right=$\to$I]{
+  \inferrule*[right=$\land$I]{
+    \inferrule*[right=$\land$E$_2$]{\inferrule*{ }{A\land B\vdash A\land B}}{A\land B\vdash B}
+    \\
+    \inferrule*[right=$\land$E$_1$]{\inferrule*{ }{A\land B\vdash A\land B}}{A\land B\vdash A}
+  }{A\land B\vdash B\land A}
+}{\vdash (A\land B)\to(B\land A)}
+\]
+\end{worked}
+
+\section{Classical and intuitionistic logic}
+
+The rules above define \term{intuitionistic} (constructive) propositional logic. \term{Classical} logic adds one more principle, in any of several equivalent forms:
+\begin{gather*}
+  \phi\lor\lnot\phi \;\;\text{(excluded middle)} \qquad
+  \lnot\lnot\phi\to\phi \;\;\text{(double negation)} \\
+  ((\phi\to\psi)\to\phi)\to\phi \;\;\text{(Peirce's law)}
+\end{gather*}
+Intuitionistically, a proof of $\phi\lor\psi$ must tell you \emph{which} disjunct holds and give its proof; a proof of $\exists x.\,\phi(x)$ must provide a witness. This is the \term{BHK interpretation} (Brouwer, Heyting, Kolmogorov): a proof of $\phi\to\psi$ is a method transforming proofs of $\phi$ into proofs of $\psi$.
+
+\begin{worked}[A non-constructive proof]
+\emph{Claim:} there exist irrational $a, b$ with $a^b$ rational. \emph{Proof:} consider $\sqrt2^{\sqrt2}$. If it is rational, take $a = b = \sqrt2$. If not, take $a = \sqrt2^{\sqrt2}$, $b = \sqrt2$: then $a^b = \sqrt2^2 = 2$. Either way we are done, but we don't know which case holds. Classically valid; intuitionistically, not a proof (until someone shows which case holds; in fact $\sqrt2^{\sqrt2}$ is irrational, by the Gelfond--Schneider theorem).
+\end{worked}
+
+Intuitionistic logic is not weaker in a crude sense: by G\"odel and Gentzen's \term{double-negation translation}, every classical theorem has an intuitionistic counterpart. It just makes finer distinctions. Semantically, intuitionistic logic is complete for \term{Kripke models} (possible worlds ordered by information) and \term{Heyting algebras}, where classical logic is complete for Boolean algebras.
+
+\section{Sequent calculus}
+
+Gentzen also introduced the \term{sequent calculus}, with judgements $\Gamma\vdash\Delta$ (``if all of $\Gamma$, then some of $\Delta$''). It has left and right rules for each connective instead of elimination and introduction rules, plus structural rules (weakening, contraction, exchange) and the \term{cut} rule:
+\[
+  \inferrule{\Gamma\vdash\phi,\Delta \\ \Gamma',\phi\vdash\Delta'}{\Gamma,\Gamma'\vdash\Delta,\Delta'}\;\rulename{Cut}
+\]
+Cut is the use of a lemma. Gentzen's \term{Hauptsatz} (cut elimination) says every proof can be transformed into one without cuts. Cut-free proofs have the \term{subformula property}: every formula in the proof is a subformula of the conclusion. That makes proof search feasible and yields consistency ($\vdash\bot$ has no cut-free proof). Cut elimination corresponds to program evaluation, as normalisation does in natural deduction. Restricting $\Delta$ to at most one formula gives intuitionistic logic; dropping weakening and contraction gives linear logic (\cref{ch:advtypes}).
+
+\section{First-order logic}
+
+First-order logic adds individuals, functions, predicates and quantifiers: $\forall x.\,\phi$, $\exists x.\,\phi$. Rules:
+\begin{mathpar}
+  \inferrule{\Gamma\vdash\phi \\ x\notin\fv(\Gamma)}{\Gamma\vdash\forall x.\,\phi}\;\rulename{$\forall$I}
+  \and
+  \inferrule{\Gamma\vdash\forall x.\,\phi}{\Gamma\vdash\subst{\phi}{t}{x}}\;\rulename{$\forall$E}
+  \and
+  \inferrule{\Gamma\vdash\subst{\phi}{t}{x}}{\Gamma\vdash\exists x.\,\phi}\;\rulename{$\exists$I}
+  \and
+  \inferrule{\Gamma\vdash\exists x.\,\phi \\ \Gamma,\phi\vdash\psi \\ x\notin\fv(\Gamma,\psi)}{\Gamma\vdash\psi}\;\rulename{$\exists$E}
+\end{mathpar}
+The side condition on $\forall$I says $x$ must be arbitrary: nothing is assumed about it.
+
+Key metatheorems:
+\begin{itemize}
+  \item \textbf{Completeness} (G\"odel, 1929): every formula true in all models is provable.
+  \item \textbf{Undecidability} (Church, Turing, 1936): validity is not decidable, only semi-decidable. A proof search will find a proof if one exists but may run forever otherwise.
+  \item \textbf{Incompleteness} (G\"odel, 1931): any consistent, effectively axiomatised theory containing arithmetic has true but unprovable statements, and can't prove its own consistency.
+\end{itemize}
+Decidable fragments matter greatly for tools: propositional logic, linear arithmetic (Presburger, 1929), equality with uninterpreted functions, and the theories combined in SMT solvers.
+
+\section{Higher-order logic}
+
+Higher-order logic (HOL) allows quantifying over functions and predicates: $\forall P.\,P(0)\land(\forall n.\,P(n)\to P(n+1))\to\forall n.\,P(n)$ states induction as a single axiom. Church's simple theory of types (1940), built on the typed lambda calculus, is the logic of Isabelle/HOL, HOL4 and HOL Light. HOL is expressive enough for most mathematics and software verification, at the cost of losing completeness with respect to standard models.
+
+\section{Modal and temporal logics}
+
+\term{Modal logic} adds operators $\Box\phi$ (``necessarily $\phi$'') and $\Diamond\phi$ (``possibly $\phi$''), interpreted over Kripke structures of worlds. By choosing how worlds are related we get logics of knowledge, belief, obligation, provability or time. In PL:
+\begin{itemize}
+  \item \textbf{Temporal logic} (Pnueli, 1977): worlds are moments of time. LTL has $\mathbf{G}\phi$ (always), $\mathbf{F}\phi$ (eventually), $\mathbf{X}\phi$ (next) and $\phi\,\mathbf{U}\,\psi$ (until). ``Every request is eventually granted'' is $\mathbf{G}(\mathit{req}\to\mathbf{F}\,\mathit{grant})$. CTL adds path quantifiers. These are the specification languages of model checking (\cref{ch:auto}).
+  \item \textbf{Dynamic logic} (Pratt, 1976): $[c]\phi$ means ``after every terminating run of program $c$, $\phi$''. Hoare triples are a special case: $\hoare{P}{c}{Q}$ is $P \to [c]Q$.
+  \item \textbf{Modal type theory}: $\Box A$ as ``code of type $A$'' gives staged computation (Davies and Pfenning, 2001); other modalities model distribution and security levels.
+  \item \textbf{Separation logic} (\cref{ch:hoare2}) is a logic of resources, related to the logic of bunched implications (O'Hearn and Pym, 1999).
+\end{itemize}
+
+\begin{keyidea}
+  There isn't one logic but a family, each tuned to what you want to reason about. PL uses intuitionistic logic for types, first-order and higher-order logic for specifications, temporal logic for concurrent behaviour, and substructural logics for resources. Choosing the right logic is often half the work.
+\end{keyidea}
+
+\begin{summarybox}
+\begin{itemize}
+  \item Logic has syntax, semantics (models, validity) and proof theory (derivations), linked by soundness and completeness.
+  \item Natural deduction pairs introduction and elimination rules; sequent calculus has left and right rules and cut elimination.
+  \item Intuitionistic logic rejects excluded middle and requires evidence; classical logic embeds into it via double negation.
+  \item First-order logic is complete but undecidable; arithmetic is incomplete.
+  \item Higher-order, modal, temporal and dynamic logics all appear in PL and verification.
+\end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Give a natural deduction proof of $(A\to B)\to(B\to C)\to(A\to C)$.
+  \item Prove intuitionistically that $\lnot\lnot(\phi\lor\lnot\phi)$.
+  \item Show that $\lnot\lnot\phi\to\phi$ implies $\phi\lor\lnot\phi$ (using intuitionistic rules plus the first as an axiom).
+  \item Express in LTL: ``once the alarm sounds, it stays on until reset''.
+  \item Why does the side condition on $\forall$I matter? Give an invalid ``proof'' without it.
+\end{exercises}

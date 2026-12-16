@@ -1,0 +1,48 @@
+\chapter{Outlook}
+\label{ch:outlook}
+
+\epigraph{The best way to predict the future is to invent it.}{Alan Kay}
+
+The earlier chapters described the cloud industry as it stood in late 2026. This final chapter considers the forces that will shape it over the next several years, and sketches a few scenarios. None is a prediction; each is a way of thinking about which trends matter most.
+
+\section{The forces}
+
+\paragraph{AI demand.} The single largest uncertainty. If AI applications and agents keep growing in usage and value, demand for computing will keep outrunning supply, sustaining the capital boom and shifting the cloud's centre of gravity toward GPU-dense, power-hungry campuses. If efficiency gains outpace demand, or AI revenues disappoint, the industry faces overcapacity, write-downs and consolidation.
+
+\paragraph{Energy.} Power availability, not chips or capital, has become the binding constraint in many places. Countries and regions that can supply large amounts of reliable, preferably clean, electricity will attract investment. Nuclear restarts and small reactors, gas, renewables with storage, and grid expansion will all be pulled in.
+
+\paragraph{Concentration and resilience.} The outages of 2024--2026 made systemic risk visible. Whether regulators push for more distributed architectures, providers re-engineer for smaller blast radii, or society simply accepts periodic disruption is still open.
+
+\paragraph{Geopolitics.} US--China technology competition, export controls, Europe's sovereignty agenda, physical attacks on infrastructure (cables, data centres) and the increasingly direct involvement of states in AI infrastructure will shape where capacity is built and who can use it.
+
+\paragraph{Technology.} Custom chips, liquid cooling, optical interconnects, disaggregated memory, better clocks, and the progressive automation of operations by AI. On the software side, the ideas of Books~I--III (replication, consensus, consistency, failure detection) will matter more, not less, as systems grow.
+
+\section{Scenarios}
+
+\begin{description}[leftmargin=1.2em, style=nextline]
+  \item[Continued build-out] AI demand keeps growing; the hyperscalers and a few AI-native providers expand rapidly; energy companies become cloud partners; concentration increases; regulators focus on resilience oversight. Outages remain periodic but are managed.
+  \item[Correction and consolidation] AI revenues lag commitments; one or more large AI customers or neoclouds fail to meet obligations; capex falls sharply; GPU and data-centre assets are sold cheaply; the strongest hyperscalers emerge more dominant; as with the fibre glut of 2000--2002, cheap surplus capacity eventually enables new uses.
+  \item[Fragmentation] Geopolitics and sovereignty requirements split the cloud into regional blocs (US-aligned, Chinese, European, perhaps Gulf and Indian) with limited interoperability; costs rise; resilience falls where pooled capacity shrinks; local providers grow behind regulatory walls.
+  \item[Decentralisation] Edge computing, on-device AI, local-first software and open-source stacks move more computing away from centralised clouds, driven by cost, latency, privacy and resilience; hyperscalers remain central but less dominant.
+\end{description}
+Reality will likely mix elements of all four.
+
+\section{What to watch}
+
+\begin{itemize}
+  \item AI labs' revenues relative to their compute commitments, and the health of neocloud balance sheets.
+  \item Hyperscaler capex guidance and depreciation policies for accelerators.
+  \item Power: grid connection queues, nuclear and gas deals, and local opposition to data centres.
+  \item Market shares: whether AWS's share erosion continues, whether AI-native providers keep climbing, and whether Chinese providers expand abroad.
+  \item Regulation: DORA oversight of critical providers, the UK's SMS designations, the EU Data Act's switching rules in practice, the Cloud and AI Development Act's final form, and any US move to treat cloud as critical infrastructure.
+  \item Major outages: their causes, durations and blast radius, and whether providers' architectural changes reduce them.
+  \item Physical security of infrastructure: cables, data centres and power in regions of conflict.
+\end{itemize}
+
+\begin{keyidea}[The shared computer]
+  The cloud is a distributed system that has become, in effect, the world's shared computer. Its builders solved the problem this series is about, making many unreliable machines behave as one reliable system, so well that society now depends on it. The remaining problems are partly technical (correlated failures, recovery, scale) and partly economic and political: who owns the shared computer, who can use it, who bears the cost when it fails, and how much of it any one company or country should control.
+\end{keyidea}
+
+\section{A closing note}
+
+This series began with a simple question: how can computers that fail, connected by networks that lose messages, ever agree on anything? The answers (logical clocks, quorums, consensus, replication, careful thought about failure) took decades to work out, and they now run beneath almost every human activity. Understanding them is not only useful for engineers. It is part of understanding how the modern world works, why it occasionally stops, and what choices we have about how it is built.

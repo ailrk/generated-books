@@ -1,0 +1,52 @@
+\chapter{Probabilistic, Differentiable and Quantum Programming}
+\label{ch:prob3}
+
+\epigraph{Probabilistic programming languages aim to do for probabilistic modelling what high-level languages did for programming.}{After Noah Goodman}
+
+New computational domains bring new semantic questions. This chapter covers three: probabilistic programming (semantics of sampling and conditioning, inference, verification), differentiable programming (automatic differentiation as a program transformation and its semantics), and quantum programming (linear types, semantics and verified compilation).
+
+\section{Probabilistic programming}
+
+\paragraph{Languages.} A probabilistic program draws random values ($\kw{sample}$) and conditions on observations ($\kw{observe}$ or $\kw{score}$); its meaning is the posterior distribution over outputs. Languages include BUGS (1989), Church (Goodman et al., 2008), Anglican, Stan (Carpenter et al., 2017; Hamiltonian Monte Carlo for continuous models), Pyro and NumPyro (on PyTorch/JAX), Gen (Cusumano-Towner et al., 2019; programmable inference), and Turing.jl.
+
+\paragraph{Semantics: discrete case.} Programs denote sub-probability distributions; Kozen's semantics (1981) interprets programs as measure transformers on states; the probability (Giry) monad structures composition. For discrete distributions, everything is elementary.
+
+\paragraph{Semantics: continuous, higher-order.} Combining continuous distributions with higher-order functions is hard: the category of measurable spaces is not cartesian closed (Aumann, 1961), so there is no measurable space of measurable functions $\mathbb{R}\to\mathbb{R}$ with measurable evaluation. Solutions:
+\begin{itemize}
+  \item \textbf{Quasi-Borel spaces} (Heunen, Kammar, Staton and Yang, 2017): replace $\sigma$-algebras with sets of ``random elements'' $\mathbb{R}\to X$; the category is cartesian closed and supports a probability monad, giving a semantics to higher-order probabilistic programs and validating program transformations.
+  \item \textbf{s-finite kernels} (Staton, 2017): show commutativity ($\kw{let}\ x = e_1\ \kw{in}\ \kw{let}\ y = e_2\ldots$ can be reordered), which justifies many inference optimisations.
+  \item \textbf{Operational semantics} with traces of random draws (Borgstr\"om, Dal Lago, Gordon and Szymczak, 2016) and measurability of the trace semantics.
+  \item \textbf{Domain-theoretic}: probabilistic powerdomains and probabilistic coherence spaces (Ehrhard, Pagani and Tasson, 2014--18, fully abstract for probabilistic PCF).
+\end{itemize}
+
+\paragraph{Inference.} Rejection sampling, importance sampling, sequential Monte Carlo, MCMC (Metropolis--Hastings over traces; Wingate, Stuhlm\"uller and Goodman 2011), HMC and NUTS (needs differentiability), and variational inference (needs gradients; Pyro). Correctness of inference algorithms has been studied semantically (\'Scibior et al.'s ``Functional programming for modular Bayesian inference'', 2018; Lew et al.'s programmable inference with correctness proofs). Static analyses check absolute continuity and guide inference choices.
+
+\paragraph{Verification.} Expected-value reasoning: McIver and Morgan's \term{weakest pre-expectations} (2005) generalise $\wpre$ to real-valued expectations; Kaminski and Katoen's expected run-time calculus (2016); almost-sure termination via ranking supermartingales (Chakarov and Sankaranarayanan, 2013; McIver, Morgan, Kaminski and Katoen's new proof rule, 2018); probabilistic coupling and relational logics (Barthe et al.'s pRHL, 2009) for cryptographic proofs (EasyCrypt) and differential privacy (Fuzz, Reed and Pierce 2010; Barthe et al.'s apRHL).
+
+\section{Differentiable programming}
+
+\paragraph{Automatic differentiation.} Forward mode propagates tangents with dual numbers $a + b\varepsilon$, $\varepsilon^2 = 0$; reverse mode (backpropagation) propagates adjoints backwards and computes gradients of scalar functions in time proportional to one evaluation (Linnainmaa, 1970; Speelpenning, 1980). Frameworks (TensorFlow, PyTorch, JAX) implement AD by tracing or source transformation.
+
+\paragraph{AD as a program transformation.} Pearlmutter and Siskind (2008) showed reverse AD in a higher-order language requires care with nested differentiation (perturbation confusion; Siskind and Pearlmutter, 2005). Elliott's ``The simple essence of automatic differentiation'' (2018) derives AD compositionally via category theory (functors from smooth maps to linear maps paired with values). Wang et al.\ (2019) used delimited continuations for reverse AD. Correctness proofs: Abadi and Plotkin (2020) gave a language with AD and proved operational and denotational semantics agree; Huot, Staton and V\'ak\'ar (2020) proved correctness for higher-order languages via diffeological spaces and logical relations; Krawiec et al.\ (2022) proved efficiency of reverse mode in a functional setting; Radul et al.'s ``You only linearize once'' (2023) explains JAX's decomposition of reverse mode into linearisation and transposition.
+
+\paragraph{Non-smoothness.} Programs with conditionals are not differentiable everywhere; AD returns ``a'' derivative almost everywhere (Lee, Yu, Rival and Yang, 2020, on the correctness of AD for non-differentiable functions). Differentiable programming for physics, graphics (differentiable rendering) and optimisation layers raises semantic questions about what AD computes for iterative solvers and discontinuities.
+
+\section{Quantum programming}
+
+\paragraph{The model.} Qubits with unitary gates and measurement; no-cloning forbids duplicating quantum states, so quantum data must be treated linearly. Classical control with quantum data is the dominant paradigm (Knill's QRAM model, 1996).
+
+\paragraph{Languages.} QCL, Quipper (Green, Lumsdaine, Ross, Selinger and Valiron, 2013, embedded in Haskell), Q\# (Microsoft), Qiskit and Cirq (Python libraries), Silq (Bichsel, Baader, Gehr and Vechev, 2020; automatic uncomputation), QWIRE (Paykin, Rand and Zdancewic, 2017; embedded in Rocq), and the quantum lambda calculus (Selinger and Valiron, 2006) with linear types and a fully abstract model (Pagani, Selinger and Valiron, 2014).
+
+\paragraph{Semantics and verification.} Denotational semantics with superoperators on density matrices (Selinger, 2004); quantum Hoare logic (Ying, 2011); quantum weakest preconditions (D'Hondt and Panangaden, 2006); the ZX-calculus (Coecke and Duncan, 2008), a string-diagram language complete for qubit quantum mechanics (Jeandel, Perdrix and Vilmart, 2018), used for circuit optimisation (PyZX). Verified quantum compilation: VOQC (Hietala, Rand, Hung, Wu and Hicks, 2021) in Rocq; CertiQ; verified circuit optimisations, and verified implementations of algorithms (SQIR).
+
+\begin{keyidea}
+  New computational models stress-test semantic foundations: probability broke measure theory's lack of function spaces (fixed by quasi-Borel spaces), differentiation needed new categorical and logical-relation tools, and quantum computation made linear types a physical necessity rather than a design choice.
+\end{keyidea}
+
+\begin{exercises}
+  \item Give the denotation of a program that flips two fair coins and observes that at least one is heads; compute the posterior that the first is heads.
+  \item Compute the weakest pre-expectation of $x := 0\oplus_{1/2}x := 1;\ y := x$ with respect to the expectation $x + y$.
+  \item Implement forward-mode AD with dual numbers and demonstrate perturbation confusion with nested derivatives; fix it with tagging.
+  \item Explain why the category of measurable spaces is not cartesian closed and how quasi-Borel spaces avoid the problem.
+  \item Show that a quantum lambda calculus without linearity could clone qubits, contradicting the no-cloning theorem.
+\end{exercises}

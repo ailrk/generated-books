@@ -1,0 +1,96 @@
+\chapter{Quorums and Leaderless Systems}
+\label{ch:quorums}
+
+\epigraph{Any two majorities have a member in common.}{The pigeonhole principle, applied}
+
+Quorums are the arithmetic underneath almost every replicated system: consensus protocols, leaderless databases, distributed locks. This chapter develops quorum systems from the basic intersection idea to the subtleties that make ``$r + w > n$'' less of a guarantee than it looks.
+
+\section{Quorum systems}
+
+A \term{quorum system} over a set of $n$ replicas is a collection of subsets, called quorums, such that any two quorums intersect. If every operation contacts a quorum, every pair of operations shares at least one replica, and that replica can carry information from one to the other.
+
+For reads and writes we can be more flexible: we need every \emph{read} quorum to intersect every \emph{write} quorum (so reads see the latest write), and every write quorum to intersect every other write quorum (so writes are ordered). With quorums defined by size:
+\begin{equation}
+  r + w > n \qquad\text{and}\qquad 2w > n .
+\end{equation}
+
+\begin{worked}[Choosing $r$ and $w$]
+  With $n=5$:
+  \begin{itemize}[leftmargin=1.2em]
+    \item $w=3, r=3$: balanced; tolerates 2 failures for both reads and writes.
+    \item $w=5, r=1$: fast reads; but any single replica failure blocks writes.
+    \item $w=1, r=5$: fast writes but $2w > n$ fails, so concurrent writes aren't ordered by the quorum and need another mechanism such as timestamps; and any failure blocks reads.
+    \item $w=2, r=2$: $r + w = 4 \le 5$, so a read may miss the latest write: this is a ``sloppy'' configuration chosen for availability and latency.
+  \end{itemize}
+\end{worked}
+
+The availability of a quorum system is the probability that some quorum is entirely up. For majority quorums we computed this in \cref{ch:numbers}.
+
+\section{The ABD algorithm}
+
+Does $r + w > n$ give linearizability? Not by itself. Attiya, Bar-Noy and Dolev (1995) showed how to build a linearizable read/write register from majority quorums in an asynchronous system with crash failures, the \term{ABD algorithm}. Each replica stores a value with a timestamp (a counter plus writer ID).
+
+\begin{description}[leftmargin=1.2em, style=nextline]
+  \item[Write($v$)] Query a majority for their timestamps; pick a timestamp larger than any seen; send $(v, t)$ to all replicas and wait for a majority to acknowledge. Replicas store it if $t$ exceeds their current timestamp.
+  \item[Read] Query a majority for their (value, timestamp); pick the pair with the largest timestamp; \textbf{write it back} to a majority; then return the value.
+\end{description}
+
+The write-back phase is crucial and often forgotten. Without it, a read might see a new value at one replica that hasn't yet reached a majority; a later read could then contact a different majority, miss it, and return the old value: a new-then-old inversion that violates linearizability.
+
+\begin{keyidea}[No consensus needed for registers]
+  ABD shows that a linearizable read/write register needs only majorities, not consensus, and works in a fully asynchronous system. Consensus is needed for stronger operations like compare-and-swap. This is a first glimpse of the hierarchy of synchronisation power developed in Book~III.
+\end{keyidea}
+
+\section{Dynamo-style quorums in practice}
+
+Cassandra, Riak and similar systems let users configure $n$, $r$ and $w$ per request. But even with $r + w > n$, several practical effects can produce stale reads:
+
+\begin{itemize}
+  \item \textbf{Sloppy quorums and hinted handoff.} If some of a key's $n$ home replicas are unreachable, the system may accept writes on other nodes temporarily. The write ``succeeded'' with $w$ acknowledgements, but not from the replicas a later read will contact.
+  \item \textbf{Concurrent writes} resolved by last-write-wins can discard a write that a read just returned.
+  \item \textbf{A write that fails} (fewer than $w$ acknowledgements) is not rolled back on the replicas that did accept it. Later reads may or may not see it.
+  \item \textbf{No write-back}, or write-back done asynchronously: the ABD inversion above.
+  \item \textbf{A replica that loses data} and is restored from an old backup can break the quorum intersection.
+\end{itemize}
+
+\begin{pitfall}[Quorums $\neq$ linearizability]
+  ``We use $r + w > n$, so we're strongly consistent'' is a common and incorrect claim. Dynamo-style systems provide \emph{probabilistically} fresh reads, not linearizability. Cassandra offers linearizable operations separately, through its ``lightweight transactions,'' which use Paxos.
+\end{pitfall}
+
+\section{How stale is ``eventually''?}
+
+Peter Bailis and colleagues (2012) introduced \term{Probabilistically Bounded Staleness} (PBS), which models how likely a read is to return the latest value as a function of time since the write, given measured latency distributions. Their measurements on production latency data found that, with partial quorums such as $n=3, r=w=1$, reads were usually consistent within a few milliseconds, and the probability of staleness dropped rapidly with time. ``Eventually'' was usually ``almost immediately,'' but with a long tail.
+
+\section{Flexible and weighted quorums}
+
+Majority quorums are not the only option.
+
+\paragraph{Weighted voting.} Gifford (1979) gave replicas different numbers of votes; quorums are sets with enough total votes. A replica in the main data centre might have more votes than a remote one.
+
+\paragraph{Grid quorums.} Arrange $n = k^2$ replicas in a grid; a quorum is one full row plus one element from every row. Any two such quorums intersect, and quorum size is about $2\sqrt{n}$ rather than $n/2$, lowering load per operation.
+
+\paragraph{Flexible Paxos.} In 2016 Heidi Howard, Dahlia Malkhi and Alexander Spiegelman observed that Paxos does not need every quorum to intersect every other. It needs only that each quorum used in the leader-election phase intersects each quorum used in the replication phase. With $n = 10$, one could replicate to any 3 nodes (fast) if leader election requires 8. Since elections are rare and replication constant, this can significantly improve normal-case latency and throughput.
+
+\section{PACELC and geography}
+
+Quorums make the latency--consistency trade-off concrete. Put five replicas in five regions. A majority quorum requires a round trip to the second-closest other region for every operation. Abadi's \term{PACELC} formulation names the choice: if \emph{Partitioned}, trade \emph{Availability} against \emph{Consistency}; \emph{Else}, trade \emph{Latency} against \emph{Consistency}.
+
+\begin{worked}[Latency of a geo-quorum]
+  Replicas in Virginia, Ohio, Oregon, Ireland and Frankfurt. A client in Virginia writes with a majority quorum (3 of 5). Round trips from Virginia: Ohio 12\,ms, Oregon 65\,ms, Ireland 70\,ms, Frankfurt 85\,ms. The local replica plus the two fastest others give a quorum after 65\,ms. Placing two replicas in the Virginia region (different zones, 1\,ms apart) instead of Oregon would make the quorum Virginia$\times2$ + Ohio, at 12\,ms, but a Virginia region outage would then remove two of five replicas at once.
+\end{worked}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Quorum systems require intersecting sets; read/write quorums need $r + w > n$, and write ordering needs $2w > n$.
+    \item ABD builds a linearizable register from majorities, including a crucial write-back on reads; consensus isn't needed.
+    \item Dynamo-style quorums give probabilistic, not linearizable, freshness, because of sloppy quorums, failed writes and LWW.
+    \item Weighted, grid and flexible quorums trade size, load and intersection requirements.
+    \item Geography turns quorum size into latency; PACELC names the trade-off.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item For $n=7$, list all $(r, w)$ pairs satisfying both $r+w>n$ and $2w>n$. Which tolerates the most failures for writes? For reads?
+  \item Construct an execution of ABD \emph{without} the read write-back that violates linearizability, using three replicas and two readers.
+  \item In a $4 \times 4$ grid quorum system, how large is a quorum? Compare with a majority quorum of 16.
+\end{exercises}

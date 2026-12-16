@@ -1,0 +1,151 @@
+\chapter{Propositions as Types and Proof Assistants}
+\label{ch:ch2}
+
+\epigraph{Every good idea will be discovered twice: once by a logician and once by a computer scientist.}{Philip Wadler}
+
+Put the natural deduction rules of \cref{ch:logic2} next to the typing rules of \cref{ch:stlc,ch:data} and erase the terms: they are the same. This chapter makes the correspondence precise, follows it from simple types to dependent types, and then turns to the proof assistants built on it.
+
+\section{The correspondence}
+
+\begin{center}
+\begin{tabular}{@{}ll@{}}
+\toprule
+\textbf{Logic (natural deduction)} & \textbf{Programming (typed $\lambda$-calculus)} \\
+\midrule
+proposition $\phi$ & type $\tau$ \\
+proof of $\phi$ & term of type $\tau$ \\
+assumption & variable \\
+$\phi\to\psi$, $\to$I, $\to$E & function type, $\lambda$, application \\
+$\phi\land\psi$, $\land$I, $\land$E & product type, pairing, projections \\
+$\phi\lor\psi$, $\lor$I, $\lor$E & sum type, $\kw{inl}$/$\kw{inr}$, $\kw{case}$ \\
+$\top$ & $\Unit$ \\
+$\bot$, $\bot$E & $\ty{Void}$, $\kw{absurd}$ \\
+$\forall\alpha.\,\phi$ (second order) & polymorphic type (System F) \\
+$\forall x{:}A.\,\phi$, $\exists x{:}A.\,\phi$ & dependent $\Pi$, $\Sigma$ types \\
+proof normalisation & evaluation ($\beta$-reduction) \\
+cut elimination & evaluation \\
+consistency & existence of an empty type \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The deepest line is the second-to-last group. A proof that uses an $\to$I immediately followed by $\to$E is a \term{detour}: it proves a lemma and immediately applies it. Prawitz (1965) showed such detours can always be eliminated. On the programming side, eliminating that detour is exactly $\beta$-reduction:
+\[
+\inferrule*[right=$\to$E]{\inferrule*[right=$\to$I]{\inferrule*{\vdots}{x{:}A\vdash M : B}}{\vdash \lam{x}{M} : A\to B} \\ \inferrule*{\vdots}{\vdash N : A}}{\vdash (\lam{x}{M})\,N : B}
+\quad\leadsto\quad
+\inferrule*{\vdots}{\vdash \subst{M}{N}{x} : B}
+\]
+Strong normalisation of STLC (\cref{ch:stlc}) is normalisation of proofs, and implies logical consistency: if there were a closed term of type $\ty{Void}$, its normal form would have to be an introduction form for $\ty{Void}$, and there are none.
+
+\begin{worked}[Reading programs as proofs]
+\begin{itemize}
+  \item $\lam{p}{(\kw{snd}\ p, \kw{fst}\ p)} : A\times B\to B\times A$ proves commutativity of $\land$.
+  \item $\lam{f\,g\,x}{g\,(f\,x)} : (A\to B)\to(B\to C)\to A\to C$ proves transitivity of $\to$.
+  \item $\lam{s}{\kw{case}\ s\ \kw{of}\ \kw{inl}\ a\Rightarrow\kw{inr}\ a \mid \kw{inr}\ b\Rightarrow\kw{inl}\ b} : A + B\to B + A$ proves commutativity of $\lor$.
+  \item There is no closed term of type $((A\to B)\to A)\to A$ (Peirce's law) in pure STLC, matching its unprovability in intuitionistic logic.
+\end{itemize}
+\end{worked}
+
+\section{Classical logic and control}
+
+Classical logic seemed to have no computational content, until Timothy Griffin (1990) observed that the control operator $\mathcal{C}$ (call/cc, \cref{ch:effects2}) can be given the type $\lnot\lnot A\to A$, the classical double-negation law. Classical proofs correspond to programs that can capture and jump to continuations. Parigot's $\lambda\mu$-calculus (1992) and Curien and Herbelin's $\bar\lambda\mu\tilde\mu$ (2000) develop this, and the double-negation translation of \cref{ch:logic2} turns out to be the continuation-passing-style transform. Classical proofs are programs too, just with control effects.
+
+\section{Beyond: other correspondences}
+
+\begin{itemize}
+  \item \textbf{Linear logic} $\leftrightarrow$ resource-aware computation, session types for communication protocols (Caires and Pfenning 2010; Wadler 2012).
+  \item \textbf{Modal logic S4} $\leftrightarrow$ staged computation and metaprogramming; \textbf{lax logic} $\leftrightarrow$ monads (Benton, Bierman and de Paiva, 1998).
+  \item \textbf{Cartesian closed categories} $\leftrightarrow$ simply typed $\lambda$-calculus (Lambek, 1970s): the three-way Curry--Howard--Lambek correspondence.
+  \item \textbf{Homotopy theory} $\leftrightarrow$ identity types in dependent type theory (Awodey, Warren, Voevodsky, 2006--). Book~III discusses this.
+\end{itemize}
+
+\section{Dependent type theory}
+
+To state interesting theorems, propositions must talk about data. In Martin-L\"of type theory:
+\begin{itemize}
+  \item $\Pi x{:}A.\,B(x)$ is a proof of $\forall x{:}A.\,B(x)$: a function giving, for each $x$, a proof of $B(x)$.
+  \item $\Sigma x{:}A.\,B(x)$ is a proof of $\exists x{:}A.\,B(x)$: a witness $x$ with a proof of $B(x)$.
+  \item The \term{identity type} $a =_A b$ has one constructor, $\kw{refl} : a =_A a$. Proofs of equality are built from reflexivity and the computation rules.
+  \item \term{Inductive types} (natural numbers, lists, trees, and inductively defined predicates like ``$n$ is even'') come with \term{recursors}, which double as induction principles.
+\end{itemize}
+The recursor for natural numbers has type
+\[
+  \mathit{natrec} : \Pi P{:}\ty{Nat}\to\ty{Type}.\ P\,0\to(\Pi n{:}\ty{Nat}.\,P\,n\to P\,(n+1))\to\Pi n{:}\ty{Nat}.\,P\,n
+\]
+Read as a type, it is the type of primitive recursion; read as a proposition, it is mathematical induction. They are the same object.
+
+\paragraph{Universes.} Types are themselves terms, of type $\ty{Type}$. But $\ty{Type} : \ty{Type}$ is inconsistent (Girard's paradox, 1972), so there is a hierarchy $\ty{Type}_0 : \ty{Type}_1 : \ty{Type}_2 : \cdots$. Rocq and Lean also have an impredicative universe $\ty{Prop}$ of propositions.
+
+\paragraph{Propositional and judgemental equality.} The type checker identifies terms that compute to the same normal form ($2+2$ and $4$): \term{definitional} or judgemental equality, which is automatic. Other equalities, such as $n + 0 = n$ versus $0 + n = n$ for a variable $n$, need proofs: \term{propositional} equality. Which one holds by computation depends on how $+$ is defined, which is why dependently typed programmers care about the exact form of definitions.
+
+\section{Proof assistants}
+
+A proof assistant lets you write definitions, state theorems, and build proofs that a small kernel checks. Most follow the \term{de Bruijn criterion}: proofs (or proof terms) can be checked by a small, independent program, so trust doesn't depend on the large system that helps you find them.
+
+\begin{center}
+\small\begin{tabular}{@{}lp{3.1cm}lp{3.6cm}@{}}
+\toprule
+\textbf{System} & \textbf{Logic} & \textbf{Since} & \textbf{Known for} \\
+\midrule
+Rocq (Coq) & Calculus of Inductive Constructions & 1989 & CompCert, Four Colour, Feit--Thompson \\
+Isabelle/HOL & higher-order logic & 1986 & seL4, automation (Sledgehammer) \\
+Lean 4 & CIC variant & 2013/2021 & Mathlib, programming, AI provers \\
+Agda & Martin-L\"of type theory & 2007 & dependently typed programming, HoTT \\
+HOL4, HOL Light & HOL (LCF style) & 1980s/90s & CakeML, Flyspeck \\
+ACL2 & first-order, Lisp & 1990s & AMD/Intel hardware verification \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Tactics}
+
+Writing proof terms directly is tedious. Most proofs are written with \term{tactics}: commands that transform a goal into simpler subgoals.
+\begin{lstlisting}[language=Coq]
+Fixpoint add (n m : nat) : nat :=
+  match n with O => m | S p => S (add p m) end.
+
+Theorem add_0_r : forall n, add n O = n.
+Proof.
+  intros n. induction n as [| p IH].
+  - simpl. reflexivity.            (* add O O = O *)
+  - simpl. rewrite IH. reflexivity. (* S (add p O) = S p *)
+Qed.
+\end{lstlisting}
+\texttt{induction} applies the natural-number recursor; \texttt{simpl} computes using definitional equality; \texttt{rewrite} uses a propositional equality. Note that $\mathit{add}\ O\ n = n$ is true by computation, but $\mathit{add}\ n\ O = n$ requires induction, exactly the asymmetry above.
+
+Automation ranges from decision procedures (\texttt{lia} for linear arithmetic, \texttt{omega}) to Isabelle's Sledgehammer, which sends goals to external automated provers and SMT solvers and reconstructs their proofs in the kernel. Since 2023, machine-learned tactic suggestion and LLM-based proof search have become serious tools, especially in Lean.
+
+\subsection{What gets verified}
+
+\begin{itemize}
+  \item \textbf{Mathematics}: the Four Colour Theorem (Gonthier, 2005), Feit--Thompson (2012), the Kepler conjecture (Hales et al., 2014), the Liquid Tensor Experiment (2022), and Mathlib's more than 200{,}000 theorems.
+  \item \textbf{Programming language metatheory}: type safety of languages from Standard ML to WebAssembly, often in the style of \emph{Software Foundations}.
+  \item \textbf{Software}: compilers (CompCert, CakeML), OS kernels (seL4, CertiKOS), file systems, cryptographic libraries, distributed protocols.
+  \item \textbf{Hardware}: floating-point units and processors (AMD, Intel, ARM).
+\end{itemize}
+
+\begin{history}[From LCF to Lean]
+  Milner's LCF (1972) introduced the abstract type of theorems and ML as its scripting language. Gordon's HOL (1980s) followed the LCF design for higher-order logic; Paulson's Isabelle (1986) made the logic a parameter. Huet and Coquand's Coq (1984/89) adopted type-theoretic proof terms. Lean, started by Leonardo de Moura at Microsoft Research in 2013 and rewritten as Lean 4 (2021), is both a proof assistant and an efficient functional programming language, and attracted a large mathematical community.
+\end{history}
+
+\begin{keyidea}
+  Curry--Howard turns proof checking into type checking. Proof assistants exploit it: a small kernel type-checks proof terms, and everything else (tactics, automation, AI) can be untrusted, because whatever it produces is checked by the kernel.
+\end{keyidea}
+
+\begin{summarybox}
+\begin{itemize}
+  \item Propositions are types, proofs are programs, normalisation is evaluation.
+  \item Classical logic corresponds to control operators like call/cc.
+  \item The correspondence extends to linear, modal and categorical settings.
+  \item Dependent type theory has $\Pi$, $\Sigma$, identity types, inductive types and universes.
+  \item Proof assistants (Rocq, Isabelle, Lean, Agda, HOL) check proofs with small trusted kernels and use tactics and automation to build them.
+\end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Write a term of type $(A\to B\to C)\to(A\times B\to C)$ and its inverse. What logical equivalence do they prove?
+  \item Write a term of type $\lnot(A\lor B)\to\lnot A\times\lnot B$, with $\lnot A = A\to\ty{Void}$.
+  \item Explain why there is no closed term of type $A\lor\lnot A$ in STLC with sums.
+  \item In Rocq or Lean, prove that $\mathit{add}$ is commutative. Which auxiliary lemmas do you need?
+  \item Why does $\ty{Type}:\ty{Type}$ lead to inconsistency? (Hint: look up Girard's paradox or Hurkens's simplification.)
+\end{exercises}

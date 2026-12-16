@@ -1,0 +1,64 @@
+\chapter{People, Outages and Lessons}
+\label{ch:people}
+
+\epigraph{Complex systems run in degraded mode.}{Richard I.~Cook, \emph{How Complex Systems Fail}, 1998}
+
+Distributed systems are not just machines. They are built, changed and repaired by people, many of whom carry a pager and can be woken at any hour when something breaks. The biggest outages in the history of the internet were rarely caused by exotic algorithmic flaws. They were caused by routine changes, interacting in unexpected ways with automation that was built to help. This chapter is about the human side: how people operate these systems, what the famous failures taught us, and how the culture of the field has changed.
+
+\section{Life on call}
+
+In most technology companies, the engineers who build a service also run it, in a rotation called \term{on-call}. For a week at a time, one engineer is responsible for responding to alerts, day and night, often within minutes. A well-run on-call rotation might wake someone a few times a month. A badly run one can mean constant interruptions, fragmented sleep, and eventually burnout.
+
+The industry has learned, slowly, that this is a design problem. Alerts should fire only for problems that need a human now and that affect users; everything else can wait until morning. Toil, meaning repetitive manual work, should be automated. And the load should be measured, so that a team drowning in pages gets help rather than exhortation.
+
+\section{Why complex systems fail}
+
+In 1998 Richard Cook, a physician who studied safety in hospitals, wrote a short essay called \emph{How Complex Systems Fail}. It was not about computers at all, but software engineers adopted it enthusiastically, because it described their world precisely. Among its points:
+
+\begin{itemize}
+  \item Complex systems always contain many latent flaws; they run in a partly broken state all the time.
+  \item Catastrophe requires several failures to line up. No single cause is enough.
+  \item ``Root cause'' is a fiction: after an accident, people pick one factor to blame, but the real story involves many.
+  \item Human operators are both the cause of some failures and the main defence against many more. Most of the time, people are quietly preventing disasters.
+\end{itemize}
+
+\begin{intuition}[Swiss cheese]
+  The ``Swiss cheese model'' from safety science pictures a system's defences as slices of cheese, each with holes. Usually the holes don't line up, and one layer stops what another missed. An accident happens when, briefly, they do.
+\end{intuition}
+
+\section{Lessons from famous outages}
+
+\paragraph{Amazon S3, February 2017.} An engineer debugging a billing system ran a command to remove a small number of servers. A typo in the command removed far more, including servers for subsystems that S3 in the US-East region depended on. Restarting those subsystems took hours, because they hadn't been fully restarted in years and had grown much larger. A large part of the internet that relied on S3 was disrupted. Even AWS's own status dashboard, which used S3, couldn't show the problem. Amazon added safeguards so the tool could no longer remove capacity too quickly.
+
+\paragraph{Facebook, October 2021.} During routine maintenance, a command intended to check network capacity accidentally disconnected all of Facebook's data centres from the internet. An audit tool that should have blocked it had a bug. Facebook's DNS servers, designed to withdraw themselves if they couldn't reach the data centres, did exactly that, so the whole company vanished from the internet for about six hours. Engineers' remote tools ran on the same network, so they had to travel to data centres in person, where physical security systems also depended on the network.
+
+\paragraph{CrowdStrike, July 2024.} A security company pushed a faulty configuration update to its software, which ran deep inside the Windows operating system on millions of computers. The update crashed about 8.5 million machines, which then crashed again every time they restarted. Airlines, hospitals, banks and broadcasters around the world were affected; fixing each machine often required a person to visit it. This wasn't a distributed algorithm failing, but it showed how a single update, distributed simultaneously to millions of machines, is itself a distributed-systems risk.
+
+\paragraph{AWS us-east-1, October 2025.} The outage described in the preface began with a rare race condition between two copies of an automated system that maintained DNS records for DynamoDB, Amazon's database service. One copy, running late, overwrote a newer plan with an older one; a clean-up process then deleted the older plan, leaving the DynamoDB endpoint with no address at all. Services across AWS that depended on DynamoDB failed, and their recovery was slowed by a backlog of work that piled up while they were down. Disruption lasted around fifteen hours in total.
+
+\begin{keyidea}[The pattern]
+  Again and again, the story is the same: a routine change, a safety mechanism that didn't cover the case, automation that amplified the error faster than humans could react, and hidden dependencies (often on DNS, configuration systems, or the provider's own tools) that made recovery slower.
+\end{keyidea}
+
+\section{Blameless culture}
+
+A natural reaction to an outage is to find who made the mistake and punish them. Safety research suggests this makes things worse: people hide errors, stop reporting near misses, and the conditions that made the mistake easy remain in place. Following aviation and medicine, much of the software industry has adopted \term{blameless postmortems}. After an incident, the team writes down a timeline, the contributing factors, and the changes that would make the system more robust, starting from the assumption that everyone acted reasonably given what they knew.
+
+Many companies publish their postmortems. These documents, from AWS, Google, Cloudflare, GitHub, Slack and many others, are one of the best free educational resources in the field.
+
+\section{Chaos and practice}
+
+If failures are inevitable, it's better to meet them on purpose. In 2010 Netflix built \term{Chaos Monkey} (open-sourced in 2012), a tool that randomly shut down servers in production during working hours, forcing engineers to build services that tolerated it. The idea grew into \term{chaos engineering}: deliberately injecting failures, such as killing machines, adding latency, or cutting off a whole region, to test whether the system copes. Google runs annual disaster-recovery exercises (DiRT) in which entire data centres or key teams are made ``unavailable.''
+
+\section{Who builds these systems}
+
+The field's culture has been shaped by a few institutions: university groups (MIT, Berkeley, Cornell, CMU), research labs (Xerox PARC, DEC's Systems Research Center, Microsoft Research), and the large internet companies. Its foundational figures include Leslie Lamport, who received the Turing Award in 2013, Barbara Liskov (Turing Award 2008), Nancy Lynch, and Jim Gray (Turing Award 1998). Gray was lost at sea in 2007 while sailing alone near San Francisco; an enormous volunteer search, organised by friends in the technology industry using satellite images split among thousands of people online, was itself an early example of large-scale distributed human computation.
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Engineers who build services also run them on call; humane on-call requires good alerting, automation and measured load.
+    \item Complex systems always run partly broken; outages come from several failures lining up, not a single root cause.
+    \item Famous outages share a pattern: routine changes, gaps in safeguards, fast automation and hidden dependencies.
+    \item Blameless postmortems and chaos engineering help organisations learn from failure rather than hide it.
+  \end{itemize}
+\end{summarybox}

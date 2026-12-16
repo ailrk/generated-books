@@ -1,0 +1,34 @@
+\chapter{Preface}
+
+Book~I gave the landscape of programming languages in a weekend's reading. This book walks the same ground more slowly, stopping to look at how things actually work. Where Book~I said ``a type system rules out programs that go wrong'', this book writes down a type system, states the theorem, and proves it. Where Book~I said ``a compiler is a pipeline'', this one follows a small program through each stage.
+
+The aim is a \emph{working} picture: enough to read a paper from POPL or ICFP with effort, to follow a graduate course in programming languages, to write an interpreter or a type checker for a small language, and to judge claims made about languages in industry. You should be comfortable reading code in at least one language. The mathematics required is introduced in \cref{ch:induction}: sets, relations, inductive definitions and proof by induction. Nothing else is assumed.
+
+\section*{How this book is organised}
+
+\begin{description}[leftmargin=1.2em, style=nextline]
+  \item[Part I: Foundations] What the field studies, and its history era by era.
+  \item[Part II: Syntax and Semantics] Grammars and parsing; the mathematical toolkit of inductive definitions and inference rules; operational semantics; the lambda calculus; denotational and axiomatic semantics.
+  \item[Part III: Types] The simply typed lambda calculus and its safety proof; polymorphism and type inference; algebraic and recursive data types; subtyping and objects; and a tour of advanced type systems (dependent, linear, effect, gradual, refinement).
+  \item[Part IV: Logic and Verification] Propositional and predicate logic; the Curry--Howard correspondence and proof assistants; Hoare logic, weakest preconditions and separation logic; model checking, SAT/SMT and abstract interpretation.
+  \item[Part V: Language Features and Implementation] State, exceptions, continuations and effect handlers; concurrency; modules and generics; compilers; runtimes and garbage collection; macros, staging and DSLs.
+  \item[Part VI: Languages in the World] The communities, institutions and trends that shape languages.
+\end{description}
+
+Appendix~\ref{app:interp} builds a complete interpreter and type checker for a small functional language in about 150 lines of OCaml. Appendix~\ref{app:answers} has answers to selected exercises, and Appendix~\ref{app:glossary} is a glossary.
+
+In addition to the blue, red and green boxes of Book~I, this book uses:
+\begin{worked}
+  A computation carried out in full, step by step.
+\end{worked}
+\begin{pitfall}
+  A mistake that many readers, and some experts, make.
+\end{pitfall}
+
+\section*{Notation}
+
+Code appears in \texttt{typewriter}. Inference rules are written with premises above a line and the conclusion below:
+\[
+  \inferrule{\text{premise}_1 \\ \text{premise}_2}{\text{conclusion}}\;\rulename{Name}
+\]
+read ``if all the premises hold, then the conclusion holds''. We write $e \step e'$ for ``$e$ takes one step to $e'$'', $\Gamma \vdash e : \tau$ for ``in context $\Gamma$, expression $e$ has type $\tau$'', and $\sem{e}$ for ``the meaning of $e$''.

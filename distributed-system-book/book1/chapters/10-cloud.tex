@@ -1,0 +1,98 @@
+\chapter{The Cloud and Microservices}
+\label{ch:cloud}
+
+\epigraph{There is no cloud. It's just someone else's computer.}{Popular sticker}
+
+Most distributed systems built today run in the cloud, are organised as many small services, and are operated by teams who watch them through dashboards and alerts. This chapter describes that world: what the cloud provides, why software is split into microservices, how fleets of containers are managed, and how engineers keep it all running.
+
+\section{What the cloud provides}
+
+A cloud provider such as Amazon Web Services, Microsoft Azure or Google Cloud runs enormous data centres and rents their capacity in units small enough to buy with a credit card. The offerings come in layers.
+
+\begin{description}[leftmargin=1.2em, style=nextline]
+  \item[Infrastructure as a service] Virtual machines, disks and networks. You manage the operating system and everything above it.
+  \item[Platform and managed services] Databases, queues, object storage, load balancers, machine-learning platforms, run by the provider. You use them through an interface and never see the machines.
+  \item[Serverless] You upload a function, and the provider runs it whenever an event triggers it, scaling from zero to thousands of copies and back automatically, billing by the millisecond.
+\end{description}
+
+Providers organise their infrastructure geographically. A \term{region} is a metropolitan area with several data centres; an \term{availability zone} is one or more data centres within a region, with independent power, cooling and networking, close enough to its siblings for fast synchronous replication. Spreading a system across zones protects against a building-level disaster; spreading it across regions protects against a regional one, at the cost of much higher latency between copies.
+
+\begin{intuition}[Renting the expertise]
+  When you use a managed database, you are not just renting machines. You are renting the provider's solutions to every problem in Part~II of this book: replication, failover, backups, consensus, partitioning. That is the real product. It's also why outages at a cloud provider can affect thousands of companies at once.
+\end{intuition}
+
+\section{From monolith to microservices}
+
+Traditionally, an application was one large program, a \term{monolith}, deployed as a unit. As companies and codebases grew, monoliths became hard to change: hundreds of engineers editing the same program, every release a risky event.
+
+In the 2010s, companies like Amazon and Netflix popularised \term{microservices}: splitting an application into many small services, each owned by a small team, each with its own data, communicating over the network through well-defined interfaces. Amazon's internal rule, from an often-retold memo by Jeff Bezos around 2002, was that teams could only communicate with each other's systems through service interfaces.
+
+The benefits are organisational as much as technical: teams can deploy independently, choose their own tools, and scale their service on its own. The costs are those of any distributed system. A function call that used to take nanoseconds becomes a network request that takes milliseconds and can fail. A simple page view might involve dozens of services, each a potential point of failure. Data that used to live in one database, protected by transactions, is now spread across many.
+
+\begin{pitfall}[Microservices are not free scaling]
+  Splitting a system into services doesn't make it faster or more reliable by itself. Many teams have found that a distributed monolith, with services tightly coupled and calling each other synchronously, is worse than the monolith it replaced. Several prominent companies have publicly moved some systems \emph{back} to monoliths.
+\end{pitfall}
+
+\section{Containers and Kubernetes}
+
+A \term{container} packages a program with everything it needs to run (libraries, configuration) into a standard unit that runs the same way on any machine. Docker made containers easy to use from 2013 onwards.
+
+Running thousands of containers across hundreds of machines needs an \term{orchestrator}. Kubernetes, released by Google in 2014 and based on its internal system Borg, became the industry standard. You tell Kubernetes the \emph{desired state} (``run five copies of this service, each with two processor cores'') and it continuously works to make reality match: placing containers on machines, restarting them when they crash, moving them when machines fail. This \term{control loop} pattern (observe, compare with desired state, act, repeat) is a powerful way to manage distributed systems, because it naturally recovers from failures without needing to know what caused them. Kubernetes stores its desired state in etcd, a Raft-based consensus store.
+
+\section{Talking between services}
+
+Services talk through \term{remote procedure calls} (RPCs), often using HTTP with JSON, or more efficient binary protocols like gRPC. A few patterns recur:
+
+\begin{itemize}
+  \item \textbf{Timeouts and retries with backoff}: wait longer between each retry, with some randomness (\term{jitter}), so that many clients don't retry in lockstep.
+  \item \textbf{Circuit breakers}: if a downstream service keeps failing, stop calling it for a while and fail fast, giving it time to recover.
+  \item \textbf{Message queues}: instead of calling a service directly, put a message on a queue and let the service process it when it can. This decouples the two sides and absorbs bursts of load.
+\end{itemize}
+
+\section{Observability}
+
+You can't fix what you can't see. Operating a distributed system requires \term{observability}, usually built from three kinds of data:
+\begin{itemize}
+  \item \textbf{Metrics}: numbers over time, such as requests per second, error rate and latency percentiles.
+  \item \textbf{Logs}: records of individual events.
+  \item \textbf{Traces}: the path of a single request through all the services it touched, with timings. Distributed tracing, pioneered by Google's Dapper (2010), is often the only way to find out why one request among millions was slow.
+\end{itemize}
+
+\section{Site reliability engineering}
+
+In 2003 Google created a team led by Ben Treynor Sloss with a new job title, \term{site reliability engineer} (SRE): software engineers whose job was to run production systems, and to write software that automated away the toil of running them. Google's 2016 book \emph{Site Reliability Engineering} spread the ideas widely. Some of the most influential:
+
+\begin{description}[leftmargin=1.2em, style=nextline]
+  \item[Service level objectives] Decide in advance how reliable a service needs to be, for example ``99.9\% of requests succeed within 300 milliseconds over 30 days.'' Measure it honestly.
+  \item[Error budgets] 100\% reliability is neither possible nor desirable. If the objective is 99.9\%, the remaining 0.1\% is a budget that can be ``spent'' on risky changes. If the budget is used up, slow down releases and work on reliability.
+  \item[Blameless postmortems] After an incident, write down what happened and why, focusing on how the system allowed the mistake rather than who made it.
+\end{description}
+
+\begin{figure}[H]
+  \centering
+  \begin{tabular}{lrr}
+    \toprule
+    Availability & Downtime per year & Downtime per month \\
+    \midrule
+    99\% (``two nines'') & 3.65 days & 7.3 hours \\
+    99.9\% & 8.8 hours & 44 minutes \\
+    99.99\% & 53 minutes & 4.4 minutes \\
+    99.999\% (``five nines'') & 5.3 minutes & 26 seconds \\
+    \bottomrule
+  \end{tabular}
+  \caption{What the ``nines'' of availability mean in practice.}
+\end{figure}
+
+\begin{keyidea}[Reliability is a feature with a price]
+  Each extra nine of availability costs roughly ten times more effort. The right target depends on what users need and what failure costs, not on a desire for perfection.
+\end{keyidea}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Cloud providers rent infrastructure, managed services and serverless computing, organised into regions and availability zones.
+    \item Microservices split applications into independently deployable services, bringing organisational benefits and distributed-systems costs.
+    \item Containers package software; Kubernetes orchestrates them with control loops that drive reality toward a desired state.
+    \item Timeouts, retries with backoff, circuit breakers and queues make service-to-service communication robust.
+    \item Observability (metrics, logs, traces) and SRE practices (SLOs, error budgets, blameless postmortems) keep systems running.
+  \end{itemize}
+\end{summarybox}

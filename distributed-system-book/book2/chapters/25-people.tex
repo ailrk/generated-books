@@ -1,0 +1,74 @@
+\chapter{People and Operations}
+\label{ch:people}
+
+\epigraph{The system is not the software. The system is the software plus the people who run it.}{Paraphrasing John Allspaw}
+
+Distributed systems are sociotechnical systems: their behaviour depends as much on the people who build, operate and repair them as on their code. This chapter looks at how operations work has evolved, what safety science has taught the industry about failure, the realities of on-call life, and a closer reading of several major incidents.
+
+\section{From sysadmins to SRE and DevOps}
+
+Until the 2000s, most companies separated developers, who wrote software, from operations staff (system administrators), who ran it. Incentives clashed: developers were rewarded for shipping changes, operations for stability, and changes were the main cause of instability.
+
+Two movements reshaped this. \term{Site reliability engineering} (Google, 2003 onward) staffed operations with software engineers, capped the time they spent on manual operational work (``toil'') at 50\%, and used error budgets to align incentives. \term{DevOps} (a term popularised around 2009 by Patrick Debois and the ``10+ Deploys per Day'' talk by John Allspaw and Paul Hammond at Flickr) emphasised shared ownership, automation and fast feedback: ``you build it, you run it,'' in the words of Amazon's Werner Vogels. The \emph{Accelerate} research programme (Nicole Forsgren, Jez Humble and Gene Kim, 2018) found, from surveys of thousands of organisations, that deployment frequency, lead time, change failure rate and time to restore service tended to improve together: the best performers were both faster and more stable.
+
+More recently, \term{platform engineering} teams build internal platforms (deployment pipelines, observability, Kubernetes abstractions) so that product teams can operate their services without each becoming infrastructure experts.
+
+\section{What safety science teaches}
+
+Since the 2010s the software industry has borrowed heavily from \term{resilience engineering}, a field that studies how people keep complex systems (hospitals, aviation, power plants) safe.
+
+\begin{itemize}
+  \item \textbf{Safety-I versus Safety-II} (Erik Hollnagel): Safety-I defines safety as the absence of failures and studies what goes wrong; Safety-II defines it as the presence of adaptive capacity and studies what goes \emph{right}, since people successfully handle surprises far more often than they fail.
+  \item \textbf{Work-as-imagined versus work-as-done}: runbooks and procedures describe an idealised world; operators constantly adapt to conditions the procedures didn't anticipate. Investigations that only ask ``why didn't they follow the procedure?'' miss how the work really happens.
+  \item \textbf{The ``new view'' of human error} (Sidney Dekker): human error is a symptom of deeper problems in the system, not a cause. Saying an outage was caused by ``human error'' ends inquiry exactly where it should begin.
+  \item \textbf{Above the line, below the line} (the 2017 SNAFUcatchers report, led by David Woods): engineers interact with systems through representations (dashboards, logs, code) and build mental models of what's happening below; incidents are often moments when those models turn out to be wrong.
+\end{itemize}
+
+\begin{intuition}[Hindsight bias]
+  After an outage, the path from cause to effect looks obvious. Before it, the engineer saw dozens of signals, most of them noise, and a few that only look important in retrospect. Good postmortems try to reconstruct what people knew and why their actions made sense at the time.
+\end{intuition}
+
+\section{On-call}
+
+On-call carries real human costs: interrupted sleep, anxiety, difficulty planning personal life. Surveys of engineers repeatedly identify on-call burden as a major factor in burnout. Practices that help:
+\begin{itemize}
+  \item Page only for urgent, actionable, user-affecting problems; SLO burn-rate alerts (\cref{ch:reliability}) reduce noise.
+  \item Track pages per shift as a metric; if a rotation regularly gets more than a couple of incidents per shift, invest in fixing causes.
+  \item ``Follow the sun'' rotations across time zones so nobody is paged at night routinely.
+  \item Compensate on-call fairly, and give time off after bad nights.
+  \item Ensure everyone on call has training, documentation and permission to take mitigating action, such as rolling back, without asking.
+\end{itemize}
+
+\section{Incidents, read closely}
+
+\paragraph{Amazon EBS, April 2011.} During a network change in one availability zone of US-East, traffic was mistakenly shifted to a lower-capacity network. Storage nodes lost contact with their replicas and, when connectivity returned, all simultaneously tried to re-mirror their data, exhausting capacity in a ``re-mirroring storm.'' The control plane for EBS, shared across zones, became overloaded too, spreading impact beyond the original zone. Lessons: recovery behaviour must be rate-limited, and regional control planes are shared fate.
+
+\paragraph{Knight Capital, August 2012.} A trading firm deployed new code to seven of its eight servers; the eighth still had old code, which a repurposed configuration flag reactivated. In 45 minutes the old code executed millions of unintended trades, losing about \$440 million and effectively ending the company as an independent firm. Lessons: deployment consistency, the danger of reusing flags, and kill switches.
+
+\paragraph{Cloudflare, July 2019 and November 2025.} In 2019, a single regular expression in a web application firewall rule, deployed globally at once, caused catastrophic backtracking and pinned CPUs on every server, taking down Cloudflare's network for about 27 minutes. In November 2025, a change to database permissions caused a query to produce a configuration (``feature'') file for its bot-management system with duplicate entries, roughly doubling its size beyond a hard-coded limit; the software that loaded the file panicked, and because the file was regenerated and propagated across the network every few minutes, the network failed and recovered repeatedly for several hours. Both share a pattern: data or configuration, distributed globally and quickly, treated with less caution than code.
+
+\paragraph{AWS US-East-1, October 2025.} DynamoDB's DNS management used a planner and several independent enactors that applied DNS plans. One enactor, delayed, applied an old plan just as another enactor's clean-up process deleted old plans, removing all IP addresses for the regional DynamoDB endpoint. Services depending on DynamoDB failed, including EC2's system for managing the leases of physical servers; when DynamoDB returned, that system faced a backlog so large it couldn't catch up (a metastable state, \cref{ch:numbers}), delaying the launch of new instances for hours, which in turn affected load balancers and dozens of other services. A defect in a rarely exercised race condition became a fifteen-hour, internet-wide event because of dependency chains and recovery dynamics.
+
+\begin{keyidea}[Recovery is part of the design]
+  In many large incidents, the initial fault lasted minutes; recovery took hours. Thundering herds of retries and reconnections, cold caches, backlogs, and circular dependencies (the tools to fix the system depend on the system) dominate outage duration. Designing and testing recovery paths is as important as preventing faults.
+\end{keyidea}
+
+\section{Culture and learning}
+
+Organisations that learn well from incidents share some habits: they publish postmortems internally and often externally; they track action items to completion; they hold regular reviews of near misses, not just outages; they run game days and disaster-recovery exercises; and they reward people who report problems. The open publication of detailed postmortems by companies such as Cloudflare, GitHub, Google, AWS and Honeycomb has created a shared body of knowledge for the whole field.
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Operations evolved from separate sysadmin teams to SRE, DevOps and platform engineering, aligning incentives around reliability and speed.
+    \item Resilience engineering reframes failure: human error is a symptom; study work-as-done and adaptive capacity.
+    \item Humane on-call requires actionable alerts, measured load, follow-the-sun rotations and empowerment.
+    \item Major incidents (EBS 2011, Knight 2012, Cloudflare 2019 and 2025, AWS 2025) show recurring patterns: global config pushes, recovery storms, shared control planes.
+    \item Recovery dynamics often dominate outage duration and must be designed and tested.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Pick one of the incidents above and identify at least three contributing factors. For each, suggest a change to the system (not to individual behaviour) that would have reduced impact.
+  \item Why is ``human error'' an unsatisfying root cause? Give an example of a system design that makes a human mistake more or less likely.
+  \item A team gets an average of 8 pages per week-long on-call shift, half outside working hours. What would you measure next, and what changes might you propose?
+\end{exercises}

@@ -1,0 +1,103 @@
+\chapter{Designing a Chip}
+\label{ch:design}
+
+\epigraph{Verification is the long pole in the tent.}{every chip project manager}
+
+A leading-edge chip project involves hundreds to thousands of engineers, takes two to four years, and costs hundreds of millions of dollars before the first wafer is made. This chapter follows the flow from architecture to tape-out, the software tools that make it possible, and the economics that determine who can afford it.
+
+\section{The design flow}
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[node distance=0.22cm, every node/.style={font=\sffamily\scriptsize}]
+    \node[layer, minimum width=5.5cm] (a) {Architecture \& specification};
+    \node[layer, minimum width=5.5cm, below=of a] (b) {RTL design (Verilog / SystemVerilog / VHDL)};
+    \node[layer, minimum width=5.5cm, below=of b, fill=accent!8] (c) {Functional verification};
+    \node[layer, minimum width=5.5cm, below=of c] (d) {Logic synthesis};
+    \node[layer, minimum width=5.5cm, below=of d] (e) {Floorplan, placement, clock tree, routing};
+    \node[layer, minimum width=5.5cm, below=of e, fill=accent!8] (f) {Sign-off: timing, power, DRC/LVS};
+    \node[layer, minimum width=5.5cm, below=of f, fill=accent2!10] (g) {Tape-out $\rightarrow$ masks $\rightarrow$ fab};
+    \node[layer, minimum width=5.5cm, below=of g] (h) {Bring-up, validation, production};
+    \draw[decorate, decoration={brace, amplitude=5pt}, thick, ink!60] ([xshift=4pt]a.north east) -- ([xshift=4pt]c.south east) node[midway, right=7pt, align=left] {front end};
+    \draw[decorate, decoration={brace, amplitude=5pt}, thick, ink!60] ([xshift=4pt]d.north east) -- ([xshift=4pt]f.south east) node[midway, right=7pt, align=left] {back end\\(physical design)};
+  \end{tikzpicture}
+  \caption{A simplified digital chip design flow.}
+\end{figure}
+
+\paragraph{Architecture.} Architects model the chip in software (often C++ simulators) to decide core counts, cache sizes, interconnect and accelerators, trading performance, power, area and cost for target workloads. For an AI accelerator this means profiling real models: matrix shapes, memory footprints, communication patterns.
+
+\paragraph{RTL design.} Engineers write \term{register-transfer level} descriptions: what happens to registers each clock cycle.
+
+\begin{lstlisting}[language=Verilog, caption={A tiny piece of RTL: a counter with synchronous reset and enable.}]
+module counter #(parameter W = 8) (
+  input  wire         clk, rst, en,
+  output reg  [W-1:0] q
+);
+  always @(posedge clk) begin
+    if (rst)      q <= 0;
+    else if (en)  q <= q + 1;
+  end
+endmodule
+\end{lstlisting}
+
+Higher-level approaches exist: Chisel (a Scala-embedded hardware language from Berkeley, used for many RISC-V designs), and \term{high-level synthesis}, which compiles C++ or Python-like code to RTL, popular for accelerators and FPGAs.
+
+\paragraph{Verification.} The design must be shown correct before any silicon exists. Methods include simulation with constrained-random tests and coverage metrics (the UVM methodology), \term{formal verification} (model checking and equivalence checking that prove properties for all inputs), and \term{emulation}: mapping the design onto racks of special FPGA- or processor-based hardware (Cadence Palladium, Synopsys ZeBu, Siemens Veloce) that run it a thousand to a million times faster than software simulation, fast enough to boot an operating system before tape-out. Verification commonly consumes more than half of total project effort.
+
+\paragraph{Synthesis.} Tools translate RTL into a \term{netlist} of standard cells (pre-designed gates and flip-flops supplied by the foundry or IP vendors) optimised for timing, area and power. Synthesis performs Boolean optimisation, technology mapping, retiming and more, solving NP-hard problems heuristically.
+
+\paragraph{Physical design.} \term{Floorplanning} places major blocks; \term{placement} positions millions to billions of cells to minimise wire length and congestion (formulated as large optimisation problems and solved with analytical and partitioning methods); \term{clock tree synthesis} distributes the clock with minimal skew; \term{routing} connects everything across a dozen-plus metal layers obeying thousands of design rules.
+
+\paragraph{Sign-off.} Static timing analysis across dozens of ``corners'' (combinations of process variation, voltage and temperature); power and IR-drop analysis; electromigration checks; \term{design rule checking} (DRC) against the foundry's manufacturing rules; \term{layout versus schematic} (LVS) to confirm the layout implements the netlist. Then the design is \term{taped out}: the final layout database (GDSII or OASIS, the name a relic of magnetic tape) goes to the mask shop.
+
+\section{Custom versus standard-cell design}
+
+Until the 1990s, high-performance processors had large hand-drawn portions; designers sized individual transistors for critical paths. Today almost all logic is synthesised and placed automatically from standard-cell libraries, with custom design reserved for SRAM arrays, analog circuits, I/O (SerDes transceivers running at 100--200~Gbit/s per lane), and a few critical datapaths. \term{Design--technology co-optimisation} (DTCO) means process and cell library are developed together, for example by designing cells with fewer metal tracks.
+
+\section{Intellectual property}
+
+Few companies design everything. Chips integrate licensed \term{IP blocks}: CPU cores (Arm, SiFive and other RISC-V vendors), GPU cores, memory controllers and PHYs, PCIe and Ethernet interfaces, USB, SRAM compilers, standard-cell libraries. Synopsys and Cadence are major IP vendors as well as tool vendors. Licence fees plus royalties per unit are the business model. An SoC for a phone might integrate dozens of IP blocks from several vendors, plus the company's own differentiating blocks.
+
+\section{EDA: the industry behind the industry}
+
+\begin{history}[From rubylith to place-and-route]
+  In the 1960s and early 70s, chip layouts were cut by hand into red ``rubylith'' film at large scale and photographically reduced to make masks. Calma's graphical layout systems (1970s) and the Mead--Conway revolution (1980) moved design onto computers. The Berkeley SPICE circuit simulator (1973) and later MIS/SIS logic synthesis tools came out of universities and seeded commercial tools. Synopsys (1986) commercialised logic synthesis; Cadence formed in 1988 from merging SDA and ECAD. Mentor Graphics, founded 1981, was acquired by Siemens in 2017. In 2024 Synopsys agreed to buy Ansys, adding multiphysics simulation, completing the deal in 2025.
+\end{history}
+
+\begin{industry}[A small market with enormous leverage]
+  EDA revenue is small by industry standards, roughly \$15--20 billion a year, but without it no advanced chip can be designed, and three US-headquartered firms dominate. That made EDA a target of export controls: in 2022 the US restricted EDA tools for gate-all-around design, and in mid-2025 briefly imposed and then lifted broader EDA licence requirements for China. Chinese EDA firms such as Empyrean have grown with government support but remain far behind at the leading edge.
+\end{industry}
+
+\section{Machine learning in chip design}
+
+Chip design is a natural target for machine learning: placement, routing, timing prediction and verification all involve huge search spaces and repeated similar problems. Google's 2021 \emph{Nature} paper claimed reinforcement learning could floorplan TPU blocks in hours rather than weeks; the claims were contested by other researchers, illustrating how hard benchmarking is in this field. Commercial tools now include ML-driven optimisation (Synopsys DSO.ai, Cadence Cerebrus) that tunes flow parameters automatically, and LLM-based assistants are being applied to writing RTL and verification code.
+
+\section{The cost of a chip}
+
+Design costs have risen steeply with each node: estimates for a complex SoC grew from tens of millions of dollars at 28~nm to several hundred million at 5 and 3~nm, dominated by verification, software, and IP. A full mask set at the leading edge costs tens of millions of dollars on its own. Only high-volume or high-margin products justify such sums, which is why leading-edge design is concentrated among a few dozen companies: Apple, Nvidia, AMD, Qualcomm, Broadcom, MediaTek, Intel, the hyperscalers, and a few others. Startups increasingly design accelerators on slightly older nodes or as chiplets to manage cost.
+
+\section{Bring-up}
+
+When first silicon returns from the fab, \term{bring-up} begins: power it on, check the clocks, run test patterns through scan chains (built-in test structures that let every flip-flop be loaded and read), boot firmware, then operating systems, then real workloads. Bugs found now (``errata'') are fixed with firmware or microcode workarounds if possible, or with a \emph{metal spin} (changing only the cheaper upper wiring masks), or in the worst case a full respin costing months. Products then enter production test, where every chip is tested on automatic test equipment (Advantest, Teradyne) and binned by speed and power.
+
+\begin{keyidea}
+  Chip design flows from architecture to RTL to synthesis to physical design to sign-off, supported by EDA tools that solve enormous optimisation problems. Verification dominates effort; licensed IP and standard cells enable reuse. Rising design and mask costs concentrate leading-edge design among a few deep-pocketed firms.
+\end{keyidea}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item RTL describes register-level behaviour; synthesis and physical design turn it into layout.
+    \item Verification by simulation, formal methods and emulation takes most of the effort.
+    \item Standard cells and licensed IP dominate; custom design remains for memory, analog and I/O.
+    \item EDA is a small, highly concentrated, strategically important industry.
+    \item Design costs of hundreds of millions of dollars limit leading-edge design to a few firms.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Modify the Verilog counter to count down and to saturate at zero.
+  \item A design has 50 million placeable cells. If placement runtime scales as $n\log n$ and takes 2 hours, estimate runtime for 500 million cells.
+  \item Why is emulation essential for booting an OS before tape-out? Estimate how long booting Linux (about $10^{10}$ cycles) takes at 100~Hz (RTL simulation of a large SoC) versus 1~MHz (emulation).
+  \item List four kinds of IP block a smartphone SoC licenses, and suggest why a company might license rather than design each.
+  \item $\star$ A chip costs \$300 million to design and \$40 per unit to make. At what volume does a \$100 selling price break even? How does this change at a \$30 million design cost on an older node with \$60 unit cost?
+\end{exercises}

@@ -1,0 +1,81 @@
+\chapter{Putting LLMs to Work}
+\label{ch:apps}
+
+\epigraph{The hottest new programming language is English.}{Andrej Karpathy, 2023}
+
+A model on its own is a text-in, text-out function. Useful systems wrap that function in instructions, knowledge, tools and loops. This chapter surveys the main patterns, from simplest to most ambitious.
+
+\section{Prompting}
+
+The \term{prompt} is everything the model sees: a \term{system prompt} set by the developer (``You are a customer-support assistant for\ldots''), the conversation so far, and any documents or data you add. Since the model only ever predicts a continuation of its input, the prompt is the main way to steer it.
+
+What works, in practice:
+\begin{itemize}
+  \item \textbf{Be specific and give context.} Explain who the audience is, what the output is for, and what ``good'' looks like. Write as you would to a capable new colleague who knows nothing about your situation.
+  \item \textbf{Show examples} (\term{few-shot prompting}). Two or three examples of input and desired output often beat a paragraph of description.
+  \item \textbf{Ask for reasoning} before the answer on hard problems, or use a reasoning model.
+  \item \textbf{Specify the format}, such as JSON, a table or a word limit, when the output feeds another program.
+\end{itemize}
+
+\section{Retrieval-augmented generation (RAG)}
+
+A model's built-in knowledge is frozen at its cutoff and doesn't include your company's documents. The fix is to look up relevant information first and paste it into the prompt.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[node distance=0.5cm and 0.75cm]
+    \node[blk, minimum width=1.9cm] (q) {Question};
+    \node[blk, right=of q, minimum width=2.1cm, fill=bluebox] (r) {Retriever};
+    \node[blk, below=0.6cm of r, minimum width=2.1cm, fill=paperbox] (db) {Document\\index};
+    \node[blk, right=of r, minimum width=2.1cm] (p) {Prompt =\\question + passages};
+    \node[blk, right=of p, minimum width=1.6cm, fill=greenbox] (l) {LLM};
+    \draw[arr] (q) -- (r);
+    \draw[arr, <->] (r) -- (db);
+    \draw[arr] (r) -- (p);
+    \draw[arr] (p) -- (l);
+  \end{tikzpicture}
+  \caption{Retrieval-augmented generation.}
+\end{figure}
+
+Documents are split into chunks and each chunk is turned into an embedding vector (\cref{ch:tokens}). At question time, the question is embedded too, and the chunks whose vectors are most similar (highest dot product) are retrieved. Often this is combined with ordinary keyword search. The model then answers \emph{grounded} in those passages and can cite them. RAG reduces hallucination and keeps answers current without retraining.
+
+\section{Tools and agents}
+
+Models can be trained to output a structured request, such as \texttt{search("weather in Oslo")} or \texttt{run\_python(...)}, which the surrounding software executes and feeds back as text. With \term{tool use}, a model can do arithmetic exactly, check today's news, query databases, and act in the world.
+
+Put tool use in a loop and you have an \term{agent}:
+
+\begin{center}
+  \begin{tikzpicture}[node distance=1.2cm]
+    \node[blk, fill=bluebox] (think) {Think: what next?};
+    \node[blk, right=of think, fill=paperbox] (act) {Act: call a tool};
+    \node[blk, below=0.8cm of $(think)!0.5!(act)$, fill=greenbox] (obs) {Observe the result};
+    \draw[arr] (think) -- (act);
+    \draw[arr] (act) |- (obs);
+    \draw[arr] (obs) -| (think);
+  \end{tikzpicture}
+\end{center}
+
+Coding agents are the clearest success so far. They read a codebase, edit files, run tests, read the errors and try again, sometimes working autonomously for hours. Open standards such as the Model Context Protocol (introduced in late 2024) let any model connect to any tool. Agents that browse the web, operate a computer's graphical interface, or handle long research tasks are improving quickly, though they still make mistakes that compound over long tasks.
+
+\begin{keyidea}
+  The shift from \emph{chatbot} to \emph{agent} is a shift from answering questions to completing tasks. It raises the value of LLMs a great deal, and raises the stakes of their errors just as much.
+\end{keyidea}
+
+\section{Beyond text}
+
+Modern models are increasingly \term{multimodal}. Images are cut into patches and turned into vectors much like tokens, so the same Transformer can ``read'' a photo, a chart or a handwritten note. Audio is handled similarly, enabling real-time voice conversation. Related techniques generate images and video. The trend is toward one model that perceives and produces every medium.
+
+\section{Evaluation}
+
+How do you know a model or product is good? Public \term{benchmarks} test knowledge (MMLU), mathematics (competition problems), coding (SWE-bench, which uses real GitHub issues) and more. They saturate quickly: tests that seemed impossibly hard are often solved within a year or two, and test questions can leak into training data. Human-preference leaderboards, where people vote between anonymous models, offer another signal. For a real application, nothing beats building your own test set from real cases and checking it carefully.
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Clear, specific prompts with context and examples are the first lever.
+    \item RAG retrieves relevant documents so answers are current and grounded.
+    \item Tools let models act; a loop of think--act--observe makes an agent.
+    \item Multimodal models handle images, audio and video in the same framework.
+    \item Benchmarks saturate fast; build evaluations from your own real tasks.
+  \end{itemize}
+\end{summarybox}

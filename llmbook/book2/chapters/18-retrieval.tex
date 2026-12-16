@@ -1,0 +1,105 @@
+\chapter{Retrieval and Memory}
+\label{ch:retrieval}
+
+\epigraph{Knowledge is of two kinds. We know a subject ourselves, or we know where we can find information upon it.}{Samuel Johnson}
+
+An LLM's built-in knowledge is frozen at its training cutoff, blurry on rare facts, and doesn't include your private documents. \term{Retrieval-augmented generation} (RAG) fixes this by looking up relevant information and putting it in the context before the model answers. It's one of the most widely deployed LLM patterns, behind enterprise assistants, customer support, documentation search and AI search engines.
+
+\section{Parametric and non-parametric knowledge}
+
+It helps to distinguish two kinds of knowledge:
+\begin{itemize}
+  \item \textbf{Parametric}: stored in the weights. Fast and fluent, but static, lossy, hard to update, and impossible to cite.
+  \item \textbf{Non-parametric}: stored outside the model, in documents and databases. Current, exact and citable, but must be found and read at query time.
+\end{itemize}
+RAG combines the two: the model's parametric knowledge supplies language, reasoning and background, while retrieved documents supply specific, up-to-date facts.
+
+\section{The basic RAG pipeline}
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[node distance=0.5cm and 0.6cm, s/.style={blk, minimum width=2.0cm, font=\sffamily\scriptsize}]
+    \node[s, fill=paperbox] (docs) {Documents};
+    \node[s, fill=paperbox, right=of docs] (chunk) {Chunk};
+    \node[s, fill=paperbox, right=of chunk] (emb) {Embed};
+    \node[s, fill=paperbox, right=of emb] (idx) {Vector index};
+    \node[s, fill=bluebox, below=1.0cm of docs] (q) {Question};
+    \node[s, fill=bluebox, right=of q] (qe) {Embed query};
+    \node[s, fill=bluebox, right=of qe] (ret) {Retrieve top-$k$\\+ rerank};
+    \node[s, fill=greenbox, right=of ret] (llm) {LLM answers\\with citations};
+    \draw[arr] (docs) -- (chunk); \draw[arr] (chunk) -- (emb); \draw[arr] (emb) -- (idx);
+    \draw[arr] (q) -- (qe); \draw[arr] (qe) -- (ret); \draw[arr] (ret) -- (llm);
+    \draw[arr] (idx) -- (ret);
+    \node[font=\scriptsize\sffamily, ink!60, anchor=west] at ($(idx.east)+(0.1,0)$) {offline};
+    \node[font=\scriptsize\sffamily, ink!60, anchor=west] at ($(llm.east)+(0.1,0)$) {per query};
+  \end{tikzpicture}
+  \caption{The two halves of RAG: indexing (offline) and answering (per query).}
+\end{figure}
+
+\paragraph{Indexing (done in advance).}
+\begin{enumerate}
+  \item \textbf{Chunk} documents into passages of perhaps a few hundred tokens, often overlapping and respecting section boundaries.
+  \item \textbf{Embed} each chunk with a text-embedding model (\cref{ch:embed}), producing a vector.
+  \item \textbf{Store} vectors in an index that supports fast similarity search.
+\end{enumerate}
+
+\paragraph{Answering (per query).}
+\begin{enumerate}
+  \item Embed the question.
+  \item Retrieve the $k$ chunks with the most similar vectors.
+  \item Optionally \textbf{rerank} them with a more accurate (and slower) model that reads the query and each chunk together.
+  \item Put the best chunks in the prompt with the question, and instruct the model to answer from them and cite them.
+\end{enumerate}
+
+\section{Finding similar vectors fast}
+
+With millions of chunks, comparing a query against every vector is too slow. \term{Approximate nearest-neighbour} (ANN) indexes trade a little accuracy for enormous speed. A popular method, HNSW, builds a layered graph in which each vector links to its near neighbours; search hops greedily through the graph toward the query, like asking for directions in a city by moving from neighbourhood to neighbourhood. Vector databases package these indexes with storage, filtering and updates.
+
+\section{Keyword search still matters}
+
+Embedding search excels at meaning (``car'' matches ``automobile'') but can miss exact terms: product codes, names, error messages, rare jargon. Classic keyword search (such as BM25, which scores documents by how often rare query words appear in them) excels at exactly those. \term{Hybrid search} combines the two, and in practice usually beats either alone.
+
+\section{What makes RAG hard}
+
+A demo RAG system can be built in an afternoon. A reliable one takes much longer, because failures can happen at every stage:
+\begin{itemize}
+  \item \textbf{Chunking}: an answer split across two chunks, or a table separated from its caption.
+  \item \textbf{Retrieval misses}: the right passage exists but isn't retrieved because the question is phrased differently.
+  \item \textbf{Distraction}: irrelevant or contradictory retrieved passages confuse the model.
+  \item \textbf{Ignoring context}: the model answers from its own (outdated) knowledge instead of the documents.
+  \item \textbf{Questions retrieval can't serve}: ``Summarise all complaints from last quarter'' needs every relevant document, not the top five.
+\end{itemize}
+
+Improvements include rewriting queries before searching, generating hypothetical answers and searching with those, adding document titles and summaries to chunks (``contextual retrieval''), letting the model issue multiple searches iteratively, and structured retrieval from databases and knowledge graphs.
+
+\begin{keyidea}[Evaluate retrieval and generation separately]
+  When a RAG system gives a bad answer, first check whether the right information was \emph{retrieved}. If it wasn't, no model can fix it; if it was, the problem is in generation. Measuring retrieval quality directly (did the relevant passage appear in the top $k$?) is the single most useful diagnostic.
+\end{keyidea}
+
+\section{Long context versus retrieval}
+
+With context windows of a million tokens, why not just put all the documents in the prompt? For small collections, that's often the best option: simpler, and the model sees everything. But retrieval still wins when the collection is far larger than any window, when cost and latency matter (every token in the prompt costs money and time), and when you need to point to exactly which source supports an answer. Increasingly the two are combined: retrieve generously, then let a long-context model read a lot.
+
+\section{Agentic search}
+
+The newest systems treat retrieval as a tool an agent uses (\cref{ch:agents}). Rather than one search followed by one answer, the model plans searches, reads results, decides what's missing, searches again, and synthesises a report. ``Deep research'' products that read dozens or hundreds of web pages over several minutes work this way. Search becomes part of reasoning rather than a step before it.
+
+\section{Memory for assistants}
+
+A related problem is \term{memory} across conversations: remembering a user's preferences, projects and past discussions. Most approaches are retrieval in disguise. The system saves notes or summaries of past interactions, retrieves the relevant ones, and adds them to the context. This raises its own design questions: what to remember, how to let users see and delete it, and how to avoid surfacing sensitive information in the wrong context.
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item RAG combines parametric knowledge (weights) with non-parametric knowledge (documents).
+    \item Indexing: chunk, embed, store. Answering: embed query, retrieve, rerank, generate with citations.
+    \item ANN indexes make vector search fast; hybrid keyword + vector search is usually best.
+    \item Failures occur at chunking, retrieval and generation; diagnose retrieval first.
+    \item Long context, agentic search and memory systems extend and complement RAG.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Give an example question where keyword search would beat embedding search, and one where the opposite is true.
+  \item A RAG system answers ``We don't have information on that'' even though the answer is in the documents. List three possible causes.
+  \item When would you choose to put all documents in a long context instead of building a retrieval system?
+\end{exercises}

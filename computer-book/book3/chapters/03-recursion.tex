@@ -1,0 +1,117 @@
+\chapter{Recursion Theory}
+\label{ch:recursion}
+
+\epigraph{There are degrees of unsolvability.}{Emil Post, 1944 (paraphrased)}
+
+Recursion theory (computability theory) studies the computable functions and, more interestingly, the structure of the \emph{non}-computable. This chapter develops the core: partial recursive functions, the $s$-$m$-$n$ and recursion theorems, reducibilities, the arithmetical hierarchy, Turing degrees and Post's problem, and connections to logic and to the computability of continuous objects.
+
+\section{Partial recursive functions}
+
+The \term{primitive recursive} functions are the smallest class containing zero, successor and projections, closed under composition and primitive recursion:
+\[
+  h(\vec x,0)=f(\vec x),\qquad h(\vec x,y+1)=g(\vec x,y,h(\vec x,y)).
+\]
+They include almost every function one meets in practice, but not all total computable functions: the Ackermann function grows faster than any primitive recursive function. Adding unbounded minimisation, $\mu y[f(\vec x,y)=0]$ (the least $y$ with $f=0$, undefined if none), gives the \term{partial recursive} functions, which coincide with Turing-computable partial functions.
+
+Fix an acceptable numbering $\varphi_0,\varphi_1,\ldots$ of partial recursive functions (for instance, by G\"odel-numbering Turing machines). Write $\varphi_e(x)\downarrow$ if the computation halts and $W_e=\mathrm{dom}(\varphi_e)$ for the $e$-th \term{computably enumerable} (c.e.) set.
+
+\begin{theorem}[Kleene normal form]
+  There is a primitive recursive predicate $T(e,x,s)$ and a primitive recursive function $U$ such that $\varphi_e(x) = U(\mu s\, T(e,x,s))$.
+\end{theorem}
+
+So a single unbounded search suffices: every computation is a primitive recursive check of a halting computation history $s$.
+
+\section{The \texorpdfstring{$s$-$m$-$n$}{s-m-n} and recursion theorems}
+
+\begin{theorem}[$s$-$m$-$n$]
+  There is a total computable (indeed primitive recursive) $s$ such that $\varphi_{s(e,x)}(y)=\varphi_e(x,y)$.
+\end{theorem}
+This is currying, or partial evaluation, with codes: one can computably specialise a program to a fixed argument.
+
+\begin{theorem}[Kleene's recursion theorem, 1938]
+  For every total computable $f$ there is $e$ with $\varphi_e = \varphi_{f(e)}$.
+\end{theorem}
+
+\begin{proof}
+  Let $d(u)$ be an index (via $s$-$m$-$n$) for the function $y\mapsto\varphi_{\varphi_u(u)}(y)$ (undefined if $\varphi_u(u)\uparrow$). $d$ is total computable, so $f\circ d$ is computable with some index $v$. Set $e=d(v)$. Then $\varphi_e=\varphi_{\varphi_v(v)}=\varphi_{f(d(v))}=\varphi_{f(e)}$.
+\end{proof}
+
+The recursion theorem says programs can access their own code: quines (programs printing themselves) exist in every Turing-complete language, as do self-replicating viruses. It yields slick proofs of Rice's theorem and of many undecidability results.
+
+\section{Reducibilities and completeness}
+
+$A\le_m B$ (many-one) if there is total computable $f$ with $x\in A\iff f(x)\in B$. $A\le_T B$ (Turing) if $A$ is decidable by an oracle machine with oracle $B$. Intermediate notions (truth-table, weak truth-table) refine these. The halting set $K=\{e:\varphi_e(e)\downarrow\}$ is \emph{$m$-complete} for c.e.\ sets: every c.e.\ set $m$-reduces to it.
+
+\begin{theorem}[Myhill isomorphism theorem]
+  If $A\equiv_1 B$ (one-one reducible both ways) then there is a computable permutation $\pi$ of $\Nat$ with $\pi(A)=B$.
+\end{theorem}
+Hence all ``natural'' $m$-complete c.e.\ sets are computably isomorphic, a recursive-theoretic analogue of the Berman--Hartmanis conjecture in complexity (all NP-complete sets are polynomial-time isomorphic), which remains open.
+
+\section{The arithmetical hierarchy}
+
+Classify sets by the quantifier complexity of their definitions over a decidable predicate: $\Sigma_n$ sets are definable as $\exists y_1\forall y_2\cdots R(x,\vec y)$ with $n$ alternating quantifiers starting with $\exists$; $\Pi_n$ starting with $\forall$; $\Delta_n=\Sigma_n\cap\Pi_n$.
+
+\begin{itemize}
+  \item $\Sigma_1$ = c.e.; $\Delta_1$ = decidable. $K$ is $\Sigma_1$-complete.
+  \item $\mathrm{TOT}=\{e:\varphi_e \text{ total}\}$ is $\Pi_2$-complete.
+  \item $\mathrm{FIN}=\{e:W_e \text{ finite}\}$ is $\Sigma_2$-complete.
+  \item $\mathrm{COF}=\{e:W_e \text{ cofinite}\}$ is $\Sigma_3$-complete.
+\end{itemize}
+
+\begin{theorem}[Post]
+  $\Sigma_{n+1}$ sets are exactly those c.e.\ in $\emptyset^{(n)}$, where $\emptyset'=K$ and $\emptyset^{(n+1)}=(\emptyset^{(n)})'$ is the Turing jump. The hierarchy is proper.
+\end{theorem}
+
+The polynomial hierarchy (\cref{ch:classes}) is the resource-bounded analogue; the analogy has guided complexity theory since the 1970s, though many recursion-theoretic proofs relativise and therefore cannot separate complexity classes.
+
+\section{Turing degrees and Post's problem}
+
+Turing equivalence classes are \term{degrees}; they form an upper semilattice $\mathcal{D}$ with least element $\mathbf{0}$ (computable sets) and a jump operator. The c.e.\ degrees lie between $\mathbf{0}$ and $\mathbf{0}'$. Post (1944) asked whether there is a c.e.\ degree strictly between them.
+
+\begin{theorem}[Friedberg 1957, Muchnik 1956]
+  There exist c.e.\ sets $A$, $B$ with $A\not\le_T B$ and $B\not\le_T A$; in particular there are c.e.\ degrees strictly between $\mathbf{0}$ and $\mathbf{0}'$.
+\end{theorem}
+
+The proof introduced the \term{priority method}: build $A$ and $B$ in stages to satisfy infinitely many requirements $R_{2e}: A\neq\Phi_e^B$ and $R_{2e+1}: B\ne\Phi_e^A$, ordered by priority. Acting for one requirement may ``injure'' lower-priority requirements, but each is injured only finitely often (finite injury). Later results needed infinite injury (Sacks density theorem: between any two c.e.\ degrees lies another) and elaborate tree constructions. The structure of the c.e.\ degrees is extraordinarily complex; its first-order theory is undecidable.
+
+\begin{intuition}
+  Priority arguments are a disciplined way to satisfy infinitely many competing demands with a single computable construction: like scheduling infinitely many processes with strict priorities, where low-priority processes may be restarted when a higher one acts, but each higher one acts only finitely often.
+\end{intuition}
+
+\section{Randomness}
+
+Algorithmic randomness defines a random infinite sequence. Martin-L\"of (1966): a sequence is random if it avoids every effectively null set (every c.e.\ sequence of open sets $U_n$ with measure $\le2^{-n}$). Equivalently (Levin, Schnorr, Chaitin), its prefixes are incompressible: $K(x\upharpoonright n)\ge n - O(1)$ for prefix-free Kolmogorov complexity $K$. Chaitin's $\Omega=\sum_{\varphi_e(\varepsilon)\downarrow}2^{-|e|}$ (over a prefix-free universal machine) is random and c.e., and computes $\emptyset'$. A rich theory connects randomness with degrees: random sequences can be computationally weak or strong; the ``$K$-trivial'' sets, whose prefixes are maximally compressible relative to length, form an ideal with remarkable characterisations (Nies, 2005).
+
+\section{Computability and logic}
+
+Computability is intertwined with logic. Church's and Turing's theorems: first-order validity is c.e.\ but undecidable. Tarski: real-closed fields (first-order theory of $(\mathbb{R},+,\times,<)$) are decidable, by quantifier elimination; this underlies cylindrical algebraic decomposition in computer algebra and verification. Presburger arithmetic (natural numbers with addition only) is decidable but needs doubly exponential time (Fischer and Rabin, 1974). Matiyasevich--Robinson--Davis--Putnam: every c.e.\ set is Diophantine, so Hilbert's tenth problem is undecidable. Reverse mathematics (Friedman, Simpson) measures the set-existence axioms needed for theorems, with computability-theoretic tools.
+
+\section{Computable analysis}
+
+Which real-valued functions are computable? In \term{computable analysis} (Turing 1937, Grzegorczyk, Lacombe, Weihrauch's type-2 theory of effectivity), a real is represented by a sequence of rationals converging at a known rate, and a function is computable if a machine maps representations of inputs to representations of outputs. A key fact: computable functions are continuous. So equality of reals is undecidable, and discontinuous functions (like the step function) are uncomputable. Pour-El and Richards (1981) showed a computable initial condition for the 3D wave equation can evolve to a non-computable state after one time unit (using a non-smooth initial condition), a result discussed in debates about physical hypercomputation. The Blum--Shub--Smale model (1989) offers an alternative, algebraic notion of computation over reals with exact arithmetic, with its own P vs NP question.
+
+\begin{frontier}[Computability in physics and analysis]
+  Undecidability results continue to appear in mathematical physics: the spectral gap problem for 2D translation-invariant Hamiltonians (Cubitt, P\'erez-Garc\'ia, Wolf, 2015), extended to 1D (Bausch et al., 2020); undecidable questions about fluid flows via Turing-complete Euler flows (Cardona, Miranda, Peralta-Salas, Presas, 2021); and the halting-problem-based negative resolution of Connes' embedding problem via $\cc{MIP}^*=\cc{RE}$. Whether any physically realisable system computes non-Turing-computable functions remains a philosophical question with no credible positive evidence.
+\end{frontier}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Partial recursive functions equal Turing-computable functions; Kleene's normal form needs one unbounded search.
+    \item The $s$-$m$-$n$ and recursion theorems formalise specialisation and self-reference.
+    \item Many-one and Turing reducibility classify unsolvable problems; the arithmetical hierarchy grades them by quantifiers.
+    \item Post's problem was solved by the priority method; c.e.\ degrees are dense and complex.
+    \item Algorithmic randomness, decidable theories, computable analysis and undecidability in physics extend the theory.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Show that the Ackermann function is computable but not primitive recursive (sketch).
+  \item Use the recursion theorem to prove Rice's theorem.
+  \item Show $\mathrm{TOT}$ is $\Pi_2$: write its defining formula. Show $K\le_m\mathrm{TOT}$.
+  \item Show that every infinite c.e.\ set contains an infinite decidable subset.
+  \item Prove that every computable function $f:\mathbb{R}\to\mathbb{R}$ (in the representation sense) is continuous.
+  \item $\star$ Give the finite-injury construction for a simple c.e.\ set (Post's original solution to a weaker problem): a c.e.\ set whose complement is infinite but contains no infinite c.e.\ set.
+\end{exercises}
+
+\section*{Notes}
+Soare, \emph{Turing Computability} (2016); Odifreddi, \emph{Classical Recursion Theory} (1989); Downey and Hirschfeldt, \emph{Algorithmic Randomness and Complexity} (2010); Weihrauch, \emph{Computable Analysis} (2000).

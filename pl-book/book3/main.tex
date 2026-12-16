@@ -1,0 +1,85 @@
+\documentclass[11pt,twoside,openright]{book}
+\input{../preamble}
+
+\title{The Meaning of Programs, Book III: Foundations for Research}
+\begin{document}
+
+\frontmatter
+\begin{titlepage}
+  \centering
+  \vspace*{2.2cm}
+  {\sffamily\color{accent}\large\scshape A Reader's Guide to Programming Languages\par}
+  \vspace{0.8cm}
+  {\sffamily\bfseries\fontsize{38}{44}\selectfont The Meaning\\[4pt] of Programs\par}
+  \vspace{0.8cm}
+  {\color{accent}\rule{0.35\textwidth}{1.2pt}\par}
+  \vspace{0.8cm}
+  {\large\itshape Semantics, type theory, proof theory, verification and compilation:\\ the theory, the proofs and the open problems\par}
+  \vfill
+  \begin{tikzpicture}[x=0.9cm,y=1.1cm]
+    \node[proc, minimum size=0.6cm, fill=accent!15, draw=accent] (bot) at (2.5,0) {$\bot$};
+    \foreach \i in {0,...,4} { \node[proc, minimum size=0.6cm] (n\i) at (\i*1.25,1.3) {\i}; \draw[ink!60, thick] (bot) -- (n\i); }
+    \node at (6.6,1.3) {$\cdots$};
+  \end{tikzpicture}
+  \vfill
+  {\sffamily\large\color{accent}Book III \quad\textbullet\quad Foundations for Research\par}\vspace{4pt}
+  {\sffamily\small December 2026\par}
+\end{titlepage}
+
+\cleardoublepage
+\tableofcontents
+
+\input{chapters/00-preface}
+
+\mainmatter
+
+\part{Foundations}
+\input{chapters/01-landscape}
+\input{chapters/02-history}
+
+\part{Semantics}
+\input{chapters/03-coinduction}
+\input{chapters/04-soundness}
+\input{chapters/05-machines}
+\input{chapters/06-domains}
+\input{chapters/07-equivalence}
+
+\part{Type Theory}
+\input{chapters/08-systemf}
+\input{chapters/09-inference}
+\input{chapters/10-subtyping}
+\input{chapters/11-dtt}
+\input{chapters/12-hott}
+\input{chapters/13-substructural}
+\input{chapters/14-effects}
+\input{chapters/15-categories}
+
+\part{Logic and Proof}
+\input{chapters/16-prooftheory}
+\input{chapters/17-curry-howard}
+\input{chapters/18-assistants}
+
+\part{Verification}
+\input{chapters/19-program-logics}
+\input{chapters/20-model-checking}
+\input{chapters/21-abstract-interpretation}
+\input{chapters/22-automated-reasoning}
+
+\part{Implementation and Frontiers}
+\input{chapters/23-compilation}
+\input{chapters/24-memory}
+\input{chapters/25-concurrency}
+\input{chapters/26-staging}
+\input{chapters/27-gradual}
+\input{chapters/28-synthesis}
+\input{chapters/29-probabilistic}
+\input{chapters/30-open-problems}
+
+\appendix
+\input{chapters/A1-notation}
+\input{chapters/A2-hints}
+
+\backmatter
+\input{chapters/99-bibliography}
+
+\end{document}

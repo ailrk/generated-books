@@ -1,0 +1,65 @@
+\chapter{China and the Rest of the World}
+\label{ch:world}
+
+\epigraph{Data is the new oil.}{Clive Humby, 2006}
+
+The cloud market looks very different outside the United States and Europe. This chapter surveys China's separate cloud ecosystem, Europe's struggle to build its own, and the rise of cloud infrastructure in India, the Gulf, and elsewhere, shaped by data-localisation laws and geopolitics.
+
+\section{China: a parallel ecosystem}
+
+Chinese law and policy (the Cybersecurity Law of 2017, the Data Security Law and Personal Information Protection Law of 2021) require many categories of data to be stored in China, and foreign cloud providers can operate there only through local partners: AWS's China regions are operated by Sinnet and NWCD, and Microsoft Azure's by 21Vianet. Consequently, China's cloud market is dominated by domestic firms.
+
+According to the research firm Omdia, in late 2025 China's cloud infrastructure market was growing in the mid-twenties percent per year, with shares of roughly:
+\begin{center}\small
+\begin{tabular}{p{6.5cm}r}
+  \toprule
+  Provider & Share (Q4 2025, approx.) \\
+  \midrule
+  Alibaba Cloud & 36--37\% \\
+  Huawei Cloud & 17\% \\
+  Tencent Cloud & 10\% \\
+  Others (Baidu, China Telecom's Tianyi Cloud, ByteDance's Volcano Engine, \ldots) & remainder \\
+  \bottomrule
+\end{tabular}
+\end{center}
+In AI-specific cloud services, ByteDance's Volcano Engine rose rapidly to second place behind Alibaba, and in some measures of model-as-a-service traffic claimed the lead, driven by its Doubao models and aggressive pricing. State-owned telecom operators also run large clouds serving government and state enterprises.
+
+\paragraph{Alibaba Cloud} (Aliyun), founded in 2009, built its own distributed operating system (Apsara) to handle Alibaba's Singles' Day shopping festival, which by the late 2010s processed hundreds of thousands of orders per second at peak. It is also the leading cloud provider in parts of Southeast Asia. Alibaba announced in 2025 that it would invest more than 380 billion yuan in cloud and AI infrastructure over three years.
+
+\paragraph{Export controls} (\cref{ch:hardware}) constrain Chinese clouds' access to the most advanced Nvidia accelerators, pushing them toward domestic chips such as Huawei's Ascend and toward software efficiency; Chinese AI labs' success with efficient open-weight models in 2025--2026 showed that constraints can spur innovation as well as limit it.
+
+\section{Europe: dependence and sovereignty}
+
+European companies and governments rely overwhelmingly on US cloud providers: by most estimates, AWS, Microsoft and Google together held around 70\% of the European cloud infrastructure market in the mid-2020s, while the largest European provider (often reported to be SAP or Deutsche Telekom, depending on definition; OVHcloud among infrastructure specialists) held a few percent. This dependence became a political issue for three reasons:
+\begin{itemize}
+  \item \textbf{Legal exposure}: the US CLOUD Act (2018) and surveillance laws such as FISA Section 702 can require US companies to provide data under their control, even if stored in Europe (\cref{ch:sovereignty}).
+  \item \textbf{Geopolitical reliability}: tensions in transatlantic relations in 2025--2026, including tariff disputes and debates about US sanctions affecting European institutions, sharpened fears that access could be used as leverage.
+  \item \textbf{Industrial policy}: Europe wanted a share of the economic value and the AI build-out.
+\end{itemize}
+
+European responses included \textbf{Gaia-X} (launched 2019--2020), a federated data infrastructure initiative widely seen as having struggled to produce concrete services; national ``trusted cloud'' certifications such as France's SecNumCloud, which effectively requires immunity from non-EU law; and the European Commission's proposed \textbf{Cloud and AI Development Act} (June 2026), which aims to triple EU data-centre capacity by 2030 and to define ``sovereign'' cloud services for public-sector procurement (\cref{ch:sovereignty}). The US providers responded with sovereign offerings: AWS's European Sovereign Cloud reached general availability in January 2026, with its first region in Brandenburg, Germany, operated by EU residents and legally separated from other AWS regions; Microsoft announced an ``EU Data Boundary'' and sovereign cloud options with European partners; Google partnered with local firms (such as S3NS with Thales in France) to offer cloud services operated by European entities.
+
+\section{India}
+
+India's cloud market grew rapidly with its digital public infrastructure (Aadhaar identity, the UPI payment system processing billions of transactions per month) and its large IT-services sector. All three hyperscalers built multiple regions there, and Indian conglomerates (Reliance, Adani, Tata) announced large data-centre investments, including AI campuses measured in gigawatts. Regulations require payment data to be stored in India (a 2018 Reserve Bank of India rule), and the Digital Personal Data Protection Act (2023, with rules finalised in 2025) governs personal data. A data-centre fire in New Delhi in June 2026 disrupted Google Cloud services in the region, illustrating that new regions bring new local failure modes.
+
+\section{The Gulf states}
+
+Saudi Arabia and the United Arab Emirates invested heavily to become AI and cloud hubs, attracting hyperscaler regions and massive AI campuses backed by sovereign wealth (the UAE's G42 and MGX; Saudi Arabia's Humain), and negotiating with Washington for access to advanced chips. The March 2026 drone strikes on AWS facilities in the UAE and Bahrain (\cref{ch:energy}) showed the physical risk of placing critical infrastructure in a region at war, and prompted customers to reconsider regional architectures.
+
+\section{Elsewhere}
+
+Latin America (Brazil, Mexico, Chile), Africa (South Africa, Nigeria, Kenya) and Southeast Asia (Indonesia, Malaysia, Singapore, Thailand) all saw new hyperscaler regions and local data-centre investment. Malaysia's Johor state, across the strait from space- and power-constrained Singapore, became one of the fastest-growing data-centre markets in the world. Many countries adopted data-localisation requirements for government, financial or health data, which push providers to build in-country regions and raise costs.
+
+\begin{keyidea}[Splinternet economics]
+  Data-localisation laws and sovereignty requirements fragment what was designed as a global system. Each new legal boundary forces providers to build separate, smaller, more expensive infrastructure, and reduces the redundancy that comes from pooling capacity across regions. Sovereignty and resilience can pull in opposite directions.
+\end{keyidea}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item China has a separate cloud market led by Alibaba, Huawei and Tencent, with Volcano Engine rising in AI; export controls shape its hardware.
+    \item Europe depends heavily on US providers; sovereignty initiatives, national certifications and the proposed Cloud and AI Development Act respond; US providers launched sovereign offerings.
+    \item India and the Gulf are fast-growing hubs, with localisation rules, large investments and new physical risks.
+    \item Data localisation fragments infrastructure and can reduce resilience.
+  \end{itemize}
+\end{summarybox}

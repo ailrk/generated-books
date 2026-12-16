@@ -1,0 +1,94 @@
+\chapter{Embeddings and Representations}
+\label{ch:embed}
+
+\epigraph{Words are, of course, the most powerful drug used by mankind.}{Rudyard Kipling}
+
+Once text is tokens, each token becomes a vector: its \term{embedding}. This chapter explains where embeddings come from, why they capture meaning, how they become context-dependent inside a Transformer, and what researchers have learned about the geometry of the representations models build.
+
+\section{The distributional hypothesis}
+
+In the 1950s, linguists such as Zellig Harris and J.\,R. Firth proposed that words with similar meanings occur in similar contexts. ``Coffee'' and ``tea'' both appear near ``cup,'' ``drink,'' ``hot'' and ``morning''; ``coffee'' and ``democracy'' rarely share neighbours. This \term{distributional hypothesis} suggests a recipe: represent each word by the contexts it appears in, and similar meanings will get similar representations.
+
+Early versions built huge tables counting how often each word appeared near each other word, then compressed the tables with linear algebra (an approach called latent semantic analysis, from 1990). Neural methods learn the compressed representation directly.
+
+\section{word2vec}
+
+In 2013, Tomas Mikolov and colleagues at Google introduced \term{word2vec}, a strikingly simple method. In its ``skip-gram'' version, each word has a vector, and the training task is: given a word, predict which words appear within a few positions of it. Concretely, the model wants the dot product $\vect{u}_{\text{word}}\cdot\vect{v}_{\text{context}}$ to be high for real word--context pairs and low for random pairs.
+
+The surprising result was the structure of the learned space. Relationships became consistent directions:
+\begin{equation}
+  \vect{king} - \vect{man} + \vect{woman} \approx \vect{queen}, \qquad
+  \vect{Paris} - \vect{France} + \vect{Italy} \approx \vect{Rome}.
+\end{equation}
+Nobody told the model about gender or capitals. These directions emerged because they help predict context.
+
+\begin{pitfall}[Analogies are cleaner in papers than in practice]
+  The famous analogy results are real but cherry-picked. Many analogies don't work, and the standard evaluation excludes the input words from the answers, without which $\vect{king}-\vect{man}+\vect{woman}$ is often closest to $\vect{king}$ itself. The lasting insight isn't that analogies are perfect, but that \emph{meaningful relationships are approximately linear directions}.
+\end{pitfall}
+
+\section{Embeddings in an LLM}
+
+In a Transformer, the embedding is simply the first layer: a matrix $E$ with one row per vocabulary token. Token ID $i$ becomes row $i$, a vector of length $d$. The table is learned along with the rest of the model by backpropagation. At the other end, an \term{unembedding} matrix maps the final hidden vector back to one logit per token (some models share, or ``tie,'' the two matrices).
+
+\begin{worked}[Embedding parameter count]
+  With a vocabulary of 128{,}000 tokens and width $d = 4096$, the embedding table has $128{,}000\times4096 \approx 524$ million parameters, and an untied unembedding doubles that. For a 7-billion-parameter model, that's a noticeable fraction; for a 400-billion-parameter model, it's negligible.
+\end{worked}
+
+\section{From static to contextual}
+
+The embedding table gives each token one vector regardless of context. But the token ``bank'' should mean different things in ``river bank'' and ``bank account.'' Inside a Transformer, each layer updates every token's vector using information from the others (via attention, \cref{ch:attention}). By the middle layers, the vector for ``bank'' in a financial sentence has moved far from ``bank'' in a geographic one. These \term{contextual representations} were the key advance of ELMo and BERT in 2018, and they're where most of a model's ``understanding'' resides.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[scale=0.95]
+    \fill[accent2!12] (0.6,2.2) ellipse (1.4 and 0.8);
+    \fill[accent!12] (4.4,0.9) ellipse (1.4 and 0.8);
+    \node[font=\scriptsize\sffamily, accent2] at (0.6,3.15) {finance};
+    \node[font=\scriptsize\sffamily, accent] at (4.4,1.85) {geography};
+    \fill[ink] (2.5,1.6) circle (2.2pt) node[below, font=\scriptsize\sffamily]{``bank'' (layer 0)};
+    \fill[accent2] (0.9,2.3) circle (2.2pt) node[left, font=\scriptsize]{``\ldots the bank raised rates''};
+    \fill[accent] (4.1,0.8) circle (2.2pt) node[below, font=\scriptsize]{``\ldots the bank of the river''};
+    \draw[arr, accent2] (2.5,1.6) -- (0.98,2.27);
+    \draw[arr, accent] (2.5,1.6) -- (4.02,0.85);
+  \end{tikzpicture}
+  \caption{The same token starts from one embedding and moves to different regions as layers add context.}
+\end{figure}
+
+\section{The linear representation hypothesis}
+
+Researchers studying the internals of LLMs keep finding that concepts correspond to \emph{directions} in the model's vector spaces: a direction for ``this statement is true,'' for the sentiment of a review, for the language being spoken, for whether text is code. This observation, called the \term{linear representation hypothesis}, has practical uses:
+
+\begin{itemize}
+  \item \textbf{Probing}: train a simple linear classifier on a model's hidden states to detect a property (say, whether a sentence is grammatical). If a linear probe works, the information is linearly encoded.
+  \item \textbf{Steering}: add a concept's direction to the hidden state during generation and the model's behaviour shifts accordingly. In a well-known 2024 demonstration, Anthropic amplified a feature associated with the Golden Gate Bridge, and the model began relating every topic to the bridge, even identifying itself as the bridge.
+\end{itemize}
+
+Combined with high-dimensional geometry (\cref{ch:linalg}), this suggests a picture of the model's internal space as a vast set of nearly perpendicular concept directions, many more than the number of dimensions, with each token's vector a sparse combination of the few concepts currently active. We'll return to this picture, and the tools built on it, in \cref{ch:safety}.
+
+\section{Sentence and document embeddings}
+
+For many applications we want a single vector for a whole sentence or document, so that similar texts have nearby vectors. These \term{text embeddings} power semantic search, clustering, recommendation and retrieval-augmented generation (\cref{ch:retrieval}). They're produced by models trained with a \term{contrastive} objective: pull together the vectors of pairs that should match (a question and its answer, a sentence and its paraphrase), and push apart those that shouldn't.
+
+\begin{intuition}[Two kinds of embedding]
+  An LLM's internal embeddings are tuned to help \emph{predict the next token}. A text-embedding model's vectors are tuned so that \emph{distance means relatedness}. The two are related but optimised for different jobs. When you build a search system, you want the second kind.
+\end{intuition}
+
+\section{Bias in embeddings}
+
+Because embeddings learn from human text, they absorb human associations, including stereotypes. A 2016 study found word2vec embeddings completing ``man is to computer programmer as woman is to \ldots'' with ``homemaker.'' Similar associations persist in modern models in subtler forms and can affect downstream decisions such as résumé screening. Measuring and reducing such biases is an active area, complicated by the fact that some associations reflect facts about the world while others reflect prejudice, and deciding which is which is a social question, not a technical one.
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Words used in similar contexts get similar vectors: the distributional hypothesis.
+    \item word2vec showed that relationships emerge as approximately linear directions.
+    \item In an LLM, embeddings are a learned lookup table; layers turn them into contextual representations.
+    \item Concepts often correspond to directions, enabling probing and steering.
+    \item Text-embedding models are trained contrastively so that distance reflects relatedness; all embeddings can carry social biases.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Name three words you would expect to have embeddings close to ``violin,'' and explain using the distributional hypothesis.
+  \item If a linear probe can detect from a model's hidden states whether a statement is true, what does that tell you, and what doesn't it tell you?
+  \item Why might you prefer a dedicated text-embedding model over averaging an LLM's token embeddings for a search engine?
+\end{exercises}

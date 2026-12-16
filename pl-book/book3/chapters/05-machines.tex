@@ -1,0 +1,118 @@
+\chapter{Abstract Machines, Continuations and the Functional Correspondence}
+\label{ch:machines}
+
+\epigraph{An abstract machine is an interpreter with its control flow made explicit.}{After Olivier Danvy}
+
+Between a high-level semantics and an implementation lies a family of abstract machines. This chapter shows that they are not ad hoc: they can be \emph{derived} from evaluators by a sequence of meaning-preserving program transformations (CPS conversion and defunctionalisation), a result known as the \term{functional correspondence}. Along the way we meet the CEK, Krivine and SECD machines and the basic theory of continuations.
+
+\section{From evaluator to machine}
+
+Start with a big-step, environment-based evaluator for the call-by-value lambda calculus:
+\begin{lstlisting}[language=ML]
+type term = Var of int | Lam of term | App of term * term
+type value = Clo of term * value list
+let rec eval t env = match t with
+  | Var n -> List.nth env n
+  | Lam b -> Clo (b, env)
+  | App (t1, t2) ->
+      let Clo (b, env') = eval t1 env in
+      let v = eval t2 env in
+      eval b (v :: env')
+\end{lstlisting}
+The control flow is implicit in OCaml's call stack. Now apply two transformations.
+
+\paragraph{1. CPS conversion.} Make every call a tail call by passing a continuation:
+\begin{lstlisting}[language=ML]
+let rec eval t env k = match t with
+  | Var n -> k (List.nth env n)
+  | Lam b -> k (Clo (b, env))
+  | App (t1, t2) ->
+      eval t1 env (fun (Clo (b, env')) ->
+        eval t2 env (fun v -> eval b (v :: env') k))
+\end{lstlisting}
+
+\paragraph{2. Defunctionalisation} (Reynolds, 1972). Replace each kind of continuation closure by a constructor of a first-order data type, recording its free variables, and replace application of a continuation by a dispatching function:
+\begin{lstlisting}[language=ML]
+type cont = Halt
+          | Arg of term * value list * cont   (* evaluate the argument next *)
+          | Call of value * cont              (* then apply the function *)
+let rec eval t env k = match t with
+  | Var n -> apply k (List.nth env n)
+  | Lam b -> apply k (Clo (b, env))
+  | App (t1, t2) -> eval t1 env (Arg (t2, env, k))
+and apply k v = match k with
+  | Halt -> v
+  | Arg (t2, env, k) -> eval t2 env (Call (v, k))
+  | Call (Clo (b, env'), k) -> eval b (v :: env') k
+\end{lstlisting}
+This is the \term{CEK machine} (Felleisen and Friedman, 1986): states are (Control, Environment, Kontinuation), and \texttt{eval} and \texttt{apply} are two kinds of transitions. Every step is constant work (besides variable lookup), and the machine's continuation is a reified evaluation context.
+
+\begin{theorem}[Functional correspondence; Ager, Biernacki, Danvy and Midtgaard, 2003]
+  CPS conversion followed by defunctionalisation of a compositional evaluator yields an abstract machine whose transitions correspond one-to-one with the evaluator's steps, and conversely refunctionalisation and direct-style conversion recover the evaluator.
+\end{theorem}
+
+Applied systematically, the correspondence derives: the CEK machine from a CBV evaluator; the \term{Krivine machine} (Krivine, 1985/2007) from a call-by-name evaluator; the \term{SECD machine} (Landin, 1964) from an evaluator with an explicit stack of intermediate results; the CLS machine, the categorical abstract machine (Cousineau, Curien and Mauny, 1985), and lazy machines from call-by-need evaluators. Danvy and colleagues also established a \term{syntactic correspondence} relating reduction semantics (with evaluation contexts) to abstract machines via \term{refocusing} (Danvy and Nielsen, 2004).
+
+\begin{intuition}
+  An evaluator, a CPS evaluator, an abstract machine and a reduction semantics are four presentations of the same object. CPS makes the control stack explicit as a function; defunctionalisation turns that function into data. The machine is what you get when you write the evaluator's call stack down.
+\end{intuition}
+
+\section{The Krivine machine}
+
+For call-by-name: states $\langle t, e, s\rangle$ with $s$ a stack of closures (unevaluated arguments).
+\[
+\begin{array}{rcl}
+\langle t_1\,t_2, e, s\rangle &\mapsto& \langle t_1, e, (t_2, e) :: s\rangle \\
+\langle\lambda.\,t, e, c :: s\rangle &\mapsto& \langle t, c :: e, s\rangle \\
+\langle n, e, s\rangle &\mapsto& \langle t', e', s\rangle \quad\text{where } e(n) = (t', e')
+\end{array}
+\]
+The Krivine machine is the computational content of classical realisability (Krivine), and its call-by-need variant underlies lazy implementations.
+
+\section{Continuations and CPS translations}
+
+\paragraph{CPS translation.} Plotkin's (1975) call-by-value CPS translation:
+\[
+\begin{array}{rcl}
+\overline{x} &=& \lam{k}{k\,x} \\
+\overline{\lam{x}{M}} &=& \lam{k}{k\,(\lam{x}{\overline{M}})} \\
+\overline{M\,N} &=& \lam{k}{\overline{M}\,(\lam{f}{\overline{N}\,(\lam{v}{f\,v\,k})})}
+\end{array}
+\]
+\begin{theorem}[Plotkin, 1975]
+  The CPS image of a term evaluates the same way under call-by-name and call-by-value (\term{indifference}), and $M$ evaluates to a value $V$ under CBV iff $\overline{M}\,(\lam{x}{x})$ evaluates to the image of $V$ (\term{simulation}).
+\end{theorem}
+The naive translation introduces ``administrative'' redexes; one-pass translations (Danvy and Filinski, 1992) avoid them by using metalevel abstractions.
+
+\paragraph{Types.} Under CPS, a type $A$ becomes $(A^*\to R)\to R$ for an answer type $R$. With $R = \bot$, this is the double-negation $\lnot\lnot A$, and the CPS translation is a double-negation translation of proofs: the computational form of G\"odel--Gentzen (\cref{ch:ch3}).
+
+\paragraph{Control operators.} With first-class continuations, $\kw{callcc} : ((A\to B)\to A)\to A$, the CPS translation of $\kw{callcc}$ is just $\lam{f\,k}{f\,(\lam{v\,k'}{k\,v})\,k}$: the captured continuation discards its own $k'$. Delimited control ($\kw{shift}/\kw{reset}$; Danvy and Filinski, 1990) captures only up to a delimiter; its semantics is given by CPS with an extra layer, and Filinski (1994) showed that $\kw{shift}/\kw{reset}$ with state can represent \emph{any} monadic effect (``monadic reflection''). This is the foundation for effect handlers (\cref{ch:effects3}).
+
+\section{Defunctionalisation in general}
+
+Reynolds's ``Definitional Interpreters for Higher-Order Programming Languages'' (1972) introduced defunctionalisation to show how an interpreter's meaning can depend on the evaluation order of its metalanguage, and how CPS and defunctionalisation make it independent. Defunctionalisation is a whole-program transformation: closures of each lambda in the program become constructors; it is how MLton compiles higher-order code, and its inverse (refunctionalisation) explains many first-order programs as encodings of higher-order ones (Danvy and Millikin, 2009). Typed defunctionalisation of polymorphic programs needs GADTs (Pottier and Gauthier, 2004).
+
+\section{Abstracting abstract machines}
+
+Van Horn and Might's ``Abstracting Abstract Machines'' (2010) showed that a sound static analysis for a higher-order language can be derived from its abstract machine: allocate continuations and environments in a store, then bound the store's addresses to make the state space finite. The result is a family of control-flow analyses ($k$-CFA, and others) obtained systematically. Pushdown analyses (CFA2, Vardoulakis and Shivers, 2010; PDCFA) handle call/return matching precisely by keeping a stack. See \cref{ch:absint3}.
+
+\section{Machines for real languages}
+
+\begin{itemize}
+  \item \textbf{STG} (Peyton Jones, 1992): GHC's Spineless Tagless G-machine for lazy evaluation, with updatable thunks.
+  \item \textbf{ZINC} (Leroy, 1990): the abstract machine behind OCaml's bytecode interpreter, with efficient multiple application.
+  \item \textbf{The JVM and CLR}: stack machines with typed bytecode.
+  \item \textbf{WebAssembly}: a typed stack machine with structured control flow, formally specified by small-step reduction with evaluation contexts.
+\end{itemize}
+
+\begin{keyidea}
+  CPS and defunctionalisation are the two tools that connect high-level semantics to implementations. Together they turn evaluators into machines, explain control operators, relate classical logic to computation, and generate static analyses.
+\end{keyidea}
+
+\begin{exercises}
+  \item Extend the CEK derivation to include integers, addition and \texttt{if}.
+  \item Derive the Krivine machine from a call-by-name evaluator using CPS and defunctionalisation.
+  \item CPS-translate $(\lam{x}{x})\,(\lam{y}{y})$ using Plotkin's translation and reduce it with $\lam{x}{x}$ as the initial continuation. Count the administrative redexes.
+  \item Defunctionalise a program that uses \texttt{List.map} with three different function arguments.
+  \item Implement $\kw{shift}/\kw{reset}$ in a CPS interpreter and use it to write a generator.
+\end{exercises}

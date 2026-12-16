@@ -1,0 +1,141 @@
+\chapter{How Big Is It?}
+\label{ch:size}
+
+\epigraph{A billion here, a billion there, and pretty soon you're talking real money.}{Attributed to Senator Everett Dirksen}
+
+\section{Three ways to measure ``the AI market''}
+
+Headlines quote market sizes that differ by a factor of ten or more, because they measure different things. It helps to separate three kinds of number:
+
+\begin{enumerate}
+  \item \textbf{Investment}: how much is being spent \emph{building} AI capacity: chips, data centres, power. These are the largest numbers.
+  \item \textbf{Revenue}: how much customers pay for AI products and services: model subscriptions, API usage, AI features.
+  \item \textbf{Valuation}: what investors think AI companies are worth, which is a bet on \emph{future} revenue.
+\end{enumerate}
+
+In a healthy, mature industry, these three grow roughly together. In the AI boom so far, investment has run far ahead of revenue, and valuations have run ahead of both. That gap is the source of both the excitement and the anxiety.
+
+\section{Investment: the capex wave}
+
+The clearest single measure of the boom is the \term{capital expenditure} (capex) of the four largest cloud companies: Microsoft, Alphabet (Google), Amazon and Meta. Capex is money spent on long-lived physical assets, here mostly servers, chips and buildings.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[ybar, width=9cm, height=5.2cm, bar width=22pt,
+      symbolic x coords={2022,2023,2024,2025,2026}, xtick=data,
+      ymin=0, ymax=800, ylabel={\small billions of US\$},
+      nodes near coords, nodes near coords style={font=\scriptsize},
+      axis lines*=left, tick label style={font=\scriptsize}, enlarge x limits=0.15]
+      \addplot[fill=accent!60, draw=accent] coordinates {(2022,150) (2023,150) (2024,230) (2025,410) (2026,700)};
+    \end{axis}
+  \end{tikzpicture}
+  \caption{Approximate combined capital expenditure of Microsoft, Alphabet, Amazon and Meta. 2026 is the midpoint of guidance reported during the year (roughly \$650--725 billion). Rounded figures; not all of this is for AI.}
+\end{figure}
+
+By 2026 the four companies were guiding to a combined \$650--725 billion of capex, according to figures compiled from their earnings reports. Reported company-level guidance was around \$200 billion for Amazon, about \$190 billion for Microsoft, \$180--205 billion for Alphabet and \$125--145 billion for Meta. Analysts estimated that roughly three-quarters of this goes to AI infrastructure. Add Oracle, the neoclouds, the frontier labs' own projects, sovereign AI programmes and Chinese spending, and total global AI infrastructure investment is plausibly approaching a trillion dollars a year.
+
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[xbar, width=8.5cm, height=4.2cm, xmin=0, xmax=240, bar width=10pt, axis lines*=left,
+      symbolic y coords={Amazon, Microsoft, Alphabet, Meta}, ytick=data, y dir=reverse,
+      xlabel={2026 capex guidance (billions of US\$, approx.)}, label style={font=\small}, tick label style={font=\scriptsize},
+      nodes near coords, nodes near coords style={font=\scriptsize}]
+      \addplot[fill=accent!55, draw=accent] coordinates {(200,Amazon) (190,Microsoft) (190,Alphabet) (135,Meta)};
+    \end{axis}
+  \end{tikzpicture}
+  \caption{Reported 2026 capital-expenditure guidance (midpoints of ranges where given; reported figures varied during the year).}
+\end{figure}
+For scale: this is more, in inflation-adjusted terms, than the US spent per year building the interstate highway system, and comparable as a share of the economy to the railway booms of the nineteenth century.
+
+\section{The chip maker's ledger}
+
+Nvidia's results are the most visible flow of this money, because so much of the capex ends up as Nvidia revenue.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[ybar, width=9cm, height=5.2cm, bar width=22pt,
+      symbolic x coords={Q3 FY24,Q3 FY25,Q3 FY26,Q3 FY27}, xtick=data,
+      ymin=0, ymax=125, ylabel={\small billions of US\$},
+      nodes near coords, nodes near coords style={font=\scriptsize},
+      axis lines*=left, tick label style={font=\scriptsize}, enlarge x limits=0.2]
+      \addplot[fill=accent2!60, draw=accent2] coordinates {(Q3 FY24,14.5) (Q3 FY25,30.8) (Q3 FY26,51.2) (Q3 FY27,107.6)};
+    \end{axis}
+  \end{tikzpicture}
+  \caption{Nvidia data-centre revenue in the third fiscal quarter of each year (the quarters ending in late October 2023, 2024, 2025 and 2026). Data-centre revenue has roughly doubled every year.}
+\end{figure}
+
+In the quarter ending October 2026, Nvidia reported total revenue of \$115.8 billion, of which \$107.6 billion came from data centres, and net income of about \$65 billion, in a single quarter. Before the boom, in its 2022 fiscal year, the company's \emph{entire annual revenue} was about \$27 billion.
+
+\section{Revenue: what customers pay}
+
+Revenue at the model layer has grown very fast from a small base. A few reported markers:
+
+\begin{table}[H]
+  \centering
+  \small
+  \begin{tabular}{@{}lll@{}}
+    \toprule
+    Company & Marker & Approximate figure \\
+    \midrule
+    OpenAI & Revenue, 2024 & \$3.7 billion \\
+           & Annualised run-rate, late Sept 2026 & close to \$70 billion \\
+    Anthropic & Annualised run-rate, early 2025 & about \$1 billion \\
+              & Annualised run-rate, mid 2026 & about \$65 billion (gross; see text) \\
+    \bottomrule
+  \end{tabular}
+  \caption{Reported revenue markers for the two largest independent labs. ``Annualised run-rate'' means recent monthly revenue multiplied by twelve.}
+\end{table}
+
+Two cautions. First, a \term{run-rate} isn't a year's revenue: it extrapolates the latest month, so it flatters fast-growing companies. Second, the two companies count differently. Anthropic reportedly books the gross value of sales made through cloud partners such as Amazon, while OpenAI books only its share. The figures are indicative, not directly comparable.
+
+Even so, the trajectory is striking. Combined, the two largest independent labs went from a few billion dollars of annual revenue in 2024 to well over \$100 billion of run-rate by late 2026. Few companies in history have grown revenue that fast at that scale.
+
+\section{Usage}
+
+User numbers tell a similar story. ChatGPT reached an estimated 100 million users within two months of its launch in November 2022. By October 2025 OpenAI was reporting about 800 million \emph{weekly} active users, and Google reported around 650 million monthly users for its Gemini app at about the same time. Usage measured in tokens (the units of text models process) has grown faster still, because agentic and reasoning workloads consume many times more tokens per task than a simple chat.
+
+\section{Valuations}
+
+\begin{table}[H]
+  \centering
+  \small
+  \begin{tabular}{@{}lll@{}}
+    \toprule
+    Company & Valuation (reported) & When \\
+    \midrule
+    Nvidia (public) & first company to reach \$5 trillion & Oct 2025 \\
+    Anthropic (private) & \$965 billion post-money & May 2026 round \\
+    OpenAI (private) & \$852 billion & early 2026 round \\
+    SpaceX + xAI (private, merged) & about \$1.25 trillion & Feb 2026 merger \\
+    \bottomrule
+  \end{tabular}
+  \caption{Selected valuations. Private valuations are set in funding rounds and can include special terms; treat them as approximate.}
+\end{table}
+
+Private AI labs that didn't exist, or barely existed, a decade ago are now valued like the largest public companies on Earth. Both OpenAI and Anthropic were reported in 2026 to be preparing for possible public listings.
+
+\begin{intuition}[Why valuations can outrun revenue]
+  A company's value is, in theory, the sum of all its future profits, discounted back to today. If investors believe AI will eventually do a meaningful fraction of all knowledge work (a market measured in tens of trillions of dollars a year of wages), then even a small share of that could justify enormous valuations now. If that belief is wrong, or the profits go to someone else, the valuations are far too high. Today's prices are bets on which of these is true.
+\end{intuition}
+
+\section{Putting it together}
+
+Analyst firms put total worldwide spending on AI (hardware, software and services) at roughly \$1.5 trillion in 2025, rising to around \$2 trillion in 2026. Those estimates are broad and include much that isn't LLM-related. But the pattern is consistent across every measure: AI grew within four years from a research field into one of the largest investment programmes in economic history.
+
+\begin{keyidea}
+  The AI economy in 2026 is shaped like an inverted pyramid: close to a trillion dollars a year of infrastructure investment, supporting a few hundred billion dollars of AI revenue, supporting valuations that assume that revenue will keep growing several-fold. Whether the pyramid stands depends on the top layer growing into the base.
+\end{keyidea}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Separate investment, revenue and valuation; they tell different stories.
+    \item Big-four cloud capex rose from about \$150 billion a year (2022--23) to roughly \$700 billion (2026 guidance).
+    \item Nvidia's data-centre revenue has roughly doubled every year since 2023.
+    \item Lab revenues grew from single-digit billions to a combined \$100+ billion run-rate in about two years.
+    \item Valuations assume this growth continues for years.
+  \end{itemize}
+\end{summarybox}

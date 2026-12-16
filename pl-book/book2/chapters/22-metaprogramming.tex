@@ -1,0 +1,97 @@
+\chapter{Metaprogramming, Staging and Domain-Specific Languages}
+\label{ch:meta}
+
+\epigraph{Lisp is a programmable programming language.}{John Foderaro, 1991}
+
+A \term{metaprogram} is a program that manipulates programs: generates them, transforms them, analyses them, or specialises them. Compilers are metaprograms, but so are macros, templates, code generators and partial evaluators. This chapter surveys metaprogramming techniques and then turns to domain-specific languages, the most common reason for writing metaprograms.
+
+\section{Macros}
+
+A \term{macro} is a function from syntax to syntax, run at compile time.
+
+\paragraph{Textual macros.} The C preprocessor substitutes text before parsing:
+\begin{lstlisting}[language=C]
+#define SQUARE(x) x * x
+SQUARE(a + 1)      /* expands to a + 1 * a + 1, not (a+1)*(a+1) */
+\end{lstlisting}
+Textual macros ignore syntax and scope, which leads to precedence bugs, double evaluation and name clashes.
+
+\paragraph{Syntactic macros.} Lisp macros operate on S-expressions, which are both the syntax of programs and ordinary list data. Because Lisp code is data (\term{homoiconicity}), a macro is a normal function on lists:
+\begin{lstlisting}[language=Lisp]
+(defmacro unless (cond body) `(if ,cond nil ,body))
+\end{lstlisting}
+The backquote builds a code template; commas insert values. Much of Common Lisp and Scheme, including \texttt{loop}, object systems and pattern matching, is implemented with macros.
+
+\paragraph{Hygiene.} Naive macro expansion can capture variables:
+\begin{lstlisting}[language=Lisp]
+(defmacro swap (a b) `(let ((tmp ,a)) (setf ,a ,b) (setf ,b tmp)))
+(swap tmp x)       ; the macro's tmp captures the user's tmp
+\end{lstlisting}
+\term{Hygienic} macros (Kohlbecker, Friedman, Felleisen and Duba, 1986) automatically rename macro-introduced bindings so that they cannot capture user variables, and keep free identifiers in templates referring to their definition-site bindings. This is $\alpha$-equivalence (\cref{ch:syntax2}) for macro expansion. Scheme's \texttt{syntax-rules}, Racket's \texttt{syntax-case} and its sets-of-scopes model (Flatt, 2016), Rust's \texttt{macro\_rules!} (partially hygienic) and procedural macros, Scala 3 macros, Elixir and Julia all build on this work.
+
+\paragraph{Racket: languages as libraries.} Racket takes macros to their conclusion: a module can begin with \texttt{\#lang} to choose its own reader and macro-defined language. Typed Racket, Scribble (documentation), Redex (semantics engineering), and teaching languages are all implemented this way (Felleisen et al., ``A Programmable Programming Language'', 2018).
+
+\section{Templates and compile-time computation}
+
+C++ templates were intended for generics, but Erwin Unruh showed in 1994 that they could compute primes at compile time: templates are Turing complete. \term{Template metaprogramming} became a technique (Veldhuizen's expression templates, Alexandrescu's \emph{Modern C++ Design}), notorious for its error messages. C++11's \texttt{constexpr} and C++20's \texttt{consteval} replace much of it with ordinary code evaluated at compile time. Zig's \texttt{comptime} makes compile-time evaluation a central feature: types are values available at compile time, and generic functions are ordinary functions taking types as arguments.
+
+\section{Multi-stage programming}
+
+\term{Staging} separates a program into stages: code that runs now and code that is generated to run later. MetaOCaml (Taha and Sheard's MetaML, 1997; Kiselyov's BER MetaOCaml) has brackets \texttt{.<e>.} for code, escapes \texttt{.\textasciitilde e} to splice, and \texttt{run}:
+\begin{lstlisting}[language=ML]
+let rec power n x =             (* x : int code *)
+  if n = 0 then .<1>.
+  else .< .~x * .~(power (n - 1) x) >.
+let power3 = .< fun x -> .~(power 3 .<x>.) >.
+(* generates: fun x -> x * (x * (x * 1)) *)
+\end{lstlisting}
+Typed staging guarantees that generated code is well typed: if the generator type-checks, so does everything it generates. Under Curry--Howard, staging corresponds to modal logic, with $\Box A$ as ``code of type $A$'' (Davies and Pfenning, 2001). Lightweight Modular Staging (Rompf and Odersky, 2010) in Scala uses types instead of brackets and powers DSL compilers such as Delite. Template Haskell (Sheard and Peyton Jones, 2002) and Scala 3's quotes and splices follow the same model.
+
+\section{Partial evaluation}
+
+A \term{partial evaluator} (or specialiser) takes a program and \emph{some} of its inputs, and produces a residual program specialised to them: given \texttt{power} and $n=3$, it produces \texttt{fun x -> x*x*x}. Its correctness condition: running the residual program on the remaining inputs gives the same result as running the original on all inputs.
+
+Yoshihiko Futamura's \term{projections} (1971) reveal something remarkable. Let $\mathit{mix}$ be a partial evaluator and $\mathit{int}$ an interpreter for a language $L$:
+\begin{enumerate}
+  \item $\mathit{mix}(\mathit{int}, \mathit{prog}) = $ a compiled version of $\mathit{prog}$: specialising an interpreter to a program compiles it.
+  \item $\mathit{mix}(\mathit{mix}, \mathit{int}) = $ a compiler for $L$: specialising the specialiser to an interpreter yields a compiler.
+  \item $\mathit{mix}(\mathit{mix}, \mathit{mix}) = $ a compiler generator: turns interpreters into compilers.
+\end{enumerate}
+Jones, Sestoft and S{\o}ndergaard (1985) achieved the second and third projections in practice with a self-applicable partial evaluator. Jones, Gomard and Sestoft's \emph{Partial Evaluation and Automatic Program Generation} (1993) is the textbook. Today, Truffle/GraalVM and PyPy (\cref{ch:runtime}) use the first projection at run time to generate fast JITs from interpreters.
+
+\section{Reflection}
+
+\term{Reflection} lets a program inspect and modify itself at run time: list a class's methods, call a method by name, create classes dynamically. Brian Cantwell Smith's 3-Lisp (1982) studied \term{reflective towers}. Smalltalk and the Common Lisp Object System's \term{metaobject protocol} (Kiczales, des Rivi\`eres and Bobrow, 1991) let programs redefine the language's object semantics. Java, C\#, Python and JavaScript offer reflection; it powers frameworks, serialisation and testing tools, and complicates static analysis (\cref{ch:auto}).
+
+\section{Domain-specific languages}
+
+A \term{domain-specific language} (DSL) is tailored to one problem domain: SQL (queries), regular expressions (text patterns), HTML and CSS (documents), Make and Bazel (builds), \LaTeX{} (typesetting, used for this book), Verilog and VHDL (hardware), spreadsheet formulas, shader languages, Terraform (infrastructure), Simulink and Lustre (control systems).
+
+\paragraph{External vs.\ embedded.} An \term{external} DSL has its own syntax, parser and tools. An \term{embedded} DSL (Hudak, 1996) is a library in a host language that looks like a language: parser combinators, Haskell's Parsec, React's JSX, PyTorch and JAX, LINQ, Chisel for hardware (embedded in Scala). Embedded DSLs reuse the host's types, tools and libraries, at the cost of host-language syntax and error messages.
+
+\paragraph{Deep vs.\ shallow embedding.} A \term{shallow} embedding interprets DSL constructs directly as host values (a DSL for images where shapes \emph{are} drawing functions). A \term{deep} embedding builds an AST that can be analysed, optimised and compiled (TensorFlow graphs, SQL query builders). ``Finally tagless'' style (Carette, Kiselyov and Shan, 2009) abstracts over the interpretation, getting both.
+
+\paragraph{Why DSLs matter for PL.} DSLs are where most people encounter language design. They often start simple and grow into accidental general-purpose languages (configuration formats acquiring loops and functions), recapitulating language-design mistakes. Language workbenches (JetBrains MPS, Spoofax, Rascal) and frameworks like MLIR (\cref{ch:trends2}) aim to make building good DSLs cheaper.
+
+\begin{keyidea}
+  Code is data. Every technique in this chapter, from Lisp macros to partial evaluation to deep DSL embeddings, treats programs as values that other programs build and transform. The same principles of binding, typing and semantics that govern ordinary programs govern metaprograms, and ignoring them (textual macros, unhygienic expansion, untyped code generation) produces predictable bugs.
+\end{keyidea}
+
+\begin{summarybox}
+\begin{itemize}
+  \item Macros transform syntax at compile time; hygiene prevents variable capture.
+  \item Templates and compile-time evaluation (\texttt{constexpr}, \texttt{comptime}) compute during compilation.
+  \item Typed multi-stage programming generates code that is guaranteed well typed.
+  \item Partial evaluation specialises programs; the Futamura projections derive compilers from interpreters.
+  \item Reflection inspects programs at run time.
+  \item DSLs, external or embedded, deep or shallow, are a major application of PL design.
+\end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Fix the C \texttt{SQUARE} macro. Can you make \texttt{SQUARE(i++)} correct?
+  \item Write a hygienic \texttt{swap} in Scheme with \texttt{syntax-rules}.
+  \item Stage a function that computes the dot product of a known vector with an unknown one.
+  \item Explain informally why the second Futamura projection yields a compiler.
+  \item Design a small embedded DSL for describing state machines in a language of your choice, first shallowly, then deeply.
+\end{exercises}

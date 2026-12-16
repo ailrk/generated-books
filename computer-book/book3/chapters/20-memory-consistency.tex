@@ -1,0 +1,100 @@
+\chapter{Memory Consistency and Coherence}
+\label{ch:consistency}
+
+\epigraph{A multiprocessor is sequentially consistent if the result of any execution is the same as if the operations of all the processors were executed in some sequential order.}{Leslie Lamport, 1979}
+
+Shared-memory multiprocessors must answer a deceptively simple question: when one core writes a value, when and in what order do other cores see it? The answer, specified by a \term{memory consistency model}, is a contract between hardware, compilers and programmers. Getting it wrong has produced decades of subtle bugs, standards revisions and research. This chapter treats coherence protocols, hardware consistency models, axiomatic and operational formalisations, language-level models, and verification.
+
+\section{Coherence}
+
+\term{Coherence} concerns a single location: all writes to it are serialised, and every core observes them in that order (the single-writer--multiple-reader invariant plus data-value invariant; Sorin, Hill, Wood). Protocols:
+
+\begin{itemize}
+  \item \textbf{Snooping} (bus-based or ordered networks): MSI, MESI (Papamarcos and Patel, 1984), MOESI (AMD), MESIF (Intel) add states to reduce traffic.
+  \item \textbf{Directory} protocols (Censier and Feautrier, 1978; DASH, Lenoski et al., 1990) track sharers per line, scaling to hundreds of cores; directory storage (full bit vectors, limited pointers, sparse directories, coarse vectors) is a key cost.
+  \item \textbf{Heterogeneous coherence}: CPUs, GPUs and accelerators sharing memory (AMD's HSA, CXL.cache, Nvidia's NVLink-C2C coherence on Grace Hopper) with differing granularities and protocols.
+\end{itemize}
+
+Coherence protocols are notoriously bug-prone because of races between in-flight messages (transient states). They are routinely verified by model checking (Mur$\varphi$, TLA$^+$) and parameterised verification techniques that prove correctness for any number of caches.
+
+\section{Sequential consistency and why hardware relaxes it}
+
+\term{Sequential consistency} (SC; Lamport, 1979) requires a single total order of all memory operations consistent with each thread's program order. Implementations must not let a load bypass an earlier store to a different address, defeating store buffers, write coalescing, out-of-order loads and non-blocking caches. All high-performance processors relax SC.
+
+\begin{worked}[Store buffering (Dekker's litmus test)]
+  Initially $x=y=0$. Thread 1: $x\gets1$; $r_1\gets y$. Thread 2: $y\gets1$; $r_2\gets x$. Under SC, $r_1=r_2=0$ is impossible (some write comes first in the total order, and the other thread's later read sees it). On x86, both writes can sit in store buffers while the loads execute, so $r_1=r_2=0$ is observable. Dekker's and Peterson's mutual-exclusion algorithms therefore fail on x86 without a fence (\texttt{MFENCE}) between the store and load.
+\end{worked}
+
+\section{Hardware models}
+
+\paragraph{Total store order} (TSO; SPARC, and x86 as formalised by Sewell et al.'s x86-TSO, 2010): each core has a FIFO store buffer; loads may read their own buffered stores early (forwarding); all other orders are preserved; there is a single global order of stores reaching memory. Only store$\to$load reordering is visible.
+
+\paragraph{Weak models} (Arm, POWER, RISC-V RVWMO, Alpha): allow load$\to$load, load$\to$store and store$\to$store reordering for different addresses, and in POWER, \emph{non-multi-copy-atomic} propagation, where different cores may see two independent writes in different orders (IRIW litmus test). Ordering is restored with fences (\texttt{DMB}, \texttt{sync}/\texttt{lwsync}, RISC-V \texttt{fence}) and with dependencies: address, data and control dependencies preserve ordering on Arm and POWER. Armv8 was revised (2017) to be multi-copy atomic, simplifying its model considerably (Pulte et al., 2018). Alpha famously didn't respect even data-dependent load ordering, which forced the Linux kernel's \texttt{read\_barrier\_depends}.
+
+\begin{table}[H]
+  \centering\small
+  \begin{tabular}{lcccc}
+    \toprule
+    Model & St$\to$Ld & St$\to$St & Ld$\to$Ld/St & Multi-copy atomic \\
+    \midrule
+    SC & no & no & no & yes \\
+    x86-TSO & yes & no & no & yes \\
+    Armv8 / RVWMO & yes & yes & yes & yes \\
+    POWER & yes & yes & yes & no \\
+    \bottomrule
+  \end{tabular}
+  \caption{Which program-order relaxations each model permits (for different addresses).}
+\end{table}
+
+\section{Formalisation}
+
+\paragraph{Axiomatic models} describe allowed executions as graphs: events (reads, writes, fences) with relations program order (po), reads-from (rf), coherence order (co, total per location), and derived from-reads (fr $=$ rf$^{-1}$;co). A model is a set of acyclicity and irreflexivity constraints: SC requires acyclic(po $\cup$ rf $\cup$ co $\cup$ fr); TSO relaxes po to exclude store$\to$load pairs and treats internal rf specially. The \emph{cat} language and \emph{herd} tool (Alglave, Maranget, Tautschnig, 2014, ``Herding cats'') express models uniformly and compute litmus-test outcomes.
+
+\paragraph{Operational models} define abstract machines (store buffers, propagation queues) whose behaviours match; equivalence proofs between axiomatic and operational models build confidence.
+
+\paragraph{Testing hardware.} The \emph{litmus} tool runs litmus tests millions of times on real processors to observe allowed (and occasionally disallowed: bugs) outcomes; this found errata in Arm and other implementations. Hardware designers verify implementations against axiomatic models with tools like PipeCheck and its successors (Lustig, Martonosi et al., 2014 onward), which check microarchitectural orderings against ISA-level models.
+
+\section{Language-level models}
+
+Compilers reorder too: common-subexpression elimination, loop-invariant hoisting and register allocation all change observed orders. Language models define what programs may observe.
+
+\paragraph{DRF-SC.} The fundamental guarantee (Adve and Hill, 1990; Gharachorloo et al.): programs free of data races (on SC executions) behave sequentially consistently. Java (2005 revision; Manson, Pugh, Adve) and C/C++11 (Boehm and Adve, 2008) adopt it.
+
+\paragraph{C/C++11 atomics.} Atomics with memory orders \texttt{seq\_cst}, \texttt{acquire}/\texttt{release}, \texttt{relaxed} (and \texttt{consume}, effectively unimplemented). Racy non-atomic accesses are undefined behaviour. The model's formalisation (Batty et al., 2011) uncovered problems: the \emph{out-of-thin-air} problem, where relaxed atomics' semantics permit causal cycles producing values from nowhere, has no fully satisfactory solution yet (proposals: promising semantics, Kang et al.\ 2017; modular relaxed dependencies; event structures). The \texttt{seq\_cst} semantics were found unsound for compilation to POWER and repaired in C++20 (Lahav et al., 2017).
+
+\paragraph{Java and others.} Java's model guarantees safety (no out-of-thin-air for references, preserving type safety) with complex causality rules; later found to disallow some common compiler optimisations. Rust inherits C++20's model. Linux has its own Linux-Kernel Memory Model (LKMM, Alglave et al., 2018), formalised in cat, since the kernel relies on dependency ordering that C doesn't guarantee.
+
+\paragraph{GPUs and heterogeneous systems.} GPU models are scoped: synchronisation may apply to a thread block, a device, or the whole system (PTX's model formalised by Lustig et al., 2019; Vulkan's model). Scoped races and mixed-size accesses complicate reasoning.
+
+\begin{intuition}
+  A memory model is a treaty. Hardware promises to respect certain orderings; compilers promise not to introduce reorderings beyond what the language permits; programmers promise to synchronise properly. When every party keeps its promise, data-race-free programs behave as if memory were a single sequential store.
+\end{intuition}
+
+\section{Persistency and beyond}
+
+Non-volatile main memory introduced \emph{persistency models}: in what order do stores become durable across crashes? Intel's x86 persistency with \texttt{clwb} and \texttt{sfence} was formalised (Raad et al., 2020) and found subtle. Although Optane was discontinued, CXL-attached persistent memory and battery-backed DRAM keep the question alive. Distributed shared memory over CXL and RDMA revives consistency questions at rack scale, connecting to distributed systems' consistency models (linearisability, causal consistency).
+
+\begin{frontier}[Consistency research]
+  Open problems include: a satisfactory solution to out-of-thin-air; verified compilation from language models to hardware models for full languages (CompCertTSO, Imm intermediate model, Podkopaev, Lahav, Vafeiadis 2019); consistency models for CXL and disaggregated memory; scalable verification of coherence protocols with many transient states; and models for heterogeneous accelerators sharing virtual memory.
+\end{frontier}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Coherence orders writes to one location; snooping and directory protocols implement it; verification is essential.
+    \item SC is intuitive but costly; TSO allows store$\to$load reordering; Arm, POWER and RISC-V are weaker.
+    \item Axiomatic models express consistency as acyclicity constraints; herd and litmus test models and hardware.
+    \item Languages guarantee DRF-SC; C++ atomics and the out-of-thin-air problem remain subtle.
+    \item Persistency, GPUs and CXL extend the questions.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Show that the store-buffering outcome $r_1=r_2=0$ is forbidden under SC using the acyclicity axiom.
+  \item Give the message-passing litmus test and explain which fences (or acquire/release) make it correct on Arm.
+  \item Explain the IRIW test and why it distinguishes multi-copy-atomic models.
+  \item Draw the MESI state diagram with processor and bus events.
+  \item $\star$ Construct a C++ program using relaxed atomics whose formal semantics (C++11) would allow an out-of-thin-air value, and explain why no real compiler/hardware produces it.
+\end{exercises}
+
+\section*{Notes}
+Nagarajan, Sorin, Hill and Wood, \emph{A Primer on Memory Consistency and Cache Coherence} (2nd ed., 2020); Adve and Gharachorloo, ``Shared memory consistency models: a tutorial'' (1996); Alglave, Maranget and Tautschnig, ``Herding cats'' (TOPLAS 2014); Batty et al., ``Mathematizing C++ concurrency'' (POPL 2011).

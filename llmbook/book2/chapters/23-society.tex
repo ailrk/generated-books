@@ -1,0 +1,83 @@
+\chapter{Work, Law and Society}
+\label{ch:society}
+
+\epigraph{We tend to overestimate the effect of a technology in the short run and underestimate the effect in the long run.}{Roy Amara}
+
+This chapter looks at the wider social effects of LLMs: on jobs and productivity, on creative work and copyright, on the information ecosystem, and on fairness. The business and geopolitical story (chips, companies, markets and regulation in depth) is the subject of Book~IV; here the focus is on people and institutions.
+
+\section{Work and productivity}
+
+\paragraph{Exposure.} A widely cited 2023 study estimated that around 80\% of US workers had at least some tasks exposed to LLMs, and about a fifth had at least half their tasks exposed. Unlike earlier automation, exposure is \emph{highest} for well-paid, highly educated occupations: writers, analysts, programmers, lawyers, translators, customer-service agents.
+
+\paragraph{Task-level evidence.} Controlled studies consistently find large gains on specific tasks: customer-support agents resolving about 14\% more issues per hour (with the biggest gains for the least experienced), consultants completing tasks faster and at higher quality \emph{within} the model's competence but \emph{worse} on tasks just outside it (the ``jagged frontier''), and programmers finishing well-defined coding tasks much faster. Some studies of experienced developers on familiar codebases found smaller or even negative effects, a reminder that results depend heavily on the task and the setting.
+
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[scale=0.9]
+    \draw[thick, accent2, fill=accent2!12] plot[smooth cycle, tension=0.7] coordinates {(0,0) (1.2,1.6) (2.0,0.7) (3.1,2.1) (3.9,0.9) (5.2,1.8) (6.0,0.4) (4.6,-0.4) (3.0,-0.2) (1.6,-0.6)};
+    \foreach \x/\y/\c in {0.8/0.5/accent3, 3.1/1.5/accent3, 5.0/1.0/accent3, 2.1/1.4/accent, 4.3/1.6/accent, 6.2/1.2/accent} \fill[\c] (\x,\y) circle (2.5pt);
+    \node[font=\scriptsize, accent2] at (3,-0.9) {AI capability frontier (jagged)};
+    \fill[accent3] (6.9,0.6) circle (2.5pt); \node[font=\scriptsize, anchor=west] at (7.0,0.6) {task inside: AI helps};
+    \fill[accent] (6.9,0.1) circle (2.5pt); \node[font=\scriptsize, anchor=west] at (7.0,0.1) {task just outside: AI misleads};
+  \end{tikzpicture}
+  \caption{The ``jagged frontier'': tasks of similar apparent difficulty can fall inside or outside what AI does well, and people can't easily tell which.}
+\end{figure}
+\paragraph{Labour-market effects.} Economy-wide effects have arrived more slowly and unevenly. Demand fell in some freelance categories (writing, translation, some graphic design) soon after ChatGPT. By 2025--2026 several studies reported weaker hiring of young workers in the most AI-exposed occupations, raising concern about the entry-level jobs through which people traditionally learn a trade. Many companies cited AI in restructuring announcements, though separating AI's effect from other economic forces is hard.
+
+\begin{intuition}[Tasks, jobs and the ladder]
+  Most jobs are bundles of tasks. AI changes a job when it makes the central tasks cheap. It may augment workers (doing the routine parts so they can do more of the rest) or substitute for them, and the same tool can do both in different firms. A particular worry is the \emph{bottom rung}: if AI does the simple tasks juniors used to learn on, how do people become seniors?
+\end{intuition}
+
+\section{Education}
+
+ChatGPT arrived in the middle of a school year, and education went through a familiar cycle: panic, bans, partial reversal, adaptation. AI-text detectors proved unreliable and disproportionately flagged non-native English writers. Many institutions moved toward assessments that are harder to outsource (oral exams, in-class writing, projects with documented process) and toward teaching students to use AI well. National governments and major providers launched AI-tutoring and teacher-support programmes. The deep question, discussed in \cref{ch:people}, is how to keep the effort that learning requires when a tool can skip it.
+
+\section{Creative work and copyright}
+
+LLMs and image generators are trained on enormous amounts of copyrighted text, art, music and code, mostly without permission or payment. This produced a wave of lawsuits from authors, artists, news organisations (most prominently \emph{The New York Times} against OpenAI and Microsoft, filed December 2023), music publishers, and stock-photo agencies.
+
+The core question differs by country. In the US it's \emph{fair use}. Rulings in 2025 suggested that training on lawfully acquired books could be fair use because it's transformative, while building libraries from pirated copies was not; one major case against Anthropic ended in a settlement reported at about \$1.5 billion. The EU allows text-and-data mining but lets rights holders opt out, and the AI Act requires providers to publish training-data summaries. Japan's law is among the most permissive. Meanwhile, licensing deals between AI companies and publishers, news agencies and platforms multiplied, creating a market for training data.
+
+Beyond legality, creative workers worry about substitution: illustrators, voice actors, translators and copywriters competing with cheap machine output, and AI-generated content flooding platforms. Others use the same tools to work faster or try new forms. Whether AI output can itself be copyrighted is a further question; in the US, purely machine-generated works are not, though works with significant human creative input can be.
+
+\section{The information ecosystem}
+
+\begin{itemize}
+  \item \textbf{Misinformation}: LLMs make persuasive text cheap. Feared floods of election deepfakes in 2024 were smaller than predicted, but AI-generated content became common in scams, spam and influence operations.
+  \item \textbf{Search and the web}: as assistants answer questions directly, fewer people click through to websites, threatening the advertising model that funds much online journalism and reference content, which in turn is part of what models learn from.
+  \item \textbf{Synthetic content}: a growing share of web text is machine-written. Training future models on it risks ``model collapse,'' a gradual loss of diversity, if not handled carefully.
+  \item \textbf{Provenance}: watermarking and content credentials aim to label AI-generated media, though text watermarks are fragile and labelling is inconsistent.
+\end{itemize}
+
+\section{Bias and fairness}
+
+Models absorb stereotypes from training data and can reproduce them in consequential settings like hiring, lending, housing and healthcare. Studies have found, for example, that models given identical résumés with different names sometimes rate them differently. Post-training reduces overt bias but subtler effects remain, and models perform worse in many low-resource languages and dialects. Fairness also raises political disputes: what counts as a ``neutral'' answer on contested questions? Governments in the US and elsewhere have pressed providers on perceived political bias in both directions.
+
+\section{Concentration and access}
+
+Frontier models are built by a handful of companies with enormous resources, raising concerns about concentrated economic and informational power. Open-weight models (\cref{ch:variants}) counterbalance this by putting capable models in everyone's hands, though that also complicates safety. Access is uneven globally: language coverage, cost and connectivity all shape who benefits.
+
+\section{Governance, briefly}
+
+Societies are building rules in real time: the EU's AI Act with risk tiers and duties for foundation models; a US approach mixing executive action, voluntary commitments and active (and contested) state laws; China's early, specific regulation of generative AI; international safety summits and testing institutes. Book~IV covers these in detail.
+
+\begin{keyidea}
+  The social impact of LLMs depends less on what the technology can do than on choices people make: how employers deploy it, how schools adapt, how courts and legislatures settle copyright and liability, and how the gains are shared. Those choices are being made now.
+\end{keyidea}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Exposure is highest for educated, well-paid work; task-level gains are large but uneven.
+    \item Labour-market effects are emerging, especially for entry-level and freelance roles.
+    \item Education is moving from bans to redesigned assessment and AI tutoring.
+    \item Copyright disputes are being settled by courts, legislation and licensing deals.
+    \item Misinformation, the economics of the web, bias and concentration are major societal concerns.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Pick an occupation you know well. Which of its tasks could an LLM do today? Which could it not? Would the net effect be augmentation or substitution?
+  \item Summarise the strongest argument that AI training on copyrighted works is fair use, and the strongest that it isn't.
+  \item How might widespread AI answers change the incentives to publish high-quality information on the open web?
+\end{exercises}

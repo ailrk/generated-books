@@ -1,0 +1,126 @@
+\chapter{Failure Detectors and Partial Synchrony}
+\label{ch:fd}
+
+\epigraph{We show that $\Diamond\mathcal{W}$ is the weakest failure detector for solving Consensus.}{Chandra, Hadzilacos and Toueg, 1996}
+
+FLP shows that pure asynchrony is too weak for consensus. Two complementary approaches identify the minimal extra power needed. \emph{Partial synchrony} adds timing assumptions. \emph{Failure detectors} add an oracle that gives hints about crashes, abstracting away from timing altogether. This chapter develops both and the remarkable result that an eventual leader is exactly what consensus needs.
+
+\section{Unreliable failure detectors}
+
+Chandra and Toueg (1996) defined a \term{failure detector} as a distributed oracle: each process $p$ can query its local module $\mathcal{D}_p$, which returns a set of processes it suspects. A \term{failure pattern} $F$ maps time to the set of crashed processes; a failure detector \emph{history} $H(p, t)$ gives each module's output at each time. A failure detector $\mathcal{D}$ maps each failure pattern to a set of allowed histories.
+
+\paragraph{Completeness.}
+\begin{itemize}
+  \item \textbf{Strong completeness}: eventually every crashed process is permanently suspected by every correct process.
+  \item \textbf{Weak completeness}: eventually every crashed process is permanently suspected by some correct process.
+\end{itemize}
+\paragraph{Accuracy.}
+\begin{itemize}
+  \item \textbf{Strong accuracy}: no process is suspected before it crashes.
+  \item \textbf{Weak accuracy}: some correct process is never suspected.
+  \item \textbf{Eventual strong accuracy}: eventually, correct processes are not suspected by any correct process.
+  \item \textbf{Eventual weak accuracy}: eventually, some correct process is not suspected by any correct process.
+\end{itemize}
+
+Combining them gives eight classes; four are named:
+\begin{center}\small
+\begin{tabular}{lcccc}
+  \toprule
+  & Strong acc. & Weak acc. & Ev.\ strong acc. & Ev.\ weak acc. \\
+  \midrule
+  Strong completeness & $\mathcal{P}$ (perfect) & $\mathcal{S}$ & $\Diamond\mathcal{P}$ & $\Diamond\mathcal{S}$ \\
+  Weak completeness & $\mathcal{Q}$ & $\mathcal{W}$ & $\Diamond\mathcal{Q}$ & $\Diamond\mathcal{W}$ \\
+  \bottomrule
+\end{tabular}
+\end{center}
+
+\begin{lemma}
+  Weak completeness can be transformed into strong completeness: each process periodically broadcasts its suspect list, and each process suspects $q$ if it receives a list containing $q$ and has not heard from $q$ since. Thus $\mathcal{W} \equiv \mathcal{S}$, $\Diamond\mathcal{W} \equiv \Diamond\mathcal{S}$, etc.
+\end{lemma}
+
+\section{Consensus with $\Diamond\mathcal{S}$}
+
+\begin{theorem}[Chandra and Toueg 1996]
+  Consensus is solvable in an asynchronous system augmented with $\Diamond\mathcal{S}$, provided a majority of processes are correct ($n > 2f$).
+\end{theorem}
+
+The protocol uses a \term{rotating coordinator}. In round $r$, coordinator $c = r \bmod n$:
+\begin{enumerate}
+  \item Every process sends its current estimate and the round it was last updated (its \emph{timestamp}) to $c$.
+  \item $c$ waits for $\lceil (n+1)/2 \rceil$ estimates, selects one with the largest timestamp, and broadcasts it.
+  \item Each process waits until it either receives $c$'s proposal (adopts it, sets timestamp $= r$, sends \textsc{Ack}) or suspects $c$ (sends \textsc{Nack}).
+  \item $c$ waits for $\lceil (n+1)/2 \rceil$ replies; if all are \textsc{Ack}s, it reliably broadcasts \textsc{Decide}.
+\end{enumerate}
+\emph{Safety} follows exactly as in Paxos: once a majority has adopted $v$ with timestamp $r$, any later coordinator's majority of estimates includes one with timestamp $\ge r$ carrying $v$. \emph{Liveness}: by eventual weak accuracy, some correct process is eventually never suspected; when it is coordinator, no one sends \textsc{Nack}, and it decides.
+
+\begin{intuition}[Failure detectors and Paxos]
+  The structure is the same as Paxos with a rotating leader: rounds play the role of ballots; ``largest timestamp'' plays the role of ``highest accepted ballot''; the failure detector decides when to give up on a round. Paxos is the same algorithm with an $\Omega$-style leader oracle instead of $\Diamond\mathcal{S}$.
+\end{intuition}
+
+\section{The weakest failure detector}
+
+\begin{definition}[$\Omega$]
+  The \term{eventual leader} failure detector $\Omega$ outputs a single process at each process, such that eventually all correct processes output the same correct process forever.
+\end{definition}
+
+\begin{theorem}[Chandra, Hadzilacos and Toueg 1996]
+  $\Omega$ is the weakest failure detector for solving consensus with a majority of correct processes: any failure detector $\mathcal{D}$ that can be used to solve consensus can be transformed into $\Omega$.
+\end{theorem}
+
+The proof is one of the deepest in the field. Given any $\mathcal{D}$ that solves consensus via algorithm $A$, processes exchange samples of $\mathcal{D}$'s output to build an ever-growing directed acyclic graph of observations. From it, each process simulates many runs of $A$ and organises them into a \emph{simulation tree}. Using a valency argument on this tree (FLP again), each process locates a \emph{critical} decision gadget, a place where the decision of simulated runs depends on one process's step, and identifies that process as correct. Eventually all correct processes identify the same one: $\Omega$ emerges. Since $\Omega$ can be built from $\Diamond\mathcal{S}$ and vice versa (with a majority), the two are equivalent for consensus.
+
+\paragraph{Without a majority.} When $f \ge n/2$, $\Omega$ is not enough: partitions could produce two leaders' worth of decisions. Delporte-Gallet, Fauconnier, Guerraoui and others (2004) showed the weakest failure detector is then $\Omega \times \Sigma$, where $\Sigma$ (\emph{quorum} failure detector) outputs sets of processes such that any two outputs, at any times and processes, intersect, and eventually outputs contain only correct processes. $\Sigma$ is exactly the weakest failure detector for implementing a register: a formal version of ``you need intersecting quorums.''
+
+\begin{keyidea}[What consensus really needs]
+  Consensus needs exactly two things: an eventually stable leader ($\Omega$), and intersecting quorums ($\Sigma$; automatic with a correct majority). Every practical protocol (Paxos, Raft, VR, Zab) is built from these two ingredients, implemented with timeouts and majorities.
+\end{keyidea}
+
+\section{Implementing failure detectors}
+
+Failure detectors can't be implemented in pure asynchrony (that would contradict FLP), but are easy under partial synchrony. A standard $\Diamond\mathcal{P}$ implementation: every process sends heartbeats every $\eta$; $p$ suspects $q$ if no heartbeat arrives within $\Delta_q$; whenever $p$ discovers a false suspicion (a heartbeat from a suspected process), it increases $\Delta_q$. After GST, $\Delta_q$ stops growing once it exceeds the actual bound, so accuracy holds eventually.
+
+$\Omega$ is often implemented more economically: each process trusts the smallest-ID process it doesn't suspect. Aguilera, Delporte-Gallet, Fauconnier and Toueg (2001--2004) showed $\Omega$ can be implemented with much weaker synchrony: it suffices that \emph{one} correct process has eventually timely outgoing links (an ``eventual $\Diamond$source''), and even that only some of its links be timely. They also showed \emph{communication-efficient} implementations where eventually only the leader sends messages.
+
+\paragraph{Accrual failure detectors.} In practice, binary suspicion is too coarse. The $\varphi$ \term{accrual failure detector} (Hayashibara et al., 2004), used in Cassandra and Akka, outputs a continuous suspicion level \[ \varphi = -\log_{10} P(\text{a heartbeat arrives later than now}) \] computed from the observed distribution of inter-arrival times. Applications choose their own thresholds: $\varphi = 8$ means a one-in-$10^8$ chance the process is alive and merely slow, given past behaviour.
+
+\section{Partial synchrony, more precisely}
+
+DLS (1988) proved that in partial synchrony consensus is solvable with:
+\begin{center}\small
+\begin{tabular}{lcc}
+  \toprule
+  Failure type & Synchronous & Partially synchronous \\
+  \midrule
+  Crash & $n > f$ & $n > 2f$ \\
+  Byzantine, authenticated & $n > 2f$ (any $f$ for broadcast) & $n > 3f$ \\
+  Byzantine, unauthenticated & $n > 3f$ & $n > 3f$ \\
+  \bottomrule
+\end{tabular}
+\end{center}
+(Synchronous consensus with signatures needs $n>2f$ only because of validity: if the faulty processes could be half the system, they could act exactly like correct processes with the other input.) Their protocol rotates leaders through \emph{phases}; each phase has a fixed number of rounds; once rounds are long enough (after GST, with guessed bounds that grow), a correct leader's phase decides.
+
+\paragraph{Responsiveness and optimistic latency.} A protocol is \term{responsive} if, after GST and with a correct leader, it decides in time proportional to the \emph{actual} network delay $\delta$, not the assumed bound $\Delta$. Paxos and Raft are responsive in the normal case; leader changes depend on timeouts proportional to $\Delta$. In BFT, HotStuff is optimistically responsive; Tendermint, by contrast, waits $\Delta$ during view changes. A rich line of research analyses latency of partially synchronous protocols in terms of $\delta$ and $\Delta$, and the cost of recovering from a failed leader.
+
+\section{Weaker and stronger timing models}
+
+Between asynchrony and synchrony lie many other models: the \emph{Archimedean} model (bounded ratio of message delay to step time), the \emph{$\Theta$-model} (Widder and Schmid, 2009: bounded ratio between longest and shortest delay of messages in transit at the same time, with no absolute bounds), and the \emph{timely link} models above. Each captures a different intuition about ``what usually holds'' in real networks. On the other side, \emph{timed asynchronous} systems (Cristian and Fetzer, 1999) assume local clocks with bounded drift but no bound on message delay, and build fail-aware services that know when their guarantees hold.
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Failure detectors abstract timing into oracles classified by completeness and accuracy; weak and strong completeness are interconvertible.
+    \item Consensus is solvable with $\Diamond\mathcal{S}$ and a correct majority, via a rotating-coordinator protocol structurally identical to Paxos.
+    \item $\Omega$ (eventual leader) is the weakest failure detector for consensus with a majority; $\Omega \times \Sigma$ without one; $\Sigma$ is weakest for registers.
+    \item Failure detectors are implemented with adaptive timeouts in partial synchrony; $\Omega$ needs only one eventually timely source; accrual detectors output suspicion levels.
+    \item DLS bounds: $n>2f$ crash, $n>3f$ Byzantine in partial synchrony; responsiveness distinguishes protocols by their dependence on $\delta$ versus $\Delta$.
+  \end{itemize}
+\end{summarybox}
+
+\section*{Research directions}
+Weakest failure detectors for other problems (set agreement, non-blocking atomic commit, consensus in dynamic or anonymous systems); latency-optimal leader election and view synchronisation in BFT protocols; failure detection for gray failures, where processes are partially alive (\cref{ch:failures}).
+
+\begin{exercises}
+  \item Show how to implement $\Omega$ from $\Diamond\mathcal{P}$. Then show that $\Diamond\mathcal{P}$ cannot, in general, be implemented from $\Omega$.
+  \item In the Chandra--Toueg protocol, why does the coordinator pick the estimate with the largest timestamp? Construct an execution violating agreement if it picks any estimate.
+  \item Show that $\Sigma$ can be implemented trivially when $n > 2f$.
+  \item Derive the $\varphi$ value for a heartbeat that is 2 seconds late, if inter-arrival times are normally distributed with mean 1\,s and standard deviation 0.2\,s.
+\end{exercises}

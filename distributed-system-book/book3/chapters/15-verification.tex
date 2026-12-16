@@ -1,0 +1,91 @@
+\chapter{Verifying Distributed Systems}
+\label{ch:verification}
+
+\epigraph{Testing shows the presence, not the absence, of bugs.}{Edsger W.~Dijkstra, 1969}
+
+Distributed protocols are short, subtle, and deployed at enormous scale, a combination that makes formal verification unusually valuable. This chapter surveys the spectrum from specification and model checking through deductive verification of protocols and implementations, automated invariant inference, and lightweight methods that industry has adopted, ending with testing techniques that borrow from verification.
+
+\section{Why distributed systems are hard to verify}
+
+\begin{itemize}
+  \item \textbf{State explosion}: $n$ processes, unbounded message buffers, and arbitrary interleavings give astronomically many states.
+  \item \textbf{Parameterisation}: correctness must hold for every $n$ and $f$, not just the configuration you checked.
+  \item \textbf{Unbounded data}: ballot numbers, logs and timestamps grow without bound.
+  \item \textbf{Failures and time}: crashes, recoveries, partitions and timeouts multiply behaviours.
+  \item \textbf{Gap to implementation}: a verified protocol says little about code with serialisation bugs, mismanaged disk writes, or unchecked error paths.
+\end{itemize}
+
+\section{Specification and model checking}
+
+\paragraph{TLA$^+$ and TLC.} Specifications describe states and transitions in set theory and temporal logic; TLC enumerates reachable states for small parameters (e.g.\ 3 servers, ballots up to 3, 2 values) and checks invariants and liveness. Most protocol bugs show up in small configurations (the \emph{small scope hypothesis}, Jackson), which is why model checking is so effective despite not covering all $n$. Apalache (Konnov, Kukovec and Tran, 2019) adds SMT-based symbolic checking for TLA$^+$, handling larger parameters and some unbounded data.
+
+\paragraph{Industrial use.} AWS's experience (Newcombe et al., \emph{CACM} 2015) is the best-known report: TLA$^+$ found serious bugs in DynamoDB's replication, S3's fault-tolerant network algorithm and others, one requiring a 35-step trace. Microsoft used TLA$^+$ for Cosmos DB's consistency levels and Azure storage; MongoDB has used it to find and fix bugs in its Raft-derived replication protocol and to check implementation traces against specifications; Intel for cache coherence.
+
+\paragraph{Other tools.} SPIN and Promela (Holzmann) for message-passing protocols; Alloy for relational models; the \textbf{P} language (Desai et al., PLDI 2013; used at Microsoft for USB drivers and at AWS for S3's strong consistency migration), which compiles state machines to executable code and systematically explores schedules; \textbf{Ivy} (Padon, McMillan, Panda, Sagiv and Shoham, PLDI 2016), which restricts specifications to a decidable fragment of first-order logic (EPR) so that checking inductiveness is decidable and counterexamples to induction can be displayed graphically.
+
+\section{Deductive verification of protocols}
+
+To prove correctness for all parameters, one needs inductive invariants (\cref{ch:spec}). Approaches:
+\begin{itemize}
+  \item \textbf{Interactive theorem provers}: Coq, Isabelle/HOL, TLAPS (the TLA$^+$ proof system), Lean. Paxos, Raft, PBFT and many CRDTs have been verified this way. Proofs are long: Verdi's Raft safety proof is around 50{,}000 lines of Coq.
+  \item \textbf{Decidable fragments}: Ivy's EPR approach makes inductiveness checks automatic; Padon et al.\ (OOPSLA 2017) verified Paxos, Multi-Paxos, Vertical Paxos, Fast Paxos and Flexible Paxos by transforming them into EPR via abstraction, with invariants of manageable size.
+  \item \textbf{Mypyvy, Verus, Dafny}: SMT-backed verifiers for protocol models and code.
+\end{itemize}
+
+\section{Automated invariant inference}
+
+Finding inductive invariants is the bottleneck. Recent research automates it for distributed protocols:
+\begin{itemize}
+  \item \textbf{I4} (Ma et al., SOSP 2019): model-check a small instance, generalise its invariant to all sizes, check inductiveness with Ivy.
+  \item \textbf{IC3PO} (Goel and Sakallah, 2021): IC3/PDR with symmetry-aware generalisation.
+  \item \textbf{DistAI} (Yao et al., OSDI 2021): data-driven enumeration of candidate invariants from sampled reachable states, then refinement.
+  \item \textbf{DuoAI} (OSDI 2022), \textbf{SWISS} (Hance et al., NSDI 2021), \textbf{P-FOL-IC3} (Koenig et al., 2022), and \textbf{endive} (Schultz, Dardik and Tripakis, 2022) for TLA$^+$.
+\end{itemize}
+These tools now infer invariants for protocols like Paxos variants and simplified Raft within minutes to hours, though full production protocols remain challenging. Large language models have recently been explored for proposing invariants and proof steps, with promising early results when coupled with a checker that rejects incorrect suggestions.
+
+\section{Verified implementations}
+
+\paragraph{IronFleet} (Hawblitzel et al., SOSP 2015): verified a Paxos-based replicated state machine library and a sharded key-value store in Dafny, from high-level spec through protocol to implementation, proving both safety and liveness. The approach layers refinement: implementation refines protocol, protocol refines spec, using TLA-style reasoning embedded in Dafny.
+
+\paragraph{Verdi} (Wilcox et al., PLDI 2015): a Coq framework where systems are written against an idealised network model and \emph{verified system transformers} lift them to tolerate failures (e.g.\ a transformer adding sequence numbers and retransmission to tolerate message loss). Raft was verified in Verdi and extracted to OCaml.
+
+\paragraph{Others.} Chapar (causal consistency, POPL 2016); Disel (distributed separation logic, POPL 2018); Aneris (higher-order distributed separation logic in Iris, 2020); Grove (crash-safe distributed systems in Perennial/Iris, SOSP 2023, verifying a replicated key-value store in Go with reconfiguration and leases); Verus-based systems; and AWS's use of Dafny for its authorisation engine (Cedar) and cryptographic libraries.
+
+\begin{keyidea}[Where proofs pay off]
+  Full implementation verification costs several lines of proof per line of code, so it's reserved for small, critical components. But verified systems have had dramatically fewer bugs than unverified ones in empirical studies; Fonseca et al.\ (EuroSys 2017) found bugs in verified systems only at the boundaries of what was verified (shim layers, unverified libraries, specification gaps), not inside the proofs.
+\end{keyidea}
+
+\section{Lightweight formal methods in industry}
+
+AWS reported (Bornholt et al., SOSP 2021) on verifying ShardStore, S3's storage node, with \emph{lightweight} methods: executable reference models written in Rust alongside the implementation, property-based testing checking conformance, stateless model checking (via the Shuttle and Loom tools) for concurrency, and crash-consistency checking. The approach was deliberately designed to be maintained by the engineering team, not formal methods experts, and caught issues before production. Brooker and Desai's 2025 \emph{CACM} article ``Systems Correctness Practices at AWS'' summarises a portfolio of such methods.
+
+\paragraph{Trace validation.} Rather than verifying code, record traces from a running implementation and check they conform to the formal specification (Cirstea, Kuppe, Merz and others for TLA$^+$; MongoDB's ``eXtreme modelling''). This finds divergence between spec and code cheaply.
+
+\section{Systematic and deterministic testing}
+
+\paragraph{Model checking implementations.} MoDist (2009) and SAMC (Leesatapornwongsa et al., OSDI 2014) intercept messages and failures in real distributed systems to systematically explore orderings, with semantic reductions (symmetry, local independence) to prune redundant interleavings. FlyMC and others scale this further.
+
+\paragraph{Deterministic simulation testing.} FoundationDB (Zhou et al., SIGMOD 2021) is the canonical example: the whole system runs single-threaded under a simulator that controls network, disk and time; ``buggification'' injects failures and odd behaviours throughout the code; every run is reproducible by seed. This allowed FoundationDB to run the equivalent of trillions of hours of simulated cluster time. Antithesis commercialised a hypervisor-level version for arbitrary software. The trade-off: code must avoid non-determinism or route it through the simulator.
+
+\paragraph{Fuzzing and Jepsen.} Jepsen (Book~II) combines fault injection with consistency checking (Knossos, Elle). Mallory (Meng et al., CCS 2023) applies greybox fuzzing with feedback from Lamport-timeline coverage to distributed systems, finding new bugs in Jepsen-tested systems. Coverage metrics for distributed state remain an open problem.
+
+\paragraph{Randomised testing of protocols.} Random walks over large state spaces find bugs that exhaustive search misses for lack of depth; PCT (probabilistic concurrency testing, Burckhardt et al., 2010) gives probabilistic guarantees of finding bugs of a given depth.
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item State explosion, parameterisation, unbounded data and failures make verification hard.
+    \item TLA$^+$, P and Ivy are widely used for protocol design; small-scope model checking catches most design bugs.
+    \item Deductive proofs need inductive invariants; decidable fragments and automated inference (I4, DistAI, IC3PO, endive) reduce effort.
+    \item IronFleet, Verdi and Grove verify implementations end to end; bugs in verified systems lie at verification boundaries.
+    \item Industry favours lightweight methods, trace validation, deterministic simulation and systematic testing.
+  \end{itemize}
+\end{summarybox}
+
+\section*{Research directions}
+Scaling invariant inference to production protocols (Raft with reconfiguration, EPaxos); verifying performance and liveness properties (e.g.\ absence of metastability); coverage notions for distributed testing; using language models to write specifications and proofs, checked by verifiers; verification across the spec--code gap at low cost.
+
+\begin{exercises}
+  \item Write a TLA$^+$ specification of the two-phase commit protocol and state the invariant that no participant commits while another aborts. What happens to the invariant if the coordinator can crash?
+  \item Explain why the small-scope hypothesis makes TLC effective for Paxos even though Paxos must be correct for all $n$. Give a protocol bug that would \emph{not} appear with 3 nodes.
+  \item Pick a published distributed-systems bug (from Jepsen or a postmortem). Which verification or testing technique in this chapter would most likely have caught it, and at what cost?
+\end{exercises}

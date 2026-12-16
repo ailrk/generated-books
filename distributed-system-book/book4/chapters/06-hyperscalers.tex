@@ -1,0 +1,57 @@
+\chapter{The Hyperscalers and Their Challengers}
+\label{ch:hyperscalers}
+
+\epigraph{Your margin is my opportunity.}{Jeff Bezos}
+
+Three American companies run most of the world's rented computing. This chapter describes how each got there, how they differ, and who challenges them: Oracle, the GPU ``neoclouds,'' independent platforms built on top of the hyperscalers, and AI companies that are becoming infrastructure providers themselves.
+
+\section{Amazon Web Services}
+
+AWS grew out of Amazon's internal efforts in the early 2000s to standardise its infrastructure into reusable services, and out of the realisation that other companies would pay for the same thing. It launched S3 (storage) and SQS (queues) in 2006 and EC2 (virtual machines) the same year. It had the market largely to itself for several years, and its breadth (hundreds of services) and its developer mindshare made it the default for start-ups.
+
+AWS's culture emphasises operational excellence and decentralised ``two-pizza'' teams. Its weaknesses, as seen by critics: a sprawling, complex catalogue; a perception of being slower than rivals to capitalise on generative AI in 2023; and dependence on its oldest and largest region, us-east-1, whose outages (2017, 2021, 2025) have repeatedly affected large parts of the internet. AWS responded to the AI wave with its own Trainium chips, the Bedrock model platform, and a deep partnership with Anthropic, in which Amazon invested billions and for which it built some of the largest AI training clusters in the world.
+
+\section{Microsoft Azure}
+
+Microsoft launched Azure in 2010 and initially lagged. Under Satya Nadella, who became CEO in 2014, it reoriented the company around cloud. Azure's advantage was enterprise relationships: companies already ran Windows Server, SQL Server, Active Directory and Office, and Microsoft could bundle, discount and integrate. Microsoft 365 (formerly Office 365) made it one of the largest SaaS providers too.
+
+Microsoft's 2019 investment in OpenAI, expanded to over \$13 billion, made Azure the exclusive cloud for OpenAI's models for several years and drove rapid AI-related growth. The relationship was restructured in 2025, loosening exclusivity and allowing OpenAI to buy capacity from other providers (including Oracle, Google and CoreWeave), while Microsoft retained significant rights. Microsoft's licensing practices, which made running Windows Server and other Microsoft software more expensive on rival clouds, became the central concern of competition regulators in the UK and EU (\cref{ch:regulation}).
+
+\section{Google Cloud}
+
+Google had arguably the world's most advanced internal infrastructure (Borg, Spanner, its global network, TPUs) but was slow to sell it. Google App Engine (2008) was an early platform service; Google Compute Engine followed in 2012. Under Diane Greene (2015) and Thomas Kurian (from 2019), Google Cloud pursued enterprises aggressively, became profitable in 2023, and in 2025--2026 grew faster than its two larger rivals, helped by AI: its Gemini models, TPU capacity (now sold to outside AI labs, sometimes for deployment in customers' own data centres), and data-analytics strengths (BigQuery). In 2025 Google agreed to acquire the cloud-security company Wiz for about \$32 billion, its largest acquisition ever.
+
+\section{Oracle and the AI contracts}
+
+Oracle, the database giant, was a late and minor cloud player until AI. Its Oracle Cloud Infrastructure (OCI), redesigned around 2016, offered aggressive pricing and good network performance, and Oracle proved willing to build very large GPU clusters quickly for AI customers. In 2025 Oracle announced enormous multi-year contracts, most prominently with OpenAI as part of the ``Stargate'' data-centre programme, and reported a contracted backlog in the hundreds of billions of dollars. This transformed Oracle's growth profile, but also its balance sheet: it took on large amounts of debt to build data centres, and its fortunes became closely tied to the ability of a few AI customers to pay.
+
+\section{Neoclouds}
+
+A new category of \term{neoclouds} emerged around 2023: companies specialised in renting GPU capacity for AI. CoreWeave, originally a cryptocurrency-mining operation, became the largest, went public in March 2025, and signed multi-billion-dollar contracts with Microsoft, OpenAI, Meta and others. Others include Lambda, Crusoe, Nebius (spun out of Yandex), Together AI and many regional players. Neoclouds offer fast access to the newest Nvidia hardware, simpler pricing and AI-specific engineering; their risks are customer concentration, heavy debt financed against GPU collateral, and dependence on Nvidia supply and on a few large customers who are also their competitors.
+
+\section{Platforms on top}
+
+A large ecosystem of companies builds platforms that run on the hyperscalers, often competing with the hyperscalers' own services:
+\begin{itemize}
+  \item \textbf{Data}: Snowflake and Databricks (data warehousing, lakehouses and AI); MongoDB, Confluent (Kafka; acquired by IBM in March 2026 for about \$11 billion), Elastic and others.
+  \item \textbf{Edge and security}: Cloudflare, Akamai, Fastly, Zscaler, CrowdStrike, Palo Alto Networks.
+  \item \textbf{Developer platforms}: Vercel, Netlify, GitHub (owned by Microsoft), GitLab, Datadog for observability.
+\end{itemize}
+These companies have a ``frenemy'' relationship with the clouds: they are major customers, are sold through the clouds' marketplaces (which count toward customers' spending commitments), and compete with first-party services. Their success shows the hyperscalers don't capture every layer; their dependence shows how much of the industry rests on three providers.
+
+\section{AI companies as infrastructure}
+
+By 2026 the line between AI lab and cloud provider had blurred. OpenAI's Stargate programme, with partners including Oracle, SoftBank and others, aimed to build many gigawatts of data-centre capacity; Anthropic sold model access directly and through all three hyperscalers' marketplaces and, by Synergy's count, became large enough as a provider of AI cloud services to appear in the cloud market's top ten; xAI, merged into SpaceX in 2026, built its own giant GPU clusters. AI labs were simultaneously the hyperscalers' largest customers, their partners, and potential future competitors.
+
+\begin{keyidea}[Scale economies, and their limits]
+  The hyperscalers' advantages compound: buying power, custom hardware, global networks, operational experience, and an ecosystem of tools and trained engineers. Yet AI showed that a new workload with different requirements (dense GPU clusters, huge power draws, fast deployment) can open space for new entrants, at least for a time.
+\end{keyidea}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item AWS pioneered the cloud and remains the largest; Microsoft leveraged enterprise relationships and OpenAI; Google leveraged infrastructure and AI to grow fastest.
+    \item Oracle and neoclouds such as CoreWeave grew rapidly on AI contracts, financed heavily with debt and concentrated on few customers.
+    \item Independent platforms (Snowflake, Databricks, Cloudflare, Datadog) build on the hyperscalers while competing with them.
+    \item AI labs have become infrastructure builders and providers, blurring the boundaries of the cloud market.
+  \end{itemize}
+\end{summarybox}

@@ -1,0 +1,88 @@
+\chapter{Induction, Coinduction and Fixed Points}
+\label{ch:coind}
+
+\epigraph{Induction is about finite things built up; coinduction is about infinite things observed.}{After Davide Sangiorgi}
+
+Inductive definitions and proofs are the bread and butter of PL; coinductive ones are the less familiar dual, needed for infinite behaviour, bisimulation, and many equivalence proofs. This chapter puts both on a common footing via lattice-theoretic fixed points, and develops the proof techniques (rule induction, well-founded induction, coinduction, up-to techniques, and guarded recursion) used throughout the book.
+
+\section{Monotone operators and Knaster--Tarski}
+
+Let $(L, \sqsubseteq)$ be a complete lattice (every subset has a join and a meet). For us $L$ is usually $\mathcal{P}(U)$, the subsets of a universe $U$ of judgements, ordered by inclusion.
+
+\begin{theorem}[Knaster--Tarski]
+  If $F : L\to L$ is monotone, then $F$ has a least fixed point $\mu F = \bigsqcap\{x \mid F(x)\sqsubseteq x\}$ and a greatest fixed point $\nu F = \bigsqcup\{x\mid x\sqsubseteq F(x)\}$.
+\end{theorem}
+
+Call $x$ \term{$F$-closed} if $F(x)\sqsubseteq x$ and \term{$F$-consistent} (or a post-fixed point) if $x\sqsubseteq F(x)$. Immediately:
+\begin{description}[leftmargin=1.2em, style=nextline]
+  \item[Induction] If $x$ is $F$-closed then $\mu F\sqsubseteq x$.
+  \item[Coinduction] If $x$ is $F$-consistent then $x\sqsubseteq\nu F$.
+\end{description}
+
+A set of inference rules $R$ over $U$ defines $F_R(S) = \{c \mid (P, c)\in R,\ P\subseteq S\}$, the conclusions derivable in one step from premises in $S$. Then $\mu F_R$ is the set of judgements with finite derivations, and $\nu F_R$ the set with possibly infinite (well-founded or not) derivations. ``$P$ holds of all derivable judgements'' is exactly ``$\{u \mid P(u)\}$ is $F_R$-closed'', i.e.\ every rule preserves $P$: rule induction.
+
+\paragraph{Iterative characterisation.} If $F$ is $\omega$-continuous (preserves joins of $\omega$-chains), $\mu F = \bigsqcup_n F^n(\bot)$. Dually, if $F$ is $\omega$-cocontinuous, $\nu F = \bigsqcap_n F^n(\top)$. Rule sets with finitely many premises per rule give continuous $F_R$, so derivable judgements are those with derivations of finite height. Without finiteness, transfinite iteration is needed.
+
+\section{Inductive proof techniques}
+
+\paragraph{Mutual and nested induction.} Mutually defined judgements (e.g.\ typing for expressions and for declarations) are a single fixed point on a disjoint union; proofs must strengthen hypotheses to cover all judgements simultaneously.
+
+\paragraph{Strengthening the induction hypothesis.} Many proofs fail as stated and succeed for a generalisation; e.g.\ preservation for open terms requires the substitution lemma generalised to arbitrary contexts $\Gamma, x{:}\sigma, \Delta$.
+
+\paragraph{Well-founded and lexicographic induction.} Cut elimination (\cref{ch:prooftheory}) uses induction on (cut formula size, derivation height) lexicographically. Termination of first-order rewriting uses multiset or recursive path orderings (Dershowitz, 1982).
+
+\paragraph{Induction on types: logical relations.} Normalisation proofs define predicates by induction on types and then prove the fundamental lemma by induction on typing derivations (\cref{ch:equiv}). The definition is not by induction on derivations, which is what makes it powerful.
+
+\section{Coinduction}
+
+\begin{definition}[Streams]
+  Let $A^\omega$ be infinite sequences over $A$. Define $F(R) = \{(s, t) \mid \mathit{hd}\,s = \mathit{hd}\,t \land (\mathit{tl}\,s, \mathit{tl}\,t)\in R\}$. Then $\nu F$ is equality on streams.
+\end{definition}
+To prove two streams equal, exhibit a relation $R$ containing them that is $F$-consistent: related streams have equal heads and related tails.
+
+\begin{worked}[A coinductive proof]
+Define $\mathit{nats}_n = n :: \mathit{nats}_{n+1}$ and $\mathit{map}\,f\,(x::s) = f\,x :: \mathit{map}\,f\,s$. Claim: $\mathit{map}\,(+1)\,\mathit{nats}_n = \mathit{nats}_{n+1}$ for all $n$. Let $R = \{(\mathit{map}\,(+1)\,\mathit{nats}_n,\ \mathit{nats}_{n+1}) \mid n\in\Nat\}$. Heads: $n+1 = n+1$. Tails: $(\mathit{map}\,(+1)\,\mathit{nats}_{n+1},\ \mathit{nats}_{n+2})\in R$. So $R\subseteq\nu F$.
+\end{worked}
+
+\paragraph{Bisimulation.} For a labelled transition system $(S, \Lambda, \to)$, define
+\[
+  F(R) = \{(p,q) \mid \forall p\xrightarrow{a}p'.\,\exists q\xrightarrow{a}q'.\,(p',q')\in R \;\land\; \forall q\xrightarrow{a}q'.\,\exists p\xrightarrow{a}p'.\,(p',q')\in R\}
+\]
+Bisimilarity $\sim$ is $\nu F$, and a bisimulation is an $F$-consistent relation. Sangiorgi's ``On the Origins of Bisimulation and Coinduction'' (2009) traces the idea to Park (1981), Milner, and independently to modal logic (van Benthem) and set theory (Aczel's non-well-founded sets, 1988).
+
+\paragraph{Coinductive big-step semantics.} Leroy and Grall (2009) define divergence coinductively: $e \Uparrow$ is the greatest fixed point of rules like
+\[
+  \inferrule{e_1\Uparrow}{e_1\,e_2\Uparrow} \qquad \inferrule{e_1\bigstep\lam{x}{e} \\ e_2\bigstep v \\ \subst{e}{v}{x}\Uparrow}{e_1\,e_2\Uparrow}
+\]
+(interpreted coinductively, so infinite derivations are allowed). Together with inductive $\bigstep$, this gives a big-step semantics that distinguishes divergence from getting stuck, used in CompCert's behaviour preservation proofs.
+
+\section{Up-to techniques and parameterised coinduction}
+
+Exhibiting an exact bisimulation can be laborious. \term{Up-to techniques} allow $R$ to be consistent ``up to'' some closure: $R\subseteq F(g(R))$ for a sound function $g$, such as up-to-equivalence, up-to-context, up-to-bisimilarity. Pous and Sangiorgi's theory of \term{compatible functions} (2007, 2016) systematises which $g$ are sound: if $g\circ F\sqsubseteq F\circ g$, then $g$ is sound. The \term{companion} (Pous, 2016) is the largest compatible function and subsumes all others.
+
+In proof assistants, raw coinduction is awkward because Rocq's guardedness checker is syntactic. \term{Parameterised coinduction} (paco; Hur, Neis, Dreyer and Vafeiadis, 2013) provides an incremental, compositional coinduction principle: $G_F(r) = \nu(\lambda x.\,F(r\cup x))$, with accumulation $G_F(r)\supseteq x \iff G_F(r\cup x)\supseteq x$. It is widely used in compiler-correctness and interaction-tree developments.
+
+\section{Guarded recursion}
+
+A different approach replaces coinduction with a \term{later} modality $\triangleright$ (Nakano, 2000; Birkedal, M{\o}gelberg, Schwinghammer and St{\o}vring, 2011). Recursive definitions are allowed if every recursive occurrence is guarded by $\triangleright$, with fixed points given by L\"ob's rule:
+\[
+  \inferrule{\Gamma, \triangleright P\vdash P}{\Gamma\vdash P}\;\rulename{L\"ob}
+\]
+Models are presheaves over $\omega$ (the ``topos of trees''), where $\triangleright P$ at stage $n+1$ is $P$ at stage $n$. Step-indexed logical relations (\cref{ch:soundness}) are a concrete instance; Iris (\cref{ch:logics3}) builds $\triangleright$ into its logic; guarded and clocked type theories (Atkey and McBride, 2013; Bizjak et al., 2016) internalise it in type theory, including \term{guarded cubical type theory}.
+
+\section{Initial algebras and final coalgebras}
+
+Category theory gives the most general view (\cref{ch:cat3}). For a functor $F$, an inductive type is an \term{initial $F$-algebra} $\mu F$: for every algebra $\phi : F\,A\to A$ there is a unique homomorphism $\mathit{fold}\,\phi : \mu F\to A$. A coinductive type is a \term{final $F$-coalgebra} $\nu F$: for every coalgebra $\psi : A\to F\,A$ there is a unique $\mathit{unfold}\,\psi : A\to\nu F$. Uniqueness is the proof principle: induction for $\mu F$, coinduction for $\nu F$. Lambek's lemma says the structure maps are isomorphisms, $F(\mu F)\cong\mu F$. Rutten's ``Universal Coalgebra'' (2000) develops coalgebra as a general theory of systems, with bisimulation arising from the functor.
+
+\begin{keyidea}
+  Every inductive definition comes with an induction principle and every coinductive definition with a coinduction principle, both consequences of Knaster--Tarski. Choosing the right fixed point (least for finite derivations and terminating behaviour, greatest for infinite behaviour and observational equivalence) is often the crux of a semantic definition.
+\end{keyidea}
+
+\begin{exercises}
+  \item Show that for any monotone $F$ on $\mathcal{P}(U)$, $\mu F\subseteq\nu F$. Give rules where they differ.
+  \item Prove coinductively that $\mathit{zip}\,(\mathit{evens}\,s)\,(\mathit{odds}\,s) = s$ for interleaving functions on streams.
+  \item Prove that bisimilarity is an equivalence relation and is itself a bisimulation.
+  \item Show that up-to-bisimilarity is sound but ``up-to-union with $\sim$ on the left only'' requires care. (Hint: Milner's weak bisimulation up to weak bisimilarity is unsound.)
+  \item Define the stream functor $F\,X = A\times X$ and show that $\nu F$ is (isomorphic to) $A^\omega$.
+  \item Using L\"ob's rule, derive a fixed-point combinator for guarded recursive types.
+\end{exercises}

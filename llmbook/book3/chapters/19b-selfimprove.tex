@@ -1,0 +1,90 @@
+\chapter{Self-Improvement and Synthetic Feedback}
+\label{ch:selfimprove}
+
+\epigraph{I am always doing that which I cannot do, in order that I may learn how to do it.}{Pablo Picasso}
+
+Can a model improve itself, generating its own training data, judging its own outputs, and learning from the result? Self-improvement loops underlie many recent advances (rejection sampling, constitutional AI, reasoning distillation) and raise both hopes of rapid progress and worries about runaway or degenerate dynamics. This chapter organises the methods and their limits.
+
+\section{The basic loop}
+
+Nearly all self-improvement methods share a structure:
+\begin{enumerate}
+  \item \textbf{Generate}: the model produces candidate outputs for a set of prompts.
+  \item \textbf{Evaluate}: a filter scores the candidates: a verifier, a reward model, the model itself as judge, or an environment.
+  \item \textbf{Train}: update the model on the better candidates (SFT) or on the scores (RL or preference optimisation).
+  \item \textbf{Repeat}, with the improved model.
+\end{enumerate}
+The loop can only improve the model if the evaluator provides information the generator doesn't already have. Formally: if evaluation adds no information beyond the model's own distribution, iterating can at best sharpen existing capability and at worst collapse it (\cref{ch:data}).
+
+\section{Expert iteration and rejection sampling}
+
+\paragraph{STaR} (Zelikman et al., 2022) bootstraps reasoning: generate rationales and answers; keep rationales that reach the correct answer; for failures, ``rationalise'' by providing the answer as a hint and generating a rationale that reaches it; fine-tune on the kept rationales; repeat. \textbf{Rejection-sampling fine-tuning} (RFT) and \textbf{ReST} (Gulcehre et al., 2023) generalise this: sample many outputs, filter by reward, fine-tune, repeat. These are forms of \term{expert iteration}, connected to policy improvement in RL: filtered SFT approximates a policy-gradient step with a binary reward.
+
+\begin{derivation}[Filtered SFT as RL]
+  Fine-tuning on samples with reward $R(y) = 1$ maximises $\E_{y\sim\pi_{\text{old}}}[R(y)\log\pi_\theta(y)]$. Its gradient at $\theta = \theta_{\text{old}}$ is $\E_{y\sim\pi_{\text{old}}}[R(y)\nabla\log\pi_\theta(y)]$, the REINFORCE gradient (\cref{ch:rl}) without a baseline, using only positive examples. So expert iteration is on-policy RL with a crude, variance-heavy estimator, which explains both its simplicity and why proper RL with baselines and negatives tends to work better.
+\end{derivation}
+
+\section{Self-play}
+
+In games, self-play produced superhuman performance (AlphaGo Zero, AlphaZero): the agent's opponent improves as it does, providing an automatic curriculum. Language analogues:
+\begin{itemize}
+  \item \textbf{Proposer--solver loops}: one role generates problems at the frontier of difficulty, another solves them, with rewards for the proposer when problems are hard but solvable (Absolute Zero, Zhao et al., 2025, generated coding and reasoning tasks verified by execution).
+  \item \textbf{Adversarial games}: attacker and defender models for red-teaming; debate (\cref{ch:alignment}).
+  \item \textbf{Self-play fine-tuning} (SPIN, Chen et al., 2024): train the model to distinguish its own outputs from human data, iterating until it can't.
+\end{itemize}
+Unlike Go, language tasks rarely have an objective win condition, so self-play needs verifiers or judges that can't be gamed, which is the hard part.
+
+\section{Self-judgement and self-rewarding}
+
+Models can evaluate their own outputs: Constitutional AI (\cref{ch:prefs}) uses self-critique against principles; \textbf{Self-Rewarding Language Models} (Yuan et al., 2024) had a model generate responses, judge them with an LLM-as-judge prompt, and train with DPO on the resulting preferences, improving both generation and judging over iterations. \textbf{Meta-rewarding} adds a level, judging the judgements.
+
+Limits: self-judges share the generator's blind spots and biases (self-preference, \cref{ch:eval3}), and gains tend to plateau after a few iterations. Generation--verification gaps matter: self-improvement works best where checking is easier than producing (maths verification, code testing, factual lookup), and poorly where it isn't.
+
+\section{Synthetic data from stronger models}
+
+The most effective ``self''-improvement often isn't self at all: distillation from stronger models (\cref{ch:reasoningrl,ch:infsys}). Within a lab, a strong model trained with expensive RL generates data to train the next base or smaller models, a cross-generational loop. Questions include how much a student can exceed its teacher (weak-to-strong results, \cref{ch:alignment}, suggest some), and the legal and terms-of-service status of distilling from others' models.
+
+\section{When does self-improvement work?}
+
+A useful summary of conditions:
+\begin{enumerate}
+  \item \textbf{An external or asymmetric signal}: verifiers, environments, execution, or a generation--verification gap.
+  \item \textbf{Diversity}: enough exploration that the filtered set contains genuinely new successes, not just repeats; entropy collapse stalls loops.
+  \item \textbf{Anchoring to real data}: mixing human or real-world data prevents drift and collapse.
+  \item \textbf{A curriculum}: tasks at the edge of competence, since too easy gives no signal and too hard gives no successes.
+\end{enumerate}
+
+\section{Recursive self-improvement and AI-accelerated research}
+
+A long-standing speculation (I.\,J. Good, 1965) is that an AI able to improve AI could trigger rapid, compounding progress. Current self-improvement loops are narrow and plateau, but AI systems increasingly contribute to AI research itself: writing kernels, running experiments, proposing architectures and data pipelines (\cref{ch:codemath}). Labs' safety frameworks treat ``automated AI R\&D'' as a key capability threshold, and evaluations such as RE-Bench and MLE-bench track it. Whether and how fast such feedback loops could accelerate progress is one of the most consequential open questions for forecasting.
+
+\begin{keyidea}
+  Self-improvement loops (generate, evaluate, train) work when evaluation provides information the generator lacks: verifiers, environments, execution, or genuine checking asymmetries. Without that, they sharpen at best and collapse at worst. Expert iteration is a crude form of RL; self-play and self-rewarding extend the loop; AI-assisted AI research is where the stakes are highest.
+\end{keyidea}
+
+\section{Research frontier}
+
+\begin{itemize}
+  \item Self-improvement in domains without verifiers, using rubrics, debates or learned critics that resist gaming.
+  \item Open-ended task generation that keeps producing useful curricula.
+  \item Measuring and forecasting AI contributions to AI research.
+\end{itemize}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Self-improvement = generate, evaluate, train, repeat; it needs informative evaluation.
+    \item STaR, RFT and ReST are expert iteration: REINFORCE with positives only.
+    \item Self-play needs objective outcomes; in language, verifiers or robust judges stand in.
+    \item Self-rewarding improves judging and generation for a few iterations, then plateaus.
+    \item Success requires external signal, diversity, real-data anchoring and curricula; AI-assisted AI research raises the stakes.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Show that filtered SFT on successful samples equals REINFORCE without a baseline, and explain what information is lost by discarding failures.
+  \item Give an example task with a large generation--verification gap and one with almost none. Predict where self-improvement will work.
+  \item $\star$ Design a proposer--solver self-play loop for SQL query writing. What prevents the proposer from generating trivially unsolvable or trivially easy tasks?
+\end{exercises}
+
+\section*{Notes and references}
+Zelikman et al., ``STaR'' (2022); Gulcehre et al., ``Reinforced Self-Training (ReST)'' (2023); Anthony et al., ``Thinking Fast and Slow with Deep Learning and Tree Search'' (expert iteration, 2017); Silver et al., ``Mastering the Game of Go without Human Knowledge'' (2017); Chen et al., ``Self-Play Fine-Tuning'' (2024); Yuan et al., ``Self-Rewarding Language Models'' (2024); Zhao et al., ``Absolute Zero'' (2025); Good, ``Speculations Concerning the First Ultraintelligent Machine'' (1965); Wijk et al., ``RE-Bench'' (2024); Chan et al., ``MLE-bench'' (2024).

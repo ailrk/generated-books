@@ -1,0 +1,70 @@
+\chapter{The Tooling Industry}
+\label{ch:tooling}
+
+\epigraph{We shape our tools and thereafter our tools shape us.}{John Culkin, after Marshall McLuhan}
+
+A language's success depends heavily on its tools: compilers, editors, debuggers, build systems, package managers, linters, analysers, test frameworks, and now AI assistants. Around these tools has grown an industry worth tens of billions of dollars. This chapter surveys it.
+
+\section{Compilers: from products to commons}
+
+Compilers were once major commercial products. In the 1980s, Borland (Turbo Pascal, Turbo C), Microsoft (Microsoft C, QuickBASIC), Watcom, Zortech, Lattice, and vendors of Ada compilers competed on speed, price and integrated environments. Today the dominant compilers are open source:
+\begin{itemize}
+  \item \textbf{GCC} (Stallman, 1987): the compiler of the GNU/Linux world.
+  \item \textbf{LLVM/Clang} (Lattner and Adve, 2000--; Clang from 2007): permissively licensed, modular, adopted by Apple, Google, Sony, Intel, AMD, Nvidia, ARM and others as the basis of their toolchains, and by most new languages (Rust, Swift, Julia, Zig) as a back end. LLVM's permissive licence was a key reason companies preferred it over GPL-licensed GCC.
+  \item \textbf{Managed runtimes}: OpenJDK's HotSpot, .NET's RyuJIT, V8, SpiderMonkey and JavaScriptCore are developed by companies and given away.
+\end{itemize}
+Commercial compilers survive mainly in safety-critical and embedded niches (qualified compilers from AbsInt, Green Hills, IAR, Wind River), in high-performance computing (Intel's compilers, now LLVM-based; Nvidia's), and in proprietary language ecosystems.
+
+\section{Editors and IDEs}
+
+Integrated development environments bundle editing, building, debugging and navigation. Turbo Pascal (1983) popularised the integrated experience; Smalltalk environments and Lisp machines pioneered it. Visual Studio (1997), Eclipse (IBM, 2001, open-sourced) and IntelliJ IDEA (JetBrains, 2001) defined modern IDEs. JetBrains, founded in Prague in 2000, built a large, privately held business on language-aware IDEs and created Kotlin to support it.
+
+Microsoft's Visual Studio Code (2015), a free editor built on web technologies, became the most widely used editor by the late 2010s. Its \term{Language Server Protocol} (LSP, 2016) separated language intelligence from editors: a language implements one server, and every LSP-capable editor gets autocompletion, go-to-definition and diagnostics. LSP dramatically lowered the cost of good tooling for new languages and is now universal. Several AI-native editors (Cursor and others) began as forks of VS Code.
+
+\section{Build systems and package managers}
+
+Build tools (Make, 1976; Maven, Gradle, Bazel from Google's internal Blaze, Buck from Meta, CMake) and package managers (CPAN 1995, RubyGems, npm 2010, pip/PyPI, Cargo, Go modules) determine how easily code is shared. Rust's Cargo is often cited as a major reason for Rust's adoption: one standard tool for building, testing, documenting and publishing. C and C++ notoriously lack a standard package manager, a persistent tax on their ecosystems. Python's packaging has been a long-running source of pain, eased by newer tools (such as the Rust-based \texttt{uv}, from Astral, in 2024).
+
+\section{Static analysis and security tools}
+
+A commercial market for static analysis grew from research (\cref{ch:academia}):
+\begin{itemize}
+  \item \textbf{Coverity} (Stanford spinout, 2002; acquired by Synopsys in 2014; Synopsys's software integrity business was sold to private equity in 2024 and renamed Black Duck).
+  \item \textbf{Semmle/CodeQL} (Oxford spinout, acquired by GitHub in 2019), now free for open-source projects and integrated into GitHub's security products.
+  \item \textbf{SonarSource}, \textbf{Veracode}, \textbf{Checkmarx}, \textbf{Snyk} and others in application security.
+  \item \textbf{AbsInt} (Astr\'ee, CompCert, worst-case execution time analysis), \textbf{MathWorks Polyspace}, \textbf{TrustInSoft} for sound analysis of C in safety-critical industries.
+\end{itemize}
+Large companies build their own: Google's Tricorder platform, Meta's Infer and Zoncolan, Microsoft's analysis tools derived from PREfix/PREfast and SLAM. Bessey et al.'s ``A Few Billion Lines of Code Later'' (2010) is a candid account of the gap between analysis theory and what customers accept: social factors (false positives, explaining warnings, developer trust) matter as much as algorithms.
+
+\section{Testing, fuzzing and observability}
+
+Testing frameworks (JUnit, pytest), property-based testing (QuickCheck, 2000, and its many ports), coverage-guided fuzzing (AFL, 2013; libFuzzer; Google's OSS-Fuzz, which by the mid-2020s had found tens of thousands of bugs in open-source projects) and sanitisers (AddressSanitizer, 2012) turned research ideas into everyday practice. Many of these tools exist because C and C++ are memory-unsafe (\cref{ch:security}).
+
+\section{AI coding tools}
+
+Since GitHub Copilot's preview in 2021, AI coding assistants have become the fastest-growing part of the tooling market. Products include code completion, chat assistants inside IDEs, AI-native editors, and autonomous coding agents that edit repositories, run tests and open pull requests. By 2025 several companies in this space reported annual revenues in the hundreds of millions of dollars, and surveys showed a large majority of professional developers using some AI assistance. \Cref{ch:ai} discusses the effects on languages, productivity and work.
+
+\section{The economics of developer tools}
+
+Developer tools are a peculiar market. Developers are reluctant to pay for tools; many key tools are free (often subsidised by platform companies); and the buyer (a company) is not the user (a developer). Business models include:
+\begin{itemize}
+  \item Per-seat licences (JetBrains, Visual Studio Enterprise).
+  \item Open core: free tool, paid enterprise features (GitLab, SonarQube).
+  \item Platform bundling: free tools that sell clouds or code hosting (VS Code, GitHub, cloud SDKs).
+  \item Usage-based AI pricing (per seat or per token).
+\end{itemize}
+
+\begin{keyidea}
+  Tools are where language theory meets the programmer's day. LSP, Cargo, sanitisers and static analysers have arguably done as much for programmer productivity and software quality as language features themselves, and the tooling industry is now being reshaped by AI.
+\end{keyidea}
+
+\begin{summarybox}
+\begin{itemize}
+  \item Compilers moved from commercial products to open-source commons (GCC, LLVM); commercial compilers survive in niches.
+  \item IDEs and VS Code with the Language Server Protocol define the programmer's environment.
+  \item Package managers and build tools strongly influence adoption.
+  \item Static analysis grew into an industry from research; social factors dominate its adoption.
+  \item Fuzzing and sanitisers are standard practice, largely because of memory-unsafe languages.
+  \item AI coding tools are the fastest-growing segment and are reshaping the market.
+\end{itemize}
+\end{summarybox}

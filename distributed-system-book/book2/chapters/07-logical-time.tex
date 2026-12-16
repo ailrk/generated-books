@@ -1,0 +1,117 @@
+\chapter{Logical Time and Causality}
+\label{ch:logical}
+
+\epigraph{The concept of time is fundamental to our way of thinking. It is derived from the more basic concept of the order in which events occur.}{Leslie Lamport, 1978}
+
+If physical clocks can't be trusted to order events, what can? Lamport's answer was to stop measuring time and start tracking causality directly. This chapter develops that idea: the happened-before relation, Lamport clocks, vector clocks, and the practical variants used in real systems.
+
+\section{Events and happened-before}
+
+We model each process as a sequence of \term{events}: local computation steps, message sends, and message receipts. Lamport defined the \term{happened-before} relation $\happens$ as the smallest relation satisfying:
+\begin{enumerate}
+  \item If $a$ and $b$ are events on the same process and $a$ occurs before $b$, then $a \happens b$.
+  \item If $a$ is the sending of message $m$ and $b$ is the receipt of $m$, then $a \happens b$.
+  \item If $a \happens b$ and $b \happens c$, then $a \happens c$ (transitivity).
+\end{enumerate}
+If neither $a \happens b$ nor $b \happens a$, we write $a \concurrent b$ and say they are \term{concurrent}.
+
+Happened-before is a \term{partial order}: some pairs of events are ordered, others aren't. It captures \emph{potential causality}: $a \happens b$ means information could have flowed from $a$ to $b$. It doesn't mean $a$ actually caused $b$, only that it could have.
+
+\begin{intuition}[Light cones]
+  Lamport has said that he was inspired by special relativity, where there is no universal ``now'' and two events are causally ordered only if a light signal from one could reach the other. In a distributed system, messages play the role of light. Events outside each other's ``message cone'' are concurrent, and asking which came first is as meaningless as asking which of two distant supernovae exploded first.
+\end{intuition}
+
+\section{Lamport clocks}
+
+A \term{logical clock} assigns a number $C(e)$ to every event $e$. We want the \term{clock condition}:
+\begin{equation}
+  a \happens b \;\Longrightarrow\; C(a) < C(b).
+\end{equation}
+
+Lamport's algorithm achieves it. Each process $p$ keeps a counter $C_p$, initially 0.
+\begin{itemize}
+  \item Before any local event or send: $C_p \leftarrow C_p + 1$; the event gets timestamp $C_p$. Sends carry $C_p$.
+  \item On receiving a message with timestamp $t$: $C_p \leftarrow \max(C_p, t) + 1$; the receipt gets timestamp $C_p$.
+\end{itemize}
+
+\begin{worked}[Lamport timestamps]
+  \begin{center}
+  \begin{tikzpicture}[yscale=0.9]
+    \foreach \y/\n in {0/P, -1.3/Q, -2.6/R} { \node[font=\sffamily\small] at (-0.4,\y) {\n}; \draw[timeline] (0,\y) -- (8.2,\y); }
+    \node[ev, label={above:\scriptsize 1}] (p1) at (0.8,0) {};
+    \node[ev, label={above:\scriptsize 2}] (p2) at (2.0,0) {};
+    \node[ev, label={above:\scriptsize 3}] (p3) at (6.4,0) {};
+    \node[ev, label={below:\scriptsize 1}] (q1) at (1.0,-1.3) {};
+    \node[ev, label={below:\scriptsize 3}] (q2) at (3.2,-1.3) {};
+    \node[ev, label={below:\scriptsize 4}] (q3) at (4.4,-1.3) {};
+    \node[ev, label={below:\scriptsize 1}] (r1) at (2.8,-2.6) {};
+    \node[ev, label={below:\scriptsize 5}] (r2) at (5.6,-2.6) {};
+    \node[ev, label={below:\scriptsize 6}] (r3) at (7.0,-2.6) {};
+    \draw[msg] (p2) -- (q2); \draw[msg] (q3) -- (r2); \draw[msg] (p3) -- (r3);
+  \end{tikzpicture}
+  \end{center}
+  P's second event sends with timestamp 2. Q, at 1, receives it: $\max(1,2)+1 = 3$. Q's next event, a send, gets 4. R, at 1, receives: $\max(1,4)+1 = 5$. P's third event sends with 3; R receives: $\max(5,3)+1 = 6$.
+\end{worked}
+
+To get a \term{total order} that every process agrees on, break ties by process identifier: order events by $(C(e), \textit{pid}(e))$. Lamport used this to build a mutual exclusion algorithm in which every process keeps a queue of lock requests ordered by timestamp, and grants the lock to whoever is first in the total order, a first example of \term{state machine replication}: if every process processes the same requests in the same order, they all reach the same decisions.
+
+The converse of the clock condition doesn't hold: $C(a) < C(b)$ does not imply $a \happens b$. In the example, R's first event has timestamp 1 and Q's second has 3, but they are concurrent.
+
+\section{Vector clocks}
+
+To capture causality exactly, we need the \term{strong clock condition}:
+\begin{equation}
+  a \happens b \;\Longleftrightarrow\; V(a) < V(b).
+\end{equation}
+\term{Vector clocks}, introduced independently by Colin Fidge and Friedemann Mattern in 1988, achieve this. With $n$ processes, each process $p_i$ keeps a vector $V_i[1..n]$, initially all zeros. Entry $V_i[j]$ is the number of events at $p_j$ that $p_i$ knows about.
+\begin{itemize}
+  \item Before a local event or send at $p_i$: $V_i[i] \leftarrow V_i[i] + 1$. Sends carry $V_i$.
+  \item On receiving vector $W$: $V_i[j] \leftarrow \max(V_i[j], W[j])$ for all $j$, then $V_i[i] \leftarrow V_i[i] + 1$.
+\end{itemize}
+Vectors are compared component-wise: $V \le W$ if $V[j] \le W[j]$ for every $j$, and $V < W$ if $V \le W$ and $V \ne W$. If neither $V \le W$ nor $W \le V$, the events are concurrent.
+
+\begin{worked}[Vector clocks on the same execution]
+  Using order (P, Q, R): P's events get $[1,0,0]$, $[2,0,0]$, then later $[3,0,0]$. Q: $[0,1,0]$; on receipt of $[2,0,0]$, $[2,2,0]$; send $[2,3,0]$. R: $[0,0,1]$; on receipt of $[2,3,0]$, $[2,3,2]$; on receipt of $[3,0,0]$, $[3,3,3]$.
+
+  Compare R's first event $[0,0,1]$ with Q's $[2,2,0]$: the first is smaller in two entries and larger in one, so they're concurrent, correctly. Compare P's $[2,0,0]$ with R's $[2,3,2]$: smaller in every entry, so P's event happened before R's, through Q.
+\end{worked}
+
+\section{Vector clocks in practice}
+
+\paragraph{Detecting conflicts.} A replicated key-value store can attach a vector (one entry per replica) to each stored value. When two versions arrive, comparing their vectors tells the store whether one supersedes the other or whether they were written concurrently and conflict. Amazon's Dynamo did this, returning all concurrent versions (``siblings'') to the client to merge.
+
+\paragraph{Version vectors versus vector clocks.} Strictly, Dynamo-style systems use \term{version vectors}, which track updates to a replicated object, with one entry per replica that accepted writes, rather than vector clocks, which track all events at all processes. The mechanics are nearly identical; the distinction is what counts as an event.
+
+\paragraph{Size.} A vector has one entry per participant. With many clients writing directly, vectors can grow large. Riak initially attached client identifiers and had to prune vectors, which could cause false conflicts or lost updates; later it adopted \term{dotted version vectors}, which keep entries per replica rather than per client while still precisely tracking concurrency.
+
+\begin{pitfall}[Using wall-clock timestamps to resolve conflicts]
+  ``Last write wins'' by wall-clock timestamp looks like a simpler alternative. But a concurrent write with a slightly earlier timestamp, due to clock skew, is silently discarded, and the client was told it succeeded. Cassandra uses last-write-wins per column by default; applications that need to preserve concurrent updates must use other mechanisms (lightweight transactions, CRDTs).
+\end{pitfall}
+
+\section{Hybrid logical clocks}
+
+Pure logical clocks drift arbitrarily far from real time, so a logical timestamp can't answer ``what was the state at 3 p.m.?'' \term{Hybrid logical clocks} (HLC), proposed by Sandeep Kulkarni and colleagues in 2014, combine both. An HLC timestamp is a pair $(l, c)$, where $l$ is the largest physical time seen so far and $c$ a counter that breaks ties when $l$ doesn't advance. HLCs satisfy the clock condition, stay within the clock-synchronisation error of physical time, and fit in 64 bits. CockroachDB, YugabyteDB and MongoDB use HLC-style timestamps to order transactions.
+
+\section{Causal ordering of messages}
+
+Vector clocks also enable \term{causal broadcast}: deliver messages to every process in an order consistent with happened-before. Each message carries its sender's vector; a receiver buffers a message until it has delivered every message that causally precedes it. In a group chat, this guarantees nobody sees a reply before the message being replied to, without forcing a single total order on unrelated messages.
+
+\begin{keyidea}[Three kinds of order]
+  \emph{FIFO} order respects the order of each sender's messages. \emph{Causal} order respects happened-before across senders. \emph{Total} order has every process deliver every message in the same sequence, which requires consensus. Each is strictly stronger and more expensive than the one before.
+\end{keyidea}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Happened-before is the partial order of potential causality; events it doesn't order are concurrent.
+    \item Lamport clocks satisfy $a \happens b \Rightarrow C(a) < C(b)$ and, with tie-breaking, give a total order.
+    \item Vector clocks satisfy the converse too, so they detect concurrency; version vectors apply this to replicated data.
+    \item Hybrid logical clocks combine physical time and causality in a compact timestamp.
+    \item Vector timestamps enable causal broadcast; total order requires consensus.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Process P sends to Q, Q sends to R, R sends to P. Each process does one local event before sending. Give the Lamport and vector timestamps of all events.
+  \item Are $[3,1,0]$ and $[2,2,0]$ ordered or concurrent? $[1,2,3]$ and $[1,2,4]$?
+  \item Explain why Lamport timestamps cannot detect concurrency, using a two-process example.
+\end{exercises}

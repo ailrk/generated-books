@@ -1,0 +1,127 @@
+\chapter{Modern Architectural Variations}
+\label{ch:variants}
+
+\epigraph{Make it work, make it right, make it fast.}{Kent Beck}
+
+The basic Transformer has changed remarkably little since 2017. But a series of refinements, mostly aimed at efficiency, separate a 2017 Transformer from a 2026 frontier model. This chapter covers the most important: cheaper attention, longer contexts, mixture-of-experts, and alternatives to attention altogether.
+
+\section{Sharing keys and values: MQA and GQA}
+
+During generation, every layer stores the keys and values of every past token in the KV cache (\cref{ch:attention}). With many heads, many layers and long contexts, this cache can be larger than the model itself.
+
+\term{Multi-query attention} (MQA, 2019) lets all query heads share a \emph{single} key head and value head. \term{Grouped-query attention} (GQA, 2023) is the compromise most models now use: query heads are divided into groups, and each group shares one key/value head, say 32 query heads and 8 KV heads. This cuts the cache by a factor of 4 with little loss in quality.
+
+\begin{worked}[How big is the KV cache?]
+  For each token, each layer stores one key and one value vector per KV head:
+  \[
+    \text{bytes per token} = 2 \times L \times n_{\text{kv}} \times d_{\text{head}} \times (\text{bytes per number}).
+  \]
+  For an 8B model with $L=32$, $n_{\text{kv}}=8$, $d_{\text{head}}=128$ and 16-bit numbers: $2\times32\times8\times128\times2 = 131{,}072$ bytes, about 128\,KB per token. A 128{,}000-token conversation needs about 16\,GB of cache: as much as the model's weights. Without GQA (32 KV heads), it would be 64\,GB.
+\end{worked}
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[width=8.5cm, height=4.6cm, xmin=0, xmax=128, ymin=0, ymax=70, axis lines=left,
+      xlabel={context length (thousand tokens)}, ylabel={KV cache (GB)}, label style={font=\small}, tick label style={font=\scriptsize},
+      legend style={font=\scriptsize, draw=none, at={(0.02,0.98)}, anchor=north west}]
+      \addplot[thick, accent, domain=0:128] {0.5*x};
+      \addplot[thick, accent2, domain=0:128] {0.125*x};
+      \addplot[thick, accent3, dashed, domain=0:128] {0.035*x};
+      \addplot[thin, ink!40, dashed, domain=0:128] {16};
+      \node[font=\scriptsize, ink!60, anchor=south east] at (axis cs:126,16) {model weights (16 GB)};
+      \legend{full multi-head (32 KV heads), GQA (8 KV heads), compressed latent (MLA-like)}
+    \end{axis}
+  \end{tikzpicture}
+  \caption{KV-cache memory per sequence for an 8B-class model (16-bit). Sharing or compressing keys and values cuts long-context memory several-fold.}
+\end{figure}
+
+
+DeepSeek introduced \term{multi-head latent attention} (MLA, 2024), which compresses keys and values into a small shared ``latent'' vector per token and reconstructs them on the fly, shrinking the cache further.
+
+\section{FlashAttention: same maths, less memory traffic}
+
+A GPU has a small amount of very fast on-chip memory and a large amount of slower high-bandwidth memory (HBM). A naïve attention implementation writes the full $n\times n$ score matrix out to HBM and reads it back, and that memory traffic, not the arithmetic, dominates the run time.
+
+\term{FlashAttention} (Tri Dao and colleagues, 2022) computes \emph{exactly} the same result while never materialising the full matrix. It processes queries and keys in tiles that fit in fast memory and uses a running, numerically stable softmax to combine tiles correctly. The arithmetic is unchanged; memory traffic falls dramatically. It made long contexts practical and is now used almost universally.
+
+\begin{intuition}[Do the work where the data is]
+  Imagine cooking a meal where the fridge is in another building. Most of your time goes into walking, not cooking. FlashAttention is the chef who carries a tray of ingredients to the counter, finishes everything that needs those ingredients, and only then goes back for more.
+\end{intuition}
+
+\section{Longer contexts}
+
+Context windows grew from 2{,}048 tokens (GPT-3) to millions. Several ideas made this possible:
+\begin{itemize}
+  \item \textbf{Position interpolation and RoPE scaling}: stretch the rotation frequencies so that a model trained on 8k-token sequences can be cheaply fine-tuned to handle 128k or more.
+  \item \textbf{Sliding-window attention}: some layers attend only to the most recent few thousand tokens, while others attend globally. Information can still travel far by hopping between layers.
+  \item \textbf{Sequence parallelism and ring attention}: split a very long sequence across many GPUs, passing keys and values around a ring so each GPU sees all of them.
+  \item \textbf{Training on long documents}: models must actually practise using long contexts; architecture alone isn't enough.
+\end{itemize}
+
+\begin{pitfall}[A long window is not perfect memory]
+  A model that accepts a million tokens doesn't necessarily \emph{use} them all well. Early long-context models were good at finding a single planted fact (``needle in a haystack'') but much worse at tasks requiring them to combine many pieces of information spread across a long document. Effective context, how much the model can really reason over, is often smaller than the advertised window.
+\end{pitfall}
+
+\section{Mixture of experts}
+
+In a standard Transformer every parameter is used for every token. A \term{mixture-of-experts} (MoE) model replaces each MLP with many smaller MLPs, the ``experts,'' plus a \term{router} that sends each token to only a few of them (typically 2 to 8 out of dozens or hundreds).
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[e/.style={blk, minimum width=1.0cm, minimum height=0.6cm, font=\scriptsize\sffamily}]
+    \node[tok] (x) at (0,0) {token};
+    \node[blk, fill=bluebox, minimum width=1.6cm] (r) at (2.2,0) {router};
+    \foreach \i/\c in {1/white,2/accent!25,3/white,4/white,5/accent!25,6/white} {
+      \node[e, fill=\c] (e\i) at (4.8,{1.75-0.7*\i+0.35}) {expert \i};
+    }
+    \draw[arr] (x) -- (r);
+    \draw[arr, accent, thick] (r.east) -- (e2.west);
+    \draw[arr, accent, thick] (r.east) -- (e5.west);
+    \foreach \i in {1,3,4,6} \draw[ink!20] (r.east) -- (e\i.west);
+    \node[blk, fill=greenbox, minimum width=1.4cm] (s) at (7.2,0) {weighted\\sum};
+    \draw[arr] (e2.east) -- (s); \draw[arr] (e5.east) -- (s);
+  \end{tikzpicture}
+  \caption{A mixture-of-experts layer: the router activates only a few experts per token.}
+\end{figure}
+
+This separates two quantities that are equal in a dense model: \emph{total} parameters (how much the model can store) and \emph{active} parameters (how much compute each token costs). DeepSeek-V3 (December 2024), for example, has 671 billion total parameters but activates only about 37 billion per token. MoE models get much of the knowledge capacity of a huge model at the compute cost of a smaller one. Many frontier and open models since 2024 are MoE.
+
+The difficulties are practical. Routers tend to collapse onto a few favourite experts, so training adds incentives for balanced load. All experts must still be stored in memory, so MoE saves compute, not memory. And spreading experts across many GPUs requires heavy communication.
+
+\section{Alternatives to attention}
+
+Attention's quadratic cost has motivated a long search for alternatives with \emph{linear} cost in sequence length.
+
+\paragraph{State-space models.} Models such as S4 (2021) and \textbf{Mamba} (2023) process sequences with a recurrence, like an RNN, but designed so that training can still run in parallel. Mamba adds \emph{selectivity}: the recurrence's parameters depend on the input, so the model can choose what to remember and what to forget. Generation needs only a fixed-size state, not a growing KV cache, so per-token cost doesn't grow with context.
+
+\paragraph{Linear attention} replaces the softmax with a form that can be computed as a running sum, again giving a fixed-size state.
+
+\paragraph{Hybrids.} Pure recurrent models tend to be weaker at precise recall from long contexts (copying a phone number from 50{,}000 tokens back), something attention does naturally. So the most successful recent designs are \emph{hybrids} that interleave a few attention layers with many cheaper recurrent or linear layers, getting most of the quality at a fraction of the long-context cost.
+
+\section{Other refinements}
+
+\begin{itemize}
+  \item \textbf{Multi-token prediction}: train the model to predict several future tokens at once, which provides a richer training signal and enables faster generation.
+  \item \textbf{Better activations and norms}: SwiGLU, RMSNorm, and normalising queries and keys (``QK-norm'') for stability at scale.
+  \item \textbf{Diffusion language models}: generate a whole block of text by iterative refinement from noise rather than left to right; an active research direction with some fast commercial models.
+\end{itemize}
+
+\begin{keyidea}
+  Since 2017 the Transformer's core has stayed the same: attention plus MLPs on a residual stream. Most changes reduce the cost of memory (GQA, MLA, FlashAttention), of compute per token (MoE), or of long contexts (hybrids, sliding windows). The big gains have come from scale and training, not from radically new architectures.
+\end{keyidea}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item GQA and MLA shrink the KV cache by sharing or compressing keys and values.
+    \item FlashAttention computes exact attention with far less memory traffic.
+    \item Long contexts rely on RoPE scaling, sliding windows, sequence parallelism and long-document training.
+    \item Mixture-of-experts decouples total parameters from compute per token.
+    \item State-space models and hybrids offer linear-cost alternatives to attention.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Compute the KV cache for a 70B-class model ($L=80$, 8 KV heads of size 128, 16-bit) at a 1-million-token context.
+  \item An MoE model has 64 experts per layer, each with 100M parameters, and activates 4 per token. How many expert parameters are stored per layer, and how many are used per token?
+  \item Why might a hybrid model keep a few full-attention layers rather than replacing them all?
+\end{exercises}

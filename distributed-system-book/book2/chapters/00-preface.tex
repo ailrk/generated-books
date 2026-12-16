@@ -1,0 +1,24 @@
+\chapter{Preface}
+
+Book~I of this series gave you the whole landscape of distributed systems in a weekend's reading. This book walks the same ground again, more slowly, and looks under more of the stones.
+
+The aim is a \emph{working picture}: an understanding solid enough that you can follow a design review, read a database's documentation and know which of its promises to probe, judge a claim in a vendor's white paper, debug a strange production incident, or implement a simple consensus protocol yourself. You'll see the main algorithms in enough detail to trace them by hand, and the main formulas, each one there because it earns its place. As in Book~I, every formula is explained in words, and the words come first.
+
+\section*{What's new compared with Book I}
+
+\begin{itemize}
+  \item \textbf{More mechanism.} We'll run Paxos and Raft step by step, compute vector clocks by hand, work out quorum sizes and availability numbers, estimate tail latencies with a little probability, and trace a two-phase commit through a coordinator crash.
+  \item \textbf{More precision.} Book~I described consistency models informally. Here we state them precisely enough to tell, given a history of operations, whether it is linearizable, serializable, or merely causal.
+  \item \textbf{More of the practical craft.} Network protocols, serialisation, idempotency keys, partitioning schemes, storage engines, stream processing, service meshes, observability, testing: the parts practitioners spend their days on.
+  \item \textbf{More history and more breadth} on security, the human side of operations, and where the field is heading.
+\end{itemize}
+
+You don't need to have read Book~I, but it helps. If a passage here feels dense, the corresponding chapter of Book~I is a gentle warm-up. The economic and political story (cloud providers, data centres, markets and governments) has its own volume, Book~IV.
+
+\section*{Boxes and exercises}
+
+Alongside the familiar \emph{Intuition}, \emph{Key idea} and \emph{History} boxes, this book adds \emph{Worked examples} that carry out a calculation or trace an algorithm step by step, and \emph{Common misunderstanding} boxes that flag ideas people often get wrong. Most chapters end with a few exercises. They're optional, but trying even one or two is the fastest way to check that an idea has really landed. Answers to the numerical ones are in \cref{app:answers}. \Cref{app:raft} builds a small but complete Raft implementation in about two hundred lines of Python.
+
+\section*{A word on dates}
+
+Parts~II--VI describe ideas that have been stable for decades and will stay relevant. Part~VII describes systems and practices that evolve year by year, and Part~VIII includes a snapshot of a field in motion; treat its specifics as describing late 2026.

@@ -1,0 +1,55 @@
+\chapter{Where Things Are Heading}
+\label{ch:trends}
+
+\epigraph{The future is already here; it's just not very evenly distributed.}{William Gibson}
+
+The core theory of distributed systems has been stable for decades. What changes is the hardware, the scale, and the problems people want to solve. This chapter sketches the main directions as of late 2026.
+
+\section{AI training clusters}
+
+The largest distributed computations ever run are the training jobs for large AI models. A frontier training run can use tens of thousands, and in the newest data centres hundreds of thousands, of GPUs or similar accelerators, working on a single calculation for months. These clusters look very different from a typical web service: instead of many independent requests, every chip must exchange results with others many times per second, so the network is engineered for enormous bandwidth and extremely predictable latency.
+
+Failure is a constant problem. With 100{,}000 chips, some component fails every few hours, and a single slow chip can hold up all the others. Training systems save regular \term{checkpoints} of the model so they can restart after a failure, and engineers work hard to detect and route around stragglers. The old lessons of this book, partial failure and the tail at scale, return in a new form. Running these models for users, \term{inference}, is a large distributed-systems problem of its own, with requests routed across fleets of accelerators and cached results shared between them.
+
+\section{Serverless and the edge}
+
+Serverless computing keeps spreading: programmers write functions and let the provider worry about machines. At the same time, computation is moving closer to users, to the \term{edge}: content delivery networks like Cloudflare now run code and databases in hundreds of cities, so a request can be served a few milliseconds from the user. This revives old problems of replication and consistency at a new scale, with thousands of small sites instead of a few big ones.
+
+\section{Local-first software}
+
+A movement called \term{local-first software} argues that applications should keep your data primarily on your own device, working fully offline, and synchronise with others when a connection is available. This relies heavily on CRDTs (\cref{ch:replication}), data structures that merge concurrent edits automatically. Collaborative editors, note-taking apps and design tools increasingly use these techniques.
+
+\section{Formal methods go mainstream}
+
+Distributed algorithms are notoriously easy to get subtly wrong. Engineers at Amazon described in 2014 how they used \term{TLA+}, a specification language created by Leslie Lamport, to find serious bugs in the designs of S3, DynamoDB and other systems before writing code. Since then, formal specification and model checking have spread across the industry. A related technique, \term{deterministic simulation testing}, runs an entire distributed system inside a simulator that controls every source of randomness, including network delays and failures, so that rare bugs can be found and replayed exactly. FoundationDB pioneered it, and it has since spread to many other database and infrastructure companies.
+
+\section{Hardware changes the rules}
+
+Several hardware trends are reshaping system design:
+\begin{itemize}
+  \item \textbf{Faster networks}: data-centre networks now run at hundreds of gigabits per second per machine, with techniques such as RDMA that let one machine read another's memory directly. A network round trip can now be faster than reading from a disk, which upends old assumptions.
+  \item \textbf{Disaggregation}: instead of each server having its own disks and memory, these resources are pooled and accessed over the network. Cloud databases such as Amazon Aurora separate computation from storage this way.
+  \item \textbf{Accurate clocks}: precision time protocols and cheap atomic references are making tightly synchronised clocks more widely available, making ideas like Spanner's TrueTime practical for others.
+\end{itemize}
+
+\section{AI agents as distributed systems}
+
+As AI models increasingly act as \term{agents}, calling tools, coordinating with other agents, and running long tasks, the systems built around them are acquiring all the classic problems of this book: retries and idempotence (an agent that books a flight twice), partial failure, coordination, and consistent views of shared state. Engineers building these systems are rediscovering, sometimes painfully, why the old ideas matter.
+
+\section{Concentration and resilience}
+
+Finally, a trend that is as much social as technical. A large share of the world's computing now runs on three cloud providers, and a handful of services (DNS providers, content delivery networks, identity services, security agents) sit underneath much of the rest. The outages of 2024 and 2025 showed how a single fault can ripple through banking, aviation and healthcare at once. Governments have begun to treat cloud providers as critical infrastructure, with new regulations on resilience and concentration risk. These questions, how much of the world's infrastructure should depend on a few companies, and what to do about it, are the subject of Book~IV.
+
+\begin{keyidea}[Old ideas, new scale]
+  Every new trend (AI clusters, edge computing, agents) reintroduces the same core problems: partial failure, unreliable communication, lack of a global clock, and the need to agree. The fundamentals in this book are the best preparation for whatever comes next.
+\end{keyidea}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item AI training clusters are the largest tightly coupled distributed computations ever built; failures and stragglers are central problems.
+    \item Serverless and edge computing push computation closer to users and away from fixed servers.
+    \item Local-first software and CRDTs keep data on users' devices and merge changes automatically.
+    \item Formal methods and deterministic simulation testing are becoming standard for critical systems.
+    \item Concentration of infrastructure in a few providers has become a societal resilience question.
+  \end{itemize}
+\end{summarybox}

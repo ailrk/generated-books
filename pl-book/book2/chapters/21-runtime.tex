@@ -1,0 +1,107 @@
+\chapter{Runtimes, Memory and Virtual Machines}
+\label{ch:runtime}
+
+\epigraph{Garbage collection is simulating a computer with an infinite amount of memory.}{Raymond Chen}
+
+The runtime system is the part of a language implementation that runs alongside the compiled program: memory management, dynamic dispatch, exceptions, threads, reflection, and for many languages a virtual machine and a JIT compiler. This chapter covers the main techniques.
+
+\section{Memory layout}
+
+A running program uses:
+\begin{itemize}
+  \item \textbf{Static data}: globals and constants.
+  \item \textbf{The stack}: one \term{activation record} (frame) per active call, holding parameters, locals, the return address and saved registers. Stack allocation is very fast (bump a pointer) and deallocation is automatic on return, but data can't outlive its frame.
+  \item \textbf{The heap}: data with dynamic lifetimes, allocated explicitly or implicitly and reclaimed manually or by a collector.
+\end{itemize}
+Lexical scope with first-class functions (\cref{ch:syntax2}) forces closures, and their environments, onto the heap whenever they may outlive the defining frame (the ``upward funarg'' problem).
+
+\section{Manual memory management}
+
+\texttt{malloc} and \texttt{free} (or \texttt{new} and \texttt{delete}) put the programmer in charge. Allocators manage free lists, size classes and fragmentation (Wilson et al.'s 1995 survey is classic; modern allocators include jemalloc, tcmalloc and mimalloc). The bugs are notorious: leaks, double frees, use-after-free, and buffer overflows from unchecked indexing. Roughly 70\% of serious security bugs in large C/C++ codebases at Microsoft and in Chrome have been memory-safety bugs. C++'s RAII (resource acquisition is initialisation) and smart pointers (\texttt{unique\_ptr}, \texttt{shared\_ptr}) tie deallocation to scope and help a great deal, but don't make the language memory safe.
+
+\section{Garbage collection}
+
+A garbage collector reclaims heap objects that are unreachable from the \term{roots} (stack, registers, globals). McCarthy invented it for Lisp in 1959. Jones, Hosking and Moss's \emph{The Garbage Collection Handbook} is the standard reference.
+
+\paragraph{Reference counting} (Collins, 1960). Each object counts incoming pointers; when the count drops to zero it is freed, recursively. It is incremental and prompt, but every pointer write costs counter updates (and atomic ones if threads share objects), and \textbf{cycles} are never freed without an additional cycle collector. Used by CPython, Swift (ARC, with compiler-inserted increments and decrements), Objective-C, C++'s \texttt{shared\_ptr} and Rust's \texttt{Rc}/\texttt{Arc}. Lean 4 and Koka use precise reference counting with compile-time optimisations (``Counting Immutable Beans'', Ullrich and de Moura, 2019; Perceus, Reinking et al., 2021) that allow in-place updates when a count is one.
+
+\paragraph{Mark-sweep} (McCarthy, 1960). Trace from the roots, marking reachable objects; then sweep the heap, freeing unmarked ones. Handles cycles; doesn't move objects; can fragment.
+
+\paragraph{Copying} (Fenichel and Yochelson, 1969; Cheney, 1970). Divide the heap in two halves; copy reachable objects from one to the other, then swap. Cost is proportional to the live data, not the heap size; allocation is a pointer bump; memory is compacted. Wastes half the space.
+
+\paragraph{Mark-compact.} Mark, then slide live objects together. Compacts without doubling space, at the cost of extra passes.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[obj/.style={draw=ink!60, fill=white, minimum size=0.55cm, font=\sffamily\scriptsize}, dead/.style={obj, fill=accent!15, draw=accent!60}]
+  \node[font=\sffamily\scriptsize] at (-0.8,0) {roots};
+  \node[obj] (a) at (0.6,0) {A};
+  \node[obj] (b) at (1.8,0.6) {B};
+  \node[obj] (c) at (1.8,-0.6) {C};
+  \node[dead] (d) at (3.2,0.6) {D};
+  \node[dead] (e) at (3.2,-0.6) {E};
+  \draw[arr] (-0.4,0) -- (a);
+  \draw[arr] (a) -- (b); \draw[arr] (a) -- (c);
+  \draw[arr] (d) -- (e); \draw[arr] (e) to[bend right] (d);
+  \node[font=\sffamily\scriptsize, align=left, anchor=west] at (4.0,0) {D and E point to each other\\but are unreachable: garbage.\\Reference counting alone misses them;\\tracing collectors reclaim them.};
+\end{tikzpicture}
+\caption{Reachability, not reference counts, determines liveness.}
+\end{figure}
+
+\paragraph{Generational collection.} The \term{weak generational hypothesis} (Lieberman and Hewitt, 1983; Ungar, 1984): most objects die young. So allocate in a small \term{nursery}, collect it often (cheaply, since most of it is dead), and promote survivors to an older generation collected rarely. Pointers from old to young objects must be tracked by a \term{write barrier} and remembered set. Almost every production GC is generational.
+
+\paragraph{Incremental, concurrent and parallel collection.} To avoid long pauses, collectors interleave with the program (incremental) or run on other threads simultaneously (concurrent), using barriers to keep the program (the \term{mutator}) and collector consistent; Dijkstra et al.'s tri-colour abstraction (1978) is the standard way to reason about this. Java's G1, ZGC and Shenandoah and Go's collector achieve pause times under a millisecond on large heaps.
+
+\paragraph{Conservative collection.} Without type information about which words are pointers, a collector can treat anything that looks like a pointer as one (Boehm and Weiser, 1988). This enables GC for C and C++ and is used in some language runtimes.
+
+\begin{intuition}
+  GC trades CPU and memory for safety and convenience. A rough rule from Hertz and Berger (2005): a tracing collector matches the speed of explicit memory management when given about three to five times as much memory as the program needs live; with less headroom it slows down sharply.
+\end{intuition}
+
+\section{Regions and ownership}
+
+Between manual management and GC are static disciplines. \term{Region-based memory management} (Tofte and Talpin, 1994; the ML Kit) infers regions (arenas freed all at once) from types. Cyclone (2002) combined regions with C. Rust's ownership and lifetimes (\cref{ch:advtypes}) determine statically when each object is freed: drop is inserted where the owner goes out of scope. Arena allocation remains a standard performance technique in compilers, games and servers.
+
+\section{Objects and dispatch}
+
+Dynamic dispatch on objects is typically implemented with \term{vtables}: each object has a pointer to its class's table of method pointers, and a call \texttt{o.m()} loads the table and jumps through the slot for \texttt{m}. Multiple inheritance complicates the layout (C++ uses multiple vtable pointers and pointer adjustments). Interfaces and traits use \term{itables} or fat pointers (Rust's \texttt{dyn Trait} is a pair of data pointer and vtable pointer). Dynamically typed languages look methods up by name and speed this up with \term{inline caches} (Deutsch and Schiffman's Smalltalk-80 implementation, 1984): remember the last receiver class and target at each call site. \term{Polymorphic inline caches} (H\"olzle, Chambers and Ungar, 1991) remember several.
+
+\section{Virtual machines}
+
+A \term{virtual machine} defines an instruction set (bytecode) for an abstract machine. VMs are either \term{stack-based} (JVM, CPython, WebAssembly, .NET CIL: operands are pushed and popped) or \term{register-based} (Lua 5, Dalvik: instructions name virtual registers). Bytecode gives portability, compactness and a target for safety checks. The JVM's \term{bytecode verifier} type-checks bytecode before execution, so untrusted code can't forge pointers. Its first versions had soundness bugs, found partly by formalisation (Stata and Abadi, 1998; Freund and Mitchell).
+
+\term{WebAssembly} (Haas et al., 2017) is a portable, sandboxed, low-level VM for the web and beyond, designed with a formal semantics and type system from the start; its specification was mechanised in Isabelle (Watt, 2018) and later in Rocq.
+
+\section{JIT compilation}
+
+A JIT compiles code at run time. Techniques:
+\begin{itemize}
+  \item \textbf{Tiered compilation}: start in an interpreter or a quick baseline compiler; recompile hot methods with an optimising compiler.
+  \item \textbf{Profiling and speculation}: record observed types and branch frequencies, generate code specialised for them, guarded by checks.
+  \item \textbf{Deoptimisation}: when a speculation fails, transfer execution back to the interpreter in the middle of a method (\term{on-stack replacement}). Pioneered in Self (H\"olzle, Chambers and Ungar, 1992).
+  \item \textbf{Hidden classes} (or shapes, maps): give dynamically typed objects with the same layout a shared internal class, so property access can be a fixed-offset load. Used by V8 and every fast JavaScript engine.
+  \item \textbf{Tracing JITs} (Dynamo 2000; TraceMonkey 2009; LuaJIT; PyPy): record a hot loop's actual execution path and compile that linear trace.
+\end{itemize}
+\term{Meta-tracing} (PyPy, Bolz et al., 2009) and \term{partial evaluation of interpreters} (Truffle/Graal, W\"urthinger et al., 2013) generate JITs automatically from interpreters, an application of the Futamura projections (\cref{ch:meta}).
+
+\section{Other runtime services}
+
+Runtimes also provide exception handling (with zero-cost unwinding tables, as in C++ and Rust, or explicit handler stacks), threads and schedulers (Go's M:N goroutine scheduler, Erlang's preemptive process scheduler, Java's virtual threads since 2023), reflection and dynamic loading, foreign-function interfaces to C, and debugging and profiling hooks.
+
+\begin{summarybox}
+\begin{itemize}
+  \item Programs use static data, a stack of frames and a heap; closures may force heap allocation.
+  \item Manual management is fast but error-prone; RAII helps but doesn't guarantee safety.
+  \item GC algorithms: reference counting, mark-sweep, copying, mark-compact; generational, concurrent and conservative variants.
+  \item Regions and ownership determine lifetimes statically.
+  \item Dispatch uses vtables, fat pointers and inline caches.
+  \item VMs provide portability and safety; JITs speculate, profile and deoptimise; WebAssembly is formally specified.
+\end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Show a cycle of objects that reference counting cannot reclaim, and explain how a tracing collector handles it.
+  \item Why must a generational collector track pointers from old objects to young ones but not the reverse?
+  \item Sketch the vtable layout for a class \texttt{B} that overrides one of two methods of \texttt{A} and adds a third.
+  \item Explain why speculating that a JavaScript variable is always an integer can make code faster, and what must happen when it isn't.
+\end{exercises}

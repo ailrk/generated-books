@@ -1,0 +1,49 @@
+\chapter{Glossary}
+\label{app:glossary}
+
+\begin{description}[leftmargin=1.2em, style=nextline, itemsep=3pt]
+  \item[ALU] Arithmetic logic unit: the part of a processor that performs arithmetic and logical operations.
+  \item[Amdahl's law] The speedup from parallelism is limited by the fraction of work that must be done serially.
+  \item[Arithmetic intensity] Operations performed per byte moved from memory; determines whether a computation is compute- or memory-bound.
+  \item[ASIC] Application-specific integrated circuit: a chip designed for one task.
+  \item[BF16] A 16-bit floating-point format with FP32's exponent range and 7 fraction bits.
+  \item[BQP] Problems solvable by a quantum computer in polynomial time with bounded error.
+  \item[Branch prediction] Guessing the outcome of conditional branches to keep pipelines full.
+  \item[Cache] A small fast memory holding copies of recently used data.
+  \item[Chiplet] A small die combined with others in one package to form a larger product.
+  \item[CMOS] Complementary metal--oxide--semiconductor: logic using paired n- and p-type transistors.
+  \item[Coherence] Keeping multiple cached copies of the same address consistent.
+  \item[CoWoS] TSMC's 2.5D packaging that places dies side by side on a silicon interposer.
+  \item[Dennard scaling] Shrinking transistors and voltage together to keep power density constant; ended around 2005.
+  \item[DRAM] Dynamic random-access memory: one transistor and one capacitor per bit; must be refreshed.
+  \item[EDA] Electronic design automation: software for designing chips.
+  \item[EUV] Extreme ultraviolet lithography at 13.5~nm wavelength.
+  \item[FinFET] A transistor whose channel is a vertical fin wrapped by the gate on three sides.
+  \item[Foundry] A company that manufactures chips designed by others.
+  \item[FPGA] Field-programmable gate array: a reconfigurable chip of logic blocks and routing.
+  \item[Gate-all-around] A transistor whose gate surrounds stacked channel sheets on all sides.
+  \item[HBM] High-bandwidth memory: stacked DRAM dies with a very wide interface beside the processor.
+  \item[ISA] Instruction set architecture: the contract between hardware and software.
+  \item[Landauer's principle] Erasing a bit dissipates at least $\kB T\ln2$ of energy.
+  \item[Lithography] Patterning a wafer by exposing photoresist through a mask.
+  \item[Moore's law] The observation that transistor counts per chip double about every two years.
+  \item[MOSFET] Metal--oxide--semiconductor field-effect transistor.
+  \item[NP-complete] The hardest problems in NP; an efficient algorithm for one gives efficient algorithms for all.
+  \item[Out-of-order execution] Executing instructions as their inputs become ready rather than in program order.
+  \item[Pipelining] Overlapping the stages of successive instructions.
+  \item[PUE] Power usage effectiveness: total facility power over IT power.
+  \item[Qubit] A quantum two-level system; the unit of quantum information.
+  \item[RISC] Reduced instruction set computer: simple, regular instructions designed for pipelining.
+  \item[Roofline model] Attainable performance as the minimum of peak compute and intensity times bandwidth.
+  \item[SIMD/SIMT] Single instruction, multiple data/threads: one instruction applied across many lanes.
+  \item[SoC] System-on-chip: a chip integrating CPU, GPU, accelerators, memory controllers and I/O.
+  \item[SRAM] Static RAM: six transistors per bit, fast, used for caches.
+  \item[Surface code] A quantum error-correcting code on a 2D grid of qubits.
+  \item[Systolic array] A grid of processing elements through which data flows rhythmically between neighbours.
+  \item[Tape-out] Sending a finished chip layout to manufacturing.
+  \item[Tensor core] A GPU unit for small matrix multiply--accumulate operations.
+  \item[TLB] Translation lookaside buffer: a cache of virtual-to-physical address translations.
+  \item[Turing machine] An abstract machine with a tape, a head and a finite rule table.
+  \item[Undecidable] A problem no algorithm can solve correctly on all inputs.
+  \item[Yield] The fraction of manufactured chips that work.
+\end{description}

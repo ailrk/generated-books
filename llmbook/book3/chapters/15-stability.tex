@@ -1,0 +1,103 @@
+\chapter{Training Dynamics and Stability}
+\label{ch:stability}
+
+\epigraph{Nature is not embarrassed by difficulties of analysis.}{Augustin Fresnel}
+
+A training run isn't just a number going down. Loss curves have plateaus, sudden drops and spikes; capabilities appear in phases; some runs diverge for reasons that take weeks to diagnose. This chapter covers what's known about the dynamics of LLM training: instabilities and their fixes, phase transitions such as grokking and induction-head formation, and how memorisation evolves.
+
+\section{Loss spikes and divergence}
+
+Large runs often show \term{loss spikes}: sudden jumps of the training loss, sometimes recovering within a few hundred steps, sometimes leading to divergence. Spikes are more frequent at larger scale and higher learning rates. Documented causes and mechanisms include:
+
+\paragraph{Attention logit growth.} Dehghani et al. (2023) found, training a 22B vision Transformer, that query and key norms grew steadily until attention logits became huge, softmax saturated into near one-hot distributions (``attention entropy collapse''), and training diverged. Wortsman et al. (2023) reproduced this instability in \emph{small} models by using high learning rates, making it cheap to study.
+
+\paragraph{Output logit divergence.} The final logits can drift to large magnitudes (the softmax is invariant to adding a constant, so their overall level is unconstrained), causing numerical problems in low precision.
+
+\paragraph{Adam's second-moment lag.} When a rarely active parameter suddenly receives a large gradient, its second-moment estimate $\vect v$, built from tiny past gradients, is too small, so the update $\vect m/\sqrt{\vect v}$ is enormous. With $\beta_2=0.999$ the estimate adapts slowly; lowering $\beta_2$ to 0.95 reduces the problem. Molybog et al. (2023) linked spikes to time-domain correlation of gradient components under Adam.
+
+\paragraph{Bad data.} Batches of anomalous data (long repeated strings, encoding garbage) can trigger spikes. Skipping or re-ordering the offending batches sometimes prevents a recurrence.
+
+\section{Stabilisation techniques}
+
+\begin{itemize}
+  \item \textbf{QK-norm}: apply LayerNorm or RMSNorm to queries and keys before the dot product, bounding attention logits. Widely adopted after 2023.
+  \item \textbf{Logit soft-capping}: $z\mapsto c\tanh(z/c)$ on attention scores and/or final logits (used in Gemma~2).
+  \item \textbf{z-loss}: add $\lambda_z(\log Z)^2$, where $Z = \sum_je^{z_j}$ is the softmax normaliser of the output logits, keeping $\log Z$ near zero (PaLM used $\lambda_z = 10^{-4}$).
+  \item \textbf{Gradient clipping}: rescale the global gradient norm to at most a threshold (typically 1.0).
+  \item \textbf{Lower $\beta_2$, smaller $\epsilon$}, warm-up, and avoiding weight decay on norms and embeddings.
+  \item \textbf{Embedding scaling and initialisation} choices that keep early activations well scaled; $\mu$P-style parametrisation (\cref{ch:dynamics}).
+  \item \textbf{Operational}: roll back to a checkpoint before the spike, skip the data, lower the learning rate temporarily.
+\end{itemize}
+
+\begin{derivation}[Why z-loss helps]
+  For logits $\vect z$ and target $y$, the cross-entropy is $\log Z - z_y$. Shifting all logits by $c$ leaves it unchanged, so nothing in the loss pins down the overall level of the logits, which can drift. In BF16, large logits lose precision, and $\log Z$ computed with large values becomes inaccurate. Adding $\lambda_z(\log Z)^2$ gives a gradient $2\lambda_z\log Z\cdot\softmax(\vect z)$ that pushes the logits back toward a level where $\log Z\approx0$, without affecting the relative logits that determine predictions.
+\end{derivation}
+
+\section{Phase transitions in learning}
+
+\paragraph{Induction heads.} Olsson et al. (2022) observed a ``bump'' early in training of every multi-layer attention model they studied: a brief plateau followed by a sudden drop in loss, coinciding with the formation of induction heads and a jump in in-context learning ability. One-layer models, which can't form induction heads (they require composition of two heads), lacked the bump.
+
+\paragraph{Grokking.} Power et al. (2022) trained small Transformers on algorithmic tasks such as modular addition with limited data. The models quickly memorised the training set (training accuracy 100\%, test accuracy near chance) and then, after much longer training with weight decay, suddenly generalised. Nanda et al. (2023) reverse-engineered the generalising solution: the network represented numbers as rotations on circles (discrete Fourier features) and computed addition through trigonometric identities. Grokking, on this account, is a slow transition from a memorising circuit to a more efficient generalising one, driven by weight decay favouring the lower-norm solution. Its progress is visible in internal ``progress measures'' long before test accuracy moves.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}
+    \begin{semilogxaxis}[width=9cm, height=4.8cm, xlabel={training steps}, ylabel={accuracy}, axis lines=left,
+      xmin=10, xmax=1e5, ymin=0, ymax=1.05, label style={font=\small}, tick label style={font=\scriptsize}]
+      \addplot[thick, accent2, domain=10:1e5, samples=120] {1/(1+exp(-3*(ln(x)/ln(10)-2.2)))};
+      \addplot[thick, accent, domain=10:1e5, samples=120] {0.02 + 0.98/(1+exp(-6*(ln(x)/ln(10)-4.1)))};
+      \node[font=\scriptsize\sffamily, accent2, anchor=west] at (axis cs:300,0.85) {train};
+      \node[font=\scriptsize\sffamily, accent, anchor=west] at (axis cs:3e4,0.45) {test};
+    \end{semilogxaxis}
+  \end{tikzpicture}
+  \caption{Schematic grokking: training accuracy saturates early; test accuracy jumps much later.}
+\end{figure}
+
+\paragraph{Developmental stages.} Work applying singular learning theory (the ``local learning coefficient,'' a measure of effective model complexity) to Transformer training has identified discrete developmental stages separated by changes in complexity, with induction-head formation as one stage.
+
+\section{Memorisation dynamics}
+
+How does verbatim memorisation of training sequences evolve? Findings include:
+\begin{itemize}
+  \item Larger models memorise more, and faster; memorisation of a sequence grows with its number of repetitions roughly log-linearly (Carlini et al., 2022).
+  \item Sequences seen once early in training are often forgotten later; repeated ones persist.
+  \item Memorisation and generalisation coexist: models memorise rare, idiosyncratic sequences (licence texts, code headers, personal data that appears often) while generalising elsewhere.
+  \item ``Extractable'' memorisation (sequences recoverable by prompting with a prefix) is a lower bound on total memorisation; aligned chat models can still be induced to emit memorised training data with adversarial prompts (Nasr et al., 2023).
+\end{itemize}
+
+\section{The shape of a loss curve}
+
+A typical large-run loss curve shows: a rapid initial drop (learning unigram and bigram statistics), a slower power-law decline, small bumps from data-mixture shifts, and a sharper drop during learning-rate decay. Loss on held-out subsets can move differently: maths and code may improve in bursts tied to the mixture, and some capabilities' benchmark scores rise late, in the annealing phase.
+
+Tokens differ greatly in how much they contribute. Lin et al. (2024) observed that many tokens are learned early and contribute little afterwards, while others stay hard or fluctuate, and proposed training only on ``useful'' tokens selected by a reference model. Loss is an average over very different kinds of prediction.
+
+\begin{keyidea}
+  Training dynamics are punctuated: smooth power-law progress in aggregate, with instabilities driven by growing logits and optimiser lag, and discrete internal transitions where new circuits form. Stabilisation is now a standard toolkit (QK-norm, z-loss, soft-capping, clipping, careful Adam settings), while phase transitions remain an active scientific question.
+\end{keyidea}
+
+\section{Research frontier}
+
+\begin{itemize}
+  \item A predictive theory of when and why loss spikes occur at scale.
+  \item Detecting phase transitions and emerging circuits during training, for science and for safety monitoring.
+  \item Controlling memorisation of sensitive data without harming generalisation, including machine unlearning.
+\end{itemize}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Spikes arise from attention-logit growth, output-logit drift, Adam second-moment lag and bad data.
+    \item QK-norm, soft-capping, z-loss, clipping and lower $\beta_2$ are standard stabilisers.
+    \item Induction heads form in a sharp transition; grokking is a slow switch from memorising to generalising circuits.
+    \item Memorisation grows with scale and repetition, coexists with generalisation, and is extractable.
+    \item Aggregate loss hides heterogeneous token-level and capability-level dynamics.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Compute the gradient of $\lambda_z(\log Z)^2$ with respect to the logits.
+  \item Explain why Adam produces a very large update for a parameter whose gradient suddenly increases after a long period near zero. How does lowering $\beta_2$ help?
+  \item $\star$ For modular addition mod $p$, show that $\cos(\omega(a+b-c))$ with $\omega=2\pi k/p$ is maximised over $c$ at $c\equiv a+b$, and express it in terms of products of $\cos$ and $\sin$ of $\omega a$, $\omega b$, $\omega c$, as the grokked network does.
+\end{exercises}
+
+\section*{Notes and references}
+Dehghani et al., ``Scaling Vision Transformers to 22 Billion Parameters'' (2023); Wortsman et al., ``Small-scale Proxies for Large-scale Transformer Training Instabilities'' (2023); Chowdhery et al., ``PaLM'' (2022) on z-loss; Molybog et al., ``A Theory on Adam Instability in Large-Scale Machine Learning'' (2023); Olsson et al. (2022); Power et al., ``Grokking'' (2022); Nanda et al., ``Progress Measures for Grokking via Mechanistic Interpretability'' (2023); Hoogland et al. (2024) on developmental stages; Carlini et al. (2022); Nasr et al., ``Scalable Extraction of Training Data from (Production) Language Models'' (2023); Lin et al., ``Rho-1: Not All Tokens Are What You Need'' (2024).

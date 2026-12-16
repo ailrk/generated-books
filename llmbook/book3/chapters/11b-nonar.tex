@@ -1,0 +1,86 @@
+\chapter{Beyond Left-to-Right: Alternative Generative Paradigms}
+\label{ch:nonar}
+
+\epigraph{There is more than one way to skin a cat.}{Proverb}
+
+Autoregressive next-token prediction dominates, but it isn't the only way to model text. This chapter surveys the alternatives: masked language models, encoder--decoder denoising, non-autoregressive and iterative-refinement models, discrete diffusion, multi-token prediction, and predictive objectives in representation space. Each relaxes a different property of autoregression, and each illuminates what autoregression's strengths and weaknesses really are.
+
+\section{What autoregression commits to}
+
+Left-to-right modelling makes four commitments:
+\begin{enumerate}
+  \item \textbf{A fixed order}: text is generated in one direction, so later context can't influence earlier choices without rewriting.
+  \item \textbf{Sequential generation}: $T$ tokens need $T$ forward passes.
+  \item \textbf{Local objective}: each step predicts one token, so planning beyond the next token is implicit.
+  \item \textbf{Exact likelihood}: the chain rule gives tractable probabilities for any text.
+\end{enumerate}
+Alternatives trade some of these for others.
+
+\section{Masked language modelling}
+
+BERT-style models corrupt a fraction (typically 15\%) of tokens with a mask and predict them from bidirectional context:
+\begin{equation}
+  \mathcal L_{\text{MLM}} = -\E\sum_{i\in\mathcal M}\log p_\theta(x_i\mid x_{\setminus\mathcal M}).
+\end{equation}
+Bidirectional context gives excellent representations for understanding tasks (classification, retrieval, tagging). But MLM uses only the masked positions as training signal (about 15\% of tokens per pass, versus 100\% for autoregression), it doesn't define a joint distribution over sequences, and it's awkward for generation. Encoder models remain the backbone of many embedding and reranking systems (\cref{ch:icl}), with modern versions (ModernBERT, 2024) updated with RoPE, longer contexts and better data.
+
+\section{Denoising sequence-to-sequence}
+
+T5's span corruption (replace random spans with sentinel tokens and generate the missing spans) and BART's denoising (reconstruct text from shuffled, masked or deleted input) combine a bidirectional encoder with an autoregressive decoder. UL2 (Tay et al., 2022) mixed several denoising objectives (short spans, long spans, prefix-LM) and showed that a ``mixture of denoisers'' gave models good at both understanding and generation. Decoder-only models won the scaling race largely for simplicity and training efficiency, but the trade-offs are real: encoder--decoder models can be more parameter-efficient for tasks with long inputs and short outputs.
+
+\section{Non-autoregressive and iterative refinement}
+
+In machine translation, non-autoregressive models (Gu et al., 2017) predict all target tokens in parallel, assuming conditional independence given the source. This is fast, but suffers from the \emph{multi-modality problem}: with several valid translations, independent per-position predictions mix them (``Thank you thank you very much''). Remedies include knowledge distillation from an autoregressive teacher (which makes targets less multi-modal), latent variables, and iterative refinement: generate a draft in parallel, then repeatedly re-mask and re-predict low-confidence tokens (Mask-Predict, Ghazvininejad et al., 2019).
+
+\section{Discrete diffusion language models}
+
+Diffusion extends iterative refinement into a principled generative framework (\cref{ch:multimodal} covers continuous diffusion). In \term{masked diffusion}, the forward process independently masks each token with probability $t\in[0,1]$; the model learns to predict original tokens at masked positions given the partially masked sequence. The training objective is a weighted MLM loss averaged over masking rates:
+\begin{equation}
+  \mathcal L = \E_{t\sim U(0,1)}\,\E_{x_t}\Big[\frac1t\sum_{i:\,x_{t,i}=\texttt{[M]}}-\log p_\theta(x_{0,i}\mid x_t)\Big],
+\end{equation}
+which upper-bounds the negative log-likelihood (Sahoo et al., 2024; Shi et al., 2024). Generation starts from an all-masked sequence and unmasks tokens over $K$ steps, choosing which positions to commit by confidence or at random.
+
+\paragraph{Properties.} Generation can be parallel (fewer steps than tokens), bidirectional (later tokens can inform earlier ones), and naturally supports infilling and editing. LLaDA (Nie et al., 2025) trained an 8B masked diffusion model competitive with similar-size autoregressive models on many benchmarks, and avoided the reversal curse (\cref{ch:knowledge}) because training isn't directional. Commercial diffusion LMs offered very fast generation for code. Open questions: matching autoregressive models' quality at the frontier, the efficiency of training (each example's loss covers only masked positions), and exploiting variable-length outputs and KV caching.
+
+\section{Multi-token prediction}
+
+A middle ground: keep autoregression, but train additional heads to predict tokens $t+2, t+3, \ldots$ from the same hidden state (Gloeckle et al., 2024). Benefits: a denser training signal that encourages representations that plan ahead, better performance on code and algorithmic tasks at scale, and heads that can serve as drafters for self-speculative decoding (\cref{ch:decoding}). DeepSeek-V3 used a sequential multi-token-prediction module during training.
+
+\section{Predicting in representation space}
+
+Joint-embedding predictive architectures (JEPA, LeCun's proposal) predict \emph{representations} of missing parts rather than raw tokens or pixels, aiming to ignore unpredictable detail and capture abstract structure. In vision (I-JEPA, V-JEPA) such objectives produce strong features. For language, ``concept'' models that predict sentence-level embeddings (Meta's Large Concept Models, 2024) and latent-reasoning approaches that reason in continuous hidden states rather than tokens (Coconut, Hao et al., 2024) are early explorations. They promise efficiency and planning at a higher level of abstraction, at the cost of interpretability, since reasoning in latent space can't be read like a chain of thought.
+
+\begin{intuition}[What the alternatives teach us]
+  Each alternative exposes something about autoregression. Masked models show the value of bidirectional context for understanding. Diffusion shows that generation order is a choice, not a law. Multi-token prediction shows that one-step-ahead training under-uses each example. Representation-space prediction asks whether predicting every token is even the right goal. Autoregression's advantages (exact likelihoods, simple training on every token, easy sampling, KV caching) have so far outweighed these, but not by a law of nature.
+\end{intuition}
+
+\begin{keyidea}
+  Autoregression is one point in a design space of generative objectives. Masked, denoising, diffusion, multi-token and representation-predictive methods each trade likelihood tractability, training signal density, parallelism and directionality differently. Several are competitive at moderate scale; whether any displaces autoregression at the frontier is open.
+\end{keyidea}
+
+\section{Research frontier}
+
+\begin{itemize}
+  \item Scaling diffusion LMs to frontier quality, with efficient inference and RL post-training.
+  \item Hybrid objectives combining autoregressive likelihood with bidirectional or multi-token signals.
+  \item Latent reasoning and its implications for monitoring (\cref{ch:alignment}).
+\end{itemize}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Autoregression commits to a fixed order, sequential decoding, local objectives and exact likelihood.
+    \item MLM gives strong bidirectional representations but sparse signal and awkward generation.
+    \item Non-autoregressive models face multi-modality; iterative refinement mitigates it.
+    \item Masked diffusion LMs train with a weighted MLM bound, generate in parallel, and avoid directional biases.
+    \item Multi-token prediction densifies signal; representation-space prediction targets abstraction.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Explain the multi-modality problem with an example of two valid translations, and why distillation from an autoregressive teacher helps.
+  \item Why does a masked diffusion model not suffer from the reversal curse in the same way as an autoregressive model?
+  \item $\star$ Show that the masked-diffusion loss with weight $1/t$ gives each token, in expectation over $t$ and masking, a weight that integrates to an upper bound on $-\log p(x_0)$ (sketch the argument).
+\end{exercises}
+
+\section*{Notes and references}
+Devlin et al., ``BERT'' (2018); Raffel et al., ``T5'' (2019); Lewis et al., ``BART'' (2019); Tay et al., ``UL2'' (2022); Gu et al., ``Non-Autoregressive Neural Machine Translation'' (2017); Ghazvininejad et al., ``Mask-Predict'' (2019); Austin et al., ``Structured Denoising Diffusion in Discrete State-Spaces'' (2021); Sahoo et al., ``Simple and Effective Masked Diffusion Language Models'' (2024); Shi et al., ``Simplified and Generalized Masked Diffusion'' (2024); Nie et al., ``LLaDA'' (2025); Gloeckle et al., ``Better \& Faster LLMs via Multi-token Prediction'' (2024); Assran et al., ``I-JEPA'' (2023); Hao et al., ``Coconut'' (2024).

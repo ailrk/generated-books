@@ -1,0 +1,114 @@
+\chapter{Device Physics of Scaled Transistors}
+\label{ch:devices}
+
+\epigraph{The transistor is the most manufactured object in human history.}{common observation}
+
+This chapter treats the MOSFET at research depth: electrostatics and the subthreshold swing, short-channel effects and scale length, transport in nanoscale channels, the evolution through FinFETs to nanosheets and CFETs, variability, reliability, interconnect physics, and the search for steep-slope and beyond-silicon devices.
+
+\section{MOS electrostatics}
+
+The MOS capacitor's surface potential $\psi_s$ is set by the gate voltage through the oxide capacitance $C_{ox}=\varepsilon_{ox}/t_{ox}$ and the depletion and inversion charges in the semiconductor. Strong inversion begins at $\psi_s\approx2\phi_F$, where $\phi_F=(\kB T/q)\ln(N_A/n_i)$. The threshold voltage of a long-channel nMOSFET is
+\[
+  \Vth = V_{FB} + 2\phi_F + \frac{\sqrt{2\varepsilon_{s}qN_A(2\phi_F)}}{C_{ox}}.
+\]
+Below threshold, drain current is dominated by diffusion and depends exponentially on $\psi_s$:
+\[
+  I_D \propto e^{q\psi_s/\kB T}, \qquad SS = \frac{\partial V_G}{\partial\log_{10}I_D} = \ln 10\,\frac{\kB T}{q}\left(1+\frac{C_{dep}+C_{it}}{C_{ox}}\right),
+\]
+which is at least 60~mV/decade at 300~K.
+The body factor $m=1+C_{dep}/C_{ox}$ captures the capacitive divider between gate and channel; fully depleted thin-body and multi-gate devices push $m$ toward 1. The 60~mV/decade floor is the Boltzmann limit on thermionic injection over a barrier: to beat it, carriers must be injected by another mechanism (tunnelling, impact ionisation) or the gate must amplify voltage internally (negative capacitance).
+
+\section{Short-channel effects and scale length}
+
+When the channel length $L$ shrinks to be comparable to depletion widths, the drain's field penetrates the channel and lowers the source--channel barrier: \term{drain-induced barrier lowering} (DIBL), threshold roll-off, and degraded subthreshold swing. Solving Poisson's equation in the channel gives an exponential decay of the drain's influence with characteristic \term{scale length} $\lambda$; for good electrostatics, $L\gtrsim5$--$10\lambda$. For a planar device $\lambda\approx\sqrt{(\varepsilon_s/\varepsilon_{ox})t_{ox}t_{dep}}$; for a double gate $\lambda\approx\sqrt{(\varepsilon_s/2\varepsilon_{ox})t_{ox}t_{si}}$; for a gate-all-around cylinder smaller still. This electrostatic argument (Yan, Ourmazd, Lee, 1992; Frank, Taur, Wong) is why the transistor's geometry changed: wrapping the gate around a thin body is the only way to keep $\lambda$ small as $L$ shrinks.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[width=8.5cm, height=5cm, ymode=log, xmin=0, xmax=1, ymin=1e-12, ymax=1e-3,
+      xlabel={$V_{GS}$ (V)}, ylabel={$I_D$ (A/$\mu$m)}, axis lines=left, legend pos=south east,
+      legend style={font=\scriptsize, draw=none}, label style={font=\small}, tick label style={font=\scriptsize}]
+      \addplot[thick, accent, domain=0:1, samples=80] {min(1e-11*10^(x/0.065), 6e-4)}; \addlegendentry{good electrostatics (65 mV/dec)}
+      \addplot[thick, accent2, dashed, domain=0:1, samples=80] {min(1e-9*10^(x/0.11), 1e-3)}; \addlegendentry{short-channel (110 mV/dec, high DIBL)}
+    \end{axis}
+  \end{tikzpicture}
+  \caption{Schematic transfer characteristics. Steeper subthreshold slope gives more on-current for a given off-current and supply voltage.}
+\end{figure}
+
+\section{Transport at the nanoscale}
+
+Long-channel drift--diffusion theory, with mobility $\mu$ and saturation velocity $v_{sat}\approx10^7$~cm/s, breaks down when $L$ approaches the carrier mean free path (tens of nanometres in silicon inversion layers). Lundstrom's \term{virtual-source} / ballistic model (1997 onward) treats the transistor as injection over the source barrier with backscattering coefficient $r$:
+\[
+  I_D = W Q_{inv}(x_0)\,v_{inj}\frac{1-r}{1+r},
+\]
+where $Q_{inv}$ is the inversion charge at the top of the barrier and $v_{inj}$ the thermal injection velocity. Modern devices operate at perhaps 60--80\% of the ballistic limit. Improving $v_{inj}$ (via strain, lighter effective mass, or new channel materials like SiGe for pMOS) and reducing $r$ matter more than bulk mobility. At the shortest lengths, \emph{source-to-drain tunnelling} through the barrier sets a floor on off-current around $L\approx5$~nm in silicon. Parasitic resistance of contacts and source/drain extensions now consumes a large fraction of the total, making contact resistivity ($\rho_c<10^{-9}\,\Omega\,\mathrm{cm}^2$) a key metric.
+
+\section{From planar to FinFET to nanosheet to CFET}
+
+\begin{itemize}
+  \item \textbf{Planar bulk} with halo implants and ultra-shallow junctions reached its limits at 28--20~nm.
+  \item \textbf{FDSOI} (fully depleted silicon-on-insulator), with a thin silicon film on buried oxide, offered good electrostatics and back-gate biasing; used by GlobalFoundries and Samsung at 22/18~nm for low-power applications.
+  \item \textbf{FinFET} (Hisamoto et al.\ 1989 ``DELTA''; Hu, King and Bokor's group 1999; Intel 22~nm 2011): fin width $\sim$5--7~nm, height $\sim$50~nm; drive current quantised by fin count, complicating design.
+  \item \textbf{Gate-all-around nanosheets} (Samsung SF3 2022, TSMC N2 2025, Intel 18A 2025): three or four stacked sheets $\sim$5~nm thick and variable width; better electrostatics and continuous width. Inner spacers between sheets reduce parasitic capacitance. \emph{Forksheet} variants insert a dielectric wall between n and p sheets to tighten spacing.
+  \item \textbf{CFET} (complementary FET): stack nMOS on pMOS, sequentially or monolithically; imec and Intel demonstrated working CFET inverters around 2023--24; expected in the 2030s.
+  \item \textbf{2D channels}: monolayer transition-metal dichalcogenides (MoS$_2$, WSe$_2$) are 0.6--0.7~nm thick, with excellent electrostatic control and no surface roughness scattering; challenges are contact resistance, high-$k$ integration and wafer-scale growth.
+\end{itemize}
+
+\section{Variability}
+
+At the scale of tens of nanometres, randomness at the atomic level matters. Sources: \emph{random dopant fluctuation} (largely eliminated by undoped fin and sheet channels); \emph{metal gate granularity} (work-function variation from different grain orientations); \emph{line-edge and line-width roughness} from lithography and etch (a few nanometres, a large fraction of a 15~nm gate); and fin or sheet thickness variation. Pelgrom's law (1989) gives the mismatch between nominally identical devices: $\sigma(\Delta\Vth)=A_{V_T}/\sqrt{WL}$. Variability forces guard-banding (higher supply voltage, slower timing) and dominates SRAM design, where the six transistors of a cell must be balanced; SRAM bit-cell area has scaled much more slowly than logic since about 5~nm, a significant problem for cache-heavy designs.
+
+\section{Reliability}
+
+\begin{itemize}
+  \item \textbf{Bias temperature instability} (BTI): charge trapping at the gate stack shifts $\Vth$ over time, especially negative BTI in pMOS; partially recovers when stress is removed.
+  \item \textbf{Hot carrier injection}: energetic carriers near the drain damage the interface.
+  \item \textbf{Time-dependent dielectric breakdown} of gate oxides and inter-metal dielectrics.
+  \item \textbf{Electromigration}: momentum transfer from electrons moves metal atoms, forming voids; current density limits on wires tighten as cross-sections shrink.
+  \item \textbf{Soft errors}: alpha particles and cosmic-ray neutrons flip bits; FinFETs reduced per-bit sensitivity but bit counts grew.
+  \item \textbf{Self-heating}: confined 3D channels surrounded by low-thermal-conductivity oxide heat up locally.
+\end{itemize}
+Silent data corruption observed in fleets (\cref{ch:quantarch}) is partly attributed to marginal defects that escape test and to ageing.
+
+\section{Interconnect physics}
+
+Copper resistivity rises sharply below about 30~nm line width because of surface and grain-boundary scattering (Fuchs--Sondheimer and Mayadas--Shatzkes models) and because barrier and liner layers (TaN/Ta, needed to stop copper diffusing) take up a growing fraction of the cross-section. Alternatives with shorter electron mean free paths and no barrier requirement (ruthenium, molybdenum, cobalt, and intermetallics) win at the narrowest pitches; the figure of merit is $\rho_0\lambda$ (bulk resistivity times mean free path). Semi-damascene and subtractive patterning, airgaps between lines to reduce capacitance, and backside power delivery networks (moving power rails beneath the transistors, contacted through nano-TSVs) address the RC problem. Interconnect RC delay, not transistor delay, limits many critical paths.
+
+\section{Steep-slope and beyond-CMOS devices}
+
+To reduce supply voltage below about 0.5~V without excessive leakage, a device with $SS<60$~mV/dec is needed.
+
+\begin{itemize}
+  \item \textbf{Tunnel FETs} inject carriers by band-to-band tunnelling, which filters out the high-energy Boltzmann tail; sub-60 slopes have been shown over limited current ranges, but on-currents are low.
+  \item \textbf{Negative-capacitance FETs} (Salahuddin and Datta, 2008) put a ferroelectric in the gate stack to provide internal voltage amplification; the steady-state ``negative capacitance'' interpretation remains debated, and benefits in practice have been modest.
+  \item \textbf{Nanoelectromechanical relays} have zero leakage and abrupt switching but are slow and wear out.
+  \item \textbf{Spintronic logic} (magnetoelectric spin--orbit, MESO, proposed by Intel in 2018) and other non-charge-based devices target attojoule switching but face speed and integration challenges.
+  \item \textbf{Cryogenic CMOS}: at 4--77~K, subthreshold swing falls (approaching band-tail limits), leakage collapses and wires conduct better; relevant for quantum computer control electronics and possibly data centres.
+\end{itemize}
+
+The Nanoelectronics Research Initiative and IRDS beyond-CMOS benchmarking (Nikonov and Young, 2013, 2015) found no candidate clearly superior to CMOS across energy, delay and density; most trade one for another.
+
+\begin{frontier}[Device frontiers]
+  Key open problems: low-resistance contacts and p-type doping for 2D semiconductors; wafer-scale defect-free 2D growth; CFET integration and thermal budget for sequential stacking; ferroelectric HfO$_2$ for memory (FeFET, FeRAM) and logic; steep-slope devices with high on-current; and co-design of devices with 3D architectures, where heat removal becomes the dominant constraint.
+\end{frontier}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Subthreshold swing is bounded by $\ln10\,\kB T/q$ for thermionic devices; body factor and electrostatics set the excess.
+    \item Short-channel effects scale with the electrostatic scale length $\lambda$, motivating multi-gate geometries.
+    \item Nanoscale transport is quasi-ballistic; contact and parasitic resistance dominate.
+    \item Variability and reliability mechanisms constrain design margins; SRAM scaling has slowed.
+    \item Interconnect resistivity is rising; new metals and backside power help; no beyond-CMOS device yet dominates.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Compute $\phi_F$ for $N_A=10^{18}$~cm$^{-3}$ at 300~K ($n_i=10^{10}$~cm$^{-3}$).
+  \item For a double-gate device with $t_{si}=6$~nm, EOT $=0.8$~nm, compute $\lambda$ and the minimum $L$ for good electrostatics.
+  \item With $SS=70$~mV/dec, $I_{on}/I_{off}=10^5$ is needed. What gate swing is required? With a 30~mV/dec device?
+  \item Using Pelgrom's law with $A_{V_T}=1.5$~mV$\cdot\mu$m, compute $\sigma(\Delta\Vth)$ for $W=L=20$~nm.
+  \item $\star$ Derive the virtual-source current expression in the ballistic limit ($r=0$) for a non-degenerate 2D electron gas.
+\end{exercises}
+
+\section*{Notes}
+Taur and Ning, \emph{Fundamentals of Modern VLSI Devices} (3rd ed., 2021); Lundstrom and Guo, \emph{Nanoscale Transistors} (2006); Colinge (ed.), \emph{FinFETs and Other Multi-Gate Transistors} (2008); IRDS roadmaps (More Moore, Beyond CMOS chapters).

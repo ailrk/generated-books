@@ -1,0 +1,172 @@
+\chapter{Distributed Training Systems}
+\label{ch:systems}
+
+\epigraph{A distributed system is one in which the failure of a computer you didn't even know existed can render your own computer unusable.}{Leslie Lamport}
+
+Frontier models are trained on tens of thousands of accelerators. Turning that hardware into one coherent training run is a systems problem with its own theory: memory accounting, communication costs, parallelisation strategies and their trade-offs. This chapter develops that theory far enough to reason about real configurations.
+
+\section{Memory accounting}
+
+For a model with $N$ parameters trained with mixed-precision AdamW, the \emph{model state} per parameter is typically:
+\begin{center}
+\begin{tabular}{@{}lr@{}}
+  \toprule
+  Item & Bytes \\
+  \midrule
+  BF16 weights & 2 \\
+  BF16 gradients & 2 \\
+  FP32 master weights & 4 \\
+  FP32 Adam first moment & 4 \\
+  FP32 Adam second moment & 4 \\
+  \midrule
+  Total & 16 \\
+  \bottomrule
+\end{tabular}
+\end{center}
+A 70B model needs about 1.1\,TB for model state alone, far beyond one accelerator's 80--192\,GB.
+
+\paragraph{Activations.} The backward pass needs intermediate activations from the forward pass. For a Transformer layer with sequence length $s$, micro-batch $b$ and width $d$, stored activations are roughly $c\cdot sbd$ values per layer with $c$ around 30--40 (without recomputation), plus attention terms that FlashAttention removes. For long sequences, activations can exceed model state.
+
+\paragraph{Activation recomputation} (checkpointing) stores only each layer's input and recomputes the rest during the backward pass, trading about 30\% more compute for a large memory saving. Selective recomputation recomputes only cheap-but-large parts (such as attention softmax inputs).
+
+\section{Collective communication}
+
+Parallel training is built on a few collective operations among $p$ devices:
+\begin{itemize}
+  \item \textbf{All-reduce}: every device ends with the sum of everyone's tensors (used to average gradients).
+  \item \textbf{Reduce-scatter}: every device ends with one shard of the sum.
+  \item \textbf{All-gather}: every device ends with the concatenation of everyone's shards.
+  \item \textbf{All-to-all}: every device sends a distinct piece to every other (used for MoE dispatch).
+\end{itemize}
+A ring all-reduce of a tensor of $M$ bytes sends about $2M(p-1)/p\approx2M$ bytes per device, independent of $p$. All-reduce equals reduce-scatter followed by all-gather, each costing about $M$ per device. Time is roughly bytes divided by link bandwidth, plus latency terms. Bandwidth differs by an order of magnitude between links inside a server (NVLink, hundreds of GB/s to over a TB/s per GPU) and between servers (InfiniBand or Ethernet, tens of GB/s per GPU). That gap shapes everything below.
+
+\section{Data parallelism and ZeRO}
+
+\paragraph{Data parallelism (DP).} Every device holds a full model replica, processes different data, and all-reduces gradients each step. Communication per step is about $2\times2N$ bytes (BF16 gradients) per device, which can be overlapped with backward computation. DP alone fails once the model doesn't fit on one device.
+
+\paragraph{ZeRO / FSDP.} Rajbhandari et al. (2019) observed that DP replicates model state wastefully. ZeRO shards it across the $p$ DP ranks:
+\begin{itemize}
+  \item \textbf{Stage 1}: shard optimiser states ($12N/p$ bytes each instead of $12N$).
+  \item \textbf{Stage 2}: also shard gradients (reduce-scatter instead of all-reduce).
+  \item \textbf{Stage 3} (fully sharded data parallel, FSDP): also shard weights; all-gather each layer's weights just before using them, then discard.
+\end{itemize}
+Stage 3 cuts model state to $16N/p$ per device at the cost of about 1.5 times DP's communication (an extra all-gather of weights in the forward and backward passes).
+
+\section{Tensor parallelism}
+
+Megatron-style tensor parallelism (TP; Shoeybi et al., 2019) splits individual matrix multiplications. For an MLP $Y = \phi(XA)B$:
+\begin{itemize}
+  \item split $A$ by \emph{columns} across $t$ devices, so each computes $\phi(XA_i)$ independently (the non-linearity is element-wise, so no communication);
+  \item split $B$ by \emph{rows}, so each computes a partial $Y_i = \phi(XA_i)B_i$;
+  \item all-reduce the partial results: $Y = \sum_iY_i$.
+\end{itemize}
+Attention splits naturally by heads. Each Transformer layer then needs two all-reduces of activations ($sbd$ values) in the forward pass and two in the backward. That's frequent, latency-sensitive communication, so TP is confined to fast intra-server links, typically $t\le8$. \textbf{Sequence parallelism} additionally shards the norm and dropout activations along the sequence dimension, converting all-reduces into reduce-scatter/all-gather pairs and saving activation memory.
+
+\section{Pipeline parallelism}
+
+Pipeline parallelism (PP) assigns contiguous layer blocks to $q$ stages. A batch is split into $m$ micro-batches that flow through the stages. The problem is the \term{bubble}: at the start and end of each step, stages sit idle waiting for work. For the classic GPipe and 1F1B schedules, the idle fraction is
+\begin{equation}
+  \text{bubble} = \frac{q-1}{m+q-1},
+\end{equation}
+so many micro-batches are needed ($m\gg q$). 
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[x=0.5cm, y=0.55cm]
+    \foreach \s in {0,1,2,3} {
+      \node[font=\tiny\sffamily, anchor=east] at (-0.2,-\s+0.5) {stage \s};
+      \foreach \m in {0,1,2,3,4,5} {
+        \pgfmathtruncatemacro{\x}{\s+\m}
+        \fill[accent2!45] (\x,-\s) rectangle ++(1,1); \node[font=\tiny] at (\x+0.5,-\s+0.5) {F\m};
+        \pgfmathtruncatemacro{\xb}{9+(3-\s)+\m}
+        \fill[accent!40] (\xb,-\s) rectangle ++(1,1); \node[font=\tiny] at (\xb+0.5,-\s+0.5) {B\m};
+      }
+      \draw[ink!30] (0,-\s) rectangle (18,-\s+1);
+    }
+    \node[font=\scriptsize\sffamily, anchor=west] at (18.3,-1) {idle = bubble};
+  \end{tikzpicture}
+  \caption{A GPipe-style schedule with 4 stages and 6 micro-batches: forward passes (F) then backward passes (B). The empty cells are the pipeline bubble, a fraction $(q-1)/(m+q-1)$ of the time.}
+\end{figure}
+Interleaved schedules (assigning several non-contiguous chunks to each stage) and zero-bubble schedules (splitting the backward pass into separately schedulable parts) shrink the bubble further. PP communicates only activations at stage boundaries, point-to-point, so it tolerates slower inter-server links.
+
+\section{Sequence/context and expert parallelism}
+
+\paragraph{Context parallelism} shards a long sequence across devices. Attention then needs every query to see every key: ring attention passes key/value blocks around a ring of devices, overlapping communication with blockwise attention computation (using the online softmax of \cref{ch:attention3}).
+
+\paragraph{Expert parallelism} places different MoE experts on different devices. Each MoE layer does two all-to-alls (dispatch tokens to their experts, then return results). All-to-all over slow links is expensive, so MoE systems optimise routing locality (for example, DeepSeek-V3 limits each token to experts on at most four nodes) and overlap communication with computation.
+
+\section{Putting it together: 4D parallelism}
+
+A large run combines all of these: TP within a server, PP across groups of servers, DP/FSDP across replicas, plus context and expert parallelism as needed. The total device count is the product $p = t\times q\times d_p\,(\times c\times e)$. Choosing the factors is a constrained optimisation: fit memory, keep high-volume communication on fast links, keep the pipeline bubble small, and keep per-device batch large enough for efficient matrix multiplications.
+
+\begin{worked}[A configuration sketch]
+  Training a 70B dense model on 1{,}024 GPUs (128 servers of 8): TP $=8$ within each server, PP $=4$ (80 layers, 20 per stage), DP $=32$. Per GPU, model state is about $16\times70\text{B}/(8\times4)\approx35$\,GB without ZeRO, or about 21\,GB with ZeRO-1 sharding optimiser state across the 32 DP replicas, leaving room for activations. With a global batch of 4M tokens and sequences of 4{,}096, each DP replica processes 32 sequences per step, split into micro-batches of 1 sequence: $m = 32$, bubble $= 3/35\approx9\%$.
+\end{worked}
+
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[g/.style={draw=ink!50, minimum size=0.42cm, inner sep=0pt}]
+    \foreach \r in {0,1} {
+      \begin{scope}[xshift=\r*5.4cm]
+        \foreach \s in {0,1,2,3} {
+          \foreach \t in {0,...,7} {
+            \node[g, fill=accent2!\the\numexpr 15+15*\s\relax] at (\t*0.44, -\s*0.6) {};
+          }
+          \node[font=\tiny\sffamily, anchor=east] at (-0.3,-\s*0.6) {stage \s};
+        }
+        \draw[decorate, decoration={brace, amplitude=3pt}] (-0.2,0.35) -- (3.3,0.35) node[midway, above=3pt, font=\scriptsize\sffamily]{TP $=8$ (one server)};
+        \node[font=\scriptsize\sffamily] at (1.55,-2.5) {replica \r};
+      \end{scope}
+    }
+    \draw[arr, <->, accent] (3.5,-0.9) -- node[above, font=\scriptsize\sffamily]{DP} (4.6,-0.9);
+    \draw[arr, accent3] (-1.4,0) -- node[left, font=\scriptsize\sffamily]{PP} (-1.4,-1.8);
+  \end{tikzpicture}
+  \caption{Combining parallelisms: within a server, tensor parallelism splits each layer across 8 GPUs; pipeline stages hold consecutive layer blocks; data-parallel replicas (here 2 of many) process different batches.}
+\end{figure}
+\section{Mixed precision and FP8}
+
+Training uses BF16 (8 exponent bits, the same range as FP32, with less precision) for most matrix multiplications, with FP32 master weights and accumulations. FP8 training (with 4 or 5 exponent bits) doubles throughput again on recent hardware but needs care: per-tensor or per-block \emph{scaling factors} to keep values in range, higher-precision accumulation, and keeping sensitive operations (normalisation, softmax, the optimiser) in higher precision. DeepSeek-V3 reported training largely in FP8 with fine-grained (tile-wise) scaling. Formats with 4-bit floats (with block scaling) have since been explored for training as well as inference.
+
+\section{Efficiency metrics}
+
+\term{Model FLOPs utilisation} (MFU) is the ratio of achieved model FLOPs (using $6N$ per token plus attention, \emph{not} counting recomputation) to the hardware's peak:
+\begin{equation}
+  \mathrm{MFU} = \frac{\text{tokens per second}\times(6N + \text{attention})}{p\times\text{peak FLOP/s per device}} .
+\end{equation}
+Well-tuned large runs reach 35--55\% MFU on dense models; MoE models typically achieve lower MFU because of communication and smaller expert matrices.
+
+\section{Reliability at scale}
+
+With $10^4$--$10^5$ devices, hardware failures occur every few hours. Meta reported 419 unexpected interruptions over 54 days of Llama~3 405B pre-training on 16{,}000 GPUs, most from GPU and memory faults. Mitigations: frequent asynchronous checkpointing (to memory first, then storage), fast restart, automatic detection and exclusion of faulty nodes, and redundancy. Silent data corruption, where hardware computes wrong answers without crashing, is a growing concern, detected by monitoring for anomalous losses or gradient norms.
+
+\begin{keyidea}
+  Distributed training is a game of placing memory and communication. Each parallelism trades one resource for another: DP replicates compute but communicates gradients; ZeRO trades memory for extra gathers; TP needs fast links; PP tolerates slow links but suffers bubbles; expert parallelism needs all-to-all. The art is matching each to the network's hierarchy.
+\end{keyidea}
+
+\section{Research frontier}
+
+\begin{itemize}
+  \item Training across multiple data centres, with low-communication methods (local SGD variants such as DiLoCo) to cope with slow inter-site links.
+  \item Lower-precision training (FP4) with stable convergence.
+  \item Automated parallelisation and scheduling across heterogeneous hardware.
+\end{itemize}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Mixed-precision AdamW needs $\sim$16 bytes/parameter of model state, plus activations (reduced by recomputation).
+    \item Ring all-reduce costs $\sim2M$ bytes per device; intra- vs inter-server bandwidth differs by $\sim10\times$.
+    \item DP + ZeRO shards state; TP splits matmuls within servers; PP splits layers with bubble $(q-1)/(m+q-1)$.
+    \item Context and expert parallelism handle long sequences and MoE; 4D configurations combine all.
+    \item FP8 and MFU accounting drive efficiency; failures every few hours demand robust checkpointing.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item How much model-state memory per GPU does a 400B model need with FSDP over 2{,}048 GPUs?
+  \item Derive the ring all-reduce communication volume $2M(p-1)/p$ by analysing its reduce-scatter and all-gather phases.
+  \item With $q=8$ pipeline stages, how many micro-batches are needed to keep the bubble below 5\%?
+  \item $\star$ A run processes $4\times10^6$ tokens/s on 16{,}384 GPUs with peak $10^{15}$ FLOP/s for a 400B dense model. Estimate MFU (ignore attention).
+\end{exercises}
+
+\section*{Notes and references}
+Shoeybi et al., ``Megatron-LM'' (2019); Narayanan et al., ``Efficient Large-Scale Language Model Training on GPU Clusters'' (2021); Rajbhandari et al., ``ZeRO'' (2019); Huang et al., ``GPipe'' (2018); Qi et al., ``Zero Bubble Pipeline Parallelism'' (2023); Korthikanti et al., ``Reducing Activation Recomputation'' (2022); Liu et al., ``Ring Attention'' (2023); Micikevicius et al., ``Mixed Precision Training'' (2017) and ``FP8 Formats for Deep Learning'' (2022); Llama 3 and DeepSeek-V3 technical reports (2024); Douillard et al., ``DiLoCo'' (2023).

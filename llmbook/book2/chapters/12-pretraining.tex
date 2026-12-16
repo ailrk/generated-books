@@ -1,0 +1,111 @@
+\chapter{Pre-training in Practice}
+\label{ch:pretrain}
+
+\epigraph{Garbage in, garbage out.}{Early computing proverb}
+
+Pre-training is conceptually simple: next-token prediction on a vast amount of text. In practice it's one of the most demanding engineering projects in computing, and the details of data and infrastructure separate excellent models from mediocre ones. This chapter goes through the main stages.
+
+\section{Where the data comes from}
+
+A modern pre-training corpus has tens of trillions of tokens, drawn from:
+\begin{itemize}
+  \item \textbf{The web}, usually starting from Common Crawl, a non-profit archive of billions of pages collected since 2008, plus labs' own crawlers.
+  \item \textbf{Code} from public repositories, which helps not only programming but also structured reasoning.
+  \item \textbf{Books, academic papers and reference works}: high-quality long-form text, though often entangled with copyright (see \cref{ch:society}).
+  \item \textbf{Specialised sources}: mathematics, patents, legal documents, forums, transcribed audio, multilingual text.
+  \item \textbf{Synthetic data}: text written by other models, such as textbook-style explanations, worked problems and rewritten web pages. By 2025 this had become a significant fraction of many training mixes.
+\end{itemize}
+
+\section{From raw web to training text}
+
+Raw web data is overwhelmingly junk. A typical pipeline, as documented in open efforts such as FineWeb and DCLM, looks like this:
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[node distance=0.25cm, s/.style={blk, minimum width=1.55cm, text width=1.5cm, font=\sffamily\scriptsize}]
+    \node[s, fill=paperbox] (a) {Crawl};
+    \node[s, fill=paperbox, right=of a] (b) {Extract text};
+    \node[s, fill=bluebox, right=of b] (c) {Language \& heuristic filters};
+    \node[s, fill=bluebox, right=of c] (d) {Deduplicate};
+    \node[s, fill=bluebox, right=of d] (e) {Quality classifier};
+    \node[s, fill=greenbox, right=of e] (f) {Safety \& PII filtering};
+    \foreach \x/\y in {a/b,b/c,c/d,d/e,e/f} \draw[arr] (\x) -- (\y);
+  \end{tikzpicture}
+  \caption{A typical web-data pipeline. Each step discards a large share of what remains.}
+\end{figure}
+
+\begin{enumerate}
+  \item \textbf{Text extraction}: strip HTML, menus, ads and boilerplate to recover the main content.
+  \item \textbf{Heuristic filters}: remove pages in unwanted languages, pages that are too short, have too many symbols, repeat lines, or look like spam.
+  \item \textbf{Deduplication}: the web is full of copies. Exact and near-duplicate removal (using hashing techniques that find documents sharing most of their phrases) can remove a large share of documents. Duplicates waste compute and increase memorisation.
+  \item \textbf{Quality filtering}: a small classifier, often trained on examples judged ``educational'' by an LLM, scores each page; only the top fraction is kept.
+  \item \textbf{Safety and privacy}: remove personal information such as email addresses and phone numbers, and filter toxic or illegal content.
+\end{enumerate}
+
+\begin{keyidea}[Quality beats quantity, up to a point]
+  Repeated experiments show that models trained on carefully filtered data learn faster and score higher than models trained on more, unfiltered data. In 2024 the FineWeb-Edu dataset, filtered for educational value, produced markedly better small models than the same compute spent on the unfiltered web. But filtering too aggressively removes diversity, and models need some exposure to messy, real-world text.
+\end{keyidea}
+
+\section{The data mixture}
+
+Labs don't simply pour all their data together. They choose a \term{mixture}: what fraction of training tokens come from web, code, maths, books, each language and so on. Mixtures are tuned with small-scale experiments, and many labs change the mixture over the course of training, often finishing with an \term{annealing} phase of especially high-quality data (curated maths, code, textbooks, instruction-like text) while the learning rate decays. This late phase has an outsized effect on benchmark performance.
+
+\section{Running out of data?}
+
+Estimates by Epoch AI and others suggest the stock of high-quality, publicly available human text is in the range of a few hundred trillion tokens, and frontier models were approaching the point of having used most of the useful part by the mid-2020s. Responses include training for multiple passes over the best data (several epochs cost surprisingly little), synthetic data, multimodal data (video, audio, images) and, above all, reinforcement learning, which generates its own training signal (\cref{ch:reasoning}).
+
+\section{The training run}
+
+A frontier pre-training run looks something like this:
+\begin{itemize}
+  \item Tens of thousands to hundreds of thousands of accelerators, running for weeks to months.
+  \item Mixed-precision arithmetic: 16-bit or 8-bit numbers for most computation, with higher precision for sensitive parts.
+  \item A learning-rate schedule with warm-up and decay (\cref{ch:nn}), and a batch size of many millions of tokens, often increased during training.
+  \item Sequences of several thousand tokens, with longer-context training added near the end.
+\end{itemize}
+
+\section{Parallelism: one model, many chips}
+
+No single chip can hold a frontier model or train it in reasonable time. The work is split in several ways at once:
+
+\begin{description}[leftmargin=1.2em]
+  \item[Data parallelism] Each group of chips processes different examples; gradients are averaged across groups. Variants such as ZeRO or FSDP also shard the optimiser state and weights across the group to save memory.
+  \item[Tensor parallelism] Individual matrix multiplications are split across several chips, which then exchange partial results. It needs very fast links, so it's used within a server.
+  \item[Pipeline parallelism] Different layers live on different chips; batches flow through like an assembly line.
+  \item[Expert parallelism] For MoE models, different experts live on different chips, and tokens are routed to them.
+\end{description}
+
+Combining these (``3D'' or ``4D'' parallelism) to keep every chip busy is a large part of the craft. A common efficiency metric is \term{model FLOPs utilisation} (MFU), the fraction of the hardware's peak arithmetic actually used for the model. Good large runs achieve perhaps 35--50\%.
+
+\section{When things go wrong}
+
+Large training runs are fragile.
+\begin{itemize}
+  \item \textbf{Hardware failures}: with tens of thousands of chips, something fails every few hours. Runs save checkpoints frequently and must restart quickly.
+  \item \textbf{Loss spikes}: the loss suddenly jumps, sometimes recovering, sometimes diverging. Causes include bad data batches, numerical overflow and instabilities in attention. Remedies include skipping batches, rolling back to a checkpoint, lowering the learning rate, and architectural fixes such as QK-norm.
+  \item \textbf{Silent bugs}: a data-pipeline error or a subtle numerical issue can waste weeks before it's noticed. Teams watch hundreds of metrics during a run.
+\end{itemize}
+
+\begin{intuition}[A rocket launch that lasts three months]
+  A frontier training run is less like running a program and more like flying a long mission. A team monitors it around the clock, intervenes when something goes wrong, and makes judgement calls about whether a wobble is harmless or the start of a failure. Published papers make it sound clean. People who've done it describe it very differently.
+\end{intuition}
+
+\section{What comes out}
+
+The result is a base model: a file of weights that can continue text superbly, but isn't yet an assistant. Labs evaluate it on a broad suite of benchmarks, probe it for dangerous capabilities, and then hand it to post-training (\cref{ch:posttrain}).
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Corpora combine web, code, books, papers and synthetic data: tens of trillions of tokens.
+    \item Web data passes through extraction, filtering, deduplication, quality classification and privacy filtering.
+    \item Mixtures are tuned, and a final high-quality annealing phase matters a lot.
+    \item Training spreads across data, tensor, pipeline and expert parallelism; MFU measures efficiency.
+    \item Runs face hardware failures, loss spikes and silent bugs; they are actively managed missions.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Why does deduplication both save compute and reduce memorisation?
+  \item A cluster of 20{,}000 GPUs, each capable of $10^{15}$ FLOP/s, runs at 40\% MFU. How long does it take to train a model requiring $3\times10^{25}$ FLOPs?
+  \item Give one argument for and one against training heavily on synthetic data written by other models.
+\end{exercises}

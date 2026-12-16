@@ -1,0 +1,123 @@
+\chapter{Compilers}
+\label{ch:compilers}
+
+\epigraph{The compiler is the tool that most shapes how a language is used.}{Folk wisdom of compiler writers}
+
+Book~I sketched the compiler pipeline. Here we follow a program through it and look at the ideas that make each stage work: intermediate representations, static single assignment, the main optimisations, register allocation, compiling functional languages, and compiler correctness.
+
+\section{The pipeline in detail}
+
+\begin{enumerate}
+  \item \textbf{Lexing and parsing} (\cref{ch:syntax2}) produce an AST.
+  \item \textbf{Semantic analysis}: name resolution, type checking and inference, and elaboration (desugaring \texttt{for} loops, inserting implicit conversions, resolving overloading, translating type classes to dictionaries).
+  \item \textbf{Lowering} to one or more \term{intermediate representations} (IRs), each closer to the machine.
+  \item \textbf{Optimisation} on the IR.
+  \item \textbf{Instruction selection}, \textbf{register allocation} and \textbf{instruction scheduling}.
+  \item \textbf{Assembly and linking}.
+\end{enumerate}
+Real compilers have several IRs. Rust: AST $\to$ HIR (desugared) $\to$ THIR (typed) $\to$ MIR (control-flow graph, where borrow checking happens) $\to$ LLVM IR $\to$ machine code. GHC: Haskell $\to$ Core (System F$_C$) $\to$ STG $\to$ Cmm $\to$ native or LLVM.
+
+\section{Control-flow graphs and three-address code}
+
+A common low-level IR is \term{three-address code}: each instruction has at most one operator, as in \texttt{t1 = a * b}. Instructions are grouped into \term{basic blocks} (straight-line sequences with one entry and one exit), linked into a \term{control-flow graph} (CFG). For
+\begin{lstlisting}[language=C]
+s = 0; i = 0;
+while (i < n) { s = s + a[i]; i = i + 1; }
+\end{lstlisting}
+the CFG has an entry block, a loop header testing \texttt{i < n}, a body block, and an exit.
+
+\section{Static single assignment}
+
+In \term{SSA form} (Rosen, Wegman and Zadeck, 1988; Cytron et al., 1991) every variable is assigned exactly once. Where control flow merges, a $\phi$-function selects the value according to the incoming edge:
+\begin{lstlisting}
+entry:  s0 = 0; i0 = 0; goto header
+header: s1 = phi(s0 from entry, s2 from body)
+        i1 = phi(i0 from entry, i2 from body)
+        if i1 < n goto body else exit
+body:   t  = load a[i1]
+        s2 = s1 + t
+        i2 = i1 + 1
+        goto header
+\end{lstlisting}
+SSA makes each use point to exactly one definition, so many analyses (constant propagation, dead-code elimination, value numbering) become simple and fast. Constructing SSA uses \term{dominance frontiers}: a block $d$ \term{dominates} $b$ if every path from entry to $b$ passes through $d$, and $\phi$s are needed where dominance ends. Nearly every modern optimising compiler uses SSA: LLVM, GCC (since 2005), HotSpot, V8, Go.
+
+Andrew Appel (1998) observed that ``SSA is functional programming'': each block is a function, its $\phi$s are parameters, and jumps are tail calls. Richard Kelsey (1995) showed SSA and CPS are closely related. Modern IRs like MLIR and Cranelift use ``block arguments'' instead of $\phi$s for exactly this reason.
+
+\section{Classic optimisations}
+
+\begin{center}
+\small
+\begin{tabular}{@{}lp{7.2cm}@{}}
+\toprule
+\textbf{Optimisation} & \textbf{What it does} \\
+\midrule
+constant folding/propagation & compute \texttt{3*4} at compile time; replace variables known to be constant \\
+dead-code elimination & remove computations whose results are unused \\
+common subexpression elimination & compute \texttt{a*b} once if it appears twice \\
+copy propagation & replace \texttt{y} by \texttt{x} after \texttt{y = x} \\
+inlining & replace a call by the callee's body; enables everything else \\
+loop-invariant code motion & move computations that don't change out of loops \\
+strength reduction & replace \texttt{i*4} in a loop with a running sum \\
+loop unrolling, vectorisation & do several iterations at once; use SIMD instructions \\
+tail-call elimination & turn tail calls into jumps \\
+escape analysis & allocate objects on the stack if they don't outlive the function \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Each optimisation is justified by an analysis (\cref{ch:auto}) and is a small program-equivalence theorem. The \term{phase-ordering problem} (which order to run them in, and how often) has no general solution; compilers use carefully tuned pass pipelines. \term{Equality saturation} (Tate et al., 2009; the egg library, Willsey et al., 2021) explores many rewrites simultaneously in an e-graph to sidestep it.
+
+\begin{pitfall}[Undefined behaviour]
+  C and C++ compilers optimise by assuming the program has no undefined behaviour: no signed overflow, no null dereference, no out-of-bounds access. If \texttt{x + 1 > x} for a signed \texttt{int}, the compiler may fold it to \texttt{true}, since overflow ``can't happen''. A null check \emph{after} a dereference can be deleted, since the dereference ``proves'' the pointer non-null. Such optimisations have removed security checks from real software (e.g.\ a 2009 Linux kernel exploit). Wang et al.'s ``Undefined Behavior: What Happened to My Code?'' (2012) surveys the problem.
+\end{pitfall}
+
+\section{Back end}
+
+\textbf{Instruction selection} matches IR patterns to machine instructions, often by tree tiling or with DAG-based pattern matchers. \textbf{Register allocation} assigns the unbounded virtual registers of the IR to the processor's few physical registers. Chaitin (1981) reduced it to \term{graph colouring}: build an \term{interference graph} with an edge between two variables that are live at the same time, then colour with $k$ colours (registers), spilling to memory when impossible. Graph colouring is NP-hard, but programs in SSA form have \emph{chordal} interference graphs, which can be coloured optimally in polynomial time (Hack, Grund and Goos, 2006). JITs use faster \term{linear scan} allocation (Poletto and Sarkar, 1999). \textbf{Instruction scheduling} reorders instructions to avoid pipeline stalls.
+
+\section{Compiling functional languages}
+
+Functional languages need a few extra steps:
+\begin{itemize}
+  \item \textbf{Closure conversion}: a function value with free variables becomes a pair of a code pointer and an environment record holding the free variables. After closure conversion, all functions are closed and can be compiled to plain code.
+  \item \textbf{Lambda lifting} (Johnsson, 1985): turn nested functions into top-level functions with extra parameters.
+  \item \textbf{CPS or ANF}: an intermediate form where every intermediate result is named. \term{A-normal form} (Flanagan, Sabry, Duba and Felleisen, 1993) gives most benefits of CPS with simpler terms.
+  \item \textbf{Defunctionalisation} (Reynolds, 1972): replace higher-order functions by a data type of function tags and an \texttt{apply} function, used by whole-program compilers like MLton.
+  \item \textbf{Pattern-match compilation} into decision trees.
+  \item \textbf{Uncurrying}, \textbf{unboxing} and \textbf{deforestation} (removing intermediate data structures, Wadler 1988).
+\end{itemize}
+
+\section{Compiler correctness}
+
+When is a compiler correct? For whole programs: if the source program $S$ has behaviour $B$ (a trace of I/O events, or divergence, or an error), the compiled program $C$ has behaviour $B$ too. Formally, for safe source programs, $\mathit{behaviours}(C)\subseteq\mathit{behaviours}(S)$. Proofs use \term{simulation}: a relation between source and target states preserved by each step.
+
+\paragraph{CompCert.} Xavier Leroy's CompCert (2006--) is an optimising compiler for most of C99, written and proved correct in Rocq, through about twenty passes and ten IRs. Yang et al.'s Csmith random-testing study (2011) found 325 bugs in GCC and LLVM and none in CompCert's verified middle end. CompCert is used commercially in avionics and nuclear control (AbsInt) and won the 2021 ACM Software System Award.
+
+\paragraph{CakeML} (Kumar, Myreen, Norrish, Owens; 2014--) is a verified implementation of a dialect of ML, verified in HOL4 down to machine code, including a verified bootstrapping of the compiler itself.
+
+\paragraph{Translation validation} (Pnueli, Siegel and Singerman, 1998; Necula, 2000) checks each \emph{run} of an unverified compiler instead of the compiler itself. Alive (Lopes et al., 2015) and Alive2 verify LLVM peephole optimisations with SMT and have found hundreds of LLVM bugs.
+
+\paragraph{Secure compilation.} A compiler is \term{fully abstract} if source-level equivalence implies target-level equivalence, so attackers at the target level can't break source-level abstractions. Abadi (1998) raised the issue; Patrignani, Ahmed and Clarke's survey (2019) covers the field.
+
+\section{Bootstrapping and trust}
+
+Compilers are usually written in their own language and compiled by previous versions of themselves. Ken Thompson's Turing Award lecture ``Reflections on Trusting Trust'' (1984) showed that a compromised compiler binary can insert a backdoor into programs, including future versions of itself, while the source code looks clean. Wheeler's \term{diverse double-compiling} (2009) and reproducible-build efforts (Debian, Guix's full-source bootstrap from a few hundred bytes of auditable binary) counter this.
+
+\begin{summarybox}
+\begin{itemize}
+  \item Compilers use several IRs; CFGs of basic blocks are standard at the low level.
+  \item SSA form (one assignment per variable, $\phi$ at merges) simplifies analysis and relates to CPS.
+  \item Optimisations are equivalence-preserving transformations backed by analyses; undefined behaviour makes them dangerous in C.
+  \item Register allocation is graph colouring (polynomial on SSA) or linear scan.
+  \item Functional compilation adds closure conversion, CPS/ANF and defunctionalisation.
+  \item CompCert and CakeML are verified compilers; translation validation and secure compilation extend correctness.
+\end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Convert \texttt{x = 1; if (c) x = 2; y = x + 1;} to SSA.
+  \item Closure-convert \texttt{let add n = fun x -> x + n in add 3 4}.
+  \item Find a C program whose behaviour changes between \texttt{-O0} and \texttt{-O2} because of undefined behaviour.
+  \item Defunctionalise \texttt{map (fun x -> x + 1) l} and \texttt{map (fun x -> x * k) l} in one program.
+  \item Why is it enough, for safe source programs, to prove that target behaviours are included in source behaviours, rather than equal?
+\end{exercises}

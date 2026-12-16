@@ -1,0 +1,93 @@
+\chapter{Algorithms and the Hardness of Problems}
+\label{ch:algorithms}
+
+\epigraph{An algorithm must be seen to be believed.}{Donald Knuth}
+
+Knowing that a problem \emph{can} be solved isn't much comfort if the solution takes longer than the age of the universe. This chapter is about efficiency: how we measure the cost of an algorithm, why a clever algorithm usually beats a faster computer, and the deepest open question in computer science, which asks whether every problem whose answer is easy to \emph{check} is also easy to \emph{find}.
+
+\section{Counting steps}
+
+Suppose you want to find a name in a phone book of $n$ entries. You could start at the first page and read every name: in the worst case that takes $n$ looks. Or you could open the book in the middle, see whether the name you want comes before or after, throw away the wrong half, and repeat. Each look halves what remains, so after about $\log_2 n$ looks you're done. For a million names, that's the difference between a million steps and twenty.
+
+Computer scientists describe this with \term{big-O notation}, which captures how cost grows as the input grows, ignoring constant factors. Reading every entry is $\Oh(n)$, \emph{linear time}; halving is $\Oh(\log n)$, \emph{logarithmic time}. Big-O deliberately ignores whether one step takes a nanosecond or a second, because for large inputs the growth rate swamps everything else.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[width=9cm, height=5.4cm, xmin=1, xmax=20, ymin=0, ymax=400, axis lines=left,
+      xlabel={input size $n$}, ylabel={steps}, legend pos=north west, legend style={font=\scriptsize, draw=none},
+      label style={font=\small}, tick label style={font=\scriptsize}]
+      \addplot[thick, accent3, domain=1:20, samples=40] {10*ln(x)/ln(2)}; \addlegendentry{$\log n$}
+      \addplot[thick, accent2, domain=1:20, samples=40] {x}; \addlegendentry{$n$}
+      \addplot[thick, ink!70, domain=1:20, samples=40] {x*ln(x)/ln(2)}; \addlegendentry{$n\log n$}
+      \addplot[thick, accent4, domain=1:20, samples=40] {x^2}; \addlegendentry{$n^2$}
+      \addplot[thick, accent, domain=1:8.7, samples=40] {2^x}; \addlegendentry{$2^n$}
+    \end{axis}
+  \end{tikzpicture}
+  \caption{Growth rates. Exponential growth ($2^n$) leaves the chart almost immediately.}
+\end{figure}
+
+\section{A tour of clever ideas}
+
+Sorting a list is the classic example. The obvious methods compare every item with every other, taking roughly $n^2$ steps. Cleverer methods like \term{merge sort} (John von Neumann, 1945) split the list in half, sort each half, and merge the sorted halves, taking about $n \log n$ steps. For a billion items, $n^2$ is $10^{18}$ steps, decades on a fast computer; $n\log n$ is about $3\times 10^{10}$, a few seconds.
+
+A few recurring strategies account for most good algorithms:
+\begin{itemize}
+  \item \term{Divide and conquer}: split the problem, solve the pieces, combine (merge sort, binary search, the fast Fourier transform).
+  \item \term{Dynamic programming}: solve each small sub-problem once and remember the answer (spell-checkers' edit distance, DNA sequence alignment, route planning).
+  \item \term{Greedy choice}: make the locally best choice and never look back, which works for problems with the right structure (Dijkstra's shortest-path algorithm, the Huffman codes used inside ZIP files).
+  \item \term{Randomisation}: flip coins to avoid worst cases or to estimate answers quickly (quicksort, hashing, Monte Carlo simulation, the primality tests behind internet encryption).
+\end{itemize}
+
+\begin{industry}[Algorithms versus hardware]
+  A US government report in 2010 noted that for one benchmark planning problem, a 43-million-fold speedup between 1988 and 2003 came roughly a thousand times from faster hardware and roughly 43{,}000 times from better algorithms. The fast Fourier transform (popularised by Cooley and Tukey in 1965) turned an $n^2$ calculation into $n \log n$ and made digital audio, mobile phones, MRI scanners and Wi-Fi practical. The best hardware money can buy will not rescue a bad algorithm.
+\end{industry}
+
+\section{Easy and hard problems}
+
+Computer scientists call an algorithm \term{efficient} if its running time grows at most like a polynomial in the input size, such as $n$, $n^2$ or $n^3$. The class of yes-or-no problems with efficient algorithms is called \term{P}. Sorting, shortest paths, multiplying numbers and checking whether a number is prime are all in \cc{P}.
+
+Other problems seem to require something like trying all possibilities, and the number of possibilities grows exponentially. A travelling salesperson visiting 20 cities has about $6\times10^{16}$ possible routes. Scheduling exams with no clashes, packing boxes into a lorry, finding the best layout for a chip, solving a Sudoku of arbitrary size: for all of these, no one has ever found an efficient algorithm that always works.
+
+But they share a curious property. If someone hands you a proposed answer, you can \emph{check} it quickly. Is this route shorter than 1{,}000 km? Add up the distances. Does this exam timetable have any clashes? Look. Problems whose solutions can be checked efficiently form the class \term{NP}.
+
+\section{P versus NP}
+
+Every problem in \cc{P} is in \cc{NP} (if you can find an answer quickly, you can check one quickly). The question is whether the reverse holds: is every problem whose answers are easy to check also easy to solve? This is the \term{P versus NP} problem, posed by Stephen Cook and Leonid Levin independently in 1971 (and anticipated in a 1956 letter from G\"odel to von Neumann). It is one of the seven Millennium Prize Problems; a correct solution earns a million dollars from the Clay Mathematics Institute.
+
+In 1972 Richard Karp showed that 21 famous hard problems are all, in a precise sense, the same problem in disguise. They are \term{NP-complete}: each is in \cc{NP}, and an efficient algorithm for any one of them could be converted into efficient algorithms for every problem in \cc{NP}. Thousands of NP-complete problems are now known, in logistics, biology, economics, games and chip design. Either all of them are easy, or none are.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}
+    \draw[thick, ink!70, fill=accent2!6] (0,0) ellipse (3.2 and 1.7);
+    \draw[thick, accent, fill=accent!10] (-1.3,0) ellipse (1.4 and 0.95);
+    \fill[accent4!25, draw=accent4, thick] (2.0,0) ellipse (0.95 and 0.75);
+    \node[font=\sffamily\small] at (-1.3,0.15) {\cc{P}};
+    \node[font=\sffamily\scriptsize, align=center] at (-1.3,-0.35) {sorting, primes,\\shortest path};
+    \node[font=\sffamily\scriptsize, align=center] at (2.0,0) {NP-\\complete};
+    \node[font=\sffamily\small] at (0.4,1.25) {\cc{NP}};
+    \node[font=\sffamily\scriptsize, align=center] at (0.45,-0.65) {factoring?};
+  \end{tikzpicture}
+  \caption{The world as most researchers believe it to be, if $\cc{P}\neq\cc{NP}$. Factoring is in \cc{NP} but is thought to be neither in \cc{P} nor NP-complete.}
+\end{figure}
+
+Almost all experts believe $\cc{P}\neq\cc{NP}$, but after more than fifty years no one can prove it. The obstacle is that proving a problem is hard means ruling out \emph{every possible algorithm}, including ones nobody has imagined, and mathematicians have shown that the main proof techniques we have are provably too weak to do it.
+
+\begin{intuition}[Why we care if it's hard]
+  Hardness isn't only an obstacle; it's a resource. Modern cryptography is built on problems believed to be hard: multiplying two large primes is easy, but recovering them from their product (\term{factoring}) appears to be hard. Your bank, your messaging app and the padlock in your browser all rely on that gap. A proof that $\cc{P}=\cc{NP}$ with a practical algorithm would break most of today's cryptography overnight.
+\end{intuition}
+
+\section{Living with hard problems}
+
+Industry solves NP-complete problems every day. Airlines schedule crews, chip companies place billions of components, delivery firms route vans. They do it by not insisting on all three of ``always correct'', ``always fast'' and ``works on every input''. \term{Approximation algorithms} guarantee answers within a known factor of optimal. \term{Heuristics} work well on the instances that arise in practice even though they may fail on contrived ones. And modern \term{SAT solvers}, which tackle the original NP-complete problem of satisfying a logical formula, routinely handle real-world instances with millions of variables, a practical triumph that theory still struggles to fully explain. NP-completeness is a statement about the worst case; the real world is often kinder.
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Big-O notation measures how an algorithm's cost grows with input size; growth rate matters more than raw speed.
+    \item Divide and conquer, dynamic programming, greedy choice and randomisation are the workhorses of algorithm design.
+    \item \cc{P} is the class of efficiently solvable problems; \cc{NP} is the class of efficiently checkable ones. Whether they are equal is the biggest open problem in the field.
+    \item NP-complete problems are all equivalent in difficulty; thousands arise in practice.
+    \item Hardness underpins cryptography; in practice hard problems are attacked with approximations, heuristics and solvers that exploit real-world structure.
+  \end{itemize}
+\end{summarybox}

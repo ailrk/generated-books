@@ -1,0 +1,76 @@
+\chapter{Hints and Answers to Selected Exercises}
+\label{app:answers3}
+
+\section*{Chapter 3: Recursion theory}
+\textbf{3.2} Suppose $\mathcal{P}$ is non-trivial and $\{e:\varphi_e\in\mathcal{P}\}$ decidable via total $g$. Pick $a$ with $\varphi_a\in\mathcal{P}$ and $b$ with $\varphi_b\notin\mathcal{P}$. Let $f(e)=b$ if $g(e)=1$, else $a$. By the recursion theorem there's $e$ with $\varphi_e=\varphi_{f(e)}$; then $\varphi_e\in\mathcal{P}$ iff $\varphi_{f(e)}\notin\mathcal{P}$, contradiction.
+
+\textbf{3.3} $e\in\mathrm{TOT}\iff\forall x\,\exists s\,T(e,x,s)$. Reduction: map $e$ to an index for $x\mapsto$ (run $\varphi_e(e)$, then output 0).
+
+\textbf{3.5} Computable functions map representations to representations using finitely many input digits per output digit, so outputs within $2^{-n}$ depend only on inputs within some $2^{-m}$: continuity.
+
+\section*{Chapter 4: Models}
+\textbf{4.2} There are $N!$ permutations; each I/O can distinguish at most $\binom{M+B}{B}$ (roughly) outcomes after reading a block. Taking logs gives $\Omega(\frac{N}{B}\log_{M/B}\frac{N}{B})$ for $N\log N$-type counts.
+
+\textbf{4.4} $\mathrm{OR}_n$: $D=s=bs=C=n$ (certificate for 0 needs all $n$ bits; for 1 needs one). $\mathrm{MAJ}_n$ ($n$ odd): $D=n$, $s=bs=(n+1)/2$, $C=(n+1)/2$.
+
+\section*{Chapter 5: Circuits}
+\textbf{5.3} Shared random string $r$; Alice sends $\langle x,r\rangle \bmod 2$; Bob compares with $\langle y,r\rangle$. Error $1/2$ for $x\ne y$; repeat twice for $1/4$.
+
+\textbf{5.4} The diagonal pairs $(x,x)$ form a fooling set of size $2^n$: any rectangle containing $(x,x)$ and $(y,y)$ also contains $(x,y)$, which has value 0.
+
+\section*{Chapter 6: Classes}
+\textbf{6.2} 2-SAT is in NL via the implication graph (unsatisfiable iff some $x$ and $\neg x$ are in the same SCC, checkable in NL and hence in coNL = NL). Hardness: reduce directed reachability.
+
+\section*{Chapter 7: Randomness}
+\textbf{7.2} Write $p=\sum_i x_1^i p_i(x_2,\ldots)$ with $p_k\ne0$ the top coefficient; by induction $p_k(r_2,\ldots)\ne0$ with probability $\ge1-(d-k)/|S|$, and then the univariate polynomial in $x_1$ of degree $k$ has at most $k$ roots.
+
+\section*{Chapter 8: PCPs}
+\textbf{8.2} $g(0,0)+g(0,1)+g(1,0)+g(1,1)=0+0+1+3=4$. The honest prover sends $g_1(X)=g(X,0)+g(X,1)=X+3X=4X$; the verifier checks $g_1(0)+g_1(1)=4$, picks random $r_1\in\F_7$, and checks $g(r_1,0)+g(r_1,1)=4r_1$ with a final evaluation of $g$.
+
+\textbf{8.4} Each clause with 3 distinct literals is satisfied with probability $7/8$; by linearity the expectation is $7m/8$. Fix variables one at a time choosing the value that doesn't decrease the conditional expectation.
+
+\section*{Chapter 10: Fine-grained}
+\textbf{10.1} Sort; for each $a_i$, two pointers from both ends of the remaining array search for a pair summing to $-a_i$: $\Oh(n)$ per $i$.
+
+\textbf{10.4} $\mathrm{tr}(A^3)/6$ counts triangles.
+
+\section*{Chapter 12: Approximation}
+\textbf{12.4} The minimum of $\frac{2\theta}{\pi(1-\cos\theta)}$ occurs near $\theta\approx2.33$ radians, giving $\approx0.87856$.
+
+\section*{Chapter 13: Parallel algorithms}
+\textbf{13.3} In each round, a vertex $v$ joins with probability related to $1/(2d(v))$; Luby's analysis shows at least half of edges are incident to ``good'' vertices, each removed with constant probability.
+
+\section*{Chapter 14: Cryptography}
+\textbf{14.2} With deterministic encryption the adversary queries $\mathrm{Enc}(m_0)$ and compares with the challenge.
+
+\section*{Chapter 15: Thermodynamics}
+\textbf{15.1} 300~K: $2.87\times10^{-21}$~J $=0.0179$~eV; 77~K: $7.4\times10^{-22}$~J; 4~K: $3.8\times10^{-23}$~J.
+
+\textbf{15.2} $10^{16}\times\kB\cdot350\ln2\approx3.4\times10^{-5}$~W.
+
+\textbf{15.5} Dissipation $\approx (RC/T)\,CV^2$, which vanishes as $T\to\infty$ compared to $\frac12CV^2$ for abrupt charging.
+
+\section*{Chapter 16: Devices}
+\textbf{16.1} $\phi_F=0.0259\ln(10^8)\approx0.477$~V.
+
+\textbf{16.3} $5\times70=350$~mV; with 30~mV/dec, 150~mV.
+
+\textbf{16.4} $1.5/\sqrt{0.02\times0.02}=75$~mV.
+
+\section*{Chapter 17: Lithography}
+\textbf{17.1} Half-pitch: ArF-i $\approx43$~nm; EUV 0.33 $\approx12$~nm; 0.55 $\approx7.4$~nm. DOF: $\approx53$, 62, 22~nm.
+
+\textbf{17.2} Photon energy $1.47\times10^{-17}$~J; incident photons $=0.4\,\mathrm{J/m^2}\cdot(16\times10^{-9})^2/1.47\times10^{-17}\approx7000$; absorbed $\approx1400$; relative fluctuation $\approx2.7\%$.
+
+\textbf{17.4} Expected failures $0.05$; yield factor $e^{-0.05}\approx95\%$.
+
+\section*{Chapter 19: Quantitative architecture}
+\textbf{19.2} $50\times10^9\times100\times10^{-9}/64\approx78$ outstanding lines.
+
+\textbf{19.3} CPI $=0.3+0.005\times15+0.002\times200/1.5\approx0.3+0.075+0.267=0.642$.
+
+\section*{Chapter 23: Quantum}
+\textbf{23.4} Need $(0.1)^{(d+1)/2}\cdot0.1<10^{-12}$, i.e.\ $(d+1)/2\ge11$, $d=21$; about $2d^2\approx900$ physical qubits per logical qubit.
+
+\section*{Chapter 25: Learning}
+\textbf{25.3} $C=6N\cdot20N=120N^2$, so $N=\sqrt{C/120}$; for $C=10^{25}$, $N\approx2.9\times10^{11}$ parameters and $D\approx5.8\times10^{12}$ tokens.

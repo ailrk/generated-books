@@ -1,0 +1,87 @@
+\chapter{The Chip Makers}
+\label{ch:chips}
+
+\epigraph{Only the paranoid survive.}{Andy Grove, Intel}
+
+\section{Nvidia: from gaming to the centre of the world}
+
+Nvidia was founded in 1993 to make graphics chips for video games. For most of its history it was a respected but niche company. Three bets made it what it is: CUDA (2006), which let researchers program GPUs for general computation; an early, sustained commitment to deep learning after 2012; and the purchase of Mellanox (2019), which gave it the networking needed to sell whole AI systems rather than individual chips.
+
+When ChatGPT launched in late 2022, Nvidia was the only company that could supply AI computing at scale. Demand exploded. Over the next four years:
+\begin{itemize}
+  \item its data-centre revenue went from roughly \$15 billion a year to more than \$100 billion \emph{per quarter};
+  \item its market value passed \$1 trillion (2023), \$4 trillion (July 2025) and \$5 trillion (October 2025), at times making it the most valuable company in the world;
+  \item its gross margins, the share of each sale kept after manufacturing costs, sat in the 70--75\% range, extraordinary for a hardware company.
+\end{itemize}
+
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[width=9cm, height=4.6cm, xmin=2022.5, xmax=2026.2, ymin=0, ymax=5.6, axis lines=left,
+      ylabel={market value (trillions US\$)}, label style={font=\small}, tick label style={font=\scriptsize},
+      xticklabel style={/pgf/number format/1000 sep=}, xtick={2023,2024,2025,2026}]
+      \addplot[thick, accent, mark=*, mark size=1.8pt] coordinates {(2022.83,0.35) (2023.4,1) (2024.15,2) (2024.45,3) (2025.5,4) (2025.82,5)};
+      \node[font=\scriptsize, anchor=east] at (axis cs:2023.4,1) {\$1T (2023)\ };
+      \node[font=\scriptsize, anchor=east] at (axis cs:2024.15,2) {\$2T\ };
+      \node[font=\scriptsize, anchor=east] at (axis cs:2024.45,3) {\$3T (2024)\ };
+      \node[font=\scriptsize, anchor=east] at (axis cs:2025.5,4) {\$4T (Jul 2025)\ };
+      \node[font=\scriptsize, anchor=east] at (axis cs:2025.82,5) {\$5T (Oct 2025)\ };
+      \node[font=\scriptsize, anchor=west] at (axis cs:2022.85,0.35) {ChatGPT launch};
+    \end{axis}
+  \end{tikzpicture}
+  \caption{Nvidia's market-value milestones after the launch of ChatGPT (approximate dates of first crossing each level).}
+\end{figure}
+Estimates of Nvidia's share of the AI accelerator market have generally been in the range of 80--90\% by revenue, although custom chips from the cloud companies have been gaining ground.
+
+\paragraph{The 2026 leadership shock.} Jensen Huang co-founded Nvidia and led it for 33 years, becoming one of the most recognisable figures of the AI era. On 12 November 2026, Nvidia announced that Huang had resigned as president, CEO and director, effective immediately, and appointed chief financial officer Colette Kress as interim CEO while the board searches for a permanent successor. The company gave no reason. Press reports linked the departure to personal relationships, including one with an individual whose links to the Chinese government were reportedly under scrutiny. The stock fell as much as 14\% intraday before closing down about 4\%. Days later, Nvidia reported record quarterly results as its new Vera Rubin generation began shipping. The episode showed how much of the AI industry's confidence rested on a single company, and on a single person.
+
+\section{AMD: the main merchant alternative}
+
+AMD is Nvidia's only large competitor selling general-purpose AI GPUs on the open market. Its Instinct MI300 series (2023) and successors offered more memory per chip than Nvidia's equivalents, which suits inference on large models. Its weakness has been software: its ROCm platform long lagged CUDA in maturity and breadth.
+
+AMD's breakthrough came through big strategic deals. In October 2025 it agreed to supply OpenAI with chips totalling six gigawatts of capacity over several years, and gave OpenAI warrants to buy up to roughly 10\% of AMD at a nominal price if deployment milestones were met: in effect paying a customer, in stock, to commit. Meta later agreed a similar structure. Deals like these, where a supplier hands equity to a customer, became a recurring and controversial pattern of the boom (\cref{ch:capital}).
+
+\section{The cloud companies' own chips}
+
+Every large cloud provider designs its own AI chips, for two reasons: to stop paying Nvidia's margins, and to tune the hardware to its own workloads.
+
+\paragraph{Google TPU.} Google began designing Tensor Processing Units in 2013, when it calculated that if users spoke to its voice search for a few minutes a day, it would need to double its data centres. TPUs are now in their seventh generation (Ironwood, 2025) and are the most mature alternative to Nvidia. Google trains its Gemini models on them. In a major shift, Google began selling and renting TPUs at scale to outside companies: Anthropic agreed in late 2025 to use up to a million TPUs and later signed for several further gigawatts, and in early 2026 Meta reportedly agreed a multibillion-dollar deal to rent TPU capacity. This turned Google into a serious merchant competitor to Nvidia for the first time.
+
+\paragraph{Amazon Trainium.} Amazon's Trainium chips power ``Project Rainier,'' a cluster of hundreds of thousands of chips built largely for Anthropic, Amazon's major AI partner. Amazon pitches Trainium on cost per unit of computation rather than peak performance.
+
+\paragraph{Microsoft Maia and Meta MTIA.} Microsoft and Meta have their own chip programmes, at an earlier stage; both still rely mostly on Nvidia for frontier work.
+
+\paragraph{Broadcom and Marvell.} Cloud companies design chips, but they need partners for the physical design, packaging and manufacturing logistics. Broadcom is the leader here; it co-develops Google's TPUs and, in a 2025 deal, agreed to build custom accelerators for OpenAI totalling ten gigawatts. Broadcom's AI revenue and valuation grew rapidly as a result.
+
+\begin{intuition}[Merchant chips versus custom chips]
+  Nvidia sells a general-purpose product to everyone; its chips run any model, and the software just works. Custom chips are like a tailored suit: cheaper and better fitting for one buyer, but costly to design and useless if your needs change. As AI workloads stabilise and volumes grow into the millions of chips, tailoring becomes more attractive. That's why custom silicon's share is rising.
+\end{intuition}
+
+\section{Challengers and specialists}
+
+Several start-ups bet that radically different designs could beat GPUs, especially for inference:
+\begin{itemize}
+  \item \textbf{Cerebras} builds a single chip the size of an entire silicon wafer, avoiding the cost of moving data between many chips, and offers very fast inference.
+  \item \textbf{Groq} built chips designed for fast, predictable token generation. In late 2025 Nvidia reportedly agreed a licensing deal for Groq's technology worth around \$20 billion, and hired key staff.
+  \item Others, including SambaNova, Tenstorrent, Etched and a range of Chinese firms, pursue their own architectures.
+\end{itemize}
+Most challengers have found it hard to dislodge Nvidia in training, but inference, a larger and more varied market, leaves more room.
+
+\section{Intel: the fallen giant}
+
+Intel dominated computing for decades but missed the AI wave. Its AI accelerators gained little traction, and its manufacturing fell behind TSMC's. In August 2025 the US government took an equity stake of roughly 10\% in Intel, converting grants under the CHIPS Act into shares, and in September 2025 Nvidia invested \$5 billion in Intel as part of a product collaboration. Intel's future now matters to policymakers mainly as the only US-headquartered company trying to build leading-edge chip factories, a question of national security as much as business.
+
+\section{Huawei and China's chips}
+
+China's leading AI chip designer, Huawei, is covered in \cref{ch:china}. In short: cut off from TSMC and from the most advanced Western tools, Huawei builds its Ascend chips on less advanced domestic processes and makes up the difference by linking many more chips together. Its systems are less efficient than Nvidia's but improving, and Chinese government policy increasingly pushes domestic companies to buy them.
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Nvidia's dominance rests on CUDA, systems, networking and first-mover scale; its founder's sudden exit in November 2026 shook the industry.
+    \item AMD is the main merchant alternative, growing through large strategic deals.
+    \item Google's TPUs, now sold externally, are the strongest challenge; Amazon, Microsoft and Meta have their own chips.
+    \item Broadcom builds custom chips for the giants; start-ups target inference.
+    \item Intel has become a national-security project; Huawei leads China's domestic effort.
+  \end{itemize}
+\end{summarybox}

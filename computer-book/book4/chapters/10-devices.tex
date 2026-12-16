@@ -1,0 +1,56 @@
+\chapter{Devices: Phones, PCs, Cars and the Invisible Computers}
+\label{ch:devices}
+
+\epigraph{The best computer is the one you have with you.}{adapted from Chase Jarvis' remark about cameras}
+
+Most people meet computing through devices: phones, laptops, game consoles, watches, cars. This chapter surveys the device markets that consume most chips by volume, how they are made and by whom, and the hidden universe of embedded computers in appliances, factories and vehicles.
+
+\section{Smartphones}
+
+About 1.2 billion smartphones ship each year, a market that peaked around 2016--17 at about 1.5 billion and has since been mostly flat. Apple and Samsung each ship roughly a fifth, followed by Chinese brands (Xiaomi, Oppo, Vivo, Transsion, Honor) and others. Apple earns most of the industry's profits.
+
+The phone's bill of materials is dominated by the SoC (Apple's A-series, Qualcomm's Snapdragon, MediaTek's Dimensity, Samsung's Exynos, Google's Tensor, Huawei's Kirin), memory, display, and cameras. Qualcomm earns both from chips and from patent licensing on cellular standards, charging royalties based on phone price, which drew antitrust actions in Korea, China (\$975 million fine in 2015), the EU, and a US FTC case (Qualcomm won on appeal in 2020). MediaTek, from Taiwan, overtook Qualcomm in units by serving mid-range and budget Android phones.
+
+\begin{industry}[Huawei]
+  Huawei was the world's largest smartphone maker briefly in 2020, with its own HiSilicon Kirin chips made by TSMC. US restrictions in 2019--2020 (Entity List, then the foreign direct product rule cutting off TSMC) collapsed its phone business. In August 2023, Huawei launched the Mate 60 Pro with a 7~nm-class Kirin 9000S made by SMIC, a symbolic comeback that showed China's ability to make advanced chips without EUV, though at limited volume and high cost. By 2024--25 Huawei had regained a leading position in China's premium segment, running its own HarmonyOS operating system.
+\end{industry}
+
+\section{PCs}
+
+The PC market ships about 250--270 million units a year, down from a peak of about 360 million in 2011, with a pandemic spike in 2020--21 followed by a slump. Lenovo (which bought IBM's PC business in 2005), HP, Dell, Apple, Asus and Acer lead. Most are designed by brands but built by Taiwanese original design manufacturers (Quanta, Compal, Wistron, Pegatron) in China and increasingly Vietnam, Thailand, Mexico and India. Processor share: Intel the majority, AMD rising, Apple's M-series in Macs, Qualcomm Snapdragon X in a small but growing slice. Microsoft's ``Copilot+ PC'' push (2024) required NPUs with 40+ TOPS, aiming to drive an AI-led refresh cycle; Windows 10's end of support in October 2025 provided another push.
+
+\section{Consumer electronics}
+
+Game consoles (Sony PlayStation, Microsoft Xbox and Nintendo Switch, the first two using custom AMD SoCs, the Switch using Nvidia's Tegra) are a large chip market with long product cycles. Wearables (Apple Watch, AirPods), smart speakers, TVs (with sophisticated image-processing chips), and AR/VR headsets (Meta Quest, Apple Vision Pro in 2024) consume specialised SoCs and sensors. Image sensors are a large market dominated by Sony (about half), Samsung and OmniVision.
+
+\section{Contract manufacturing}
+
+Devices are assembled by electronics manufacturing services (EMS) firms. Foxconn (Hon Hai), founded by Terry Gou in Taiwan in 1974, assembles most iPhones and a large share of the world's electronics, employing hundreds of thousands of workers at peak at its Zhengzhou ``iPhone City''. Labour conditions drew scrutiny: a cluster of worker suicides at Foxconn's Shenzhen campus in 2010 led to wage increases and audits; Apple publishes supplier responsibility reports. Since the US--China trade war (2018) and pandemic disruptions (Zhengzhou lockdown, 2022), assembly has diversified: by 2025 India assembled a substantial and fast-growing share of iPhones (Foxconn and Tata), Vietnam a large share of Samsung's phones and many PCs, and Mexico more servers for the US market.
+
+\section{Automotive}
+
+A modern car contains thousands of chips: microcontrollers, power semiconductors, sensors, and, increasingly, high-performance processors for driver assistance and infotainment. Semiconductor content per vehicle rose from a few hundred dollars to over \$1{,}000 on average, and several thousand dollars for premium electric vehicles. Electric vehicles need power semiconductors (IGBTs and silicon carbide MOSFETs for inverters; Tesla's early SiC adoption in the 2018 Model 3 boosted that market, led by STMicroelectronics, Infineon, Wolfspeed and onsemi). Key automotive chip suppliers: Infineon, NXP, Renesas, STMicroelectronics, Texas Instruments, plus Nvidia, Qualcomm and Mobileye for computing; Tesla designs its own FSD chips. Chinese EV makers (BYD, NIO, Xpeng) increasingly design chips in-house or buy from Chinese suppliers (Horizon Robotics, Black Sesame).
+
+The industry's shift to centralised computing (\emph{software-defined vehicles}) and over-the-air updates puts carmakers in competition with technology companies for software talent and margins.
+
+\section{The invisible computers}
+
+Microcontrollers (MCUs) ship in the tens of billions per year, in appliances, industrial equipment, medical devices, toys, smart cards and sensors. The market (around \$25--30 billion) is led by Renesas, NXP, Infineon, STMicroelectronics, Microchip and TI, mostly on mature nodes in their own fabs or at foundries like TSMC and UMC. Analog and power chips (\$80--100 billion together) convert, regulate and sense real-world signals; TI and Analog Devices lead analog. These businesses are less glamorous but profitable, with long product lifetimes (a chip may be sold for 15--20 years) and sticky design wins.
+
+\begin{intuition}[Where the chips go]
+  By revenue, the largest chip markets are computing (data centres and PCs), communications (phones and networks), automotive, industrial and consumer. By \emph{unit count}, the overwhelming majority are small, cheap chips: microcontrollers, analog, discrete power and sensors. The front pages cover the former; the 2021 shortage showed the economy runs on the latter.
+\end{intuition}
+
+\begin{keyidea}
+  Device markets (phones, PCs, consumer electronics, cars, embedded) consume most chips by volume. Smartphones and PCs have matured; cars and industrial systems are gaining chip content; contract manufacturers assemble most devices and are diversifying beyond China. Mature-node microcontrollers and analog chips are an essential, durable, under-appreciated business.
+\end{keyidea}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item About 1.2 billion smartphones and 250--270 million PCs ship yearly; both markets are mature.
+    \item Qualcomm, MediaTek and Apple dominate phone SoCs; Huawei rebounded with SMIC-made chips.
+    \item Foxconn and other EMS firms assemble devices; production is shifting to India, Vietnam and Mexico.
+    \item Cars' chip content is rising with EVs and driver assistance; SiC power devices grew fast.
+    \item Microcontrollers and analog chips ship in the tens of billions and underpin the physical economy.
+  \end{itemize}
+\end{summarybox}

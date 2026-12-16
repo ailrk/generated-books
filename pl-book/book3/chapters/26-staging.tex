@@ -1,0 +1,61 @@
+\chapter{Metaprogramming, Staging and Partial Evaluation}
+\label{ch:staging3}
+
+\epigraph{The interpreter for a computer language is just another program.}{Harold Abelson and Gerald Sussman}
+
+Metaprogramming at research depth: the theory of partial evaluation and binding-time analysis, typed multi-stage programming and its modal foundations, the theory of hygienic macros, and program generation for performance.
+
+\section{Partial evaluation}
+
+A partial evaluator $\mathit{mix}$ satisfies $\sem{\mathit{mix}}(p, s) = p_s$ with $\sem{p_s}(d) = \sem{p}(s, d)$. Two styles:
+\begin{itemize}
+  \item \textbf{Offline}: a \term{binding-time analysis} (BTA) first classifies each expression as static (known at specialisation time) or dynamic; the specialiser then executes static parts and residualises dynamic ones. BTA is a type inference problem in a two-level lambda calculus (Nielson and Nielson's \emph{Two-Level Functional Languages}, 1992; Gomard and Jones, 1991), and it must be congruent: nothing static may depend on something dynamic.
+  \item \textbf{Online}: decide during specialisation based on actual values; more precise, harder to make terminate and self-apply.
+\end{itemize}
+
+\paragraph{Termination and code explosion.} Specialisation may not terminate (unfolding recursive calls on dynamic data) or may produce huge residual programs. Techniques: memoising specialised functions (polyvariant specialisation), generalisation, and \term{the trick} (binding-time improvement by case analysis on a bounded static domain).
+
+\paragraph{Futamura projections and the Jones optimality criterion.} The projections (covered informally in Book~II) are realised by self-applicable offline partial evaluators. A specialiser is \term{Jones-optimal} if specialising a self-interpreter to a program yields a program at least as efficient as the original, so it removes all interpretive overhead. Achieving it for typed languages was a long-standing problem (Taha, Makholm and Hughes, 2001; Brown and Palsberg's typed self-interpreters, 2016--17, ``Breaking through the normalization barrier'').
+
+\paragraph{Type-directed partial evaluation and NbE.} Danvy's TDPE (1996) uses the type of a term to $\eta$-expand and residualise it, which is normalisation by evaluation (Berger and Schwichtenberg, 1991) applied to partial evaluation.
+
+\paragraph{Supercompilation} (Turchin, 1970s--86; Sørensen, Gl\"uck and Jones 1996; Bolingbroke and Peyton Jones 2010) drives programs symbolically, folding repeated configurations and generalising via homeomorphic embedding, subsuming deforestation and partial evaluation.
+
+\section{Multi-stage programming}
+
+\paragraph{Languages.} MetaML (Taha and Sheard, 1997) and MetaOCaml provide brackets, escape and run with static typing; Template Haskell (Sheard and Peyton Jones, 2002) offers untyped and later typed quotations; Scala 3 quotes and splices with a principled phase-consistency check (Stucki, Biboudis and Odersky, 2018); LMS (Rompf and Odersky, 2010) uses types (\texttt{Rep[T]}) to mark staged values.
+
+\paragraph{Type soundness and scope extrusion.} Typing must ensure generated code is well typed and well scoped. Combining staging with effects (state, exceptions) can cause \term{scope extrusion}: a code fragment containing a free variable escapes its binder via a reference. Solutions: environment classifiers (Taha and Nielsen, 2003; Calcagno, Moggi and Taha), Kiselyov's refined environment classifiers (2016), dynamic checks in BER MetaOCaml, and contextual modal types tracking free variables in code types.
+
+\paragraph{Modal foundations.} $\Box A$ (S4, closed code) vs.\ $\bigcirc A$ (LTL, open code at the next stage): Davies and Pfenning (\cref{ch:ch3}). Fitch-style modal calculi and contextual modal type theory give modern accounts; Jang, G\'elineau, Monnier and Pientka's Moebius (2022) supports pattern matching on code.
+
+\paragraph{Applications.} Generating specialised numeric kernels, parsers (staged parser combinators; Krishnaswami and Yallop, 2019; ``flap'' using typed algebraic grammars), stream fusion (strymonas: Kiselyov, Biboudis, Palladinos and Smaragdakis, 2017), database query compilation (LegoBase, Shaikhha et al.\ 2016), and DSL compilers (Delite, Lightweight Modular Staging).
+
+\section{Macros: theory}
+
+\paragraph{Hygiene.} Kohlbecker et al.'s algorithm (1986) renamed bound identifiers introduced by macros; Clinger and Rees (1991) and Dybvig, Hieb and Bruggeman's \texttt{syntax-case} (1992) made it efficient and composable with syntax objects carrying lexical context. Flatt's ``Binding as sets of scopes'' (2016) simplified Racket's model: each identifier carries a set of scopes; binding resolution picks the binder whose scope set is the largest subset.
+
+\paragraph{Formal accounts.} Herman and Wand's ``A theory of hygienic macros'' (2008) gave macros binding specifications and proved hygiene as $\alpha$-equivalence preservation; Stansifer and Wand's Romeo (2014) and Herman's types for macros; Adams's ``Towards the essence of hygiene'' (2015). Typed macros (Typed Racket's interaction with macros; Scala 3's typed quotes; Rust's procedural macros operating on token streams without hygiene guarantees) remain an active design area.
+
+\paragraph{Phase separation and modules.} Racket's \term{phase levels} separate compile-time and run-time instances of modules, ensuring separate compilation is deterministic (Flatt, ``Composable and compilable macros'', 2002).
+
+\section{Program generation for performance}
+
+\begin{itemize}
+  \item \textbf{Generative programming} and \textbf{autotuning}: ATLAS, FFTW's codelet generator (Frigo, 1999, written in OCaml), SPIRAL.
+  \item \textbf{Scheduling languages}: Halide separates algorithm and schedule; TVM, Exo (Ikarashi et al., 2022; user-schedulable languages with verified rewrites), and Triton.
+  \item \textbf{Superoptimisation}: exhaustive or stochastic search for optimal instruction sequences (Massalin 1987; STOKE, Schkufza, Sharma and Aiken, 2013), with SMT-based equivalence checking (Souper for LLVM).
+  \item \textbf{Equality saturation} as a general optimisation and synthesis technique (egg; Herbie for floating-point accuracy, Panchekha et al.\ 2015).
+\end{itemize}
+
+\begin{keyidea}
+  Partial evaluation, staging and macros all treat programs as data at an earlier stage. The theory (binding times, modal types, hygiene as $\alpha$-equivalence) ensures that what is generated is well scoped and well typed; the payoff is abstraction without run-time cost.
+\end{keyidea}
+
+\begin{exercises}
+  \item Perform binding-time analysis on \texttt{power n x} with \texttt{n} static and specialise for \texttt{n = 5}.
+  \item Construct a scope-extrusion example in MetaOCaml with references and explain the dynamic check.
+  \item Write a self-interpreter for a tiny language and specialise it by hand to a program. Is your specialisation Jones-optimal?
+  \item Using sets of scopes, explain how Racket resolves the binding in the unhygienic \texttt{swap} example.
+  \item Stage a regular-expression matcher so that specialising it to a fixed regex yields a DFA-like program.
+\end{exercises}

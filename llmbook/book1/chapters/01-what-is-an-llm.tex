@@ -1,0 +1,114 @@
+\chapter{What Is a Large Language Model?}
+\label{ch:what}
+
+\epigraph{You shall know a word by the company it keeps.}{J.\,R. Firth, 1957}
+
+\section{The one-sentence answer}
+
+A large language model is a program that has read an enormous amount of text and learned to answer one question extremely well:
+
+\begin{center}
+  \emph{Given the text so far, what comes next?}
+\end{center}
+
+That's it. Everything else (writing essays, translating poems, debugging code, explaining tax law, playing a character in a story) is built on that single skill, used over and over. The model reads your message, predicts a likely next piece of text, adds it to the end, and predicts again. Word by word, an answer appears.
+
+It sounds too simple to work. Most of this book is about why it works anyway.
+
+\section{Why predicting the next word is hard}
+
+Try it yourself. Finish these sentences:
+
+\begin{enumerate}
+  \item ``The capital of France is \rule{1.5cm}{0.4pt}.''
+  \item ``She dropped the glass and it \rule{1.5cm}{0.4pt}.''
+  \item ``The derivative of $x^3$ is \rule{1.5cm}{0.4pt}.''
+  \item ``\ldots and so the detective realised the murderer was \rule{1.5cm}{0.4pt}.''
+\end{enumerate}
+
+The first needs a fact. The second needs everyday physics. The third needs mathematics. The fourth needs you to have followed an entire novel, kept track of every character, and worked out the plot. To be \emph{very good} at predicting the next word across all the text humans have ever written, a system has to pick up, in some form, a great deal of what that text is about.
+
+\begin{keyidea}[Prediction forces understanding (of a kind)]
+  Next-word prediction is a simple goal with no ceiling. To keep getting better at it, a model is pushed to absorb grammar, facts, reasoning patterns, styles and even something like models of the people who wrote the text. Nobody programs these skills in. They show up because they help with prediction.
+\end{keyidea}
+
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[s/.style={blk, minimum width=2.6cm, minimum height=0.6cm, font=\sffamily\scriptsize}]
+    \foreach \i/\t/\c in {0/{word statistics}/ink!10, 1/{grammar}/accent2!15, 2/{facts}/accent2!30, 3/{style \& discourse}/accent!20, 4/{reasoning patterns}/accent!35, 5/{models of the writer}/accent!55} {
+      \node[s, fill=\c] at (\i*1.25,\i*0.62) {\t};
+    }
+    \draw[arr, accent] (-1.6,-0.3) -- node[left, font=\scriptsize\sffamily, align=right]{better\\prediction} (-1.6,3.4);
+  \end{tikzpicture}
+  \caption{As next-word prediction improves, a model is pushed to pick up deeper and deeper structure in the text.}
+\end{figure}
+\section{What ``large'' means}
+
+A language model is a mathematical function with adjustable numbers inside it called \term{parameters} (or \term{weights}). Training means nudging those numbers until the function's predictions get good. ``Large'' refers to two things:
+
+\begin{itemize}
+  \item \textbf{Many parameters.} GPT-2 (2019) had 1.5 billion. GPT-3 (2020) had 175 billion. Today's frontier models are believed to have hundreds of billions to a few trillion, although companies rarely publish the exact figures.
+  \item \textbf{Lots of training data.} Modern models are trained on tens of trillions of \term{tokens} (pieces of words; see \cref{ch:tokens}). That's more text than a person could read in thousands of lifetimes.
+\end{itemize}
+
+\section{The loop that generates text}
+
+\Cref{fig:loop} shows the basic generation loop. The model never writes a whole answer at once. It produces a \emph{probability distribution} over every possible next token, one token gets chosen from that distribution, and the loop repeats.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[node distance=0.5cm]
+    \node[tok] (a) {The};
+    \node[tok, right=0.1cm of a] (b) {cat};
+    \node[tok, right=0.1cm of b] (c) {sat};
+    \node[tok, right=0.1cm of c] (d) {on};
+    \node[tok, right=0.1cm of d] (e) {the};
+    \node[blk, below=1.0cm of c, minimum width=4.2cm, fill=bluebox] (m) {Language model};
+    \draw[arr] ($(c.south)+(0,-0.05)$) -- (m.north);
+    \node[right=1.4cm of m, align=left, font=\small] (p) {
+      \begin{tabular}{@{}l r@{}}
+        \texttt{mat} & 0.41\\
+        \texttt{floor} & 0.18\\
+        \texttt{sofa} & 0.09\\
+        \texttt{roof} & 0.04\\
+        \ldots & \ldots
+      \end{tabular}};
+    \draw[arr] (m.east) -- (p.west);
+    \node[tok, fill=accent!15, right=0.1cm of e] (f) {mat};
+    \draw[arr, accent] (p.north) to[out=90,in=-60] (f.south);
+    \node[font=\scriptsize\sffamily, accent, anchor=west] at ($(f.east)+(0.12,0)$) {sample \& append};
+  \end{tikzpicture}
+  \caption{Autoregressive generation: predict a distribution, pick a token, append it, repeat.}
+  \label{fig:loop}
+\end{figure}
+
+This is called \term{autoregressive} generation: each output becomes part of the input for the next step. It explains a few odd behaviours. A model can ``paint itself into a corner'' when an early word commits it to a bad path. It also has no separate scratch space for planning unless we give it one, which turns out to matter a lot (see \cref{ch:inference}).
+
+\section{What an LLM is \emph{not}}
+
+Some common misconceptions are worth clearing up early.
+
+\paragraph{It is not a database.} The model doesn't store documents and look them up. Its knowledge is spread across billions of numbers, compressed and blended. That's why it can explain an idea in a hundred different ways, and also why it can confidently ``remember'' a book that doesn't exist.
+
+\paragraph{It is not a search engine,} unless it's connected to one. A plain model only knows what was in its training data, up to its \term{knowledge cutoff}.
+
+\paragraph{It is not a person,} though it learned from people and speaks like one. Whether it ``understands'' is a real philosophical question, and we'll return to it in \cref{ch:people}. It is also not ``just autocomplete'' in the dismissive sense. Autocomplete on your phone and GPT-4 do the same task, but so do a chess beginner and a grandmaster.
+
+\begin{intuition}[A compressed library with a talkative librarian]
+  One useful picture: an LLM is a lossy compression of a huge library, plus a librarian who has absorbed the style of every book. Ask a question and the librarian doesn't fetch a book. They answer from memory, fluently, in whatever voice you ask for. Usually they're right. Sometimes they mix up two books and don't notice.
+\end{intuition}
+
+\section{From model to assistant}
+
+The raw model that comes out of next-word training (a \term{base model}) isn't a helpful assistant. Ask it ``What is the capital of France?'' and it may carry on with ``What is the capital of Germany? What is the capital of Spain?'', because a list of quiz questions is a plausible continuation. Turning a base model into the assistant you chat with takes a second stage of training, \term{post-training}, which teaches it to follow instructions, hold a conversation, refuse harmful requests, and reason step by step. \Cref{ch:posttraining} covers it.
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item An LLM is a function that, given text, assigns probabilities to what comes next.
+    \item It generates by repeatedly sampling a token and appending it.
+    \item Getting very good at prediction forces it to absorb a lot of knowledge and skill.
+    \item ``Large'' means billions of parameters and trillions of training tokens.
+    \item A base model predicts text; post-training turns it into an assistant.
+  \end{itemize}
+\end{summarybox}

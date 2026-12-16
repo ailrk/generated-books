@@ -1,0 +1,91 @@
+\chapter{System F, F$\omega$ and Parametricity}
+\label{ch:systemf}
+
+\epigraph{Type structure is a syntactic discipline for enforcing levels of abstraction.}{John C.\ Reynolds}
+
+System F is the theoretical core of polymorphism, and parametricity is its deepest property. This chapter covers System F's metatheory (normalisation via reducibility candidates, undecidability of inference), its extension to type operators (F$\omega$), the theory of parametricity and its applications, and the impredicativity that makes all of this both powerful and delicate.
+
+\section{System F}
+
+Syntax: $\tau ::= \alpha\mid\tau\to\tau\mid\forall\alpha.\tau$; $e ::= x\mid\lam{x{:}\tau}{e}\mid e\,e\mid\Lambda\alpha.\,e\mid e\,[\tau]$. Typing adds
+\[
+  \inferrule{\Delta,\alpha;\Gamma\vdash e:\tau}{\Delta;\Gamma\vdash\Lambda\alpha.\,e:\forall\alpha.\tau} \qquad
+  \inferrule{\Delta;\Gamma\vdash e:\forall\alpha.\tau \\ \Delta\vdash\sigma}{\Delta;\Gamma\vdash e\,[\sigma]:\subst{\tau}{\sigma}{\alpha}}
+\]
+with $\Delta$ the type-variable context. The definitions of products, sums, naturals and lists by Church encoding (B\"ohm and Berarducci, 1985):
+\[
+  A\times B \triangleq \forall\gamma.\,(A\to B\to\gamma)\to\gamma \qquad
+  A + B \triangleq \forall\gamma.\,(A\to\gamma)\to(B\to\gamma)\to\gamma
+\]
+\[
+  \ty{Nat} \triangleq \forall\gamma.\,(\gamma\to\gamma)\to\gamma\to\gamma \qquad
+  \ty{List}\,A \triangleq \forall\gamma.\,(A\to\gamma\to\gamma)\to\gamma\to\gamma
+\]
+\[
+  \exists\alpha.\tau \triangleq \forall\gamma.\,(\forall\alpha.\,\tau\to\gamma)\to\gamma
+\]
+These encodings support iteration (folds) but not efficient primitive recursion (predecessor is linear time), and the $\eta$-laws fail without parametricity.
+
+\section{Normalisation: reducibility candidates}
+
+\begin{theorem}[Girard, 1972]
+  Every well-typed System F term is strongly normalising.
+\end{theorem}
+Tait's method defines a predicate $\mathrm{RED}_\tau$ by induction on $\tau$. For $\forall\alpha.\tau$ we would want ``$e\,[\sigma]\in\mathrm{RED}_{\tau[\sigma/\alpha]}$ for all $\sigma$'', but $\tau[\sigma/\alpha]$ may be larger than $\forall\alpha.\tau$ (impredicativity: $\sigma$ can be $\forall\alpha.\tau$ itself), so the induction is not well-founded. Girard's solution: quantify over all \term{reducibility candidates}, sets of terms satisfying closure conditions (contain only SN terms, closed under reduction, closed under expansion by neutral terms), rather than over types:
+\[
+  \mathrm{RED}_{\forall\alpha.\tau}[\rho] = \{e\mid\forall\sigma.\ \forall C\in\mathrm{CR}.\ e\,[\sigma]\in\mathrm{RED}_\tau[\rho,\alpha\mapsto C]\}
+\]
+This definition is by induction on $\tau$, now well-founded, at the price of quantifying over a large collection of sets, which is impredicative at the meta-level too. Normalisation of System F implies the consistency of second-order arithmetic (PA$_2$), so by G\"odel it cannot be proved in PA$_2$. The functions definable in System F are exactly those provably total in PA$_2$.
+
+\section{Type inference is undecidable}
+
+\begin{theorem}[Wells, 1994]
+  Typability and type checking for Curry-style System F (without type annotations) are undecidable.
+\end{theorem}
+The proof reduces semi-unification, shown undecidable by Kfoury, Tiuryn and Urzyczyn (1993). Rank-2 inference is decidable (Kfoury and Wells, 1994) and has the same complexity as ML; rank-3 and above are undecidable. Practical languages use bidirectional checking with annotations (\cref{ch:inference3}), and in Haskell the \texttt{RankNTypes} extension with ``quick look'' impredicativity (Serrano, Hage, Peyton Jones and Vytiniotis, 2020).
+
+\section{F$\omega$: type operators}
+
+F$\omega$ adds type-level functions, classified by \term{kinds}: $\kappa ::= \star\mid\kappa\to\kappa$. Type constructors such as $\ty{List} : \star\to\star$ and $\lambda\alpha{:}\star.\,\alpha\to\alpha : \star\to\star$ become first-class, with type-level $\beta$-reduction; type equivalence is $\beta\eta$-equivalence of type expressions, decided by normalisation (the type level is an STLC). F$\omega$ is the core of Haskell's type system with higher-kinded types (GHC's Core is System F$_C$: F$\omega$ with coercions for GADTs and type families; Sulzmann, Chakravarty, Peyton Jones and Donnelly, 2007). Rossberg, Russo and Dreyer's F-ing modules (2010, 2014) show ML modules elaborate into F$\omega$.
+
+\section{Parametricity}
+
+Reynolds's ``Types, Abstraction and Parametric Polymorphism'' (1983) gives each type a \term{relational interpretation}. For each type $\tau$ with free variables $\vec\alpha$ and relations $R_i\subseteq A_i\times B_i$, define $\sem{\tau}(\vec R)\subseteq\sem{\tau}(\vec A)\times\sem{\tau}(\vec B)$:
+\[
+\begin{array}{rcl}
+\sem{\alpha_i}(\vec R) &=& R_i \\
+\sem{\tau\to\sigma}(\vec R) &=& \{(f,g)\mid\forall (a,b)\in\sem{\tau}(\vec R).\ (f\,a, g\,b)\in\sem{\sigma}(\vec R)\} \\
+\sem{\forall\beta.\tau}(\vec R) &=& \{(x,y)\mid\forall A,B,S\subseteq A\times B.\ (x[A], y[B])\in\sem{\tau}(\vec R, S)\}
+\end{array}
+\]
+\begin{theorem}[Abstraction theorem]
+  If $\vdash e:\tau$ (closed), then $(e, e)\in\sem{\tau}$.
+\end{theorem}
+
+\paragraph{Free theorems} (Wadler, 1989). Instantiate relations as graphs of functions. For $f:\forall\alpha.\,\ty{List}\,\alpha\to\ty{List}\,\alpha$: taking $R = $ graph of $g : A\to B$ gives $\mathit{map}\,g\circ f_A = f_B\circ\mathit{map}\,g$. For $f:\forall\alpha.\,\alpha\to\alpha$: taking $R = \{(\star, a)\}$ shows $f_A(a) = a$.
+
+\paragraph{Consequences.}
+\begin{itemize}
+  \item \textbf{Church encodings are correct}: in a parametric model, $\forall\gamma.(\gamma\to\gamma)\to\gamma\to\gamma$ is the initial algebra of $X\mapsto 1+X$, so it really is $\Nat$, and similarly for all inductive types (Wadler, 2007, ``The Girard--Reynolds Isomorphism'').
+  \item \textbf{Representation independence} for existential types (Mitchell, 1986).
+  \item \textbf{Short-cut fusion}: $\mathit{foldr}\,k\,z\,(\mathit{build}\,g) = g\,k\,z$ is a free theorem (Gill, Launchbury and Peyton Jones, 1993), used in GHC.
+  \item \textbf{Noninterference} for information-flow type systems can be derived from parametricity (Tse and Zdancewic 2004; Bowman and Ahmed 2015).
+\end{itemize}
+
+\paragraph{Polymorphism is not set-theoretic.} Reynolds (1984) proved that System F has no set-theoretic model in which $\forall$ is interpreted as a product over all sets and $\to$ as full function space: the impredicative product would have to be too large. Models instead use PERs (partial equivalence relations on a realizability universe), realizability toposes, or relational parametric models (Bainbridge, Freyd, Scedrov and Scott, 1990; Plotkin and Abadi's logic for parametricity, 1993).
+
+\paragraph{Parametricity and effects.} Parametricity weakens with general recursion (Haskell's \texttt{seq} breaks some free theorems; Johann and Voigtl\"ander 2004), and with state, type-case or reflection. Step-indexed Kripke logical relations recover parametricity for languages with recursive types and references (Ahmed, 2006; Ahmed, Dreyer and Rossberg, 2009).
+
+\paragraph{Internal parametricity.} Bernardy, Jansson and Paterson (2010--12) showed that parametricity translations work for dependent type theory, and Bernardy, Coquand and Moulin (2015) and later work made parametricity provable \emph{inside} type theory, related to cubical methods (\cref{ch:hott}).
+
+\begin{keyidea}
+  Impredicativity makes System F expressive (it can encode all inductive types) and makes its metatheory hard (reducibility candidates; no set-theoretic models). Parametricity is the payoff: it turns types into theorems about behaviour.
+\end{keyidea}
+
+\begin{exercises}
+  \item Define addition and multiplication on Church numerals in System F, with types.
+  \item Derive the free theorem for $\forall\alpha\beta.\,(\alpha\times\beta)\to(\beta\times\alpha)$ and conclude the function is $\mathit{swap}$.
+  \item Show using parametricity that $\forall\alpha.\,\alpha$ is uninhabited by total terms.
+  \item Prove that the reducibility candidates are closed under arbitrary intersection.
+  \item Explain how \texttt{seq} in Haskell breaks the free theorem for \texttt{foldr}/\texttt{build} fusion.
+\end{exercises}

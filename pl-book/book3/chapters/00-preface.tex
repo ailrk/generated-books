@@ -1,0 +1,24 @@
+\chapter{Preface}
+
+This is the third and deepest of the books on the theory of programming languages. It is written for someone about to begin research: a first-year PhD student, a strong undergraduate planning graduate study, or an engineer who wants to read and contribute to the research literature. It assumes Book~II or equivalent: comfort with inference rules, operational semantics, the simply typed lambda calculus and its safety proof, Hindley--Milner inference, basic logic and Hoare logic.
+
+The goal is not encyclopaedic coverage; each chapter could be a book, and several are. The goal is to give, for each major area, (i) the central definitions and theorems with the key proof ideas, (ii) the history of how the area developed, (iii) the main research threads and their current state, and (iv) the open problems. Where a proof is standard and long, we give its structure and the non-obvious step, and point to a full treatment.
+
+\section*{How this book is organised}
+
+\begin{description}[leftmargin=1.2em, style=nextline]
+  \item[Part I: Foundations] The research landscape and methods, and an intellectual history of the field.
+  \item[Part II: Semantics] Induction and coinduction; type soundness, syntactic and semantic; abstract machines and the functional correspondence; domain theory, adequacy and full abstraction; program equivalence via logical relations and bisimulation.
+  \item[Part III: Type Theory] System F and parametricity; type inference beyond Hindley--Milner; subtyping and recursive types; dependent type theory; homotopy and cubical type theory; substructural types; effects and monads; category theory for programming languages.
+  \item[Part IV: Logic and Proof] Proof theory (sequent calculus, cut elimination, focusing); extensions of Curry--Howard to classical, linear and modal logic; the architecture and practice of proof assistants.
+  \item[Part V: Verification] Separation logic through Iris; model checking; abstract interpretation and static analysis; SAT, SMT, symbolic execution and verification languages.
+  \item[Part VI: Implementation and Frontiers] Compilation and its correctness; memory management and memory models; concurrency theory; staging and partial evaluation; gradual typing; program synthesis; probabilistic and differentiable programming; and a final chapter of open problems.
+\end{description}
+
+Each chapter ends with exercises, some routine and some open-ended; hints for selected ones are in Appendix~\ref{app:hints}. Notation is collected in Appendix~\ref{app:notation}. References are given as author and year in the text, with a bibliography of the most important primary sources at the end.
+
+\section*{How to read this book}
+
+The parts are largely independent once Part~II is understood. A semantics-focused path is Parts~II--III and \cref{ch:cat3}. A verification-focused path is \cref{ch:soundness,ch:equiv}, Part~IV and Part~V. A type-theory path is Part~III and \cref{ch:prooftheory,ch:ch3,ch:assistants}. Implementation-minded readers can go from \cref{ch:machines} straight to Part~VI.
+
+The best way to learn this material is to mechanise some of it. Formalise a type soundness proof in Rocq, Agda, Lean or Isabelle; implement a bidirectional type checker; write an abstract interpreter. The exercises suggest specific projects.

@@ -1,0 +1,116 @@
+\chapter{Replication}
+\label{ch:replication}
+
+\epigraph{Two is one, and one is none.}{Military saying}
+
+If you keep your data on one machine, losing that machine means losing your data, or at least losing access to it until the machine is repaired. The obvious answer is to keep copies, called \term{replicas}, on several machines. Replication is the most important technique in distributed systems, and also one of the trickiest, because the moment you have two copies of anything, they can disagree.
+
+\section{Why replicate?}
+
+\begin{itemize}
+  \item \textbf{Durability}: if one disk dies, the data survives on others.
+  \item \textbf{Availability}: if one machine is down, others can keep serving requests.
+  \item \textbf{Read throughput}: many replicas can answer read requests in parallel.
+  \item \textbf{Latency}: a replica near the user answers faster than one on another continent.
+\end{itemize}
+
+If data never changed, replication would be trivial: copy it once and you're done. All the difficulty comes from \emph{writes}. How do changes reach every replica, and what do readers see in the meantime?
+
+\section{Leader and followers}
+
+The most common approach is \term{leader-based replication} (also called primary--backup or master--slave). One replica is chosen as the \term{leader}. All writes go to the leader, which applies them and sends a stream of changes to the other replicas, the \term{followers}. Reads can go to the leader or to any follower.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}
+    \node[draw=ink!50, rounded corners, font=\sffamily\small, fill=paperbox] (c) at (0,0) {client};
+    \node[leader] (L) at (3,0) {L};
+    \node[proc] (F1) at (6,1.1) {F1};
+    \node[proc] (F2) at (6,-1.1) {F2};
+    \draw[msg] (c) -- node[above, font=\scriptsize\sffamily]{write} (L);
+    \draw[msg] (L) -- node[above, font=\scriptsize\sffamily, sloped]{change log} (F1);
+    \draw[msg] (L) -- node[below, font=\scriptsize\sffamily, sloped]{change log} (F2);
+  \end{tikzpicture}
+  \caption{Leader-based replication. Writes go to the leader, which streams changes to followers.}
+\end{figure}
+
+This design is simple and widely used: PostgreSQL, MySQL, MongoDB and Kafka all work this way by default. Its two big questions are when to tell the client ``done,'' and what to do when the leader fails.
+
+\section{Synchronous or asynchronous?}
+
+When the leader receives a write, it can either wait for the followers to confirm they have it before replying to the client (\term{synchronous replication}), or reply immediately and send the change to followers in the background (\term{asynchronous replication}).
+
+\begin{itemize}
+  \item \textbf{Synchronous} replication guarantees that a confirmed write exists on several machines. But every write is as slow as the slowest follower, and if a follower is down, writes stall.
+  \item \textbf{Asynchronous} replication is fast and keeps working if followers fail. But if the leader crashes just after confirming a write and before sending it on, that write is lost, even though the client was told it succeeded.
+\end{itemize}
+
+In practice many systems compromise: wait for \emph{one} follower (or a majority), and update the rest asynchronously.
+
+\section{Replication lag}
+
+With asynchronous followers, a follower may be a few milliseconds, or in bad cases several minutes, behind the leader. This \term{replication lag} produces strange effects for users who read from followers:
+
+\begin{itemize}
+  \item \textbf{Reading your own writes}: you post a comment, refresh the page, and your comment is gone, because the refresh was served by a follower that hasn't received it yet.
+  \item \textbf{Going back in time}: you refresh twice and see a newer value, then an older one, because the two reads went to different followers.
+  \item \textbf{Effects before causes}: you see an answer to a question before the question itself.
+\end{itemize}
+
+Each of these has a standard fix (send a user's reads to the leader for a while after they write; pin each user to one follower; keep causally related writes together), and each fix is a small step toward the formal consistency models in \cref{ch:consistency}.
+
+\section{When the leader fails}
+
+If a follower fails, recovery is easy: when it comes back, it asks the leader for the changes it missed. If the leader fails, the system must \term{fail over}: pick a new leader, tell clients and followers to use it, and make sure the old leader doesn't come back and carry on as though nothing happened.
+
+Each step is harder than it sounds.
+\begin{itemize}
+  \item \textbf{Detecting the failure} depends on timeouts, with all the trouble described in \cref{ch:failure}.
+  \item \textbf{Choosing the new leader} requires the remaining nodes to agree, which is a consensus problem (\cref{ch:consensus}). Ideally the new leader should be the follower with the most up-to-date data.
+  \item \textbf{Fencing off the old leader}. If the old leader was only paused or cut off by a partition, it may wake up still believing it's in charge. Two nodes accepting writes as leader, a situation called \term{split brain}, can corrupt data badly.
+\end{itemize}
+
+\begin{history}[The GitHub outage of 2018]
+  In October 2018, a 43-second loss of connectivity between GitHub's US East Coast data centre and its main hub caused its database management tooling to promote a West Coast replica to leader. Some writes had reached the East Coast leader but not yet the West Coast. When connectivity returned, the two sides held different, irreconcilable recent writes. GitHub chose to protect data integrity over speed: it spent about 24 hours carefully reconciling, with the site running in a degraded state. The incident is a textbook example of how a brief partition plus automatic failover can create a long outage.
+\end{history}
+
+\section{Multiple leaders and no leader}
+
+Leader-based replication funnels all writes through one node. Two alternatives remove that bottleneck.
+
+\paragraph{Multi-leader replication} allows writes at several replicas, typically one per data centre, so that users everywhere get fast writes. The price is that two leaders may accept conflicting writes to the same record at the same time, and the system needs a way to resolve them.
+
+\paragraph{Leaderless replication}, made famous by Amazon's Dynamo and used by Cassandra and Riak, lets clients write to several replicas directly. Suppose there are $n$ replicas. A write is considered successful once $w$ of them confirm it, and a read asks $r$ of them and takes the newest value. If $r + w > n$, every read set overlaps every write set in at least one replica, so a read is guaranteed to see the latest successful write, at least in the absence of other complications.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}
+    \foreach \i in {1,...,5} { \node[proc] (r\i) at (\i*1.3,0) {\i}; }
+    \node[draw=accent, thick, rounded corners, fit=(r1)(r2)(r3), inner sep=4pt, label={[font=\scriptsize\sffamily, accent]above:write to $w=3$}] {};
+    \node[draw=accent2, thick, dashed, rounded corners, fit=(r3)(r4)(r5), inner sep=8pt, label={[font=\scriptsize\sffamily, accent2]below:read from $r=3$}] {};
+  \end{tikzpicture}
+  \caption{With $n=5$, $w=3$, $r=3$: any read set overlaps any write set, here in replica 3.}
+\end{figure}
+
+\section{Resolving conflicts}
+
+Whenever more than one replica can accept writes, conflicts are possible. Common strategies:
+\begin{itemize}
+  \item \textbf{Last write wins}: keep the write with the latest timestamp, discard the others. Simple, but it silently loses data, and depends on clocks (\cref{ch:time}).
+  \item \textbf{Keep both}: store all conflicting versions and let the application, or the user, merge them. Dynamo's shopping cart merged conflicting carts by taking their union, which occasionally resurrected deleted items.
+  \item \textbf{Conflict-free data types}: design data structures, called CRDTs, whose updates can be merged automatically in any order with a sensible result. Collaborative editors like those behind shared documents use ideas from this family.
+\end{itemize}
+
+\begin{keyidea}[Replication is a trade-off]
+  Every replication scheme trades among speed, availability, and how up to date and consistent the copies are. There is no free lunch. The question is always which anomalies your application can live with.
+\end{keyidea}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Replication keeps copies of data for durability, availability, throughput and latency; writes are what make it hard.
+    \item Leader-based replication is simplest; synchronous replication is safe but slow, asynchronous is fast but can lose confirmed writes.
+    \item Replication lag causes visible anomalies like missing your own writes or going back in time.
+    \item Failover requires failure detection, agreement on a new leader, and fencing the old one to avoid split brain.
+    \item Multi-leader and leaderless designs avoid a single write bottleneck but must resolve conflicts.
+  \end{itemize}
+\end{summarybox}

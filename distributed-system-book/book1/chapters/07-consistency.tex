@@ -1,0 +1,96 @@
+\chapter{Consistency and the CAP Theorem}
+\label{ch:consistency}
+
+\epigraph{There are only two hard things in computer science: cache invalidation and naming things.}{Phil Karlton}
+
+When data has several replicas, what should a reader see? The best answer is ``exactly what they would see if there were only one copy.'' But that answer has a price in speed and in availability during failures. Different systems choose to pay different amounts of it, and the vocabulary for describing those choices is called \term{consistency models}. This chapter introduces the main ones and puts the famous CAP theorem in its proper place.
+
+\section{A contract between system and programmer}
+
+A consistency model is a promise. The system promises that the results of reads and writes will obey certain rules, and the programmer writes code relying on those rules. Stronger promises make programming easier, because fewer strange things can happen. Weaker promises make the system faster and more available, because the replicas need to coordinate less.
+
+\section{Linearizability: the gold standard}
+
+The strongest common model is \term{linearizability}, sometimes called strong consistency. It says the system must behave as if there were a single copy of the data, and every operation took effect instantaneously at some moment between when it started and when it finished.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[yscale=0.8]
+    \foreach \y/\n in {0/Alice, -1.2/Bob, -2.4/Carol} {
+      \node[font=\sffamily\small, anchor=east] at (-0.2,\y) {\n};
+      \draw[ink!25] (0,\y) -- (9,\y);
+    }
+    \draw[line width=5pt, accent!40] (0.5,0) -- (4.5,0) node[midway, above=2pt, font=\scriptsize\sffamily, ink]{write $x=1$};
+    \draw[line width=5pt, accent2!40] (2.5,-1.2) -- (3.5,-1.2) node[midway, above=2pt, font=\scriptsize\sffamily, ink]{read $\to 1$};
+    \draw[line width=5pt, accent2!40] (5.5,-2.4) -- (6.5,-2.4) node[midway, above=2pt, font=\scriptsize\sffamily, ink]{read $\to$ ?};
+    \draw[ink!50, dashed] (3,0.4) -- (3,-2.8);
+    \node[font=\scriptsize\sffamily, ink!70, anchor=west] at (6.8,-2.4) {must return 1};
+  \end{tikzpicture}
+  \caption{Bob's read returned the new value, so the write took effect before Bob's read finished. Carol's read starts later still, so under linearizability she must also see $x=1$.}
+\end{figure}
+
+Linearizability is what makes a lock safe: if one node acquires the lock, no node that asks afterwards can be told the lock is free. It is what makes a username unique, or a bank balance correct. Consensus-based systems like etcd and Spanner provide it.
+
+The cost is coordination. Every linearizable write, and in many designs every read, must involve a majority of replicas, which means waiting for messages to cross the network, possibly between continents.
+
+\section{Eventual consistency}
+
+At the other end is \term{eventual consistency}: if no new writes are made, all replicas will \emph{eventually} return the same value. That's all it promises. In the meantime, readers may see stale values, values may appear to go backwards, and different readers may see different things.
+
+That sounds terrible, but for many applications it's fine. If a social-network post takes two seconds to appear for a friend in another country, nobody notices. The like-count on a video can be slightly wrong for a while. In exchange, every replica can accept reads and writes independently, quickly, and even when cut off from the others.
+
+\section{The middle ground}
+
+Between those two extremes lie many useful models. Two are worth knowing now.
+
+\begin{description}[leftmargin=1.2em, style=nextline]
+  \item[Causal consistency] If one operation could have influenced another, everyone sees them in that order. You will never see a reply before the message it replies to. Concurrent operations may be seen in different orders by different people. This is the strongest model that can stay available during network partitions, and it matches human intuition surprisingly well.
+  \item[Session guarantees] Promises made to a single client: you always read your own writes; your reads never go backwards in time; and so on. These fix the most visible anomalies from \cref{ch:replication} cheaply.
+\end{description}
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}
+    \draw[-{Stealth}, thick, ink!60] (0,0) -- (10,0);
+    \node[font=\scriptsize\sffamily, anchor=north west, ink!70] at (0,-0.2) {weaker, faster, more available};
+    \node[font=\scriptsize\sffamily, anchor=north east, ink!70] at (10,-0.2) {stronger, slower, easier to program};
+    \foreach \x/\l in {1/eventual, 3.4/session guarantees, 5.8/causal, 8.6/linearizable} {
+      \fill[accent] (\x,0) circle (2pt); \node[font=\small\sffamily, anchor=south] at (\x,0.15) {\l};
+    }
+  \end{tikzpicture}
+  \caption{A simplified spectrum of consistency models.}
+\end{figure}
+
+\section{The CAP theorem}
+
+Eric Brewer's CAP conjecture, proved by Gilbert and Lynch in 2002, is usually stated as ``consistency, availability, partition tolerance: pick two.'' That slogan is misleading. A better statement:
+
+\begin{keyidea}[CAP, stated carefully]
+  When the network is partitioned, a replicated system must choose between \emph{linearizability} (every read sees the latest write) and \emph{availability} (every working replica answers every request). It cannot have both.
+\end{keyidea}
+
+The reasoning is short. Suppose the network splits a system into two halves, and a client on the left writes a new value. A client on the right then reads. If the right side answers, it can't know about the write, so it breaks linearizability. If it refuses to answer until the partition heals, it isn't available.
+
+Partitions are not optional, so the real choice is what to do \emph{during} one. Systems that refuse requests to stay consistent are often called \term{CP}; systems that keep answering and risk inconsistency are called \term{AP}. Most of the time there is no partition, and the CAP theorem says nothing at all about that time.
+
+\section{Beyond CAP: latency}
+
+In 2010 Daniel Abadi pointed out that the more important everyday trade-off isn't about partitions. Even when the network is fine, strong consistency requires coordination, and coordination takes time. His \term{PACELC} formulation says: if there is a Partition, choose Availability or Consistency; Else, choose Latency or Consistency. A database replicated across continents must either wait for a cross-ocean round trip on every write, or accept weaker guarantees.
+
+\begin{pitfall}[``We chose AP, so we don't need to worry'']
+  Choosing availability doesn't make inconsistency go away; it moves the problem to application code. Someone still has to decide what happens when two replicas accepted conflicting writes. Many production bugs come from teams that chose an eventually consistent store without designing for its anomalies.
+\end{pitfall}
+
+\section{Testing the promises}
+
+Databases do not always deliver what their documentation promises. Since 2013 the engineer Kyle Kingsbury has run a project called \term{Jepsen} that tests distributed databases by injecting network partitions, clock skew and crashes, and then checking whether the history of operations obeys the claimed consistency model. Jepsen has found violations in a long list of well-known systems, including lost writes, stale reads, and transactions that were not as isolated as advertised. Many vendors have since fixed the bugs, and some now commission Jepsen analyses before major releases.
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item A consistency model is a contract about what reads may return when data is replicated.
+    \item Linearizability behaves like a single copy; it's needed for locks and uniqueness but requires coordination.
+    \item Eventual consistency promises only convergence; causal consistency and session guarantees are useful middle grounds.
+    \item CAP: during a partition, choose linearizability or availability. PACELC adds: otherwise, choose latency or consistency.
+    \item Real databases sometimes break their own promises; testing tools like Jepsen check them.
+  \end{itemize}
+\end{summarybox}

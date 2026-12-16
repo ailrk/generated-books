@@ -1,0 +1,62 @@
+\documentclass[11pt,twoside,openright]{book}
+\input{../preamble}
+
+\title{Agreeing at a Distance}
+\begin{document}
+
+\frontmatter
+\begin{titlepage}
+  \centering
+  \vspace*{2.2cm}
+  {\sffamily\color{accent}\large\scshape A Reader's Guide to Distributed Systems\par}
+  \vspace{0.8cm}
+  {\sffamily\bfseries\fontsize{38}{44}\selectfont Agreeing\\[4pt] at a Distance\par}
+  \vspace{0.8cm}
+  {\color{accent}\rule{0.35\textwidth}{1.2pt}\par}
+  \vspace{0.8cm}
+  {\large\itshape How many unreliable computers learn to act as one:\\ ideas, history, practice, and the people who keep them running\par}
+  \vfill
+  \begin{tikzpicture}
+    \foreach \a [count=\i] in {90,162,234,306,18} {
+      \node[proc, minimum size=0.7cm] (p\i) at (\a:1.6) {};
+    }
+    \node[leader, minimum size=0.7cm] at (90:1.6) {};
+    \foreach \i in {2,...,5} { \draw[msg, accent!70] (p1) -- (p\i); }
+    \draw[lostmsg] (p3) -- (p4);
+  \end{tikzpicture}
+  \vfill
+  {\sffamily\large\color{accent}Book I \quad\textbullet\quad First Encounters\par}\vspace{4pt}
+  {\sffamily\small December 2026\par}
+\end{titlepage}
+
+\cleardoublepage
+\tableofcontents
+
+\input{chapters/00-preface}
+
+\mainmatter
+
+\part{Foundations}
+\input{chapters/01-what}
+\input{chapters/02-history}
+
+\part{The Hard Truths}
+\input{chapters/03-failure}
+\input{chapters/04-time}
+\input{chapters/05-replication}
+\input{chapters/06-consensus}
+\input{chapters/07-consistency}
+
+\part{Building at Scale}
+\input{chapters/08-scaling}
+\input{chapters/09-data}
+\input{chapters/10-cloud}
+
+\part{Distributed Systems and Society}
+\input{chapters/11-people}
+\input{chapters/12-trends}
+
+\backmatter
+\input{chapters/99-further-reading}
+
+\end{document}

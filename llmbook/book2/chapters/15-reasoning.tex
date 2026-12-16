@@ -1,0 +1,106 @@
+\chapter{Reasoning Models and Reinforcement Learning}
+\label{ch:reasoning}
+
+\epigraph{Let's think step by step.}{Kojima et al., 2022}
+
+From late 2024, a new kind of LLM transformed what the field thought possible: models trained to \emph{think} at length before answering. On mathematics, programming and science problems they leapt ahead of earlier models, and they introduced a new way to buy capability: spending more computation at answer time. This chapter explains where they came from and how they're trained.
+
+\section{Chain of thought}
+
+In 2022, researchers at Google showed that prompting a model with worked examples that included intermediate steps (\term{chain-of-thought prompting}) dramatically improved its performance on maths word problems. Soon after, another team found that simply appending ``Let's think step by step'' had a similar effect.
+
+Why should writing out steps help? Two reasons:
+\begin{enumerate}
+  \item \textbf{More computation.} A Transformer does a fixed amount of computation per token. A hard problem may need more serial steps than one forward pass provides. Each generated token is an extra pass, so a chain of thought buys the model more computation.
+  \item \textbf{External memory.} Intermediate results written into the context can be attended to later. The chain of thought acts as a scratchpad.
+\end{enumerate}
+
+\begin{worked}[Why one pass isn't enough]
+  Ask: ``What is $37\times 48$?'' A model answering in one token must compute the product inside a single forward pass of a few dozen layers. Writing ``$37\times48 = 37\times50 - 37\times2 = 1850 - 74 = 1776$'' breaks the problem into steps, each simple enough for one pass, with intermediate results stored in the text.
+\end{worked}
+
+\section{Sampling many paths}
+
+A simple and robust trick is \term{self-consistency}: sample many independent chains of thought at moderate temperature and take a majority vote on the final answer. Errors in different chains tend to be different, while correct reasoning converges. More elaborate methods search over branching trees of partial solutions, or use a separate \emph{verifier} model to score candidate solutions and pick the best (\term{best-of-$n$}).
+
+\section{Training to reason with reinforcement learning}
+
+Prompting elicits reasoning that the model already half-knows. The real leap came from \emph{training} models to reason with reinforcement learning on problems whose answers can be checked automatically: \term{reinforcement learning with verifiable rewards} (RLVR).
+
+\begin{enumerate}
+  \item Collect a large set of problems with checkable answers: maths with known numerical answers, coding tasks with test suites, logic puzzles, science questions.
+  \item For each problem, let the model generate several long attempts, each with a chain of thought followed by a final answer.
+  \item Reward each attempt by whether the final answer is correct (and perhaps whether it's well formatted).
+  \item Update the model to make successful attempts more likely, using a policy-gradient method.
+\end{enumerate}
+
+There's no need for human demonstrations of good reasoning, and no reward model to hack: the checker \emph{is} the reward. The model discovers for itself which ways of thinking lead to correct answers.
+
+\section{GRPO}
+
+DeepSeek popularised a simple algorithm called \term{group relative policy optimisation} (GRPO). For each problem, sample a group of $G$ attempts with rewards $r_1,\ldots,r_G$. Each attempt's \emph{advantage}, how much better it was than its siblings, is
+\begin{equation}
+  A_i = \frac{r_i - \mathrm{mean}(r_1,\ldots,r_G)}{\mathrm{std}(r_1,\ldots,r_G)} .
+\end{equation}
+Then increase the probability of every token in attempts with positive advantage and decrease it for negative ones, with the usual safeguards against large updates and a KL penalty. Comparing attempts \emph{to each other} removes the need for a separate learned value model, which makes the method simpler and cheaper.
+
+\begin{intuition}[Learning from your own best attempts]
+  Imagine a student given a stack of problems with an answer key but no worked solutions. They try each problem eight times, check which attempts got the right answer, and study what they did differently in those. Over thousands of problems they develop strategies of their own (double-checking, trying a simpler case, working backwards) because those strategies kept producing right answers. That's RLVR.
+\end{intuition}
+
+\section{What emerges}
+
+The most striking finding, documented openly in DeepSeek's R1 paper (January 2025), was what models learned without being shown. As RL training progressed:
+\begin{itemize}
+  \item responses grew steadily longer, as the model learned that thinking more pays off;
+  \item the model began to \emph{check its own work} and \emph{backtrack} (``Wait, that's not right. Let me reconsider\ldots''), which the paper called an ``aha moment'';
+  \item it learned to try alternative approaches when one stalled.
+\end{itemize}
+None of these behaviours were demonstrated. They emerged because they increased the chance of a correct answer.
+
+\section{Test-time compute}
+
+Reasoning models made a second scaling law visible: accuracy rises smoothly with the amount of thinking allowed at inference. A model given more ``thinking tokens'' solves more problems, often following a roughly log-linear trend: each doubling of thinking buys a similar gain. Many products let users or developers choose an effort level, trading speed and cost for accuracy.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}
+    \begin{semilogxaxis}[width=8.5cm, height=4.8cm, xlabel={thinking tokens per problem}, ylabel={accuracy (\%)},
+      xmin=500, xmax=64000, ymin=20, ymax=90, axis lines=left, label style={font=\small}, tick label style={font=\scriptsize}]
+      \addplot[thick, accent, mark=*, mark size=1.5pt] coordinates {(1000,32) (2000,41) (4000,50) (8000,58) (16000,66) (32000,72) (64000,76)};
+    \end{semilogxaxis}
+  \end{tikzpicture}
+  \caption{Schematic test-time scaling: accuracy grows roughly linearly in the logarithm of thinking budget (illustrative numbers).}
+\end{figure}
+
+\section{Distillation}
+
+Long reasoning chains from a strong model make excellent training data for a smaller one. DeepSeek showed that fine-tuning small open models on reasoning traces from R1 produced students that reasoned far better than they could have learned through RL on their own. Distillation spread reasoning abilities rapidly through the open-model ecosystem, and is one reason labs have become more guarded about showing their models' full chains of thought.
+
+\section{Limits and open questions}
+
+\paragraph{Verifiability.} RLVR works best where answers can be checked. Extending it to open-ended domains (writing, strategy, research taste) requires learned graders, rubrics or AI judges, which reintroduce the risk of reward hacking.
+
+\paragraph{Faithfulness.} Does the written chain of thought reflect how the model actually reached its answer? Studies have found cases where models use hints or shortcuts without mentioning them in their reasoning. A readable chain of thought is a valuable window into a model's process, and many researchers argue for preserving it, but it isn't guaranteed to be a complete or honest one.
+
+\paragraph{Overthinking.} Reasoning models can waste thousands of tokens on simple questions, or talk themselves out of correct answers. Teaching models to match effort to difficulty is an active area.
+
+\begin{keyidea}
+  Reasoning models turned reinforcement learning from a light finishing step into a major phase of training. By rewarding correct outcomes on checkable problems, labs taught models to think at length, self-correct and explore, and opened test-time compute as a second axis of scaling.
+\end{keyidea}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Chain of thought gives models more computation and a scratchpad.
+    \item Self-consistency and verifiers improve answers by sampling many solutions.
+    \item RLVR trains reasoning by rewarding verifiably correct answers; GRPO compares attempts within a group.
+    \item Self-checking and backtracking emerged from RL without demonstrations.
+    \item Accuracy scales with thinking time; distillation spreads reasoning to smaller models; faithfulness remains an open question.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item A group of 4 attempts gets rewards $(1, 0, 0, 1)$. Compute each attempt's GRPO advantage.
+  \item Why might RL on verifiable maths and code problems also improve a model's reasoning in other areas? Why might it not?
+  \item If a model answers correctly 60\% of the time per attempt, independently, what's the probability that a majority vote of 5 attempts is correct?
+\end{exercises}

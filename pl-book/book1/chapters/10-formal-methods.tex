@@ -1,0 +1,63 @@
+\chapter{Formal Methods: Knowing Software Is Right}
+\label{ch:formal}
+
+\epigraph{Program testing can be used to show the presence of bugs, but never to show their absence!}{Edsger W.\ Dijkstra, 1970}
+
+Testing runs a program on some inputs and checks the outputs. However many tests pass, there are always inputs you haven't tried. \term{Formal methods} use mathematics to reason about \emph{all} possible inputs and executions. They range from fully automatic tools that find certain bugs to interactive proofs that a whole system meets its specification. This chapter surveys the main families.
+
+\section{Specifications}
+
+You can't prove a program correct without saying what ``correct'' means. A \term{specification} is a precise statement of intended behaviour. It might be simple (``this function never crashes'', ``this lock is always released'') or detailed (``this function returns the input list sorted''). Writing good specifications is often the hardest part of formal methods, and frequently the most valuable: the act of writing one exposes ambiguities in the design before any code exists.
+
+Specification languages such as Z (Oxford, 1970s--80s), VDM, Alloy (Daniel Jackson, MIT, 2000s) and Leslie Lamport's \term{TLA+} (1990s) describe systems at a high level of abstraction. TLA+ is widely used to design distributed systems; Amazon engineers reported in 2014 that it had found subtle bugs in the designs of DynamoDB and S3 that no test or review had caught.
+
+\section{Program logics: Hoare logic and its descendants}
+
+Hoare logic (\cref{ch:semantics}) proves triples $\hoare{P}{C}{Q}$. To verify a loop you supply a \term{loop invariant}: a condition true before the loop and preserved by every iteration. For example, to prove that a loop summing an array is correct, the invariant says that \texttt{total} equals the sum of the elements seen so far. Edsger Dijkstra's \term{weakest preconditions} (1975) turned this into a calculation: given a program and the desired postcondition, compute the weakest condition that guarantees it.
+
+Hoare logic struggles with programs that use pointers, because two names might refer to the same memory. \term{Separation logic}, developed by John Reynolds, Peter O'Hearn and others around 2000, solved this with a new connective, $P \sepand Q$, meaning ``$P$ and $Q$ hold of \emph{separate} parts of memory''. Reasoning then becomes local: to verify a function, you only need to describe the memory it touches. Separation logic now underlies many verification tools, and Facebook's Infer analyser, built by O'Hearn's team after Facebook acquired their startup Monoidics in 2013, used it to check millions of lines of mobile code.
+
+\section{Model checking}
+
+\term{Model checking} explores every reachable state of a system automatically and checks a property in each one. Edmund Clarke and Allen Emerson, and independently Jean-Pierre Queille and Joseph Sifakis, invented it around 1981 (they shared the 2007 Turing Award). Properties are written in \term{temporal logic}, introduced to computer science by Amir Pnueli (1977): ``a request is \emph{always eventually} answered'', ``two processes are \emph{never} both in the critical section''.
+
+The obstacle is \term{state explosion}: a system with 100 boolean variables has $2^{100}$ states. Clever representations (binary decision diagrams), symbolic techniques using SAT solvers, and abstraction push the limit enormously far. When the property fails, the model checker gives a \term{counterexample}, an actual execution that breaks it, which is often more useful to engineers than a proof. Model checking is standard practice in hardware design. Intel adopted formal verification heavily after the 1994 Pentium division bug cost it about \$475 million.
+
+\section{SAT and SMT solvers}
+
+Many verification problems reduce to: is there an assignment of values that makes this formula true? For boolean formulas this is the \term{SAT} problem, the first problem proved NP-complete (Stephen Cook, 1971), so in theory it is hard. In practice, solvers developed since the late 1990s routinely handle formulas with millions of variables. \term{SMT solvers} (satisfiability modulo theories) such as Z3 (Microsoft Research, 2008) and cvc5 extend SAT with arithmetic, arrays, bit-vectors and strings. They are the engines inside most modern verification tools.
+
+\section{Static analysis and abstract interpretation}
+
+Not everyone needs full proofs. \term{Static analysis} automatically checks properties of code without running it, typically finding certain bug classes: null dereferences, buffer overflows, resource leaks, data races. Rice's theorem (\cref{ch:lambda}) means it must approximate. \term{Sound} analyses never miss a bug of their class but may raise false alarms; \term{unsound} ``bug finders'' miss some bugs but raise fewer false alarms. Industry mostly uses the second kind, because developers ignore tools that cry wolf.
+
+\term{Abstract interpretation}, invented by Patrick and Radhia Cousot (1977), is the general theory of sound approximation. It runs the program on abstract values. Instead of ``$x$ is 5'' you might track only ``$x$ is positive'' or ``$x$ is between 0 and 10''. Their analyser Astr\'ee proved the absence of run-time errors in Airbus flight-control software (2003 onwards).
+
+\section{Verified software}
+
+At the top of the scale, proof assistants verify entire systems:
+\begin{itemize}
+  \item \textbf{CompCert} (Xavier Leroy, INRIA, 2005 onwards): a C compiler proved in Rocq to preserve the meaning of programs. When researchers stress-tested many C compilers with random programs in 2011, they found hundreds of bugs in GCC and LLVM but none in CompCert's verified parts.
+  \item \textbf{seL4} (NICTA/Data61, Australia, 2009): an operating-system microkernel proved in Isabelle to implement its specification, down to the machine code.
+  \item \textbf{Verified cryptography}: HACL* and Fiat Cryptography produce proved-correct cryptographic code now running in Firefox, Linux, Chrome and the Windows kernel.
+  \item \textbf{Industrial verification languages}: Dafny, F*, Why3 and Verus (for Rust) let programmers write specifications next to code and have an SMT solver check them. Amazon Web Services uses such tools for its authorisation engine and storage systems.
+\end{itemize}
+
+\begin{intuition}
+  Formal methods form a spectrum of cost and assurance. Type checking is cheap and proves modest things about every program. Static analysis is a bit more expensive and proves more. Model checking is automatic but limited to finite models. Full verification in a proof assistant can prove almost anything, but costs years of expert effort. Choose the point on the spectrum where the cost of failure justifies the effort.
+\end{intuition}
+
+\begin{pitfall}[``Verified means bug-free'']
+  A proof shows that code meets its specification, under stated assumptions about the hardware, compiler and environment. If the specification is wrong, or the assumptions fail, the system can still misbehave. Verification moves trust from millions of lines of code to a much smaller specification and a proof checker. That is a large gain, but trust is still required.
+\end{pitfall}
+
+\begin{summarybox}
+\begin{itemize}
+  \item Formal methods reason about all executions, not just tested ones; they start from a precise specification.
+  \item Hoare logic, weakest preconditions and separation logic prove properties of code.
+  \item Model checking explores state spaces automatically and returns counterexamples.
+  \item SAT and SMT solvers power most modern tools.
+  \item Static analysis and abstract interpretation approximate program behaviour soundly or usefully.
+  \item Verified compilers, kernels and cryptography show full verification is achievable for critical systems.
+\end{itemize}
+\end{summarybox}

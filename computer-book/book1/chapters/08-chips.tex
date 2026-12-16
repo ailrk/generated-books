@@ -1,0 +1,73 @@
+\chapter{How Chips Are Designed and Made}
+\label{ch:chips}
+
+\epigraph{The number of transistors incorporated in a chip will approximately double every 24 months.}{Gordon Moore, 1975 (as usually paraphrased)}
+
+A leading-edge chip factory costs twenty billion dollars or more, uses machines that fire lasers at droplets of molten tin fifty thousand times a second, and produces objects whose smallest features are measured in tens of atoms. It is arguably the most sophisticated manufacturing process humans have ever devised. This chapter explains how a chip goes from an idea to a working part, why Moore's law held for so long, and why it has become so much harder to continue.
+
+\section{Design: from idea to blueprint}
+
+No one draws billions of transistors by hand. Chip designers describe what the chip should do in a \term{hardware description language} such as Verilog or VHDL, which looks a bit like a programming language but describes circuits that all operate simultaneously. Software tools then \emph{synthesise} that description into a network of standard logic gates, \emph{place} each gate on the chip, and \emph{route} the wires between them, across a dozen or more stacked metal layers. Other tools check timing (will every signal arrive before the next clock tick?), power, and manufacturability.
+
+These tools are called \term{EDA} (electronic design automation), and the market is dominated by three companies: Synopsys, Cadence and Siemens EDA. Before any silicon is made, a design is simulated and verified for months or years, because a bug found after manufacturing can cost tens of millions of dollars and a lost market window.
+
+\begin{history}[Mead and Conway]
+  Until the late 1970s, chip design was a craft practised inside semiconductor companies by people who understood the manufacturing process intimately. In 1980 Carver Mead of Caltech and Lynn Conway of Xerox PARC published \emph{Introduction to VLSI Systems}, which taught a set of simplified, process-independent design rules. Suddenly university students could design chips and send them to be manufactured on shared wafers. This separation of design from manufacturing laid the intellectual groundwork for the later split of the industry into ``fabless'' chip designers and contract manufacturers (\cref{ch:industry}).
+\end{history}
+
+\section{Manufacturing: printing with light}
+
+Chips are made on \term{wafers}: discs of ultra-pure crystalline silicon, today 300~millimetres across, sliced from a single crystal grown by slowly pulling a seed out of molten silicon. A wafer holds dozens to hundreds of chips, depending on their size. The fabrication process builds the chip up in layers, using a cycle repeated hundreds of times:
+
+\begin{enumerate}
+  \item \textbf{Deposit} a thin film of material (insulator, metal, or silicon).
+  \item \textbf{Coat} it with a light-sensitive \emph{photoresist}.
+  \item \textbf{Expose} the resist to light through a \emph{mask}, a stencil of the layer's pattern, shrunk by lenses or mirrors. This step is \term{photolithography}.
+  \item \textbf{Develop} the resist, washing away the exposed (or unexposed) parts.
+  \item \textbf{Etch} away the film where the resist is gone, or \textbf{implant} atoms to change the silicon's electrical properties.
+  \item \textbf{Strip} the remaining resist, clean, polish flat, and repeat.
+\end{enumerate}
+
+A modern chip takes over a thousand process steps and around three months to make. The transistors are built in the first few layers; above them sit up to fifteen or more layers of copper wiring, the finest just a few tens of nanometres wide and the top ones thick enough to carry power. Everything happens in \term{cleanrooms} thousands of times cleaner than an operating theatre, because one speck of dust can ruin a chip.
+
+\begin{intuition}[Printing smaller than the ink]
+  Photolithography is like printing with light, and you can't easily print details much smaller than the wavelength of your light. Visible light has a wavelength of 400--700~nm; modern transistor features are a few tens of nanometres. The industry moved to ultraviolet light (248~nm, then 193~nm), then used tricks such as immersing the lens in water and exposing the same layer several times with shifted patterns. Finally, after twenty years and billions of dollars of development, came \term{extreme ultraviolet} (EUV) light at 13.5~nm.
+\end{intuition}
+
+\begin{industry}[The most complex machine for sale]
+  EUV light is absorbed by almost everything, including air and glass, so EUV lithography machines work in vacuum, with mirrors instead of lenses. The light is made by hitting tiny droplets of molten tin with a powerful laser, around 50{,}000 times a second, creating a plasma hotter than the surface of the Sun. Only one company in the world makes these machines: ASML, in the Netherlands, relying on mirrors from Zeiss in Germany and lasers from Trumpf. Each machine costs on the order of 200 million euros (the newer ``high-NA'' version, over 350 million), weighs about as much as two airliners, and ships in some 40 freight containers. Without them, no one can make the most advanced chips, which is why their export has become a tool of international politics.
+\end{industry}
+
+\section{Yield and the economics of size}
+
+Not every chip on a wafer works. Random defects kill some, so the fraction that works, the \term{yield}, matters enormously. A big chip is more likely to contain a defect than a small one, so yield falls as chips grow. This is one reason the industry has moved toward \term{chiplets}: instead of one huge die, build several smaller ones and connect them in a single package. AMD's server processors and the largest AI accelerators work this way.
+
+\section{Moore's law and Dennard scaling}
+
+For fifty years the industry shrank transistors by roughly 30\% in each dimension every two to three years, a step called a new \term{process node}. A 30\% shrink in both directions halves the area, doubling how many transistors fit. That's Moore's law.
+
+There was a second, less famous law that mattered just as much. In 1974 Robert Dennard (the inventor of DRAM) showed that as you shrink a transistor, you can lower its voltage proportionally, and then it switches faster while the power per unit area stays constant. This \term{Dennard scaling} meant each new generation brought more transistors, \emph{and} faster clocks, \emph{at the same power}. It was a free lunch, and for thirty years it was served every two years.
+
+Around 2005 the lunch ended. Below about one volt, transistors couldn't be turned fully off any more: leakage currents grew, and voltage stopped scaling. Clock speeds, which had risen from 5~MHz in 1978 to 3--4~GHz by 2004, flattened. Chips that ran hotter would have needed exotic cooling. The industry's answer was to spend the extra transistors on more cores rather than faster ones, which handed the problem of performance to programmers, who now had to write parallel software (\cref{ch:parallel}).
+
+\begin{pitfall}[What ``3 nanometres'' means]
+  Process nodes are named with numbers like ``7~nm'', ``5~nm'' and ``3~nm''. These once referred to a real dimension of the transistor. Since the late 1990s they have been marketing names: no feature of a ``3~nm'' transistor is 3~nm across. The name now roughly signals a generation and a density, and different companies' ``same'' nodes aren't directly comparable, which is why Intel renamed its nodes in 2021 to line up with competitors'.
+\end{pitfall}
+
+\section{New shapes for the transistor}
+
+As transistors shrank, the gate lost control of the channel underneath it, so current leaked even when the switch was meant to be off. The fix was to change the transistor's shape. In 2011 Intel introduced the \term{FinFET}, in which the channel is a thin vertical fin and the gate wraps around three sides of it. Around 2022--2025 the industry began moving to \term{gate-all-around} transistors, in which the channel is a stack of thin horizontal sheets with the gate surrounding each one completely. Next on the roadmap are stacking n- and p-type transistors on top of each other, and moving the power wiring to the back of the wafer so the front is free for signals. The transistor of 2026 is a three-dimensional sculpture, not the flat device of the 1970s.
+
+\begin{keyidea}
+  Chips are designed with automated tools from hardware description languages and manufactured by repeated cycles of deposition, lithography and etching. Moore's law (doubling density) and Dennard scaling (constant power density) together made computers exponentially better for decades. Dennard scaling ended around 2005, and Moore's law has slowed and grown far more expensive, pushing the industry toward new transistor shapes, chiplets and specialised hardware.
+\end{keyidea}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Chips are described in hardware languages and laid out by EDA software.
+    \item Manufacturing builds layers on silicon wafers through hundreds of lithography and etch cycles in ultra-clean fabs.
+    \item EUV lithography, made by a single company, is essential for leading-edge chips.
+    \item Dennard scaling ended around 2005, stopping clock-speed growth; Moore's law continues more slowly and expensively.
+    \item Transistors have gone from flat to FinFET to gate-all-around; chiplets and 3D stacking extend progress further.
+  \end{itemize}
+\end{summarybox}

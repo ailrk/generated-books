@@ -1,0 +1,89 @@
+\chapter{Information, Codes and Compression}
+\label{ch:information}
+
+\epigraph{The fundamental problem of communication is that of reproducing at one point either exactly or approximately a message selected at another point.}{Claude Shannon, 1948}
+
+Shannon's information theory is the second great theoretical pillar of computing, alongside Turing's. Where Turing asked what can be computed, Shannon asked how much can be communicated or stored, and his answers set hard limits that engineers spent half a century approaching. This chapter covers entropy, source coding and compression, channel capacity and error-correcting codes, and the less famous but equally profound notion of algorithmic information.
+
+\section{Entropy}
+
+Let $X$ be a random variable taking value $x$ with probability $p(x)$. The \term{surprisal} of outcome $x$ is $-\log_2 p(x)$ bits, and the \term{entropy} is the average surprisal:
+\[
+  H(X) = -\sum_x p(x)\log_2 p(x).
+\]
+A fair coin has $H=1$ bit; a coin landing heads 90\% of the time has $H\approx0.47$ bits; a certain outcome has $H=0$. Entropy is maximised by the uniform distribution: $\log_2 k$ bits for $k$ outcomes.
+
+Shannon motivated the formula axiomatically: it is the only function (up to scale) that is continuous, increases with the number of equally likely outcomes, and adds up properly when a choice is broken into successive choices. Related quantities follow: \term{joint} and \term{conditional entropy}, \term{mutual information} $I(X;Y)=H(X)-H(X\mid Y)$ (how much knowing $Y$ tells you about $X$), and \term{relative entropy} or KL divergence $D(p\|q)=\sum p\log(p/q)$, the cost of using a code designed for $q$ when the truth is $p$. The cross-entropy loss used to train neural networks is exactly entropy plus KL divergence.
+
+\section{Source coding: the limit of compression}
+
+\begin{theorem}[Shannon's source coding theorem]
+  A source emitting independent symbols with entropy $H$ bits per symbol can be compressed to about $H$ bits per symbol on average, and no lossless scheme can do better.
+\end{theorem}
+
+\term{Huffman coding} (David Huffman, 1952, as an MIT term paper to avoid a final exam) builds an optimal prefix code by repeatedly merging the two least-likely symbols; frequent symbols get short codewords. It achieves within one bit per symbol of entropy. \term{Arithmetic coding} (1970s) does better by encoding a whole message as a single number in $[0,1)$, approaching entropy arbitrarily closely. Modern compressors combine a \emph{model} that predicts the next symbol with an \emph{entropy coder}.
+
+\begin{worked}[Huffman code]
+  Symbols A, B, C, D with probabilities 0.5, 0.25, 0.125, 0.125. Merge C and D (0.25), then that with B (0.5), then with A. Codes: A=\texttt{0}, B=\texttt{10}, C=\texttt{110}, D=\texttt{111}. Average length $0.5\cdot1+0.25\cdot2+0.125\cdot3\cdot2=1.75$ bits, exactly the entropy (because all probabilities are powers of $1/2$). A fixed 2-bit code would use 2 bits.
+\end{worked}
+
+Practical compressors also exploit repetition. Lempel--Ziv algorithms (LZ77 and LZ78, Abraham Lempel and Jacob Ziv, 1977--78) replace repeated strings with back-references and are \emph{universal}: they approach the entropy of any stationary source without knowing its statistics. LZ variants are in ZIP, gzip, PNG, and Zstandard (Facebook, 2016), now ubiquitous in data centres. The strongest compressors (the PAQ family, and recent neural compressors) use sophisticated context mixing; the Hutter Prize rewards compressing a 1~GB extract of Wikipedia, on the theory that better compression requires better understanding.
+
+\subsection{Lossy compression}
+For images, audio and video, perfect reconstruction is unnecessary. \term{Rate--distortion theory} (Shannon, 1959) gives the minimum bits for a given fidelity. Practical codecs transform the signal (discrete cosine transform in JPEG and video codecs, modified DCT in MP3 and AAC), quantise coefficients according to perceptual models, then entropy-code. Video codecs add motion prediction between frames. H.264 (2003), HEVC (2013), AV1 (2018) and VVC (2020) each roughly halved bitrates for similar quality; video makes up the majority of internet traffic, so codec efficiency has huge economic weight, and every phone and GPU has dedicated codec hardware.
+
+\section{Channel coding: reliable communication over noise}
+
+A \term{channel} takes inputs and produces noisy outputs. The binary symmetric channel flips each bit with probability $p$. Its \term{capacity}, the maximum mutual information between input and output, is $C = 1 - H(p)$ bits per use.
+
+\begin{theorem}[Shannon's noisy channel coding theorem]
+  For any rate $R<C$ there exist codes with rate $R$ whose error probability goes to zero as the block length grows; for $R>C$, reliable communication is impossible.
+\end{theorem}
+
+Shannon's proof used random codes: pick codewords at random and show that on average they work. It didn't say how to find efficient codes, and that took decades.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[width=8cm, height=4.6cm, xmin=0, xmax=0.5, ymin=0, ymax=1.02, axis lines=left,
+      xlabel={bit-flip probability $p$}, ylabel={capacity $C$ (bits/use)}, label style={font=\small}, tick label style={font=\scriptsize}]
+      \addplot[thick, accent, domain=0.0005:0.5, samples=80] {1 + x*ln(x)/ln(2) + (1-x)*ln(1-x)/ln(2)};
+    \end{axis}
+  \end{tikzpicture}
+  \caption{Capacity of the binary symmetric channel. At $p=0.11$ half the raw bits are still usable; at $p=0.5$ the output is independent of the input.}
+\end{figure}
+
+\subsection{A brief history of codes}
+Richard Hamming, frustrated that weekend jobs on Bell Labs' relay computers failed whenever a single bit was misread, invented the \term{Hamming code} (1950): 4 data bits plus 3 parity bits, correcting any single error. Reed--Solomon codes (1960), based on polynomials over finite fields, correct bursts of errors and protected CDs, DVDs, QR codes and deep-space links. Convolutional codes with Viterbi decoding carried the Voyager pictures and 2G phone calls. Then came codes approaching capacity: turbo codes (Berrou, Glavieux and Thitimajshima, 1993, initially met with disbelief), the rediscovery of Robert Gallager's 1960 low-density parity-check (LDPC) codes by MacKay and Neal in the mid-1990s, and Erdal Ar\i kan's polar codes (2009), the first provably capacity-achieving codes with efficient encoding and decoding. 5G uses LDPC for data and polar codes for control.
+
+\begin{industry}[ECC in memory and storage]
+  Server DRAM uses SECDED codes (single-error correct, double-error detect) on 64-bit words, adding 8 check bits; ``chipkill'' schemes survive the failure of a whole memory chip. HBM and DDR5 include on-die ECC because cells are now so small that errors are routine. NAND flash controllers run powerful LDPC decoders, enabling cells that store 3 (TLC) or 4 (QLC) bits as 8 or 16 charge levels. A large-scale Google study (2009) found DRAM error rates far higher than lab estimates, around a quarter of DIMMs seeing at least one correctable error per year. Without coding theory, dense memory would be unusable.
+\end{industry}
+
+\section{Algorithmic information}
+
+Shannon entropy is about probability distributions. What about a single string? The \term{Kolmogorov complexity} $K(x)$ of a string $x$ is the length of the shortest program that outputs $x$ (on a fixed universal machine; the choice changes $K$ by at most a constant). The string of a million 0s has tiny $K$; a typical random string of length $n$ has $K\approx n$: it is incompressible. Developed independently by Solomonoff (1960), Kolmogorov (1965) and Chaitin (1966), this notion defines randomness for individual objects.
+
+$K(x)$ is uncomputable, by an argument echoing the Berry paradox (``the smallest number not describable in under twenty words''): a program that finds strings of high complexity would itself be a short description of them. Chaitin used this to give a version of G\"odel's incompleteness theorem: any formal system can prove $K(x)>n$ for only finitely many $n$. Kolmogorov complexity also gives a formal version of Occam's razor and underlies Solomonoff's theory of inductive inference, an idealised (and uncomputable) learner that predicts by weighting all programs consistent with data by $2^{-\text{length}}$.
+
+\begin{keyidea}
+  Information can be measured: entropy for sources, capacity for channels, Kolmogorov complexity for individual strings. Compression approaches entropy by prediction; error-correcting codes approach capacity by structured redundancy. Both limits are now reached in practice, and both are embedded in every phone, drive and network.
+\end{keyidea}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Entropy measures average surprise; mutual information and KL divergence follow.
+    \item Lossless compression cannot beat entropy; Huffman, arithmetic and Lempel--Ziv coding approach it.
+    \item Lossy compression trades fidelity for rate; transforms, quantisation and prediction drive codecs.
+    \item Each channel has a capacity; turbo, LDPC and polar codes approach it.
+    \item Kolmogorov complexity defines randomness for single strings and is uncomputable.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Compute the entropy of a fair six-sided die and of a die that lands on 6 half the time and uniformly otherwise.
+  \item Build a Huffman code for probabilities 0.4, 0.3, 0.2, 0.1 and compare its average length with the entropy.
+  \item The (7,4) Hamming code has rate 4/7. What's the capacity of a binary symmetric channel with $p=0.01$? How far is the Hamming code from capacity?
+  \item Why can't any lossless compressor shrink every file? (Counting argument.)
+  \item $\star$ Show that most strings of length $n$ have Kolmogorov complexity at least $n-10$.
+\end{exercises}

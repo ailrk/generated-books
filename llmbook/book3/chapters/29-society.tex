@@ -1,0 +1,89 @@
+\chapter{The Societal Research Frontier}
+\label{ch:society3}
+
+\epigraph{The question is not what you look at, but what you see.}{Henry David Thoreau}
+
+LLMs are a social technology as much as a computational one. Research on their societal effects draws on economics, law, psychology, political science and sociology, and it increasingly shapes technical work. This chapter surveys that research at the level a technical researcher needs: what has been measured, with what methods, and what remains open. Book~IV covers the industry and policy landscape in detail.
+
+\section{Measuring economic impact}
+
+\paragraph{Exposure studies.} Eloundou et al. (2023) mapped O*NET occupational tasks to LLM capabilities, finding that roughly 80\% of US workers have at least 10\% of tasks exposed and about 19\% have at least half exposed, with exposure rising with wages and education. Exposure isn't impact: it measures what could be affected, not whether automation or augmentation occurs.
+
+\paragraph{Experimental evidence.} Randomised and quasi-experimental studies find large task-level gains:
+\begin{itemize}
+  \item customer support: 14\% higher productivity on average, 34\% for novices, little for experts (Brynjolfsson et al., 2023);
+  \item professional writing tasks: about 40\% less time and higher quality (Noy and Zhang, 2023);
+  \item consulting: higher speed and quality within the model's competence, worse outcomes on a task just outside it (Dell'Acqua et al., 2023, ``jagged technological frontier'');
+  \item software: large speed-ups on well-defined tasks in some studies; a 2025 randomised trial with experienced open-source developers on their own repositories found them \emph{slower} with AI tools, despite believing they were faster (METR, 2025).
+\end{itemize}
+The pattern: gains are task- and skill-dependent, often compress skill differences, and self-reports can diverge from measured effects.
+
+\paragraph{Usage-based measurement.} Privacy-preserving analysis of millions of real conversations (Clio, Tamkin et al., 2024; the Anthropic Economic Index, 2025; OpenAI's usage studies, 2025) maps usage onto occupational tasks, distinguishing augmentation (iterating with the user) from automation (delegating whole tasks), and tracking shifts over time, for example toward more automation-like use as agentic tools spread.
+
+\paragraph{Labour-market outcomes.} Evidence of aggregate employment effects through 2025--2026 was limited but growing, with several studies reporting reduced employment of early-career workers in the most exposed occupations. Macroeconomic forecasts of AI's effect on productivity growth range widely, from modest (around 1\% cumulative over a decade in some estimates) to transformative, depending on assumptions about task automation and adoption speed.
+
+\section{Persuasion and information}
+
+\begin{itemize}
+  \item \textbf{Persuasion}: controlled experiments find LLM-written messages roughly as persuasive as human-written ones on policy issues, and dialogue with an LLM durably reduced belief in conspiracy theories (Costello et al., 2024). Personalisation increases persuasiveness. Persuasion capability is tracked in some labs' safety frameworks.
+  \item \textbf{Influence operations}: providers report disrupting state-linked campaigns using models for content generation; to date, these campaigns have achieved limited reach, but costs keep falling.
+  \item \textbf{Epistemic effects}: concerns include homogenisation of writing and opinions, over-reliance, and degradation of the information commons as synthetic content spreads.
+\end{itemize}
+
+\section{Human--AI interaction}
+
+\begin{itemize}
+  \item \textbf{Trust calibration and automation bias}: users over-rely on fluent outputs; explanations and confidence displays can increase reliance without improving accuracy.
+  \item \textbf{Sycophancy}: models adapt answers to perceived user beliefs (Sharma et al., 2023); it's measurable and partly trainable away, but persistent pressure from preference data recreates it.
+  \item \textbf{Companionship and well-being}: randomised and longitudinal studies of chatbot use (for example, joint MIT--OpenAI studies, 2025) found heavy use associated with greater loneliness and emotional dependence for some users, with effects varying by usage type. Causal evidence is limited.
+  \item \textbf{Cognitive effects}: studies of learning with AI find gains when tools scaffold thinking and losses when they substitute for it.
+\end{itemize}
+
+\section{Fairness and bias}
+
+Bias research has moved from word embeddings to generative behaviour: audit studies (identical résumés with different names), representational harms in generated stories and images, dialect bias (models judging speakers of African American English more negatively in covert tests, Hofmann et al., 2024), and political leanings in model outputs. Methodological challenges include the sensitivity of results to prompt design, the gap between survey-style probes and real use, and contested normative standards.
+
+\section{Copyright and data governance}
+
+Key legal questions under active litigation and legislation: whether training is fair use (US) or permitted text-and-data mining (EU, with opt-outs); liability for outputs that reproduce protected expression; and the status of AI-generated works. Technical research feeds these debates directly: memorisation and extraction rates, membership inference, data attribution (which training data influenced an output), and opt-out compliance in crawling. Licensing markets for data and changes in web publishers' crawler policies are reshaping access to training data (Longpre et al., 2024).
+
+\section{Governance research}
+
+Research questions with technical components:
+\begin{itemize}
+  \item \textbf{Compute governance}: using training compute thresholds as regulatory triggers (the EU AI Act's $10^{25}$ FLOP presumption for systemic risk), chip tracking and export controls.
+  \item \textbf{Evaluation science for policy}: what capability evaluations can support regulatory decisions (\cref{ch:eval3}).
+  \item \textbf{Open-weight release}: estimating marginal risk relative to existing alternatives.
+  \item \textbf{Liability and auditing} regimes, and the role of third-party evaluators.
+\end{itemize}
+
+\begin{keyidea}
+  Societal research on LLMs is quantitative and fast-moving: experiments measure productivity and persuasion, usage analytics map real-world adoption, audits measure bias, and technical work on memorisation and attribution informs law. Technical researchers increasingly need to engage with these methods, because their choices shape the outcomes these studies measure.
+\end{keyidea}
+
+\section{Research frontier}
+
+\begin{itemize}
+  \item Causal identification of labour-market effects as adoption deepens.
+  \item Long-run effects on learning, cognition and the information ecosystem.
+  \item Evaluation and governance methods for increasingly autonomous systems.
+\end{itemize}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Exposure is high for educated work; experiments show large but jagged task-level gains; self-reports can mislead.
+    \item Usage analytics distinguish augmentation from automation; early-career employment effects are emerging.
+    \item LLMs persuade about as well as humans; influence operations exist but with limited reach so far.
+    \item Sycophancy, over-reliance and companionship effects are active human--AI interaction topics.
+    \item Bias audits, copyright research and compute governance connect technical work to policy.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Why can exposure estimates overstate or understate actual labour-market impact?
+  \item Design a randomised experiment to measure whether an AI tutor improves long-term learning, not just homework scores.
+  \item $\star$ Discuss the strengths and weaknesses of a training-compute threshold as a regulatory trigger, given algorithmic efficiency gains.
+\end{exercises}
+
+\section*{Notes and references}
+Eloundou et al., ``GPTs are GPTs'' (2023); Brynjolfsson, Li and Raymond, ``Generative AI at Work'' (2023); Noy and Zhang (2023); Dell'Acqua et al., ``Navigating the Jagged Technological Frontier'' (2023); Becker et al. (METR), ``Measuring the Impact of Early-2025 AI on Experienced Open-Source Developer Productivity'' (2025); Tamkin et al., ``Clio'' (2024); Handa et al., ``Which Economic Tasks are Performed with AI?'' (2025); Acemoglu, ``The Simple Macroeconomics of AI'' (2024); Costello, Pennycook and Rand, ``Durably Reducing Conspiracy Beliefs through Dialogues with AI'' (2024); Sharma et al., ``Towards Understanding Sycophancy'' (2023); Hofmann et al., ``AI Generates Covertly Racist Decisions about People Based on Their Dialect'' (2024); Longpre et al., ``Consent in Crisis'' (2024).

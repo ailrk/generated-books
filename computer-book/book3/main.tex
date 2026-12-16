@@ -1,0 +1,88 @@
+\documentclass[11pt,twoside,openright]{book}
+\input{../preamble}
+
+\title{Sand and Symbols, Book III: Foundations for Research}
+\begin{document}
+
+\frontmatter
+\begin{titlepage}
+  \centering
+  \vspace*{2.2cm}
+  {\sffamily\color{accent}\large\scshape A Reader's Guide to Computing\par}
+  \vspace{0.8cm}
+  {\sffamily\bfseries\fontsize{38}{44}\selectfont Sand and\\[4pt] Symbols\par}
+  \vspace{0.8cm}
+  {\color{accent}\rule{0.35\textwidth}{1.2pt}\par}
+  \vspace{0.8cm}
+  {\large\itshape The theory, physics and architecture of computation,\\ and the open problems at its edges\par}
+  \vfill
+  \begin{tikzpicture}[scale=0.9]
+    \draw[thick, ink!70] (0,0) ellipse (3.4 and 1.9);
+    \draw[thick, accent2] (-0.6,0) ellipse (2.4 and 1.35);
+    \draw[thick, accent] (-1.2,0) ellipse (1.3 and 0.8);
+    \node[font=\sffamily] at (-1.4,0) {$\cc{P}$};
+    \node[font=\sffamily] at (0.75,0) {$\cc{NP}$};
+    \node[font=\sffamily] at (2.4,0) {$\cc{PSPACE}$};
+  \end{tikzpicture}
+  \vfill
+  {\sffamily\large\color{accent}Book III \quad\textbullet\quad Foundations for Research\par}\vspace{4pt}
+  {\sffamily\small December 2026\par}
+\end{titlepage}
+
+\cleardoublepage
+\tableofcontents
+
+\input{chapters/00-preface}
+
+\mainmatter
+
+\part{Foundations}
+\input{chapters/01-landscape}
+\input{chapters/02-history}
+
+\part{Computability and Models}
+\input{chapters/03-recursion}
+\input{chapters/04-models}
+\input{chapters/05-circuits-cc}
+
+\part{Complexity}
+\input{chapters/06-classes}
+\input{chapters/07-randomness}
+\input{chapters/08-pcp}
+\input{chapters/09-lowerbounds}
+\input{chapters/10-finegrained}
+
+\part{Algorithms}
+\input{chapters/11-paradigms}
+\input{chapters/12-lp-approx}
+\input{chapters/13-parallel-algs}
+\input{chapters/14-crypto}
+
+\part{The Physics of Computing}
+\input{chapters/15-thermo}
+\input{chapters/16-devices}
+\input{chapters/17-lithography}
+\input{chapters/18-vlsi-eda}
+
+\part{Architecture}
+\input{chapters/19-quant-arch}
+\input{chapters/20-memory-consistency}
+\input{chapters/21-dataflow}
+\input{chapters/22-verification}
+
+\part{Beyond Conventional Computing}
+\input{chapters/23-quantum}
+\input{chapters/24-neuromorphic-analog}
+\input{chapters/25-learning-computation}
+
+\part{Open Problems}
+\input{chapters/26-open-problems}
+
+\appendix
+\input{chapters/A1-notation}
+\input{chapters/A2-answers}
+
+\backmatter
+\input{chapters/99-bibliography}
+
+\end{document}

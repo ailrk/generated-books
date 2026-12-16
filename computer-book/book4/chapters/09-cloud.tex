@@ -1,0 +1,61 @@
+\chapter{The Cloud}
+\label{ch:cloud}
+
+\epigraph{Computing may someday be organized as a public utility just as the telephone system is a public utility.}{John McCarthy, 1961}
+
+McCarthy's prediction took 45 years to come true. Cloud computing, renting computation, storage and software over the internet from a provider's data centres, has become the default way organisations buy computing, and the hyperscalers that run it are among the largest buyers of chips, energy and land on Earth. This chapter covers the cloud's origins, its economics, the hyperscalers' strategies, and the political questions it raises.
+
+\section{Origins}
+
+Time-sharing in the 1960s (and ``computer utility'' companies like Tymshare) prefigured the cloud; so did 1990s application service providers and grid computing. The modern cloud began with Amazon Web Services: S3 storage (March 2006) and EC2 virtual servers (August 2006), built from Amazon's experience running its retail site and the realisation that internal infrastructure could be sold. Google App Engine (2008) and Microsoft Azure (2010) followed. Netflix's migration to AWS (2008--2016) became a flagship case. By the 2010s, startups no longer bought servers; by the 2020s, most large enterprises had moved substantial workloads.
+
+\section{Service models}
+
+\begin{itemize}
+  \item \textbf{Infrastructure as a service} (IaaS): virtual machines, storage, networks (EC2, Azure VMs, Google Compute Engine).
+  \item \textbf{Platform as a service} (PaaS): managed databases, container platforms, serverless functions (Lambda, 2014).
+  \item \textbf{Software as a service} (SaaS): complete applications (Salesforce, 1999; Microsoft 365; Google Workspace).
+  \item \textbf{AI as a service}: model APIs (OpenAI on Azure, Anthropic on AWS and Google Cloud, Google's Gemini) and GPU rental.
+\end{itemize}
+
+\section{Market structure}
+
+Cloud infrastructure services revenue was roughly \$330 billion in 2024 (Synergy Research), with AWS about 30\%, Microsoft Azure about 20--23\%, Google Cloud about 12--13\%, followed by Alibaba, Oracle, IBM, Salesforce, Tencent and others. Growth re-accelerated in 2024--25 with AI. AWS earned operating margins in the high 30s percent, generating most of Amazon's operating profit in many years.
+
+\paragraph{Why scale wins.} Hyperscalers buy components in enormous volume, design custom servers (Open Compute Project, 2011), networks (Google's Jupiter fabric and optical circuit switches), chips (Nitro, Graviton, TPU), and even power plants contracts, achieving costs per unit of compute that enterprises can't match. Software (cluster managers, storage systems) is amortised across millions of customers.
+
+\paragraph{Lock-in.} Data egress fees (charges for moving data out), proprietary managed services, and skills make switching costly. Regulators examined this: the UK's Competition and Markets Authority investigated cloud markets (2023--25), and the EU Data Act (applying from 2025) requires providers to eliminate switching charges by 2027. Google filed an EU complaint (2024) about Microsoft's software licensing terms disadvantaging rival clouds.
+
+\begin{industry}[Neoclouds]
+  The AI boom created a new class of GPU-focused cloud providers. CoreWeave, originally an Ethereum mining operation, pivoted to GPU cloud and went public in March 2025, with large contracts from Microsoft and OpenAI and multi-billion-dollar debt secured on GPUs. Lambda, Crusoe, Nebius (from Yandex's international assets), Together AI and others followed. Their model (buying Nvidia GPUs early, building fast, financing with debt) carried high risk if GPU rental prices fell, which they did substantially for H100s from 2024 to 2025.
+\end{industry}
+
+\section{The economics of a cloud region}
+
+A cloud region consists of several availability zones, each one or more data centres with independent power and networking. Building one costs billions of dollars. Pricing models include on-demand (highest price), reserved or committed use (discounts for one- to three-year commitments), spot or preemptible instances (spare capacity at steep discounts, reclaimable at short notice) and, for AI, long-term capacity contracts. Utilisation drives profitability: providers overprovision for peaks and resell slack as spot.
+
+For customers, the cloud converts capital expenditure into operating expenditure and offers elasticity. But at steady, large scale, owning can be cheaper: Dropbox's 2016 migration off AWS to its own infrastructure reportedly saved about \$75 million over two years, and Andreessen Horowitz's 2021 essay ``The cost of cloud, a trillion dollar paradox'' argued many mature companies overpay. ``Repatriation'' of some workloads became a trend, though the net flow remained toward the cloud.
+
+\section{Sovereignty and regulation}
+
+Cloud concentration raises political issues:
+\begin{itemize}
+  \item \textbf{Data sovereignty}: Europe's GDPR (2018) and the Schrems I and II rulings (2015, 2020), which invalidated EU--US data transfer frameworks over US surveillance law; the EU--US Data Privacy Framework (2023). The US CLOUD Act (2018) lets US authorities compel US providers to produce data stored abroad.
+  \item \textbf{Sovereign clouds}: European initiatives (Gaia-X, 2019) and partnerships where US hyperscalers' technology is operated by local companies (Bleu in France, Delos in Germany); ``sovereign AI'' data centres funded by governments in the Gulf, Europe, India and Asia.
+  \item \textbf{China}: Alibaba Cloud, Huawei Cloud, Tencent Cloud and state telecom clouds dominate a market largely closed to US providers.
+  \item \textbf{Resilience}: cloud outages (AWS us-east-1 incidents, including a major one in October 2025; the 2024 CrowdStrike incident affecting Azure customers' Windows machines) affect huge swaths of the economy, prompting financial regulators (the EU's DORA, 2025) to treat cloud providers as critical third parties.
+\end{itemize}
+
+\begin{keyidea}
+  The cloud turned computing into a utility run by a few hyperscalers whose scale lets them design their own hardware and undercut on-premises costs. Lock-in, concentration, sovereignty and resilience are its policy problems. AI has strengthened the hyperscalers and spawned GPU-focused neoclouds.
+\end{keyidea}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item AWS launched the modern cloud in 2006; Azure and Google followed.
+    \item IaaS, PaaS, SaaS and AI APIs are the service layers; cloud infrastructure revenue was about \$330 billion in 2024.
+    \item Scale enables custom hardware and low costs; egress fees and managed services create lock-in.
+    \item Neoclouds rose with AI, financed by debt against GPUs.
+    \item Sovereignty, regulation and outage resilience are central policy issues.
+  \end{itemize}
+\end{summarybox}

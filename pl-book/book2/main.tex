@@ -1,0 +1,77 @@
+\documentclass[11pt,twoside,openright]{book}
+\input{../preamble}
+
+\title{The Meaning of Programs, Book II: The Working Picture}
+\begin{document}
+
+\frontmatter
+\begin{titlepage}
+  \centering
+  \vspace*{2.2cm}
+  {\sffamily\color{accent}\large\scshape A Reader's Guide to Programming Languages\par}
+  \vspace{0.8cm}
+  {\sffamily\bfseries\fontsize{38}{44}\selectfont The Meaning\\[4pt] of Programs\par}
+  \vspace{0.8cm}
+  {\color{accent}\rule{0.35\textwidth}{1.2pt}\par}
+  \vspace{0.8cm}
+  {\large\itshape Syntax, semantics, types, logic, verification and implementation,\\ with worked examples and exercises\par}
+  \vfill
+  {\Large
+  $\inferrule{\Gamma, x{:}A \vdash M : B}{\Gamma \vdash \lambda x{:}A.\,M : A \to B}$\par}
+  \vfill
+  {\sffamily\large\color{accent}Book II \quad\textbullet\quad The Working Picture\par}\vspace{4pt}
+  {\sffamily\small December 2026\par}
+\end{titlepage}
+
+\cleardoublepage
+\tableofcontents
+
+\input{chapters/00-preface}
+
+\mainmatter
+
+\part{Foundations}
+\input{chapters/01-what}
+\input{chapters/02-history}
+
+\part{Syntax and Semantics}
+\input{chapters/03-syntax}
+\input{chapters/04-induction}
+\input{chapters/05-operational}
+\input{chapters/06-lambda}
+\input{chapters/07-denotational}
+
+\part{Types}
+\input{chapters/08-stlc}
+\input{chapters/09-polymorphism}
+\input{chapters/10-data}
+\input{chapters/11-subtyping}
+\input{chapters/12-advanced-types}
+
+\part{Logic and Verification}
+\input{chapters/13-logic}
+\input{chapters/14-curry-howard}
+\input{chapters/15-program-logics}
+\input{chapters/16-automated}
+
+\part{Language Features and Implementation}
+\input{chapters/17-effects}
+\input{chapters/18-concurrency}
+\input{chapters/19-modules}
+\input{chapters/20-compilers}
+\input{chapters/21-runtime}
+\input{chapters/22-metaprogramming}
+
+\part{Languages in the World}
+\input{chapters/23-people}
+\input{chapters/24-trends}
+
+\appendix
+\input{chapters/A1-interpreter}
+\input{chapters/A2-answers}
+\input{chapters/A3-glossary}
+
+\backmatter
+\input{chapters/99-reading}
+
+\end{document}

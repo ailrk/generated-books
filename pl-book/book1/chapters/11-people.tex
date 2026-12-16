@@ -1,0 +1,66 @@
+\chapter{Who Makes Languages, and Why They Spread}
+\label{ch:people}
+
+\epigraph{There are only two kinds of languages: the ones people complain about and the ones nobody uses.}{Bjarne Stroustrup}
+
+Programming languages are made by people, and they live or die by the choices of millions of other people. This chapter looks at the human side: who designs languages, how communities form, why some languages spread and others don't, and why programmers argue about them so passionately. Book~IV treats all of this in depth.
+
+\section{Who designs languages}
+
+Languages come from several kinds of places.
+
+\begin{itemize}
+  \item \textbf{Individuals solving their own problem.} Dennis Ritchie needed a language for Unix (C). Guido van Rossum wanted a scripting language between shell and C (Python, started over the 1989 Christmas holiday). Larry Wall wanted a better tool for text processing (Perl). Yukihiro Matsumoto wanted programming to be fun (Ruby). Rasmus Lerdorf wanted to track visits to his home page (PHP).
+  \item \textbf{Companies with strategic needs.} Sun created Java; Microsoft created C\# and TypeScript; Google created Go, Dart and adopted Kotlin; Apple created Swift; Mozilla incubated Rust; Meta created Hack. A company language serves its platform and its hiring.
+  \item \textbf{Committees and standards bodies.} ALGOL, COBOL, Ada and Haskell were designed by committees. C, C++, JavaScript (ECMAScript) and Fortran evolve through standards committees today.
+  \item \textbf{Academia.} ML, Haskell, Scheme, Racket, OCaml, Scala, Prolog, Coq and Lean came out of universities and research labs. Academic languages often matter more for their ideas, which later migrate into industrial languages, than for their own user numbers.
+\end{itemize}
+
+Many popular languages are associated with a single designer who kept final say. Python long had a ``Benevolent Dictator For Life'' (van Rossum, until he stepped down in 2018). Today most large languages are governed by open processes: Python's PEPs and steering council, Rust's RFCs and teams, JavaScript's TC39 committee, Java's JCP.
+
+\section{Why languages spread}
+
+Technical quality is rarely the main reason a language becomes popular. Studies of language adoption, such as Leo Meyerovich and Ariel Rabkin's 2013 survey of thousands of developers, consistently find that the biggest factors are:
+
+\begin{itemize}
+  \item \textbf{A platform.} C rode Unix, JavaScript rode the web browser, Objective-C and then Swift rode the iPhone, Kotlin rode Android, Python rode data science and machine learning. Languages often win because they are the way to program something people want to program.
+  \item \textbf{Libraries and ecosystem.} Python's NumPy and PyTorch, JavaScript's npm, Java's enterprise libraries. Once an ecosystem is large, it attracts more users, who write more libraries.
+  \item \textbf{Familiarity.} Java deliberately looked like C++; JavaScript was told to ``look like Java''. Similar syntax lowers the cost of switching.
+  \item \textbf{Existing code and people.} Companies use the language their code and staff already know. This is why COBOL and Fortran persist.
+\end{itemize}
+
+These are \term{network effects}: a language becomes more valuable the more people use it. They explain why switching is slow and why a technically superior language can lose.
+
+\begin{intuition}
+  A language is less like a tool and more like a city. People move to a city for jobs and friends rather than for its street plan, and once there, they stay. Cities with bad street plans can thrive for centuries, while elegant planned cities may stay empty.
+\end{intuition}
+
+\section{Language wars}
+
+Programmers argue about languages with startling intensity: static versus dynamic typing, tabs versus spaces, curly braces versus indentation, Emacs versus vi, whether object-oriented programming was a mistake. Some of this is tribal, since a language is part of a programmer's professional identity and investment. Some of it reflects real trade-offs that depend on context: a startup prototyping quickly and an avionics supplier have different needs.
+
+Empirical research on these questions is surprisingly hard. Controlled experiments with programmers are expensive and usually involve students on small tasks. Large studies of open-source code are confounded by everything else that differs between projects. A well-known 2014 study claiming that language choice affected bug rates on GitHub was largely not reproduced when others re-analysed it in 2019. The honest summary is that the effects of language choice are real but usually smaller than the effects of team, process and domain.
+
+\section{Theory meets practice}
+
+The relationship between PL research and industry has been fruitful but awkward. Researchers sometimes complain that industry ignores decades of results; practitioners sometimes complain that research ignores real problems. Yet the two have converged since the 2000s. Major language features in industry now often come directly from research: Java generics (Wadler and Odersky), C\# LINQ (Erik Meijer, drawing on monads), Rust's ownership (decades of research on linear and region types), TypeScript's flow-sensitive typing, Swift and Kotlin's algebraic data types. Researchers moved to industry labs, and industrial engineers began publishing at academic conferences such as POPL, PLDI, ICFP, OOPSLA and CAV.
+
+\section{Who cares, and why}
+
+Programming languages matter beyond programmers:
+\begin{itemize}
+  \item \textbf{Security.} Memory-unsafe languages produce a large share of exploitable vulnerabilities. In 2023--24 the US government and allies urged a move to memory-safe languages.
+  \item \textbf{Safety.} Aircraft, cars, medical devices and trains depend on software written in restricted languages and checked by formal tools.
+  \item \textbf{Economics.} The global software industry employs tens of millions of developers; language choice affects productivity, hiring and decades of maintenance.
+  \item \textbf{Education.} The first language a student learns shapes how they think about computing; choices like Scratch, Python or Racket are debated hotly.
+\end{itemize}
+
+\begin{summarybox}
+\begin{itemize}
+  \item Languages come from individuals, companies, committees and academia; governance has become more open.
+  \item Adoption depends mainly on platforms, ecosystems, familiarity and existing investment: network effects.
+  \item Language wars are partly tribal, partly real trade-offs; empirical evidence on language effects is weak.
+  \item Research ideas increasingly flow into industrial languages.
+  \item Languages affect security, safety, economics and education.
+\end{itemize}
+\end{summarybox}

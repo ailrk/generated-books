@@ -1,0 +1,52 @@
+\chapter{Where Computing Is Going}
+\label{ch:trends}
+
+\epigraph{The best way to predict the future is to invent it.}{Alan Kay, 1971}
+
+Predictions about computing have a poor track record in both directions. Thomas Watson of IBM almost certainly never said the world needed only five computers, but the quote survives because it captures a real failure of imagination. On the other hand, the flying cars and conversational robots of 1960s futurism took sixty years longer than expected, and the flying cars still haven't come. With that caution, here are the forces that seem likely to shape the next decade or two.
+
+\section{The end of easy scaling}
+
+For fifty years computing improved by riding Moore's law and, until 2005, Dennard scaling. Both have slowed. Each new process node now costs more per transistor to develop, takes longer, and delivers smaller gains in speed and power. Progress hasn't stopped; it has become harder and more varied. The main levers now are:
+
+\begin{itemize}
+  \item \textbf{3D integration}: stacking dies on top of each other, connecting chiplets side by side with dense links, and moving power delivery to the back of the wafer.
+  \item \textbf{Specialisation}: designing hardware for specific workloads (AI, video, cryptography, networking) rather than general-purpose speed. John Hennessy and David Patterson, in their 2017 Turing Award lecture, called this a ``new golden age for computer architecture''.
+  \item \textbf{Better software}: a famous 2020 paper, ``There's plenty of room at the Top'', showed that rewriting a simple Python matrix multiplication in optimised, parallel, vectorised C gave a speedup of more than 60{,}000 times. When hardware stops getting free speed, software efficiency matters again.
+\end{itemize}
+
+\section{AI as the dominant workload}
+
+AI has become the main driver of investment in computing hardware. Training frontier AI models has required compute growing several-fold per year since 2010; the largest training runs in the mid-2020s used on the order of $10^{25}$--$10^{26}$ arithmetic operations. Running those models for hundreds of millions of users requires even more in aggregate. This is reshaping chip design (low-precision arithmetic, enormous memory bandwidth, chip-to-chip networking), the data-centre industry, and even energy policy, as technology companies sign deals for nuclear and other power plants to supply gigawatt-scale campuses.
+
+AI is also changing how computers are designed and programmed. Machine learning helps place chip components and tune compilers; large language models write a growing share of software. It's not clear yet how far that will go, but it is plausible that within a decade much code will be written by machines and supervised by people.
+
+\section{Energy as the binding constraint}
+
+Data centres used roughly 1.5\% of the world's electricity in 2024, and projections suggest it could double by 2030, driven largely by AI. Each operation on a modern chip costs vastly more energy than Landauer's limit (\cref{ch:information}), so there is huge theoretical room to improve, but much of the cost is now in moving data, not computing on it. Expect intense work on energy-efficient designs, near-memory and in-memory computing, optical interconnects, and better cooling, including liquid cooling, which in a few years went from exotic to standard for AI servers.
+
+\section{New computing paradigms}
+
+Quantum computing is the most closely watched alternative. If large, error-corrected quantum computers arrive, plausibly in the 2030s if current roadmaps hold, they would transform chemistry and materials simulation and break current public-key cryptography (already being replaced). Neuromorphic and analog chips may find niches in low-power devices. Photonics will almost certainly take over more of the job of moving data. None of these is likely to replace conventional digital computers for general work; the future is heterogeneous, a mix of many kinds of computer each doing what it does best.
+
+\section{Computing and society}
+
+The technical future is entangled with the political one. Chips are now strategic assets, and the world may be heading for a partially split technology ecosystem, with separate supply chains for the United States and its allies and for China. Rising concentration of computing power in a few companies raises questions about competition and control. Privacy, security and the reliability of software that runs everything from hospitals to power grids will only grow in importance. And the environmental footprint of computing, from mining to manufacturing to electricity to e-waste, will draw increasing scrutiny.
+
+\begin{keyidea}
+  The age of effortless, general-purpose speedups is over. The next era of computing will be shaped by specialisation, 3D integration, software efficiency, the demands of AI, energy limits, and geopolitics, with quantum and other paradigms joining the mix rather than replacing silicon.
+\end{keyidea}
+
+\section{Where to go from here}
+
+If this book has done its job, you now have a map: what computation is and what its limits are, how a computer is built from transistors upward, how chips are made, the variety of machines from microcontrollers to supercomputers to quantum devices, and how the industry and its politics work. Book II retraces the same path in more depth, with worked examples and exercises: finite automata and the formal theory of computability, complexity classes, floating point, how a pipelined processor actually works, the physics of transistors, how a fab is laid out, how GPUs are programmed, and how quantum algorithms work. Book III goes deeper still, towards research. Book IV is for those who want to understand the industry, the money and the geopolitics.
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Moore's law has slowed; progress now comes from 3D integration, specialisation and software efficiency.
+    \item AI is the dominant driver of computing investment and is reshaping chips, data centres and energy use.
+    \item Energy, especially for moving data, is becoming the main constraint.
+    \item Quantum, neuromorphic and photonic computing will complement, not replace, digital silicon.
+    \item Computing's future is tied to geopolitics, concentration of power, security and environmental limits.
+  \end{itemize}
+\end{summarybox}

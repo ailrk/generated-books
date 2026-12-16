@@ -1,0 +1,77 @@
+\chapter{Quantum Computation and Error Correction}
+\label{ch:quantum}
+
+\epigraph{Quantum error correction is the most important idea in quantum computing.}{John Preskill (paraphrased)}
+
+This chapter treats quantum computation at research depth: the circuit model and complexity classes, the main algorithmic primitives, Hamiltonian simulation, quantum advantage and its complexity-theoretic evidence, quantum error correction and fault tolerance, and resource estimates for useful computation.
+
+\section{The circuit model and complexity}
+
+A quantum circuit on $n$ qubits applies a sequence of gates from a universal set (e.g.\ Clifford+$T$) to $\ket{0^n}$ and measures. The Solovay--Kitaev theorem guarantees that any single-qubit unitary can be approximated to precision $\varepsilon$ with $\Oh(\log^c(1/\varepsilon))$ gates from any universal set; for Clifford+$T$, optimal number-theoretic synthesis gives about $3\log_2(1/\varepsilon)$ $T$ gates (Ross and Selinger, 2016).
+
+$\cc{BQP}$ is the class of problems decided by polynomial-size uniform circuits with error $\le1/3$. Known: $\cc{BPP}\subseteq\cc{BQP}\subseteq\cc{PP}\subseteq\cc{PSPACE}$ (Bernstein and Vazirani; Adleman, DeMarrais, Huang). Oracle separations: Simon's problem (BPP vs BQP); Raz and Tal (2018): $\cc{BQP}\not\subseteq\cc{PH}$ relative to an oracle. $\cc{QMA}$, the quantum analogue of NP with quantum witnesses, has the \emph{local Hamiltonian problem} as complete problem (Kitaev, 1999): estimating the ground-state energy of a $k$-local Hamiltonian, the quantum Cook--Levin theorem via the Feynman--Kitaev clock construction. This explains why finding ground states of quantum systems is hard even for quantum computers in the worst case. The quantum PCP conjecture (whether local Hamiltonian is QMA-hard to approximate within a constant fraction of the norm) is open; the NLTS theorem (Anshu, Breuckmann, Nirkhe, 2022), built on good quantum LDPC codes, proved a necessary consequence.
+
+\section{Algorithmic primitives}
+
+\paragraph{Phase estimation} (Kitaev, 1995): given a unitary $U$ and eigenstate $\ket\psi$ with $U\ket\psi=e^{2\pi i\theta}\ket\psi$, estimate $\theta$ to $t$ bits using controlled-$U^{2^j}$ and an inverse QFT. Underlies Shor's algorithm, quantum chemistry energy estimation, and HHL.
+
+\paragraph{Amplitude amplification} (Brassard, H\o yer, Mosca, Tapp, 2002) generalises Grover: boost a success probability $p$ to near 1 in $\Oh(1/\sqrt p)$ iterations. Amplitude estimation gives quadratic speedups for Monte Carlo.
+
+\paragraph{Hidden subgroup problem}: Shor's factoring and discrete log are abelian HSP instances, solved by Fourier sampling. Non-abelian HSP for the symmetric group would give graph isomorphism; for dihedral groups, lattice problems (Regev, 2002), but no efficient algorithms are known; Kuperberg's subexponential dihedral algorithm (2003) is the best.
+
+\paragraph{Quantum walks}: exponential speedup for traversing glued trees (Childs et al., 2003); element distinctness in $\Oh(N^{2/3})$ (Ambainis, 2004); formula evaluation.
+
+\paragraph{Quantum signal processing and singular value transformation} (Low and Chuang, 2017; Gily\'en, Su, Low, Wiebe, 2019): a unifying framework where many algorithms (Hamiltonian simulation, amplitude amplification, linear systems, phase estimation) are polynomial transformations of block-encoded matrices' singular values, often achieving optimal complexity.
+
+\section{Hamiltonian simulation and chemistry}
+
+Simulating $e^{-iHt}$ for a local or sparse $H$: Trotter--Suzuki product formulas (Lloyd, 1996), with recent tight error analyses (Childs, Su, Tran et al., 2021) showing product formulas are better in practice than worst-case bounds suggested; linear combinations of unitaries and Taylor series (Berry, Childs et al., 2015); qubitisation (Low and Chuang, 2019) with optimal query complexity. For chemistry, resource estimates for the FeMoco nitrogenase cofactor fell from around $10^{15}$ $T$ gates (Reiher et al., 2017) to around $10^{10}$ with tensor hypercontraction and other improvements (Lee et al., 2021), requiring a few million physical qubits for days. Meanwhile classical methods (DMRG, coupled cluster, neural network wavefunctions) also improve, and whether quantum advantage in chemistry is exponential for practically relevant problems has been questioned (Lee et al., ``Evaluating the evidence for exponential quantum advantage in ground-state quantum chemistry'', 2023).
+
+\section{Quantum advantage}
+
+Sampling-based advantage experiments rest on complexity arguments: exact sampling from random circuits or boson sampling distributions is $\#$P-hard, and approximate sampling hardness follows from conjectures (anti-concentration, average-case permanent hardness) together with a non-collapse of PH (Aaronson and Arkhipov, 2011; Bremner, Jozsa, Shepherd 2011; Bouland et al., 2019). Google's 2019 Sycamore experiment (53 qubits), USTC's Jiuzhang boson sampling (2020) and Zuchongzhi random circuits (2021), and later 70-qubit and 100+-qubit experiments, claimed advantage; tensor network contraction algorithms (Pan and Zhang, 2022) and noise-exploiting classical algorithms (Aharonov, Gao, Landau, Liu, Vazirani, 2023: noisy random circuit sampling is classically easy asymptotically at constant noise rate) narrowed early claims. Verified, \emph{useful} advantage remains the goal; certified randomness from random circuit sampling (Quantinuum and JPMorgan, 2025) was proposed as an early application.
+
+\section{Quantum error correction}
+
+\paragraph{Stabiliser codes} (Gottesman, 1997). An $[[n,k,d]]$ code encodes $k$ logical qubits in $n$ physical ones, defined as the joint $+1$ eigenspace of an abelian subgroup $\mathcal{S}$ of the Pauli group not containing $-I$. Measuring stabiliser generators gives a syndrome without disturbing encoded information; a decoder infers the most likely error. CSS codes (Calderbank, Shor, Steane, 1996) are built from pairs of classical codes $C_2^\perp\subseteq C_1$. Logical Clifford gates can often be transversal; the Eastin--Knill theorem (2009) says no code has a universal transversal gate set, so non-Clifford gates need extra techniques.
+
+\paragraph{The surface code} (Kitaev 1997/2003; Bravyi and Kitaev; Dennis, Kitaev, Landahl, Preskill 2002): qubits on a 2D lattice with weight-4 $X$ and $Z$ plaquette stabilisers; $[[\sim2d^2, 1, d]]$ (or $d^2$ data qubits in the rotated variant plus $d^2-1$ ancillas). Threshold around 1\% for circuit-level depolarising noise. Logical error per round scales as $p_L\approx A(p/p_{th})^{(d+1)/2}$. Decoding by minimum-weight perfect matching (Edmonds' blossom algorithm; fast implementations like PyMatching and Sparse Blossom, Higgott and Gidney, 2023), union--find (Delfosse and Nickerson), or neural decoders (AlphaQubit, Bausch et al., 2024). Real-time decoding at microsecond cycles is itself a demanding computing problem.
+
+\paragraph{Lattice surgery and magic states.} Logical operations between surface-code patches use lattice surgery (Horsman, Fowler, Devitt, Van Meter, 2012). $T$ gates use magic states $\ket{T}=(\ket0+e^{i\pi/4}\ket1)/\sqrt2$, prepared noisily and purified by \emph{magic state distillation} (Bravyi and Kitaev, 2005), historically dominating space--time cost. Magic state cultivation (Gidney, Shutty, Jones, 2024) grows high-fidelity $T$ states within a surface-code patch at much lower cost.
+
+\paragraph{The threshold theorem.} With local stochastic noise below a threshold, arbitrarily long computations can be performed with polylogarithmic overhead (Aharonov and Ben-Or; Knill, Laflamme, Zurek; Kitaev; 1996--97); with constant-rate codes, constant space overhead is possible (Gottesman, 2014).
+
+\paragraph{Quantum LDPC codes.} Surface codes have rate $\to0$. Good quantum LDPC codes with constant rate and linear distance were constructed by Panteleev and Kalachev (2021--22), with related constructions by Leverrier and Z\'emor (quantum Tanner codes). Practical variants (bivariate bicycle codes, IBM, Bravyi et al.\ 2024: $[[144,12,12]]$ encoding 12 logical qubits in 288 physical qubits with similar error rates as surface codes needing several times more) require long-range connectivity, natural for neutral atoms and ions and being engineered for superconducting chips.
+
+\section{Experimental state of the art}
+
+In 2023 Google showed a distance-5 surface code slightly outperforming distance 3; in December 2024, its Willow processor showed exponential suppression across distances 3, 5, 7 with logical error per cycle about 0.14\% at $d=7$ and a suppression factor $\Lambda\approx2.1$, plus real-time decoding. Harvard/MIT/QuEra (Bluvstein et al., 2023) ran circuits on up to 48 logical qubits with reconfigurable neutral-atom arrays and transversal gates. Quantinuum demonstrated logical qubits with error rates below physical, and logical non-Clifford gates. Continuous operation of large atom arrays with reloading (2025) addressed atom loss. Erasure-biased qubits (dual-rail transmons, metastable atoms) convert errors into detectable erasures, raising thresholds.
+
+\begin{industry}[Resource estimates]
+  Gidney (2025) estimated factoring a 2048-bit RSA integer with under one million noisy superconducting qubits (physical error $10^{-3}$, surface code, cycle time 1~$\mu$s) in under a week, using approximate residue arithmetic, yoked surface codes for dense idle storage, and magic state cultivation. Elliptic-curve discrete logarithms (256-bit) need fewer logical qubits. Major vendors' roadmaps targeted hundreds to thousands of logical qubits around 2029--2033. These numbers set the timeline for the post-quantum migration and make cryptographically relevant quantum computers a question of engineering scale rather than new physics.
+\end{industry}
+
+\begin{frontier}[Quantum frontiers]
+  Open problems: end-to-end useful advantage with error-corrected logical qubits; better decoders at scale and their hardware; qLDPC codes compatible with planar hardware; fault-tolerant compilation and resource reduction; dequantisation boundaries (Tang's 2018 classical recommendation-system algorithm showed several quantum ML speedups were artefacts of input assumptions); the quantum PCP conjecture; the power of shallow and noisy circuits; and quantum algorithms for optimisation with provable advantage (decoded quantum interferometry, Jordan et al., 2024, is a promising candidate).
+\end{frontier}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item BQP sits between BPP and PP; local Hamiltonian is QMA-complete; quantum PCP is open.
+    \item Phase estimation, amplitude amplification, Fourier sampling, walks and QSVT are the main primitives.
+    \item Hamiltonian simulation is the most natural application; chemistry estimates have fallen but classical methods compete.
+    \item Sampling advantage rests on complexity conjectures and is challenged by classical simulation.
+    \item Stabiliser codes, surface codes, magic states and the threshold theorem underpin fault tolerance; below-threshold operation and qLDPC codes arrived in 2022--24.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Show that the three-qubit bit-flip code corrects any single $X$ error, and that it does not protect against $Z$ errors.
+  \item Write the stabilisers of Steane's $[[7,1,3]]$ code from the classical Hamming code.
+  \item Analyse phase estimation with $t$ ancilla qubits: what is the probability of obtaining the best $t$-bit approximation?
+  \item Using $p_L\approx0.1(p/0.01)^{(d+1)/2}$ with $p=10^{-3}$, find $d$ for $p_L<10^{-12}$ and the physical qubit count per logical qubit.
+  \item $\star$ Prove that $\cc{BQP}\subseteq\cc{PP}$ using a path-sum (Feynman) representation of amplitudes.
+\end{exercises}
+
+\section*{Notes}
+Nielsen and Chuang (2010); Gottesman, ``Stabilizer codes and quantum error correction'' (PhD thesis, 1997) and his surveys; Fowler et al., ``Surface codes: towards practical large-scale quantum computation'' (2012); Dalzell et al., ``Quantum algorithms: a survey of applications and end-to-end complexities'' (2023); Google Quantum AI, ``Quantum error correction below the surface code threshold'' (Nature, 2025).

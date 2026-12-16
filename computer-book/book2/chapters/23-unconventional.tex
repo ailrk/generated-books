@@ -1,0 +1,78 @@
+\chapter{Unconventional Computing}
+\label{ch:unconventional}
+
+\epigraph{Every physical system computes something; the question is whether it computes something we want.}{folk wisdom of unconventional computing}
+
+The digital von Neumann machine on CMOS is one point in a large space of possible computers. This chapter explores the rest: analog and in-memory computing, neuromorphic chips, optical computing, reversible and adiabatic logic, probabilistic and thermodynamic computing, Ising machines, and molecular and biological computation. For each we ask what physical advantage it offers, what it costs, and where it stands.
+
+\section{The physical view}
+
+Any physical system whose dynamics can be set up to map inputs to desired outputs can compute. Digital computation chooses a particular trade: discretise everything and restore signals at each step, buying noise immunity and composability at the cost of energy and time (each restoration step costs switching energy). Unconventional approaches usually give up some of that robustness to exploit physics more directly. The key questions are always: precision, scalability, programmability, and whether the input/output conversion swamps the gains.
+
+\section{Analog and in-memory computing}
+
+An analog crossbar stores a matrix $W$ as conductances $G_{ij}$ of devices at row--column intersections. Applying voltages $V_i$ to rows produces column currents $I_j = \sum_i G_{ij}V_i$ by Ohm's and Kirchhoff's laws: a matrix--vector product in one step, with the weights never moving. Devices include flash cells, resistive RAM, phase-change memory and SRAM with charge-domain summation.
+
+The catches: analog precision is limited to perhaps 4--8 effective bits by noise, device variation and drift; converting results back to digital with ADCs consumes much of the energy saved; and programming weights accurately is slow. Products and prototypes (Mythic's analog flash chips, IBM's phase-change research chips, several SRAM-based compute-in-memory designs from academia and startups) have shown order-of-magnitude efficiency gains on inference in favourable cases, but none has displaced digital accelerators at scale. Digital compute-in-memory and near-memory processing (simple logic inside DRAM or HBM) are more conservative variants with commercial traction.
+
+\section{Neuromorphic computing}
+
+Brains compute with about $10^{11}$ neurons and $10^{14}$--$10^{15}$ synapses on 20 watts. Neurons communicate with sparse, asynchronous spikes; memory (synaptic weights) is co-located with computation; activity is event-driven. Neuromorphic engineering, launched by Carver Mead's analog VLSI work in the late 1980s, tries to capture these properties.
+
+\begin{itemize}
+  \item \textbf{Digital spiking chips}: IBM TrueNorth (2014, a million neurons, 70~mW), Intel Loihi (2017) and Loihi~2 (2021) with on-chip learning, Intel's Hala Point system (2024) with over a billion neurons; SpiNNaker (Manchester), a million Arm cores for brain simulation.
+  \item \textbf{Analog/mixed-signal}: BrainScaleS (Heidelberg), running faster than biological real time.
+  \item \textbf{Event cameras}: sensors that output per-pixel brightness changes asynchronously rather than frames, with microsecond latency and high dynamic range; commercial (Prophesee, Sony).
+\end{itemize}
+
+The fundamental difficulty is algorithmic: spiking neural networks are harder to train than conventional ones, and deep learning's successes came on dense, synchronous hardware. Neuromorphic chips excel where inputs are sparse and events rare, and remain a research and niche technology.
+
+\section{Optical computing}
+
+Photons travel at light speed, don't interact with each other in linear media, and different wavelengths can share a waveguide. Optics already dominates long-distance and data-centre communication; \term{co-packaged optics}, putting optical transceivers in the same package as switch or accelerator chips, began shipping in switches in 2025--26 to cut the power of electrical links. For computation, interferometer meshes (Mach--Zehnder arrays) and diffractive elements can perform linear algebra; Lightmatter, Lightelligence and university groups built prototypes. The obstacles: nonlinearity (needed between layers) is hard in optics, so signals are converted back to electronics; optical components are large relative to transistors; and precision is limited. Many photonic computing startups pivoted toward optical interconnect, where the advantage is clear.
+
+\section{Reversible and adiabatic computing}
+
+Landauer's principle (1961) says erasing a bit dissipates at least $\kB T\ln2\approx 2.9\times10^{-21}$~J at room temperature. Charles Bennett showed in 1973 that any computation can be made \emph{logically reversible}, never erasing information, so in principle computing can be done with arbitrarily little energy per operation if performed slowly enough. Reversible logic gates (Toffoli, Fredkin) and \emph{adiabatic} circuits, which charge capacitances gradually through ramped supplies to recover energy rather than dumping it as heat, have been demonstrated. Today's CMOS dissipates around $10^{4}$--$10^{6}$ times Landauer's limit per operation, so the bound isn't binding yet; but as conventional efficiency gains slow, reversible approaches have attracted new startup interest (Vaire Computing, 2024--25). Quantum computing is necessarily reversible until measurement.
+
+\section{Probabilistic and thermodynamic computing}
+
+Some computations want randomness: sampling from probability distributions underlies Bayesian inference, Monte Carlo methods and generative models. \term{Probabilistic bits} (p-bits), built from stochastic magnetic tunnel junctions that flip randomly at rates controlled by an input (Supriyo Datta's group, Purdue), can be wired into networks that sample from Boltzmann distributions natively. \term{Thermodynamic computing} startups (Normal Computing, Extropic, 2023--25) build analog circuits that relax to equilibrium distributions to perform sampling or linear algebra, harnessing thermal noise rather than fighting it.
+
+\section{Ising machines and annealers}
+
+Many optimisation problems (max-cut, scheduling, portfolio selection) can be mapped onto finding the ground state of an \term{Ising model}, a network of binary spins with pairwise couplings, which is NP-hard in general. Physical systems that naturally minimise energy can be used as solvers: D-Wave's quantum annealers (since 2011, now over 5000 qubits) use superconducting flux qubits; coherent Ising machines use pulses of light in a fibre loop; Fujitsu's Digital Annealer and Toshiba's Simulated Bifurcation Machine use digital or algorithmic analogues. Whether quantum annealing offers speedups over the best classical heuristics has been debated for over a decade; careful benchmarks usually find classical algorithms competitive, with some advantage claims for specific problems (D-Wave reported one for simulating quantum magnets in 2025).
+
+\section{Molecular and biological computing}
+
+Leonard Adleman's 1994 experiment solved a 7-node Hamiltonian path problem with DNA strands: random ligation generated candidate paths in parallel, and lab techniques filtered out wrong ones. The approach doesn't scale (the required DNA grows exponentially), but it launched a field. DNA \term{strand-displacement} circuits (Qian and Winfree, 2011) implement logic and even small neural networks in test tubes; DNA nanotechnology builds programmable shapes (DNA origami). Synthetic biology programs cells with genetic circuits: toggle switches and oscillators (2000), and cellular sensors. Biological ``computers'' are slow and noisy but operate inside living systems, where silicon can't, which suits diagnostics and therapeutics.
+
+DNA \emph{storage} is more promising: about 2 bits per nucleotide, theoretically exabytes per gram, stable for millennia. Microsoft and University of Washington researchers demonstrated automated DNA storage and retrieval; costs of synthesis remain orders of magnitude too high for general use but are falling.
+
+Organoid intelligence, culturing networks of real neurons on electrode arrays, made headlines when Cortical Labs' ``DishBrain'' learned to play a Pong-like game (2022), raising both scientific and ethical questions.
+
+\begin{industry}[A graveyard and a garden]
+  The history of unconventional computing is littered with technologies that were 100$\times$ better on some metric but lost because CMOS improved 100$\times$ while they matured: Josephson-junction logic (IBM abandoned a large programme in 1983), optical computers in the 1980s, gallium arsenide supercomputers (Cray-3). Silicon's manufacturing ecosystem, design tools and software compatibility form an enormous moat. Now that CMOS improvement has slowed, the moat is narrower, and investors have returned to photonics, analog, thermodynamic, reversible and superconducting approaches. Most will fail; a few may find the niche where their physics wins decisively.
+\end{industry}
+
+\begin{keyidea}
+  Unconventional computers exploit physics more directly than digital logic, giving up precision, generality or programmability in exchange for energy or speed. Analog and in-memory computing target AI inference; neuromorphic chips target sparse events; optics wins at communication; reversible and thermodynamic computing chase fundamental energy limits; Ising machines target optimisation; molecular computing works where silicon can't go.
+\end{keyidea}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Analog crossbars compute matrix--vector products in place but are limited by precision and ADC cost.
+    \item Neuromorphic chips use spiking, event-driven computation; training remains the bottleneck.
+    \item Photonics is winning interconnect; optical computing struggles with nonlinearity and size.
+    \item Reversible and adiabatic logic aim below Landauer-limited erasure costs; p-bits and thermodynamic chips harness noise.
+    \item Ising machines and annealers attack optimisation; DNA excels at dense storage.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item A crossbar computes a $256\times256$ matrix--vector product in 100~ns, but each of 256 column ADCs consumes 2~pJ per conversion. Compare the ADC energy per MAC with a digital 8-bit MAC at 0.2~pJ.
+  \item Compute Landauer's bound at 300~K and at 4~K. Compare with 1~fJ per switching event.
+  \item Why does a spiking network save energy when inputs are sparse? When might it cost more than a conventional network?
+  \item Map the max-cut problem on a 4-node cycle to an Ising Hamiltonian.
+  \item $\star$ DNA stores about 2 bits per nucleotide with nucleotides of roughly 330 daltons. Estimate the theoretical storage density in bytes per gram.
+\end{exercises}

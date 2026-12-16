@@ -1,0 +1,52 @@
+\chapter{Where Things Are Heading}
+\label{ch:trends}
+
+\epigraph{It is difficult to make predictions, especially about the future.}{Danish proverb}
+
+This last chapter is a snapshot from late 2026. Some of it will age quickly. The point is to show the forces at work, which tend to last longer than any particular model.
+
+\section{The trends that seem durable}
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}
+    \begin{semilogyaxis}[width=8.5cm, height=4.6cm, xmin=2019, xmax=2027, ymin=0.001, ymax=200, axis lines=left,
+      xlabel={year}, ylabel={length of tasks agents can do}, label style={font=\small}, tick label style={font=\scriptsize},
+      xticklabel style={/pgf/number format/1000 sep=}, ytick={0.0167,1,40}, yticklabels={1 min,1 hour,1 week}]
+      \addplot[thick, accent, domain=2019:2027, samples=40] {2^((x-2025.1)*12/6)};
+    \end{semilogyaxis}
+  \end{tikzpicture}
+  \caption{Schematic: the length of tasks AI agents can complete (measured by how long they take people) has been growing exponentially, doubling every several months.}
+\end{figure}
+
+
+\paragraph{Agents doing longer tasks.} The length of tasks AI systems can complete autonomously, measured in how long the task would take a human, has been growing steadily, by some estimates doubling every several months. Coding agents that work for hours, research agents that read hundreds of sources, and agents that operate ordinary software are moving from demos to daily tools.
+
+\paragraph{Reasoning and test-time compute.} Spending more computation at answer time, by thinking longer, exploring multiple paths and checking work, remains a major source of gains, especially in mathematics, science and programming. Models have reached gold-medal level at olympiad-style mathematics competitions and contribute to real research.
+
+\paragraph{Cheaper intelligence.} The price of a given level of capability has fallen dramatically year over year, through smaller distilled models, better hardware, mixture-of-experts architectures and quantisation. Capabilities that cost dollars in 2023 cost fractions of a cent today.
+
+\paragraph{Open versus closed.} Openly downloadable models, many from Chinese labs such as DeepSeek and Qwen alongside Meta, Mistral and others, have stayed within months of the closed frontier. That has big implications for competition, research access and the difficulty of controlling misuse.
+
+\paragraph{Infrastructure at enormous scale.} Spending on data centres has reached hundreds of billions of dollars a year, and electricity has become a binding constraint. Debate continues over whether this is a sound investment or a bubble.
+
+\section{Open questions}
+
+\begin{itemize}
+  \item \textbf{Will scaling keep working?} Pre-training on human text faces a limit on high-quality data. Synthetic data, reinforcement learning and new architectures may extend progress, or not.
+  \item \textbf{Reliability.} Models can do brilliant things and then fail at simple ones. Closing that gap matters more for real deployment than raising peak capability.
+  \item \textbf{Continual learning and memory.} Today's models mostly stop learning when training ends. Systems that learn from experience on the job would be a large step.
+  \item \textbf{Alignment.} As systems become more capable and autonomous, making sure they reliably pursue the goals we intend, and that we can verify this, becomes more urgent and more difficult.
+  \item \textbf{Who benefits?} Whether the gains from AI are widely shared or concentrated is a question that technology alone will not answer.
+\end{itemize}
+
+\section{A closing thought}
+
+Seventy-five years ago, Shannon asked people to guess the next letter of a sentence. Today, systems built on that same question write code, prove theorems and keep millions of people company. Nobody fully predicted that next-word prediction, scaled up, would lead here, and that should make us humble about predicting what comes next. What we can do is understand the machinery well enough to use it wisely, question it sharply, and help decide what it becomes. That's what this book is for.
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Agents, reasoning, falling costs and open models are the major current trends.
+    \item Data limits, reliability, continual learning and alignment are the big open problems.
+    \item The social questions, about who benefits and who decides, are as important as the technical ones.
+  \end{itemize}
+\end{summarybox}

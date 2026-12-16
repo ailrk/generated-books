@@ -1,0 +1,43 @@
+\chapter{Preface}
+
+Every program is a message written twice: once for a machine, which will follow it exactly, and once for people, who will read it, change it, trust it, and blame it when it fails. A programming language is the medium for both messages. Most of the world's money, medicine, aircraft and elections now pass through programs, so whether the two messages say the same thing is no longer a narrow technical question.
+
+\emph{Programming language theory} (PL for short) is the field that takes this question seriously. It asks what a program \emph{means}, how we can know what it will do before running it, how to design languages in which mistakes are hard to make, and how to translate one language into another without changing the meaning. To answer, it borrows from mathematical logic, from linguistics, from algebra and from engineering. It also gives back: some of the deepest ideas in modern logic came from people trying to understand programs.
+
+This book is a tour of that field for a curious reader. You don't need to be a programmer, although it helps to have written a few lines of code in some language. You don't need any mathematics beyond school algebra. When a formula appears it is explained in words, and the words matter more than the symbols.
+
+\section*{How this book is organised}
+
+\begin{description}[leftmargin=1.2em, style=nextline]
+  \item[Part I: Foundations] What a programming language is, what the theory of programming languages studies, and the story from Ada Lovelace's notes and Konrad Zuse's Plankalkül to Rust and AI coding assistants.
+  \item[Part II: The Big Ideas] Syntax and grammars; semantics, the mathematics of meaning; the lambda calculus, a programming language with three rules; types; the main paradigms (imperative, functional, object-oriented, logic, concurrent); and how languages are implemented by interpreters, compilers and runtimes.
+  \item[Part III: Logic, Proof and Verification] The surprising discovery that programs \emph{are} proofs; proof assistants; and the formal methods used to show that software is correct, from Hoare logic to model checking to the tools that check Amazon's cloud.
+  \item[Part IV: Languages and People] Who designs languages and why, how they spread, the communities and quarrels around them, and where the field is heading.
+\end{description}
+
+Throughout the text you'll find three kinds of boxes:
+
+\begin{intuition}
+  Blue boxes give the picture to keep in your head when the formulas fade.
+\end{intuition}
+\begin{keyidea}
+  Red boxes state the one thing from a section worth remembering.
+\end{keyidea}
+\begin{history}
+  Green boxes tell the story behind an idea: who had it, and why it mattered at the time.
+\end{history}
+
+\section*{About this series}
+
+This is the first of four books.
+
+\begin{description}[leftmargin=1.2em, style=nextline]
+  \item[Book I: First Encounters] (this book) The whole landscape in a weekend's reading: every important idea, with the intuition first and only the notation you can't do without.
+  \item[Book II: The Working Picture] The same journey at about three times the length, with inference rules, worked examples, exercises and small interpreters. Enough to follow a graduate course or a talk at a programming-languages conference.
+  \item[Book III: Foundations for Research] The deep version: semantics, type theory, proof theory, verification and compilation with the proofs and the open problems, at the level of a first-year PhD student.
+  \item[Book IV: Languages in the World] A different angle on the same subject: the economics, institutions, industry, law and politics of programming languages. Who pays for them, who profits, who gets hurt when they fail.
+\end{description}
+
+Each book stands on its own. The first three cover the same ground at increasing depth; the fourth can be read alongside any of them.
+
+A word on dates. Parts of \cref{ch:trends} describe the state of things in late 2026, and they will age. The ideas in Parts~II and~III are older and change slowly. Some of them were worked out before the first electronic computer was switched on.

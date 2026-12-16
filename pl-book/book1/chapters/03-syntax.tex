@@ -1,0 +1,87 @@
+\chapter{Syntax: How Programs Are Read}
+\label{ch:syntax}
+
+\epigraph{Colorless green ideas sleep furiously.}{Noam Chomsky, 1957, an example of a grammatical but meaningless sentence}
+
+Before a computer can do anything with a program, it has to read it. A program arrives as a sequence of characters. The machine has to work out which characters belong together, how they are grouped, and which parts are inside which. This is \term{parsing}, and the theory behind it is one of the great early successes of computer science.
+
+\section{From characters to tokens}
+
+Reading happens in stages. The first, \term{lexing} (or tokenising), groups characters into words called \term{tokens}. The line
+\begin{lstlisting}
+area = 3.14 * r * r   # circle
+\end{lstlisting}
+becomes the tokens \texttt{area}, \texttt{=}, \texttt{3.14}, \texttt{*}, \texttt{r}, \texttt{*}, \texttt{r}. The spaces and the comment are discarded. Lexers are usually described by \term{regular expressions}, patterns like ``a letter followed by any number of letters or digits'', which can be recognised very efficiently.
+
+\section{Grammars}
+
+The next stage, \term{parsing}, finds the structure. For this, languages are described by a \term{grammar}: a set of rules saying how larger phrases are made from smaller ones. Here is a grammar for simple arithmetic, written in the notation introduced for ALGOL 60 (BNF):
+
+\begin{lstlisting}
+expr   ::= expr "+" term   | term
+term   ::= term "*" factor | factor
+factor ::= number | name | "(" expr ")"
+\end{lstlisting}
+
+Read \texttt{::=} as ``can be'' and \texttt{|} as ``or''. An expression is an expression plus a term, or just a term; and so on. The rules are recursive: an expression can contain a parenthesised expression, which can contain another, to any depth. This is how a finite grammar can describe infinitely many programs.
+
+\begin{history}[Chomsky and Backus]
+  In 1956 the linguist Noam Chomsky classified grammars by their power. The class now called \term{context-free grammars} turned out to be exactly right for programming languages. Independently, John Backus devised a notation for ALGOL's syntax in 1959; Peter Naur edited the ALGOL 60 report using it, and Donald Knuth later proposed calling it Backus--Naur Form. Linguistics and computing met at the same idea within three years.
+\end{history}
+
+\section{Syntax trees}
+
+The result of parsing is a tree. For \texttt{1 + 2 * x} our grammar gives:
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[level distance=1.1cm, level 1/.style={sibling distance=2.4cm}, level 2/.style={sibling distance=1.3cm}]
+    \node[ast] {+}
+      child { node[astl] {1} }
+      child { node[ast] {*}
+        child { node[astl] {2} }
+        child { node[astl] {x} } };
+  \end{tikzpicture}
+  \caption{The abstract syntax tree for \texttt{1 + 2 * x}. Multiplication sits lower, so it is computed first.}
+\end{figure}
+
+This \term{abstract syntax tree} (AST) is the form in which compilers and theorists think about programs. Parentheses, semicolons, spacing and keywords have done their job and disappeared. All that is left is structure: a plus node with two children. The grammar was written so that \texttt{*} binds tighter than \texttt{+}, and so the tree reflects the usual convention.
+
+\begin{keyidea}
+  Theory almost always works with \emph{abstract} syntax, the tree, not the string. Two languages that look very different on the page (say, Lisp's \texttt{(+ 1 (* 2 x))} and C's \texttt{1 + 2*x}) can have identical abstract syntax. Questions of meaning are asked about trees.
+\end{keyidea}
+
+\section{Ambiguity and the dangling else}
+
+A grammar is \term{ambiguous} if some program has two different trees. The classic example is
+\begin{lstlisting}
+if a then if b then s1 else s2
+\end{lstlisting}
+Does the \texttt{else} belong to the first \texttt{if} or the second? Both readings fit a naive grammar. Most languages choose the nearest \texttt{if} by convention; Python sidesteps the issue by using indentation. Ambiguity is a real hazard: a reader and a compiler who resolve it differently will disagree about what the program does.
+
+\section{Names, scope and binding}
+
+One more piece of structure matters enormously: which use of a name refers to which definition. In
+\begin{lstlisting}
+x = 1
+def f():
+    x = 2
+    return x
+\end{lstlisting}
+the \texttt{x} in \texttt{return x} refers to the inner \texttt{x}. The region of a program where a definition is visible is its \term{scope}. Nearly all modern languages use \term{lexical} (or static) scope, where you can tell what a name refers to by reading the program text. Early Lisps used \term{dynamic} scope, where it depends on who called whom at run time. That turned out to be confusing and error-prone, and Scheme's adoption of lexical scope in 1975 was an important clarification.
+
+Names whose meaning is fixed by an enclosing definition are \term{bound}; others are \term{free}. Renaming a bound variable consistently doesn't change a program's meaning: \texttt{def f(x): return x+1} and \texttt{def f(y): return y+1} are the same function. This simple fact, called $\alpha$-equivalence, is a surprisingly persistent source of bugs in compilers and of difficulty in formal proofs (Book~III discusses it).
+
+\section{Why syntax still matters}
+
+Theorists sometimes treat syntax as a solved, boring problem. Programmers know better: syntax shapes how a language feels and which mistakes are easy. C's choice of \texttt{=} for assignment and \texttt{==} for comparison has caused countless bugs (\texttt{if (x = 0)} assigns rather than compares). Python's significant indentation is loved and hated. Lisp's uniform parenthesised syntax makes it trivial for programs to generate programs, which is why Lisp's \term{macros} remain unusually powerful. Good error messages from the parser make a language far easier to learn.
+
+\begin{summarybox}
+\begin{itemize}
+  \item Programs are read in stages: characters $\to$ tokens (lexing) $\to$ trees (parsing).
+  \item Context-free grammars, written in BNF, describe the syntax of almost every language.
+  \item The abstract syntax tree is the real object of study; surface notation is a detail.
+  \item Scope and binding determine which definition each name refers to; lexical scope won.
+  \item Syntax looks like a detail but affects usability, errors and metaprogramming.
+\end{itemize}
+\end{summarybox}

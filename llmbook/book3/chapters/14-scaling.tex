@@ -1,0 +1,155 @@
+\chapter{Scaling Laws in Depth}
+\label{ch:scaling3}
+
+\epigraph{The unreasonable effectiveness of data.}{Halevy, Norvig and Pereira, 2009}
+
+Scaling laws are the closest thing LLM research has to physical laws: simple, quantitative regularities that hold across many orders of magnitude and guide billion-dollar decisions. This chapter examines how they're measured, why the two landmark studies disagreed, how they extend to data constraints, inference costs and downstream tasks, and what theories try to explain them.
+
+\section{The basic forms}
+
+Kaplan et al. (2020) fitted separate power laws:
+\begin{equation}
+  \mathcal L(N) = \Big(\frac{N_c}{N}\Big)^{\alpha_N},\quad
+  \mathcal L(D) = \Big(\frac{D_c}{D}\Big)^{\alpha_D},\quad
+  \mathcal L(C) = \Big(\frac{C_c}{C}\Big)^{\alpha_C},
+\end{equation}
+with $\alpha_N\approx0.076$, $\alpha_D\approx0.095$, $\alpha_C\approx0.050$ (non-embedding parameters, their data), and a joint form $\mathcal L(N,D) = [(N_c/N)^{\alpha_N/\alpha_D} + D_c/D]^{\alpha_D}$. Hoffmann et al. (2022) instead fitted
+\begin{equation}
+  \mathcal L(N,D) = E + \frac{A}{N^\alpha} + \frac{B}{D^\beta},
+  \label{eq:chin3}
+\end{equation}
+with $E\approx1.69$, $A\approx406$, $B\approx411$, $\alpha\approx0.34$, $\beta\approx0.28$. The Chinchilla form's explicit irreducible term $E$ makes the exponents larger (the reducible part falls faster) and is now the standard.
+
+\section{Compute-optimal allocation}
+
+Minimising \cref{eq:chin3} subject to $C = 6ND$ gives (Book~II derives this in its chapter on scaling laws)
+\begin{equation}
+  N_{\text{opt}} = G\Big(\frac{C}{6}\Big)^{a},\quad D_{\text{opt}} = G^{-1}\Big(\frac{C}{6}\Big)^{b},\quad a = \frac{\beta}{\alpha+\beta},\ b = \frac{\alpha}{\alpha+\beta},\ G = \Big(\frac{\alpha A}{\beta B}\Big)^{\frac{1}{\alpha+\beta}} .
+\end{equation}
+With the fitted values, $a\approx0.45$ and $b\approx0.55$, close to equal scaling, and about 20 tokens per parameter at the scales studied. Kaplan et al. had found $N_{\text{opt}}\propto C^{0.73}$: scale parameters much faster than data.
+
+\section{Why Kaplan and Chinchilla disagreed}
+
+The discrepancy was resolved by later analyses (Porian et al., 2024; Pearce and Song, 2024). The main causes:
+\begin{enumerate}
+  \item \textbf{Counting}: Kaplan used non-embedding parameters and excluded some compute; at small scales, embeddings are a large share of parameters, which biases fitted exponents.
+  \item \textbf{Learning-rate schedules}: Kaplan used a fixed cosine schedule length across runs, so models trained for fewer tokens than the schedule assumed weren't evaluated at a properly decayed learning rate, unfairly penalising small-data runs.
+  \item \textbf{Scale range}: Kaplan's fits were dominated by smaller models, where curvature in the true relationship matters.
+  \item \textbf{Warm-up and other hyperparameters} not adjusted with scale.
+\end{enumerate}
+Correcting these reproduces Chinchilla-like allocation. The episode is a methodological lesson: \emph{scaling-law conclusions are only as good as the hyperparameter tuning at each scale}.
+
+\section{How scaling laws are fitted}
+
+Chinchilla used three approaches that broadly agreed:
+\begin{enumerate}
+  \item \textbf{Fixed model sizes, varied tokens}: for each $N$, train to several $D$; take the lower envelope of loss versus compute; read off the optimal $N$ at each $C$.
+  \item \textbf{IsoFLOP profiles}: for each compute budget, train models of different sizes using that compute; fit a parabola to loss versus $\log N$; its minimum gives $N_{\text{opt}}(C)$.
+  \item \textbf{Parametric fit}: fit \cref{eq:chin3} directly to all runs, minimising a robust (Huber) loss on log-loss residuals.
+\end{enumerate}
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}
+    \begin{semilogxaxis}[width=9cm, height=5cm, xlabel={parameters $N$}, ylabel={final loss}, axis lines=left,
+      xmin=5e7, xmax=5e10, ymin=2.0, ymax=3.6, label style={font=\small}, tick label style={font=\scriptsize}]
+      \foreach \c/\s/\m in {1/accent!35/1.0e8, 2/accent!60/5e8, 3/accent!85/2.5e9, 4/accent/1.2e10} {
+        \edef\tmp{\noexpand\addplot[thick, \s, domain=0.08*\m:12*\m, samples=50] {3.55 - 0.32*\c + 0.13*(ln(x/\m))^2/2.3};}
+        \tmp
+      }
+      \addplot[only marks, mark=*, mark size=1.8pt, accent2] coordinates {(1.0e8,3.23) (5e8,2.91) (2.5e9,2.59) (1.2e10,2.27)};
+      \node[font=\scriptsize\sffamily, accent2, anchor=west] at (axis cs:1.4e10,2.25) {optima};
+    \end{semilogxaxis}
+  \end{tikzpicture}
+  \caption{Schematic IsoFLOP profiles: each curve is a fixed compute budget; the minima trace the compute-optimal model size.}
+\end{figure}
+
+Practical pitfalls: fits are sensitive to the smallest models included, to whether the irreducible term is fitted or fixed, to the optimiser used for fitting, and to reporting precision. Besiroglu et al. (2024) re-fitted Chinchilla's data and found the published parametric fit inconsistent with the other two methods; corrected values gave a more consistent picture with about 20 tokens per parameter.
+
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}
+    \begin{loglogaxis}[width=8.5cm, height=5cm, xmin=1e19, xmax=1e26, ymin=1e8, ymax=1e13, axis lines=left,
+      xlabel={training compute $C$ (FLOPs)}, ylabel={compute-optimal $N$}, label style={font=\small}, tick label style={font=\scriptsize},
+      legend style={font=\scriptsize, draw=none, at={(0.02,0.98)}, anchor=north west}]
+      \addplot[thick, accent2, dashed, domain=1e19:1e26, samples=10] {1.6e9*(x/1e21)^0.73};
+      \addplot[thick, accent, domain=1e19:1e26, samples=10] {sqrt(x/120)};
+      \addplot[only marks, mark=*, mark size=2pt, ink] coordinates {(5.8e23,7e10)};
+      \node[font=\scriptsize, anchor=west] at (axis cs:7e23,5e10) {Chinchilla};
+      \legend{{Kaplan et al.\ ($N\propto C^{0.73}$)}, {Chinchilla ($N\propto C^{0.5}$, 20 tok/param)}}
+    \end{loglogaxis}
+  \end{tikzpicture}
+  \caption{Two prescriptions for compute-optimal model size. The Kaplan allocation grows models much faster; Chinchilla's grows parameters and data together.}
+\end{figure}
+\section{Beyond compute-optimal}
+
+\paragraph{Inference-aware scaling.} If a model will serve $D_{\text{inf}}$ tokens over its lifetime, total cost is $6ND + 2ND_{\text{inf}}$. Minimising loss for a fixed total cost favours smaller $N$ and larger $D$ the more inference is expected (Sardana and Frankle, 2023). This is why deployed models are often trained to hundreds or thousands of tokens per parameter.
+
+\paragraph{Data-constrained scaling.} With limited unique data, repeated tokens are worth less (\cref{ch:data}); optimal allocation then shifts toward more parameters and more epochs.
+
+\paragraph{Mixture-of-experts.} Scaling laws for MoE add the number of experts or the sparsity ratio as a variable; at fixed compute, more experts lower loss with diminishing returns (Clark et al., 2022; Krajewski et al., 2024).
+
+\paragraph{Precision.} Kumar et al. (2024) proposed ``precision-aware'' scaling laws: lower training precision reduces the \emph{effective} parameter count, and over-trained models are more sensitive to post-training quantisation.
+
+\section{From loss to capabilities}
+
+Loss is predictable; capabilities are what we care about. Approaches to bridging them:
+\begin{itemize}
+  \item \textbf{Downstream scaling}: benchmark accuracy as a function of compute often follows a sigmoid in log-compute. Fitting it requires models near the transition and is less reliable than loss fits.
+  \item \textbf{Two-step prediction}: predict loss from compute, then accuracy from loss. Loss-to-accuracy mappings are often more stable across model families (Gadre et al., 2024; Bhagia et al., 2024).
+  \item \textbf{Observational scaling laws} (Ruan et al., 2024): use many existing public models, extract a few principal ``capability'' components from their benchmark scores, and show that these components scale smoothly with log-compute within a family, enabling predictions without training new models.
+\end{itemize}
+
+\section{Theories of scaling}
+
+Why should loss follow a power law?
+\begin{itemize}
+  \item \textbf{Data manifold dimension} (Sharma and Kaplan, 2020): if data lies on a manifold of intrinsic dimension $d_m$ and the model approximates a smooth function piecewise, error scales as $N^{-c/d_m}$. The exponent then reflects the dimensionality of natural data.
+  \item \textbf{Quanta hypothesis} (Michaud et al., 2023): suppose capabilities come in discrete ``quanta'' (skills, facts), each reducing loss on the inputs that need it, and quanta usage follows a Zipf-like power law. Models learn quanta in order of frequency; loss then falls as a power law in the number learned, which scales with $N$ and $D$. This also explains emergent abilities as the learning of specific quanta.
+  \item \textbf{Random-feature and kernel models}: in solvable models (linear regression with power-law feature spectra), test error provably follows power laws in $N$ and $D$ with exponents set by the spectrum's decay (Bahri et al., 2021; Maloney et al., 2022; Paquette et al., 2024). These models reproduce compute-optimal trade-offs qualitatively.
+\end{itemize}
+
+\begin{intuition}[A long tail of things to learn]
+  All three theories share a picture: the world described by text contains structure at every scale of frequency. A model of a given size and data budget captures the patterns down to a certain rarity. Because pattern frequencies follow a power law, each multiplicative increase in resources buys a constant multiplicative reduction in what's left unexplained.
+\end{intuition}
+
+\section{Test-time and RL scaling}
+
+Since 2024, two further laws matter:
+\begin{itemize}
+  \item \textbf{Test-time compute}: accuracy often grows roughly linearly in the log of inference compute (longer reasoning, more samples), and smaller models with more test-time compute can match larger ones on some tasks (Snell et al., 2024).
+  \item \textbf{RL compute}: reasoning-benchmark performance rises smoothly with RL training compute, with sigmoid-like saturation curves whose ceilings depend on the base model and recipe.
+\end{itemize}
+These shift the question from ``how big a model?'' to ``how to divide compute among pre-training, RL and inference?''
+
+\begin{keyidea}
+  Scaling laws are empirical regularities whose exponents are robust but whose details depend on methodology: hyperparameter tuning, counting conventions and fitting choices. Used carefully, they turn model development into engineering; misused, they produce confident but wrong allocations. The deep reason they hold, probably a power-law distribution of structure in the world, is plausible but unproven.
+\end{keyidea}
+
+\section{Research frontier}
+
+\begin{itemize}
+  \item Reliable prediction of specific downstream capabilities, including dangerous ones, before training.
+  \item Joint scaling laws over pre-training, RL and inference compute.
+  \item Whether exponents can be changed (not just constants) by better data or architectures.
+\end{itemize}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item $\mathcal L(N,D)=E+AN^{-\alpha}+BD^{-\beta}$; compute-optimal $N\propto C^{\beta/(\alpha+\beta)}$, about 20 tokens/parameter.
+    \item Kaplan vs Chinchilla differed due to counting, LR schedules and scale range; tuning at every scale is essential.
+    \item Fits use fixed-size runs, IsoFLOP profiles and parametric regression, each with pitfalls.
+    \item Inference-aware, data-constrained, MoE and precision-aware laws adjust the allocation.
+    \item Capabilities can be predicted via loss or observational laws; theories invoke data dimension, quanta and power-law spectra.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Derive $N_{\text{opt}}$ and $D_{\text{opt}}$ from \cref{eq:chin3} with $C=6ND$, and evaluate the tokens-per-parameter ratio at $C=10^{23}$ with the constants given.
+  \item A model will serve $10^{13}$ tokens of inference. For a total budget of $10^{24}$ FLOPs (training + inference), set up the optimisation for $N$ and $D$.
+  \item $\star$ In the quanta model, suppose quantum $k$ is needed by a fraction $p_k\propto k^{-(\gamma+1)}$ of tokens and a model of size $N$ learns the first $n\propto N$ quanta. Show that loss scales as $N^{-\gamma}$.
+\end{exercises}
+
+\section*{Notes and references}
+Kaplan et al. (2020); Hoffmann et al. (2022); Besiroglu et al., ``Chinchilla Scaling: A Replication Attempt'' (2024); Porian et al., ``Resolving Discrepancies in Compute-Optimal Scaling'' (2024); Sardana and Frankle, ``Beyond Chinchilla-Optimal'' (2023); Muennighoff et al. (2023); Clark et al., ``Unified Scaling Laws for Routed Language Models'' (2022); Kumar et al., ``Scaling Laws for Precision'' (2024); Ruan et al., ``Observational Scaling Laws'' (2024); Sharma and Kaplan (2020); Michaud et al., ``The Quantization Model of Neural Scaling'' (2023); Bahri et al., ``Explaining Neural Scaling Laws'' (2021); Snell et al., ``Scaling LLM Test-Time Compute Optimally'' (2024).

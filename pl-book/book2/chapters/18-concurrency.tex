@@ -1,0 +1,118 @@
+\chapter{Concurrency and Parallelism}
+\label{ch:conc2}
+
+\epigraph{Concurrency is about dealing with lots of things at once. Parallelism is about doing lots of things at once.}{Rob Pike, 2012}
+
+A sequential program has one thread of control. A concurrent program has many, and their interleavings multiply the possible behaviours enormously. Concurrency is where informal reasoning fails most often and where language design has the most leverage. This chapter covers the main models (shared memory with locks, memory models, message passing, process calculi, session types) and how languages tame them.
+
+\section{Interleaving semantics}
+
+The simplest semantics for concurrency is \term{interleaving}: a parallel composition $c_1\parallel c_2$ steps by stepping either side.
+\begin{mathpar}
+  \inferrule{\langle c_1,\sigma\rangle\step\langle c_1',\sigma'\rangle}{\langle c_1\parallel c_2,\sigma\rangle\step\langle c_1'\parallel c_2,\sigma'\rangle}
+  \and
+  \inferrule{\langle c_2,\sigma\rangle\step\langle c_2',\sigma'\rangle}{\langle c_1\parallel c_2,\sigma\rangle\step\langle c_1\parallel c_2',\sigma'\rangle}
+\end{mathpar}
+The semantics is now nondeterministic. If \texttt{x := x + 1} is really three steps (load, add, store), then running it in two threads from $x=0$ can end with $x=1$: a \term{race condition}. Two threads with $n$ steps each have $\binom{2n}{n}$ interleavings, which is why testing concurrent code is so unreliable.
+
+\section{Shared memory and locks}
+
+\term{Mutual exclusion} ensures only one thread at a time executes a \term{critical section}. Dijkstra's semaphores (1965), Hoare's and Brinch Hansen's \term{monitors} (1973--74, a lock bundled with the data it protects and condition variables for waiting), and Java's \texttt{synchronized} are the classic mechanisms. The hazards:
+\begin{itemize}
+  \item \textbf{Data races}: two threads access the same location without synchronisation, and at least one writes.
+  \item \textbf{Deadlock}: threads wait for each other in a cycle. Coffman et al.\ (1971) listed four necessary conditions; acquiring locks in a global order breaks the cycle.
+  \item \textbf{Atomicity violations}: each access is locked, but a multi-step operation is not.
+  \item \textbf{Priority inversion}, \textbf{livelock}, \textbf{starvation}.
+\end{itemize}
+Lamport's \term{linearizability}, formalised by Herlihy and Wing (1990), is the standard correctness criterion for concurrent data structures: each operation appears to take effect atomically at some instant between its call and return.
+
+\section{Memory models}
+
+The interleaving semantics assumes \term{sequential consistency} (Lamport, 1979): the result is as if operations of all threads were interleaved in some order consistent with each thread's program order. Real hardware and compilers don't provide this. Store buffers, caches and reordering optimisations mean that
+\begin{lstlisting}
+Thread 1:  x = 1; r1 = y;        Thread 2:  y = 1; r2 = x;
+\end{lstlisting}
+can end with $r_1 = r_2 = 0$ on x86 (and more surprising outcomes on ARM and POWER). A \term{memory model} specifies which outcomes a language allows.
+
+\begin{itemize}
+  \item \textbf{Java} (Manson, Pugh and Adve, 2005) guarantees sequential consistency for \term{data-race-free} programs, and gives some guarantees (no ``out of thin air'' values, in intent) for racy ones, since Java must remain type-safe even with races.
+  \item \textbf{C11/C++11} (Boehm and Adve, 2008) also promises SC for race-free programs, but makes data races undefined behaviour, and offers \term{atomics} with weaker orderings (\texttt{relaxed}, \texttt{acquire}/\texttt{release}, \texttt{seq\_cst}) for experts. Rust adopted the same model.
+\end{itemize}
+Formalising these models precisely turned out to be extremely hard. Batty et al.\ (2011) formalised C++11 and found flaws; the ``out of thin air'' problem for relaxed atomics remains only partially solved (promising semantics, Kang et al., 2017). Memory models are a striking example of PL theory being needed to say what industrial languages mean.
+
+\begin{keyidea}
+  The \term{DRF-SC} guarantee is the deal modern languages offer: write data-race-free programs (protect shared data with locks or atomics) and you may reason as if execution were sequentially consistent. Break the deal and you get either weak guarantees (Java) or undefined behaviour (C, C++).
+\end{keyidea}
+
+\section{Avoiding shared mutable state}
+
+Most of the difficulty comes from \emph{shared mutable} state. Remove either word and things get easier:
+\begin{itemize}
+  \item \textbf{Immutable data}: functional languages share freely because nothing changes. Clojure's persistent data structures and Haskell's purity make parallelism safer.
+  \item \textbf{Ownership}: Rust's type system (\cref{ch:advtypes}) ensures that at any time a value is either shared and immutable or mutable and unshared. The marker traits \texttt{Send} and \texttt{Sync} say which types may cross thread boundaries. Data races become compile-time errors; Rust calls this ``fearless concurrency''.
+  \item \textbf{Transactional memory} (Herlihy and Moss, 1993; Shavit and Touitou, 1995): mark a block \texttt{atomically} and the runtime ensures it executes as a transaction. Haskell's STM (Harris, Marlow, Peyton Jones and Herlihy, 2005) is the most successful version, with types ensuring transactions can't do irrevocable I/O.
+\end{itemize}
+
+\section{Message passing}
+
+The alternative is not to share memory at all.
+
+\paragraph{CSP.} Hoare's Communicating Sequential Processes (1978) has processes that communicate over channels with synchronous send and receive, and choice among several possible communications. Occam (1983) implemented it for the transputer; Go's goroutines and channels (2009) are its direct descendants: ``Do not communicate by sharing memory; instead, share memory by communicating.''
+\begin{lstlisting}
+ch := make(chan int)
+go func() { ch <- compute() }()
+result := <-ch
+\end{lstlisting}
+
+\paragraph{Actors.} Hewitt, Bishop and Steiger's actor model (1973) has actors with private state and a mailbox; they communicate by asynchronous messages and can create new actors. Erlang (Armstrong, Virding and Williams, Ericsson, 1986) built a language around lightweight processes, message passing and a ``let it crash'' philosophy with supervisor trees for fault tolerance. Ericsson's AXD301 switch reportedly achieved nine nines of availability. Akka (Scala), Orleans (.NET) and Elixir continue the tradition.
+
+\section{Process calculi}
+
+Just as the lambda calculus is the core of sequential functional programming, \term{process calculi} are cores of concurrency. Milner's CCS (1980) has processes that synchronise on named actions; Hoare's CSP was given an algebraic semantics; and Milner, Parrow and Walker's \term{$\pi$-calculus} (1989--92) adds the ability to send \emph{channel names} over channels, so the communication topology can change:
+\[
+  P ::= 0 \mid \bar{x}\langle y\rangle.P \mid x(z).P \mid P\parallel Q \mid (\nu x)P \mid\ !P
+\]
+$\bar x\langle y\rangle.P$ sends $y$ on $x$; $x(z).P$ receives on $x$ and binds $z$; $(\nu x)P$ creates a fresh channel; $!P$ replicates. The key rule is communication:
+\[
+  \bar{x}\langle y\rangle.P\parallel x(z).Q \;\step\; P\parallel\subst{Q}{y}{z}
+\]
+The $\pi$-calculus can encode the lambda calculus (Milner, 1992), objects and mobile systems.
+
+\paragraph{Bisimulation.} When are two processes equivalent? Not merely when they have the same traces: a vending machine that commits to tea or coffee at the time you insert the coin differs from one that lets you choose afterwards, even though both have traces ``coin.tea'' and ``coin.coffee''. \term{Bisimulation} (Park, 1981; Milner) requires that each process can match every step of the other and remain equivalent. It is defined coinductively (\cref{ch:induction}), and proved by exhibiting a bisimulation relation.
+
+\section{Session types}
+
+\term{Session types} (Honda, 1993; Honda, Vasconcelos and Kubo, 1998) type communication protocols. A channel's type describes the sequence of messages:
+\[
+  \mathit{ATM} = {?}\ty{Card}.\,{?}\ty{PIN}.\,\oplus\{\mathit{ok}: {!}\ty{Cash}.\,\kw{end},\ \mathit{fail}: \kw{end}\}
+\]
+(receive a card, receive a PIN, then choose to send cash or fail). The type of the other endpoint is the \term{dual}, with sends and receives swapped. Linearity (\cref{ch:advtypes}) ensures each channel endpoint is used exactly as its type says. Caires and Pfenning (2010) and Wadler (2012) showed session types correspond to linear logic under Curry--Howard, giving deadlock freedom for free. Multiparty session types (Honda, Yoshida and Carbone, 2008) describe protocols among many participants.
+
+\section{Parallelism}
+
+Parallelism aims at speed rather than structure. Models include:
+\begin{itemize}
+  \item \textbf{Fork-join and work stealing}: Cilk (MIT, 1990s), Java's ForkJoinPool, Rayon in Rust.
+  \item \textbf{Data parallelism}: apply an operation to every element of a collection. NESL (Blelloch, 1990s) introduced nested data parallelism; MapReduce (Dean and Ghemawat, 2004), Spark, and GPU languages (CUDA, OpenCL) apply it at scale.
+  \item \textbf{Deterministic parallelism}: Haskell's \texttt{par} and \texttt{Par} monad, LVars (Kuper and Newton, 2013) guarantee the result doesn't depend on scheduling.
+  \item \textbf{Array languages and ML compilers}: JAX, Triton and Halide (Ragan-Kelley et al., 2013, which separates the algorithm from the schedule).
+\end{itemize}
+
+\begin{summarybox}
+\begin{itemize}
+  \item Interleaving semantics makes concurrency nondeterministic; races and deadlocks follow.
+  \item Memory models define what racy programs may do; DRF-SC is the standard contract.
+  \item Immutability, ownership and transactional memory avoid shared mutable state.
+  \item CSP, actors and Go channels use message passing; Erlang shows its robustness.
+  \item The $\pi$-calculus and bisimulation are the core theory; session types type protocols.
+  \item Parallelism models include fork-join, data parallelism and deterministic parallelism.
+\end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Enumerate the interleavings of two threads each executing \texttt{r = x; x = r + 1} from $x = 0$. Which final values are possible?
+  \item Explain why the store-buffering example can produce $r_1 = r_2 = 0$ on x86.
+  \item Show that $a.(b + c)$ and $a.b + a.c$ (in CCS) have the same traces but are not bisimilar.
+  \item Write the dual of the $\mathit{ATM}$ session type.
+  \item In Rust, why is \texttt{Rc<T>} not \texttt{Send}, while \texttt{Arc<T>} is?
+\end{exercises}

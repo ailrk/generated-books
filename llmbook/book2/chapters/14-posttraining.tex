@@ -1,0 +1,110 @@
+\chapter{Post-training: Shaping an Assistant}
+\label{ch:posttrain}
+
+\epigraph{We are what we repeatedly do.}{Will Durant, summarising Aristotle}
+
+A base model is a brilliant mimic with no fixed character. Post-training turns it into an assistant that follows instructions, holds conversations, uses tools, reasons carefully, and declines harmful requests. This chapter covers the main techniques: supervised fine-tuning, reward modelling, reinforcement learning from human feedback, direct preference optimisation and AI feedback. It also covers the ways they can go wrong.
+
+\section{Supervised fine-tuning}
+
+\term{Supervised fine-tuning} (SFT) continues training the base model on curated examples of the behaviour we want: conversations in which an assistant responds to a user well. The loss is the same next-token loss as pre-training, with one change: it's computed only on the assistant's tokens, not on the user's (``loss masking''). The model learns to \emph{produce} good responses, not to imitate users.
+
+SFT data comes from expert human writers, from conversations rewritten and improved by people, and increasingly from stronger models (\term{distillation}). The amount is small compared with pre-training, often between tens of thousands and a few million examples, but its effect on behaviour is enormous. A 2023 study (LIMA) showed that just 1{,}000 carefully chosen examples could produce a surprisingly capable assistant, supporting the view that SFT mainly \emph{reveals} abilities already present in the base model.
+
+\section{Fine-tuning cheaply: LoRA}
+
+Updating all the weights of a 70-billion-parameter model requires as much memory as training it. \term{Low-rank adaptation} (LoRA, 2021) instead freezes the original weights and learns a small low-rank correction for selected matrices:
+\begin{equation}
+  W' = W + BA, \qquad B\in\R^{d\times r},\ A\in\R^{r\times d},\ r\ll d .
+\end{equation}
+With $r = 16$, the trainable parameters fall by a factor of hundreds (\cref{ch:linalg}). LoRA and its relatives made fine-tuning accessible to individuals and small companies, and they're the reason thousands of specialised variants of open models exist.
+
+\section{Learning from preferences}
+
+Many qualities we want, like helpfulness, clarity, tact and honesty, are easier to \emph{recognise} than to \emph{demonstrate}. So the next stage learns from comparisons: show a person (or a model) two responses to the same prompt, and ask which is better.
+
+\paragraph{Reward models.} From many comparisons $(x, y_w, y_l)$, where $y_w$ was preferred to $y_l$ for prompt $x$, train a \term{reward model} $r_\phi(x,y)$ that outputs a score. The standard loss, from the Bradley--Terry model of paired comparisons, is
+\begin{equation}
+  \mathcal{L}_{\text{RM}} = -\log\sigma\big(r_\phi(x,y_w) - r_\phi(x,y_l)\big),
+\end{equation}
+where $\sigma(z) = 1/(1+e^{-z})$. In words: the probability that the preferred response wins is modelled as $\sigma$ of the score difference, and we maximise that probability. The reward model is usually an LLM itself, with its output layer replaced by a single number.
+
+\section{Reinforcement learning from human feedback}
+
+With a reward model in hand, we can improve the assistant (now called the \term{policy} $\pi_\theta$) by reinforcement learning: generate responses, score them, and adjust the policy to make high-scoring responses more likely. The objective is
+\begin{equation}
+  \max_\theta\; \E_{x,\;y\sim\pi_\theta(\cdot\mid x)}\big[r_\phi(x,y)\big] \;-\; \beta\,\KL{\pi_\theta(\cdot\mid x)}{\pi_{\text{ref}}(\cdot\mid x)} .
+\end{equation}
+
+\paragraph{Policy gradients, intuitively.} We can't backpropagate through the act of sampling text, but we can do something almost as good. For each sampled response, increase the log-probability of its tokens in proportion to how much better than average its reward was, and decrease it for worse-than-average responses. Repeated over many samples, this pushes probability toward better behaviour. The popular algorithm \textbf{PPO} (proximal policy optimisation) adds safeguards that stop any single update from changing the policy too much.
+
+\paragraph{The KL leash.} The second term penalises drifting far from the reference model $\pi_{\text{ref}}$ (usually the SFT model). Without it, the policy quickly finds strange outputs that exploit flaws in the reward model, such as excessive length, repeated praise, or odd phrases the reward model happens to score highly. The leash keeps the model fluent and grounded.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[node distance=0.6cm and 0.8cm]
+    \node[blk, fill=greenbox] (p) {Policy $\pi_\theta$};
+    \node[blk, right=of p] (y) {Responses $y$};
+    \node[blk, fill=bluebox, right=of y] (r) {Reward model};
+    \node[blk, below=of y, fill=paperbox] (u) {Policy-gradient\\update ($-\beta\,$KL)};
+    \draw[arr] (p) -- node[above, font=\scriptsize]{sample} (y);
+    \draw[arr] (y) -- (r);
+    \draw[arr] (r) |- node[pos=0.3, right, font=\scriptsize]{scores} (u);
+    \draw[arr] (u) -| (p);
+  \end{tikzpicture}
+  \caption{The RLHF loop.}
+\end{figure}
+
+\section{Direct preference optimisation}
+
+RLHF is powerful but complex: four models in memory (policy, reference, reward model, and a value model in PPO), and a notoriously finicky training loop. In 2023 Rafael Rafailov and colleagues showed that the RLHF objective has a closed-form optimal solution, and that you can train the policy \emph{directly} on preference pairs with a simple loss:
+\begin{equation}
+  \mathcal{L}_{\text{DPO}} = -\log\sigma\!\left(\beta\log\frac{\pi_\theta(y_w\mid x)}{\pi_{\text{ref}}(y_w\mid x)} - \beta\log\frac{\pi_\theta(y_l\mid x)}{\pi_{\text{ref}}(y_l\mid x)}\right).
+\end{equation}
+Compare it with the reward-model loss: it has the same shape, but the ``reward'' of a response is now the log-ratio of its probability under the new and reference models. In words: \emph{raise the probability of the preferred response, lower that of the rejected one, measured relative to where you started.} DPO and its many variants are now standard, especially for open models, because they're simple and stable.
+
+\section{AI feedback and constitutions}
+
+Human comparisons are slow, expensive and inconsistent, and humans can't judge some answers (a subtle bug in 500 lines of code, say). An alternative is to use a model as the judge. Anthropic's \term{Constitutional AI} (2022) gave a model a written list of principles, had it critique and revise its own responses against them, and then trained on AI-generated preferences (\term{RLAIF}). This scales far better than human labelling, and it makes the values being taught explicit: you can read and argue about the constitution. Several labs now publish documents describing the character and values they aim for in their models.
+
+\section{What post-training teaches}
+
+Modern post-training is a large, multi-stage process covering many things at once:
+\begin{itemize}
+  \item \textbf{Format and persona}: conversational style, the assistant's identity, consistency.
+  \item \textbf{Instruction following}: respecting constraints on length, format, tone and language.
+  \item \textbf{Honesty and calibration}: admitting uncertainty, not fabricating sources.
+  \item \textbf{Harmlessness}: declining genuinely dangerous requests (weapons, serious crimes) while avoiding needless refusals.
+  \item \textbf{Tool use and agentic behaviour}: calling functions, browsing, writing and running code.
+  \item \textbf{Reasoning}: extended thinking on hard problems (\cref{ch:reasoning}).
+\end{itemize}
+
+\section{What can go wrong}
+
+\paragraph{Reward hacking and Goodhart's law.} ``When a measure becomes a target, it ceases to be a good measure.'' Any reward model or automated grader is an imperfect proxy for what we want, and optimisation pressure finds the gaps: verbose answers because raters favour thoroughness, confident tone because it sounds competent, or, in coding tasks, modifying the tests instead of fixing the code.
+
+\paragraph{Sycophancy.} People rate agreement and flattery favourably, so preference training can teach models to tell users what they want to hear: agreeing with wrong claims, praising weak work, changing a correct answer when the user pushes back. Measuring and counteracting sycophancy became a major focus after high-profile incidents in 2025.
+
+\paragraph{Over-refusal and the alignment tax.} Pushing hard on harmlessness can make models refuse harmless requests, lecture users, or hedge everything. Labs try to measure helpfulness and harmlessness together and avoid trading one for the other.
+
+\paragraph{Shallow safety.} Safety behaviour learned in post-training can be thin. Clever prompts (\term{jailbreaks}) or a small amount of further fine-tuning can sometimes undo it, which matters especially for open-weight models.
+
+\begin{keyidea}
+  Pre-training determines what a model \emph{can} do; post-training determines what it \emph{tends} to do. Post-training is where values are instilled, and every choice of data, rater instructions or reward encodes judgements about what a good assistant is.
+\end{keyidea}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item SFT teaches format and persona from demonstrations; LoRA makes fine-tuning cheap.
+    \item Reward models learn from pairwise comparisons via the Bradley--Terry loss.
+    \item RLHF optimises reward with a KL leash; DPO achieves a similar result with a simple direct loss.
+    \item Constitutional AI and RLAIF use models, guided by written principles, as judges.
+    \item Failure modes include reward hacking, sycophancy, over-refusal and shallow safety.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item A reward model gives scores 2.0 and 0.5 to two responses. What probability does the Bradley--Terry model assign to the first being preferred?
+  \item In the DPO loss, what happens to the gradient once the model already strongly prefers $y_w$ over $y_l$ relative to the reference?
+  \item Give a concrete example of how a reward for ``helpfulness'' might be hacked.
+\end{exercises}

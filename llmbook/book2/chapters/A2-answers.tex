@@ -1,0 +1,101 @@
+\chapter{Answers to Selected Exercises}
+\label{app:answers}
+
+Answers to the numerical exercises, with brief working. Open-ended questions are left for you to think about; the chapter text contains the ideas you need.
+
+\subsection*{Chapter 1}
+\begin{description}[leftmargin=1.2em, font=\sffamily\bfseries\color{accent}]
+  \item[1.1] $-\log_2 0.25 = 2$ bits. With $p=0.9$: $-\log_2 0.9\approx0.15$ bits. Confident correct predictions are cheap.
+\end{description}
+
+\subsection*{Chapter 3}
+\begin{description}[leftmargin=1.2em, font=\sffamily\bfseries\color{accent}]
+  \item[3.1] Dot product $=2+2-4=0$, so the cosine is 0: perpendicular, unrelated.
+  \item[3.2] $2\times8192\times8=131{,}072$ parameters, about 0.2\% of the $8192^2\approx67$ million in the full matrix.
+  \item[3.3] Per layer: $4\times8192^2\approx268$M plus $2\times8192\times28{,}672\approx470$M, about 738M. Times 80 layers: about 59 billion.
+\end{description}
+
+\subsection*{Chapter 4}
+\begin{description}[leftmargin=1.2em, font=\sffamily\bfseries\color{accent}]
+  \item[4.1] Fair coin: 1 bit. Fair die: $\log_2 6\approx2.58$ bits. 90/10 coin: $-(0.9\log_2 0.9+0.1\log_2 0.1)\approx0.47$ bits.
+  \item[4.2] $e^{2.0}\approx7.39$; $e^{1.9}\approx6.69$: a fall of about 9.5\%.
+  \item[4.3] At $\tau=1$: $(0.665,\,0.245,\,0.090)$.\newline At $\tau=0.5$ the logits become $(4,2,0)$, giving $(0.867,\,0.117,\,0.016)$. Lower temperature sharpens the distribution.
+\end{description}
+
+\subsection*{Chapter 5}
+\begin{description}[leftmargin=1.2em, font=\sffamily\bfseries\color{accent}]
+  \item[5.1] $w_1\leftarrow0.5-0.01\times12=0.38$, still positive, so the neuron survives; $w_2\leftarrow3-0.02=2.98$.
+  \item[5.3] Weights, gradients and two Adam states at 4 bytes each: $7\times10^9\times16$ bytes $\approx112$\,GB, before counting activations.
+\end{description}
+
+\subsection*{Chapter 6}
+\begin{description}[leftmargin=1.2em, font=\sffamily\bfseries\color{accent}]
+  \item[6.3] 10{,}000 words $\approx13{,}300$ tokens $\to$ about \$0.04. At three times the tokens, about \$0.12: the same content costs three times as much.
+\end{description}
+
+\subsection*{Chapter 8}
+\begin{description}[leftmargin=1.2em, font=\sffamily\bfseries\color{accent}]
+  \item[8.1] $30/600=0.05$. ``Rug'' gets probability 0 without smoothing.
+  \item[8.2] $0.9^{50}\approx0.005$; $0.9^{200}\approx7\times10^{-10}$. The gradient has effectively vanished.
+\end{description}
+
+\subsection*{Chapter 9}
+\begin{description}[leftmargin=1.2em, font=\sffamily\bfseries\color{accent}]
+  \item[9.1] With $\vect{q}=(0,1)$ every key's second coordinate is 1, so all three scores equal 1, and the weights are $1/3$ each: the query can't distinguish the tokens.
+  \item[9.3] $128{,}000^2\approx1.6\times10^{10}$ entries, about 33\,GB at 2 bytes each, for one head in one layer. Hence FlashAttention.
+\end{description}
+
+\subsection*{Chapter 10}
+\begin{description}[leftmargin=1.2em, font=\sffamily\bfseries\color{accent}]
+  \item[10.1] Attention per layer $\approx134$M $+\,17$M $=151$M; MLP $3\times8192\times28{,}672\approx705$M; per layer $\approx856$M; times 80 $\approx68.5$B; embeddings $2\times128{,}256\times8192\approx2.1$B. Total $\approx70.6$B.
+\end{description}
+
+\subsection*{Chapter 11}
+\begin{description}[leftmargin=1.2em, font=\sffamily\bfseries\color{accent}]
+  \item[11.1] $2\times80\times8\times128\times2=327{,}680$ bytes ($\approx320$\,KB) per token; times $10^6$ tokens $\approx330$\,GB.
+  \item[11.2] Stored: $64\times100$M $=6.4$B per layer. Used per token: $4\times100$M $=400$M.
+\end{description}
+
+\subsection*{Chapter 13}
+\begin{description}[leftmargin=1.2em, font=\sffamily\bfseries\color{accent}]
+  \item[13.2] Effective throughput $20{,}000\times10^{15}\times0.4=8\times10^{18}$ FLOP/s. Time $=3\times10^{25}/8\times10^{18}\approx3.75\times10^6$\,s, about 43 days.
+\end{description}
+
+\subsection*{Chapter 14}
+\begin{description}[leftmargin=1.2em, font=\sffamily\bfseries\color{accent}]
+  \item[14.1] $120N^2=10^{26}\Rightarrow N\approx9\times10^{11}$ (about 900B parameters) and $D\approx18$ trillion tokens.
+  \item[14.2] $10^{-0.34}\approx0.46$: the reducible loss falls to about 46\% of its previous value.
+\end{description}
+
+\subsection*{Chapter 15}
+\begin{description}[leftmargin=1.2em, font=\sffamily\bfseries\color{accent}]
+  \item[15.1] $\sigma(2.0-0.5)=\sigma(1.5)\approx0.82$.
+  \item[15.2] The sigmoid saturates near 1, so the gradient shrinks toward zero: DPO stops pushing once a pair is well separated.
+\end{description}
+
+\subsection*{Chapter 16}
+\begin{description}[leftmargin=1.2em, font=\sffamily\bfseries\color{accent}]
+  \item[16.1] Mean 0.5, standard deviation 0.5, so advantages are $(+1,-1,-1,+1)$.
+  \item[16.3] $P(\ge3\text{ of }5)=10(0.6)^3(0.4)^2+5(0.6)^4(0.4)+(0.6)^5\approx0.346+0.259+0.078=0.68$. Voting turns 60\% into 68\%.
+\end{description}
+
+\subsection*{Chapter 17}
+\begin{description}[leftmargin=1.2em, font=\sffamily\bfseries\color{accent}]
+  \item[17.1] 4-bit 70B $\approx35$\,GB; $35/3350\approx10.4$\,ms per token, about 96 tokens/s.
+  \item[17.3] $0.8+0.8^2+0.8^3+0.8^4\approx2.36$ tokens accepted on average (plus one token from the large model at the rejection point).
+\end{description}
+
+\subsection*{Chapter 20}
+\begin{description}[leftmargin=1.2em, font=\sffamily\bfseries\color{accent}]
+  \item[20.1] $0.99^n<0.5\Rightarrow n>\ln0.5/\ln0.99\approx69$ steps.
+\end{description}
+
+\subsection*{Chapter 21}
+\begin{description}[leftmargin=1.2em, font=\sffamily\bfseries\color{accent}]
+  \item[21.1] $\sqrt{0.25/200}\approx0.035$, i.e.\ 3.5 points. Halving it needs four times the questions: 800.
+\end{description}
+
+\subsection*{Chapter 22}
+\begin{description}[leftmargin=1.2em, font=\sffamily\bfseries\color{accent}]
+  \item[22.1] The worked example cost about \$4{,}050. Half the turns at one-tenth the price: $0.5\times4050+0.5\times405\approx\$2{,}230$.
+\end{description}

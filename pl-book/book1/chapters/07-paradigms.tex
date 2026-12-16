@@ -1,0 +1,89 @@
+\chapter{Paradigms: Ways of Thinking in Code}
+\label{ch:paradigms}
+
+\epigraph{The limits of my language mean the limits of my world.}{Ludwig Wittgenstein, 1921}
+
+People often sort languages into \term{paradigms}: imperative, object-oriented, functional, logic. The labels are useful as long as you remember that they describe styles of programming rather than strict categories. Most modern languages support several. Python has classes, first-class functions and list comprehensions; Rust mixes imperative loops with functional iterators and a trait system; Scala and OCaml are openly ``multi-paradigm''. Each paradigm grew out of a particular model of computation and a particular answer to the question \emph{what is a program?}
+
+\section{Imperative: a program is a recipe}
+
+In the \term{imperative} paradigm, a program is a sequence of commands that change the state of memory. Variables are named boxes; assignment \texttt{x := e} puts a new value in a box; loops repeat commands. This mirrors the hardware (Turing machines and the von Neumann architecture) and is how FORTRAN, C, Pascal and the core of most languages work.
+
+\term{Structured programming}, championed by Dijkstra, Hoare and Niklaus Wirth around 1970, disciplined imperative code: instead of arbitrary \texttt{goto} jumps, use only sequence, \texttt{if}, \texttt{while} and procedure calls. The resulting programs can be read top to bottom, and reasoned about one block at a time. Almost all code today is structured in this sense.
+
+The difficulty of imperative programming is that state makes reasoning harder. To know what a line does, you must know the state of every variable it touches, which may depend on everything that happened before. When several threads share state, this becomes very hard.
+
+\section{Object-oriented: a program is a society}
+
+\term{Object-oriented} programming (OOP) organises a program around \term{objects}: bundles of data with the operations (methods) that act on it. Simula 67 introduced classes and inheritance for simulations; Smalltalk made ``everything is an object, objects communicate by messages'' a whole philosophy; C++, Java, C\# and Python made OOP the dominant industrial style of the 1990s and 2000s.
+
+Its key ideas are:
+\begin{itemize}
+  \item \term{Encapsulation}: an object hides its internal data; others interact only through its methods.
+  \item \term{Dynamic dispatch}: calling \texttt{shape.area()} runs different code depending on what kind of shape it is at run time.
+  \item \term{Inheritance}: a class can extend another, reusing and overriding its behaviour.
+\end{itemize}
+
+Alan Kay, who coined the term, later said that messaging, not classes, was the big idea. Inheritance in particular has proved troublesome; a common modern guideline is ``prefer composition to inheritance'', and newer languages such as Go and Rust omit class inheritance altogether, using interfaces and traits instead.
+
+\section{Functional: a program is a function}
+
+In the \term{functional} paradigm, a program is built from functions in the mathematical sense: the output depends only on the input, and nothing else changes. Instead of modifying a list, you compute a new one. Instead of loops, you use recursion or higher-order functions like \texttt{map}, \texttt{filter} and \texttt{fold}:
+\begin{lstlisting}[language=Haskell]
+sumOfSquaresOfOdds xs = sum (map (\x -> x * x) (filter odd xs))
+\end{lstlisting}
+
+Its main ideas:
+\begin{itemize}
+  \item \term{First-class functions}: functions are values. They can be passed, returned and stored.
+  \item \term{Immutability and purity}: values don't change and functions have no side effects. You can replace a call by its result, which is called \term{referential transparency}, and reason about code like algebra.
+  \item \term{Algebraic data types and pattern matching} (\cref{ch:types}).
+\end{itemize}
+
+Functional programming descends from the lambda calculus via Lisp, ML and Haskell. For decades it was an academic niche. From the 2000s its ideas spread everywhere: lambdas in Java 8 and C++11, \texttt{map}/\texttt{filter} in JavaScript, immutable data in React, pattern matching in Python 3.10, Java 21 and C\#. The reason is partly concurrency, since code without shared mutable state is far easier to parallelise.
+
+How does a pure language do I/O, which is inherently a side effect? Haskell's answer, from Eugenio Moggi's and Philip Wadler's work around 1990, is the \term{monad}: a way of describing effects as values that are combined and then run. It is one of the more famous (and more mystified) ideas to come from PL theory.
+
+\section{Logic and declarative: a program is a description}
+
+In \term{logic programming}, a program is a set of facts and rules, and running it means asking a question:
+\begin{lstlisting}[language=Prolog]
+parent(tom, bob).   parent(bob, ann).
+grandparent(X, Z) :- parent(X, Y), parent(Y, Z).
+?- grandparent(tom, Who).      % Who = ann
+\end{lstlisting}
+The system searches for answers using a form of logical deduction called resolution. Prolog was central to Japan's Fifth Generation Computer project in the 1980s; it remains in use for expert systems and language processing, and its descendants (Datalog, answer-set programming) power program analyses (\cref{ch:formal}) and database queries.
+
+Logic programming is one example of \term{declarative} programming: say what you want, not how to compute it. The most successful declarative language by far is \term{SQL}, built on Edgar Codd's relational model (1970). Regular expressions, spreadsheet formulas, build systems and configuration languages are declarative too.
+
+\section{Concurrent and distributed: a program is a conversation}
+
+Modern machines have many cores, and modern systems span many computers. Languages offer different models for programs that do several things at once:
+\begin{itemize}
+  \item \term{Threads and locks}: several sequences of commands share memory and coordinate with locks. This is powerful but notoriously error-prone (races, deadlocks).
+  \item \term{Message passing}: independent processes share nothing and communicate by sending messages. Tony Hoare's CSP (1978) inspired Go's channels; Carl Hewitt's \term{actor model} (1973) inspired Erlang, which runs telephone switches with famously high availability.
+  \item \term{Async/await}: write code that waits for slow operations (network, disk) without blocking a thread. It started in F\# and C\# and spread to JavaScript, Python and Rust.
+\end{itemize}
+
+\begin{intuition}
+  Each paradigm makes something easy by making something else hard. Imperative code makes state easy and reasoning hard. Functional code makes reasoning easy and state awkward. OOP makes extension with new kinds of data easy and extension with new operations hard. Functional code with data types makes the reverse true. This last tension is called the \term{expression problem} (Philip Wadler, 1998).
+\end{intuition}
+
+\section{Other styles worth knowing}
+
+\begin{itemize}
+  \item \term{Array programming} (APL, 1966; NumPy; Julia) operates on whole arrays at once, and influenced modern machine-learning frameworks.
+  \item \term{Dataflow and reactive programming} (spreadsheets, Lustre for avionics, React) describes values that update automatically when their inputs change.
+  \item \term{Metaprogramming}: programs that write programs, via Lisp macros, C++ templates, Rust macros or code generation.
+\end{itemize}
+
+\begin{summarybox}
+\begin{itemize}
+  \item Paradigms are styles of programming; modern languages mix them.
+  \item Imperative: commands changing state. Structured programming tamed it.
+  \item Object-oriented: objects with encapsulated state and dynamic dispatch.
+  \item Functional: pure functions, immutability, higher-order functions; now mainstream.
+  \item Logic/declarative: describe what you want; SQL is the great success.
+  \item Concurrency models include threads, message passing, actors and async/await.
+\end{itemize}
+\end{summarybox}

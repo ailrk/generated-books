@@ -1,0 +1,90 @@
+\chapter{Notation and Mathematical Reference}
+\label{app:notation}
+
+\section*{General notation}
+
+\begin{center}
+\small
+\begin{tabular}{@{}ll@{}}
+  \toprule
+  Symbol & Meaning \\
+  \midrule
+  $\vect x$, $\vect h$ & column vectors (bold lower case) \\
+  $W$, $A$ & matrices (upper case) \\
+  $\vect x^\top$, $W^\top$ & transpose \\
+  $\|\vect x\|$ & Euclidean norm \\
+  $\|A\|_2$, $\|A\|_F$ & spectral and Frobenius norms \\
+  $\odot$ & element-wise product \\
+  $\diag(\vect v)$ & diagonal matrix with $\vect v$ on the diagonal \\
+  $\tr(A)$ & trace \\
+  $\sigma(z)$ & logistic function $1/(1+e^{-z})$ \\
+  $\softmax(\vect z)_i$ & $e^{z_i}/\sum_je^{z_j}$ \\
+  $\E[\cdot]$, $\Var[\cdot]$ & expectation, variance \\
+  $\N(\mu,\Sigma)$ & Gaussian distribution \\
+  $H(p)$ & entropy \\
+  $\KL{p}{q}$ & Kullback--Leibler divergence \\
+  $\log$ & natural logarithm unless stated (bits use $\log_2$) \\
+  \bottomrule
+\end{tabular}
+\end{center}
+
+\section*{Language-model notation}
+
+\begin{center}
+\small
+\begin{tabular}{@{}ll@{}}
+  \toprule
+  Symbol & Meaning \\
+  \midrule
+  $\mathcal V$ & vocabulary; $|\mathcal V|$ its size \\
+  $x_{1:T}$, $x_{<t}$ & token sequence; prefix before position $t$ \\
+  $p_\theta$, $\pi_\theta$ & model distribution; policy (same object in RL notation) \\
+  $\pi_{\text{ref}}$ & reference policy (usually the SFT model) \\
+  $\mathcal L$ & loss \\
+  $N$, $D$, $C$ & parameters, training tokens, training compute (FLOPs) \\
+  $d$, $d_{\text{ff}}$, $d_h$ & model width, MLP width, head dimension \\
+  $L$, $h$, $h_{kv}$ & layers, query heads, key/value heads \\
+  $n$, $n_{\text{ctx}}$ & sequence / context length \\
+  $Q, K, V$ & query, key and value matrices \\
+  $W_{QK}$, $W_{OV}$ & a head's QK and OV circuits \\
+  $\tau$ & temperature (softmax or contrastive) \\
+  $r(x,y)$, $R$ & reward \\
+  $A_t$, $\hat A_t$ & advantage and its estimate \\
+  $\beta$ & KL coefficient (RLHF/DPO) or Adam momentum (context makes clear) \\
+  $\eta$ & learning rate \\
+  \bottomrule
+\end{tabular}
+\end{center}
+
+\section*{Useful identities}
+
+\begin{itemize}[leftmargin=1.2em]
+  \item Softmax Jacobian: $\partial p_i/\partial z_j = p_i(\delta_{ij}-p_j)$.
+  \item Cross-entropy gradient: $\nabla_{\vect z}(-\log p_y) = \vect p - \vect e_y$.
+  \item Log-derivative trick: $\nabla_\theta\E_{y\sim\pi_\theta}[f(y)] = \E_{y\sim\pi_\theta}[f(y)\nabla_\theta\log\pi_\theta(y)]$.
+  \item Cross-entropy decomposition: $H(p,q) = H(p) + \KL{p}{q}$.
+  \item KL-regularised optimum: $\argmax_\pi\E_\pi[r]-\beta\KL{\pi}{\pi_{\text{ref}}} = \pi_{\text{ref}}e^{r/\beta}/Z$.
+  \item Gaussian concentration: for $\vect g\sim\N(0,I_d)$, $\|\vect g\|\approx\sqrt d$; independent directions have cosine $\approx\N(0,1/d)$.
+  \item Matrix multiplication cost: $(m\times k)(k\times n)$ takes $\approx2mkn$ FLOPs.
+  \item Training compute: $C\approx6ND$; inference $\approx2N$ FLOPs per token plus attention $4Ln_{\text{ctx}}hd_h$.
+  \item Standard error of an accuracy $p$ on $n$ items: $\sqrt{p(1-p)/n}$.
+\end{itemize}
+
+\section*{Orders of magnitude (circa 2026)}
+
+\begin{center}
+\small
+\begin{tabular}{@{}p{6.2cm}p{5.2cm}@{}}
+  \toprule
+  Quantity & Typical value \\
+  \midrule
+  Frontier pre-training compute & $10^{26}$--$10^{27}$ FLOPs \\
+  Frontier pre-training data & 15--40 trillion tokens (plus repetition, synthetic) \\
+  Accelerator peak (dense BF16) & $\sim10^{15}$ FLOP/s; memory bandwidth $3$--$8$ TB/s \\
+  Bytes per parameter, mixed-precision Adam training & $\sim16$ \\
+  KV cache, 8B-class model with GQA & $\sim128$\,KB per token (16-bit) \\
+  English tokens per word & $\sim1.3$ \\
+  Knowledge capacity & $\sim2$ bits per parameter \\
+  \bottomrule
+\end{tabular}
+\end{center}

@@ -1,0 +1,39 @@
+\chapter{Preface}
+
+Book I of this series drew a map of computing in broad strokes: what computation is, what its limits are, how a processor is built from transistors, how chips are made, the many kinds of computing machine, and the industry that makes them. This book walks the same territory again, at roughly three times the length, and stops to look at the machinery.
+
+That means three things. First, mechanism: instead of saying ``a processor pipelines instructions'', we trace five instructions through a five-stage pipeline and watch a hazard stall it; instead of saying ``the halting problem is undecidable'', we prove it and then use it to prove other things undecidable. Second, numbers: the energy of a DRAM access versus an addition, the cost of a fab, the bandwidth of HBM, the error rate of a qubit. Numbers are how engineers think, and they reveal why the industry made the choices it did. Third, history in more detail: not only who invented what, but which ideas lost, and why.
+
+The book is written for a reader with some comfort with algebra and patience for a careful argument: an undergraduate in any technical field, a programmer who wants to understand what's underneath, or a reader of Book I who wants more. No prior computer science is assumed, but some chapters move quickly.
+
+\section*{How this book is organised}
+
+\begin{description}[leftmargin=1.2em, style=nextline]
+  \item[Part I: Foundations] What computing is, and its history from mechanical calculators to AI clusters, told as a sequence of technological substitutions and shifts in who computes.
+  \item[Part II: The Theory of Computation] Finite automata and grammars; Turing machines, decidability and reductions; complexity classes and NP-completeness; algorithm design; and information theory.
+  \item[Part III: Building the Machine] Number representation and floating point; digital logic; a simple processor; pipelining, out-of-order execution and caches; the memory hierarchy; transistor physics and scaling; fabrication; and chip design.
+  \item[Part IV: The Software Bridge] Operating systems and compilers, in one chapter.
+  \item[Part V: The Landscape of Computation] Parallelism; GPUs; AI and other accelerators; data centres; embedded and mobile computing; quantum computing; and unconventional computing.
+  \item[Part VI: Looking Ahead] Trends, limits and open questions.
+  \item[Appendices] Designing a tiny processor, answers to selected exercises, and a glossary.
+\end{description}
+
+Besides the boxes used in Book I (intuition, key idea, history, and the violet ``In the real world'' boxes) you'll find:
+
+\begin{worked}
+  Worked examples carry a calculation through to the end.
+\end{worked}
+\begin{pitfall}
+  Red-edged boxes flag common misunderstandings.
+\end{pitfall}
+
+Each chapter ends with exercises. Some check understanding; some ask you to estimate; a few, marked $\star$, are harder. Answers to selected exercises are in Appendix~\ref{app:answers}.
+
+\section*{About this series}
+
+\begin{description}[leftmargin=1.2em, style=nextline]
+  \item[Book I: First Encounters] The whole landscape in a weekend's reading.
+  \item[Book II: The Working Picture] (this book) The same journey with mechanism, numbers and exercises.
+  \item[Book III: Foundations for Research] Recursion theory, complexity, lower bounds, the physics of computation, device and lithography physics, architecture theory and quantum error correction, at the level of a first-year PhD student.
+  \item[Book IV: The Industry] The business, geopolitics and human side of computing.
+\end{description}

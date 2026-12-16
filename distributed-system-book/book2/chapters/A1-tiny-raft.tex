@@ -1,0 +1,242 @@
+\chapter{A Tiny Raft in Python}
+\label{app:raft}
+
+This appendix builds a small but complete implementation of Raft's leader election and log replication (\cref{ch:raft}), running inside a simulated network so you can watch it work, inject failures, and check safety. It leaves out snapshots and membership changes. It is written for clarity, not performance: about two hundred lines of plain Python, with no dependencies.
+
+\section{The simulator}
+
+Real distributed systems are hard to test because timing is non-deterministic. We avoid that by simulating time: a priority queue of events, each with a timestamp, processed in order. Messages are events delivered after a random delay; they may be dropped. Every random choice comes from one seeded generator, so a run is exactly reproducible, the idea behind deterministic simulation testing (\cref{ch:reliability}).
+
+\begin{lstlisting}[language=Python]
+import heapq, random
+
+class Sim:
+    def __init__(self, seed=0, drop=0.0):
+        self.rng = random.Random(seed)
+        self.now, self.q, self.seq = 0.0, [], 0
+        self.drop, self.nodes, self.down = drop, {}, set()
+        self.partition = None   # optional set of nodes cut off from the rest
+
+    def at(self, t, fn, *args):
+        self.seq += 1
+        heapq.heappush(self.q, (t, self.seq, fn, args))
+
+    def send(self, src, dst, msg):
+        if self.rng.random() < self.drop: return
+        if self.partition and ((src in self.partition) != (dst in self.partition)):
+            return
+        delay = self.rng.uniform(1, 5)          # milliseconds
+        self.at(self.now + delay, self.deliver, dst, msg)
+
+    def deliver(self, dst, msg):
+        if dst not in self.down: self.nodes[dst].on_message(msg)
+
+    def run(self, until):
+        while self.q and self.q[0][0] <= until:
+            self.now, _, fn, args = heapq.heappop(self.q)
+            fn(*args)
+        self.now = until
+\end{lstlisting}
+
+\section{A Raft node}
+
+Each node holds Raft's persistent state (\texttt{term}, \texttt{voted\_for}, \texttt{log}) and volatile state. In a real implementation, persistent state must be written to disk before replying; in the simulator, a ``crash'' keeps these fields and resets the volatile ones, which models the same thing. Log entries are \texttt{(term, command)} pairs; index 0 holds a dummy entry so that indices start at 1, as in the paper.
+
+\begin{lstlisting}[language=Python]
+FOLLOWER, CANDIDATE, LEADER = "follower", "candidate", "leader"
+
+class Node:
+    def __init__(self, sim, nid, peers):
+        self.sim, self.id, self.peers = sim, nid, peers
+        # persistent state
+        self.term, self.voted_for, self.log = 0, None, [(0, None)]
+        self.reset_volatile()
+
+    def reset_volatile(self):
+        self.state, self.commit, self.applied = FOLLOWER, 0, []
+        self.votes, self.next, self.match = set(), {}, {}
+        self.timer_gen = 0
+        self.reset_election_timer()
+
+    # ---- timers -------------------------------------------------------
+    def reset_election_timer(self):
+        self.timer_gen += 1
+        gen = self.timer_gen
+        timeout = self.sim.rng.uniform(150, 300)
+        self.sim.at(self.sim.now + timeout, self.on_election_timeout, gen)
+
+    def on_election_timeout(self, gen):
+        if gen != self.timer_gen or self.id in self.sim.down: return
+        if self.state != LEADER: self.start_election()
+
+    def heartbeat(self):
+        if self.state != LEADER or self.id in self.sim.down: return
+        for p in self.peers: self.send_append(p)
+        self.sim.at(self.sim.now + 50, self.heartbeat)
+
+    # ---- helpers ------------------------------------------------------
+    def last(self):
+        return len(self.log) - 1, self.log[-1][0]
+
+    def send(self, dst, **msg):
+        msg.update(src=self.id, term=self.term)
+        self.sim.send(self.id, dst, msg)
+
+    def step_down(self, term):
+        self.term, self.voted_for, self.state = term, None, FOLLOWER
+        self.reset_election_timer()
+\end{lstlisting}
+
+\section{Leader election}
+
+A candidate increments its term, votes for itself, and asks for votes, sending the index and term of its last log entry. A voter grants its vote only if it hasn't voted for someone else in this term and the candidate's log is at least as up to date as its own: the comparison of tuples \texttt{(last\_term, last\_index)} does exactly that.
+
+\begin{lstlisting}[language=Python]
+    def start_election(self):
+        self.state, self.term, self.voted_for = CANDIDATE, self.term + 1, self.id
+        self.votes = {self.id}
+        li, lt = self.last()
+        for p in self.peers:
+            self.send(p, type="RequestVote", last_index=li, last_term=lt)
+        self.reset_election_timer()
+
+    def on_request_vote(self, m):
+        li, lt = self.last()
+        up_to_date = (m["last_term"], m["last_index"]) >= (lt, li)
+        grant = (m["term"] == self.term and up_to_date
+                 and self.voted_for in (None, m["src"]))
+        if grant:
+            self.voted_for = m["src"]
+            self.reset_election_timer()
+        self.send(m["src"], type="Vote", granted=grant)
+
+    def on_vote(self, m):
+        if self.state != CANDIDATE or m["term"] != self.term: return
+        if m["granted"]: self.votes.add(m["src"])
+        if len(self.votes) > (len(self.peers) + 1) // 2:
+            self.state = LEADER
+            n = len(self.log)
+            self.next = {p: n for p in self.peers}
+            self.match = {p: 0 for p in self.peers}
+            self.propose(("noop", self.term))   # commit earlier-term entries
+            self.heartbeat()
+\end{lstlisting}
+
+\section{Log replication}
+
+The leader sends each follower the entries from its \texttt{next} index onwards, along with the index and term of the entry just before them. A follower rejects if its log doesn't contain that entry; otherwise it deletes any conflicting suffix and appends. On rejection, the leader backs up \texttt{next} by one and retries. On success, it updates \texttt{match} and advances the commit index to the highest index replicated on a majority \emph{whose entry is from the current term}.
+
+\begin{lstlisting}[language=Python]
+    def propose(self, cmd):
+        if self.state != LEADER: return False
+        self.log.append((self.term, cmd))
+        for p in self.peers: self.send_append(p)
+        return True
+
+    def send_append(self, p):
+        prev = self.next[p] - 1
+        self.send(p, type="Append", prev_index=prev,
+                  prev_term=self.log[prev][0],
+                  entries=self.log[self.next[p]:], commit=self.commit)
+
+    def on_append(self, m):
+        if m["term"] < self.term:
+            return self.send(m["src"], type="AppendReply", ok=False, match=0)
+        self.state = FOLLOWER
+        self.reset_election_timer()
+        pi = m["prev_index"]
+        if pi >= len(self.log) or self.log[pi][0] != m["prev_term"]:
+            return self.send(m["src"], type="AppendReply", ok=False, match=0)
+        for i, e in enumerate(m["entries"], start=pi + 1):
+            if i < len(self.log) and self.log[i][0] != e[0]:
+                del self.log[i:]                # remove conflicting suffix
+            if i >= len(self.log): self.log.append(e)
+        match = pi + len(m["entries"])
+        self.advance_commit(min(m["commit"], match))
+        self.send(m["src"], type="AppendReply", ok=True, match=match)
+
+    def on_append_reply(self, m):
+        if self.state != LEADER or m["term"] != self.term: return
+        p = m["src"]
+        if m["ok"]:
+            self.match[p] = max(self.match[p], m["match"])
+            self.next[p] = self.match[p] + 1
+            for n in range(len(self.log) - 1, self.commit, -1):
+                count = 1 + sum(1 for q in self.peers if self.match[q] >= n)
+                if count > (len(self.peers) + 1) // 2 and self.log[n][0] == self.term:
+                    self.advance_commit(n); break
+        else:
+            self.next[p] = max(1, self.next[p] - 1)
+            self.send_append(p)
+
+    def advance_commit(self, n):
+        while self.commit < n:
+            self.commit += 1
+            self.applied.append(self.log[self.commit][1])
+\end{lstlisting}
+
+\section{Dispatch}
+
+Every message first goes through the term rule: a higher term means step down; then it's dispatched by type.
+
+\begin{lstlisting}[language=Python]
+    def on_message(self, m):
+        if m["term"] > self.term: self.step_down(m["term"])
+        handler = {"RequestVote": self.on_request_vote, "Vote": self.on_vote,
+                   "Append": self.on_append,
+                   "AppendReply": self.on_append_reply}[m["type"]]
+        handler(m)
+\end{lstlisting}
+
+\section{Running it, and checking safety}
+
+The driver below starts five nodes, submits commands to whichever node is leader, crashes and restarts nodes at random, partitions the network occasionally, and finally checks two safety properties: at most one leader per term, and every node's applied commands form a prefix of every other's (State Machine Safety).
+
+\begin{lstlisting}[language=Python]
+def check(sim, leaders_by_term):
+    for t, ls in leaders_by_term.items():
+        assert len(ls) <= 1, f"two leaders in term {t}: {ls}"
+    logs = [n.applied for n in sim.nodes.values()]
+    for a in logs:
+        for b in logs:
+            k = min(len(a), len(b))
+            assert a[:k] == b[:k], "applied logs diverge"
+
+def main(seed):
+    sim = Sim(seed=seed, drop=0.05)
+    ids = list(range(5))
+    for i in ids:
+        sim.nodes[i] = Node(sim, i, [p for p in ids if p != i])
+    leaders_by_term, cmd = {}, 0
+    for step in range(400):
+        sim.run(sim.now + 10)
+        for n in sim.nodes.values():
+            if n.state == LEADER and n.id not in sim.down:
+                leaders_by_term.setdefault(n.term, set()).add(n.id)
+                if sim.rng.random() < 0.5:
+                    n.propose(("set", cmd)); cmd += 1
+        r = sim.rng.random()
+        if r < 0.02 and len(sim.down) < 2:             # crash a node
+            sim.down.add(sim.rng.choice([i for i in ids if i not in sim.down]))
+        elif r < 0.04 and sim.down:                     # restart one
+            i = sim.down.pop(); sim.nodes[i].reset_volatile()
+        elif r < 0.05:                                  # toggle a partition
+            sim.partition = None if sim.partition else {sim.rng.choice(ids)}
+    check(sim, leaders_by_term)
+    return max(len(n.applied) for n in sim.nodes.values())
+
+if __name__ == "__main__":
+    for seed in range(200):
+        main(seed)
+    print("200 randomized runs passed")
+\end{lstlisting}
+
+\section{Things to try}
+
+\begin{enumerate}
+  \item Remove the condition \texttt{self.log[n][0] == self.term} in \texttt{on\_append\_reply}. Run many seeds with higher crash rates. Can you find a run that violates State Machine Safety (the ``Figure 8'' scenario of \cref{ch:raft})?
+  \item Make a restarted node forget \texttt{voted\_for} (set it to \texttt{None} in \texttt{reset\_volatile}). With the default fault schedule, the checker will very likely \emph{not} find a violation in hundreds of runs, even with far more frequent crashes. Why is the bug so hard to hit? Design a fault schedule that crashes and restarts a voter in the narrow window during an election, and show the checker then finds two leaders in one term. (This is the lesson of \cref{ch:reliability}: random testing finds common bugs; rare interleavings need targeted fault injection or model checking.)
+  \item Implement the optimisation in which a follower's rejection reports the conflicting term and its first index, letting the leader skip back a whole term at once. Measure how many messages it saves after a long partition.
+  \item Add \textsc{ReadIndex}: a leader serves a read only after a round of heartbeats confirms it's still leader. Add a checker for linearizable reads.
+  \item Add pre-vote, and show that a node isolated by a partition no longer disrupts the cluster when it rejoins with a high term.
+\end{enumerate}

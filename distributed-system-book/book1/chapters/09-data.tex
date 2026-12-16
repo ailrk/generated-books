@@ -1,0 +1,81 @@
+\chapter{Storing and Processing Data}
+\label{ch:data}
+
+\epigraph{Data is a precious thing and will last longer than the systems themselves.}{Tim Berners-Lee}
+
+The ideas of the previous chapters (replication, consensus, partitioning) are building blocks. This chapter shows how they fit together in the kinds of systems that run much of the world: distributed file systems, distributed databases, transactions that span machines, and engines that process enormous amounts of data in batches or as continuous streams.
+
+\section{Distributed file systems}
+
+The Google File System (2003) and its open-source descendant, HDFS, were designed for a particular world: huge files, mostly appended to and read sequentially, stored on thousands of cheap disks that fail regularly. The design is simple. Files are split into large chunks (64 megabytes in GFS), each stored on three different machines. A single \term{master} keeps the metadata: which chunks make up each file, and where they are. Clients ask the master where to look, then read and write chunks directly from the storage machines, so the master never becomes a bandwidth bottleneck.
+
+Today, \term{object stores} like Amazon S3 play the same role for most of the industry. They store trillions of objects, accessed by name over the network, and are designed for durability figures like ``eleven nines'' (99.999999999\%) by spreading data across many machines and buildings, often using \term{erasure coding}: instead of three full copies, the data is split into pieces plus some extra parity pieces, so that it can be rebuilt from any sufficiently large subset. This gives similar durability to triple replication at about half the storage cost.
+
+\section{Distributed databases}
+
+Databases have evolved in waves.
+\begin{itemize}
+  \item \textbf{Traditional relational databases} (Oracle, PostgreSQL, MySQL) run on one machine, perhaps with replicas. They offer SQL and strong guarantees.
+  \item \textbf{NoSQL databases} of the late 2000s (Cassandra, MongoDB, DynamoDB, HBase) scaled out by partitioning, often relaxing consistency and dropping features like joins and multi-record transactions.
+  \item \textbf{NewSQL} or \textbf{distributed SQL databases} of the 2010s (Spanner, CockroachDB, TiDB, YugabyteDB) brought back SQL and strong transactions on top of partitioning and consensus-based replication. Each partition is replicated with Raft or Paxos; transactions that touch several partitions are coordinated across them.
+\end{itemize}
+
+\begin{intuition}[Pendulum]
+  The industry swung from ``strong guarantees on one machine'' to ``scale at any cost'' and back toward ``scale \emph{with} strong guarantees.'' What changed was not the theory but engineering: faster networks, better consensus implementations, and the realisation that application programmers struggled to write correct code against weak guarantees.
+\end{intuition}
+
+\section{Transactions across machines}
+
+A \term{transaction} groups several operations so that they happen all together or not at all. Transferring money from one account to another must debit one and credit the other; doing only half is unacceptable. When the two accounts live on different machines, those machines must agree on whether the transaction commits. This is called \term{atomic commit}.
+
+The classic protocol is \term{two-phase commit} (2PC). A \term{coordinator} asks every participant, ``Can you commit?'' Each participant makes sure it could commit even if it crashed (by writing to disk), and votes yes or no. If all vote yes, the coordinator tells everyone to commit; otherwise, to abort.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[yscale=0.85]
+    \foreach \x/\n in {0/Coordinator, 3/Bank A, 6/Bank B} {
+      \node[font=\sffamily\small] at (\x,0.4) {\n};
+      \draw[timeline] (\x,0) -- (\x,-4.2);
+    }
+    \draw[msg] (0,-0.3) -- node[above, font=\scriptsize\sffamily, pos=0.4]{prepare?} (3,-0.8);
+    \draw[msg] (0,-0.3) -- (6,-1.0);
+    \draw[msg, accent3] (3,-1.3) -- node[above, font=\scriptsize\sffamily, pos=0.6]{yes} (0,-1.9);
+    \draw[msg, accent3] (6,-1.4) -- (0,-2.0);
+    \draw[msg, accent] (0,-2.6) -- node[above, font=\scriptsize\sffamily, pos=0.4]{commit!} (3,-3.1);
+    \draw[msg, accent] (0,-2.6) -- (6,-3.3);
+    \node[font=\scriptsize\sffamily, anchor=east, ink!70] at (-0.2,-0.9) {phase 1};
+    \node[font=\scriptsize\sffamily, anchor=east, ink!70] at (-0.2,-2.9) {phase 2};
+  \end{tikzpicture}
+  \caption{Two-phase commit: first collect votes, then announce the decision.}
+\end{figure}
+
+2PC has a well-known weakness. Once a participant has voted yes, it has promised to commit if told to, so it can't decide on its own. If the coordinator crashes at that moment, the participant is stuck, holding locks, until the coordinator comes back. Modern distributed databases avoid this by making the coordinator itself fault tolerant, replicating its decision with Paxos or Raft.
+
+Because cross-machine transactions are expensive, many systems built from microservices use \term{sagas} instead: a sequence of local transactions, each with a \term{compensating action} that undoes it if a later step fails. Booking a holiday might reserve a flight, then a hotel, then a car; if the car fails, cancel the hotel and the flight. Sagas give up the guarantee that nobody sees the half-finished state.
+
+\section{Batch processing}
+
+In 2004 Jeffrey Dean and Sanjay Ghemawat of Google described \term{MapReduce}. The programmer writes two functions. \emph{Map} processes one input record and emits key--value pairs; \emph{reduce} receives all the values for one key and combines them. To count words in a billion web pages, map emits (\emph{word}, 1) for every word, and reduce adds up the ones. The framework handles everything else: splitting the input across thousands of machines, moving each key's values to one place (the \term{shuffle}), and re-running tasks on machines that fail or are slow.
+
+MapReduce's great contribution was to hide distribution from ordinary programmers. Its successor, Apache Spark (2010s), kept the idea but held intermediate data in memory and offered a richer set of operations, making many jobs ten to a hundred times faster. Today much batch processing happens in cloud data warehouses like BigQuery, Snowflake and Databricks, where the user writes SQL and the system parallelises it over many machines.
+
+\section{Stream processing}
+
+Batch jobs process yesterday's data. Many businesses want to react within seconds: flag a fraudulent card payment while it's happening, update a dashboard live, recommend a video based on what you just watched. \term{Stream processing} handles data continuously as events arrive.
+
+The backbone of most streaming systems is a \term{distributed log}, most famously Apache Kafka. A log is an append-only, ordered sequence of events, partitioned and replicated across machines. Producers append events; many independent consumers read them at their own pace, each remembering how far it has got. Engines like Apache Flink then compute over these streams: counting, joining, aggregating over time windows.
+
+\begin{keyidea}[The log as the backbone]
+  An ordered, durable, replicated log of events is one of the most useful abstractions in distributed systems. It is what consensus produces, what database replication sends, and what streaming systems process. Many architectures are built around a central log from which everything else is derived.
+\end{keyidea}
+
+Streams bring their own difficulties. Events can arrive out of order or late (a phone that was offline sends its events an hour later). And if a processing node crashes, the system must recover without counting any event twice or missing it. Systems like Flink achieve exactly-once \emph{effect} by periodically taking consistent snapshots of all their state, a technique descended from a 1985 algorithm by Chandy and Lamport for recording the global state of a distributed system.
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Distributed file systems and object stores spread large data over many machines, using replication or erasure coding for durability.
+    \item Databases evolved from single-machine SQL to NoSQL and then to distributed SQL built on consensus.
+    \item Two-phase commit makes multi-machine transactions atomic but can block if the coordinator fails; sagas trade isolation for independence.
+    \item MapReduce and Spark parallelise batch computation; logs like Kafka and engines like Flink process continuous streams.
+  \end{itemize}
+\end{summarybox}

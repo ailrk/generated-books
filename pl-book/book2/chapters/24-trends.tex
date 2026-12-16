@@ -1,0 +1,80 @@
+\chapter{Current Directions}
+\label{ch:trends2}
+
+\epigraph{The future is already here. It's just not very evenly distributed.}{William Gibson}
+
+This chapter surveys active directions in programming languages as of late 2026, with pointers into the research. Several will be covered in depth in Book~III.
+
+\section{Memory safety and the C/C++ question}
+
+Memory safety is now a policy issue as well as a technical one (Book~IV). Technical directions include:
+\begin{itemize}
+  \item \textbf{Rust adoption} in operating systems (Linux drivers since 6.1, Windows kernel components, Android), browsers, cloud infrastructure and embedded systems.
+  \item \textbf{Safer C++}: proposals for safety profiles, bounds-checked standard library modes, and research languages such as Carbon (Google), cppfront (Sutter) and Safe C++ explored ways forward.
+  \item \textbf{Hardware}: CHERI capability hardware (Cambridge and SRI; Arm's Morello prototype, 2022) enforces pointer bounds and provenance in hardware, making C code memory safe at a modest porting cost.
+  \item \textbf{Translation}: automatic C-to-Rust translation (C2Rust; DARPA's TRACTOR programme, 2024) with LLMs and static analysis to produce idiomatic, safe Rust.
+  \item \textbf{Verification of unsafe code}: RustBelt, Verus, Kani, Creusot, Prusti and Aeneas verify Rust programs, including those using \texttt{unsafe}.
+\end{itemize}
+
+\section{Types keep getting richer}
+
+\begin{itemize}
+  \item \textbf{Dependent types for programmers}: Lean 4 as a programming language, Idris 2 with quantitative type theory (Atkey 2018; Brady 2021), dependent Haskell progressing incrementally.
+  \item \textbf{Effects}: OCaml 5's handlers, Koka, Effekt, Unison; research on effect polymorphism, lexically scoped handlers and efficient compilation.
+  \item \textbf{Ownership beyond Rust}: Swift's ownership and non-copyable types, Mojo, Vale, Hylo (mutable value semantics), and ``Oxidizing OCaml'' modes for locality and uniqueness (Jane Street, 2024).
+  \item \textbf{Gradual and optional typing}: TypeScript's increasingly elaborate type-level programming; Python's typing ecosystem (mypy, Pyright, and fast Rust-based checkers); sound gradual typing performance research.
+  \item \textbf{Refinement types in practice}: Liquid Haskell as a GHC plugin; Flux for Rust; refinement-style checks in TypeScript narrowing.
+\end{itemize}
+
+\section{Verification at scale}
+
+\begin{itemize}
+  \item \textbf{Industrial verification}: AWS (Zelkova for access policies, verified authorisation with Cedar written in Dafny and Lean, s2n-tls proofs, formal methods for S3), Microsoft (Project Everest, verified parsers), Google and Meta (static analysis at scale), Intel and AMD (hardware).
+  \item \textbf{Verification-aware languages}: Dafny, F*, Verus, Lean 4, and Why3 are making specifications and proofs part of ordinary development.
+  \item \textbf{Mechanised language definitions}: WebAssembly's mechanised specification; efforts for Rust (MiniRust, a-mir-formality) and the C memory model.
+  \item \textbf{Mathematics}: Lean's Mathlib, collaborative projects like the formalisation of Fermat's Last Theorem (Buzzard, from 2024) and Tao's equational theories project (2024).
+\end{itemize}
+
+\section{AI and programming languages}
+
+Large language models changed programming in a few years. PL questions raised:
+\begin{itemize}
+  \item \textbf{Checking generated code}: types, tests, static analysis and verification as filters on model output. Verified code generation, where the model produces code plus a proof (in Dafny, Verus or Lean) that a checker validates, turns untrusted generation into trusted results.
+  \item \textbf{AI for theorem proving}: since 2023, LLM-guided proof search in Lean (e.g.\ systems achieving olympiad-level results in 2024--25) and autoformalisation of mathematics.
+  \item \textbf{Constrained decoding}: using grammars and type systems to restrict LLM outputs to syntactically valid, well-typed programs.
+  \item \textbf{Program synthesis}: the older field of synthesis from specifications or examples (FlashFill, 2011; Sketch; Rosette) combined with neural methods.
+  \item \textbf{Languages for models}: prompt and agent programming languages (DSPy, LMQL), and the question of which languages are best for models to write.
+\end{itemize}
+
+\section{New hardware, new languages}
+
+\begin{itemize}
+  \item \textbf{ML compilers}: XLA, TVM, Triton, MLIR (Lattner et al., 2020) as a framework for multi-level IRs, Mojo; polyhedral and scheduling languages (Halide, Exo).
+  \item \textbf{Hardware description}: Chisel, Bluespec, Clash, Filament and Calyx bring PL techniques to chip design.
+  \item \textbf{Quantum}: Q\#, Qiskit, Silq, and verified quantum compilers (VOQC, 2021); linear types for no-cloning.
+  \item \textbf{Probabilistic and differentiable programming}: Stan, Pyro, Gen; automatic differentiation as a program transformation with a semantics (Elliott 2018; Vákár and others).
+\end{itemize}
+
+\section{Other active areas}
+
+\begin{itemize}
+  \item \textbf{Incremental computation and build systems}: ``Build Systems \`a la Carte'' (Mokhov, Mitchell and Peyton Jones, 2018), Salsa and query-based compilers (rustc, rust-analyzer).
+  \item \textbf{Local-first software and CRDTs}: languages and types for replicated data.
+  \item \textbf{Smart contracts}: Move's resource types, formally verified contracts, and the cost of their absence (billions lost to exploits).
+  \item \textbf{Live programming and projectional editors}: Hazel (typed holes; Omar et al., 2017), structure editors.
+  \item \textbf{Supply-chain security}: reproducible builds, capability-safe languages and module systems (Wyvern, Austral), WebAssembly component model.
+\end{itemize}
+
+\begin{keyidea}
+  The common thread in current PL research is \emph{trust at scale}: how to know that large amounts of code, increasingly written by people we don't know or by models, do what they should. Types, verification, memory safety and sandboxing are all answers to this question.
+\end{keyidea}
+
+\begin{summarybox}
+\begin{itemize}
+  \item Memory safety: Rust, safer C++, CHERI hardware, translation and verification of unsafe code.
+  \item Richer types: dependent, effect, ownership, gradual and refinement types are moving toward practice.
+  \item Verification is industrial at AWS, Microsoft and others, and is transforming mathematics.
+  \item AI raises the value of checking and verification; AI provers and synthesis are advancing quickly.
+  \item New hardware and domains (ML, quantum, hardware design, smart contracts) need new languages.
+\end{itemize}
+\end{summarybox}

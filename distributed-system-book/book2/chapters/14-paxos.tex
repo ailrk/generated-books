@@ -1,0 +1,119 @@
+\chapter{Paxos}
+\label{ch:paxos}
+
+\epigraph{There are two kinds of distributed systems engineers: those who think Paxos is simple, and those who have implemented it.}{Folklore}
+
+Paxos is the most influential consensus algorithm. Google's Chubby and Spanner, Microsoft's Azure Storage and Cosmos DB, Amazon's internal lock services, Apache Cassandra's lightweight transactions and many others use Paxos or close variants. This chapter presents single-decree Paxos precisely, argues its correctness, traces it through failures, and then extends it to Multi-Paxos for replicated logs.
+
+\section{Roles}
+
+Paxos describes three roles. In practice each server usually plays all three.
+\begin{description}[leftmargin=1.2em, style=nextline]
+  \item[Proposers] try to get a value chosen.
+  \item[Acceptors] vote; a value is \term{chosen} when a majority of acceptors have accepted it in the same ballot.
+  \item[Learners] find out which value was chosen.
+\end{description}
+
+Each acceptor stores, durably: $\textit{promised}$, the highest ballot it has promised; and $(\textit{acc\_b}, \textit{acc\_v})$, the ballot and value it most recently accepted (initially none). Ballot numbers must be unique per proposer and totally ordered, e.g.\ (counter, proposer ID).
+
+\section{The algorithm}
+
+\paragraph{Phase 1a: Prepare.} A proposer picks a ballot $b$ higher than any it has used and sends \textsc{Prepare}($b$) to the acceptors.
+
+\paragraph{Phase 1b: Promise.} An acceptor receiving \textsc{Prepare}($b$): if $b > \textit{promised}$, set $\textit{promised} \leftarrow b$ and reply \textsc{Promise}($b$, $\textit{acc\_b}$, $\textit{acc\_v}$). Otherwise ignore it (or send a rejection to speed things up).
+
+\paragraph{Phase 2a: Accept.} If the proposer receives promises from a majority: let $v$ be the $\textit{acc\_v}$ with the highest $\textit{acc\_b}$ among the replies, or, if none reported an accepted value, the proposer's own value. Send \textsc{Accept}($b$, $v$) to the acceptors.
+
+\paragraph{Phase 2b: Accepted.} An acceptor receiving \textsc{Accept}($b$, $v$): if $b \ge \textit{promised}$, set $\textit{promised} \leftarrow b$, $(\textit{acc\_b}, \textit{acc\_v}) \leftarrow (b, v)$, and reply \textsc{Accepted}($b$, $v$) to the proposer and learners. Otherwise ignore it.
+
+A value is chosen when a majority of acceptors have sent \textsc{Accepted} for the same ballot.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[yscale=0.85]
+    \foreach \x/\n in {0/Proposer, 2.6/A1, 4.6/A2, 6.6/A3} { \node[font=\sffamily\small] at (\x,0.4) {\n}; \draw[timeline] (\x,0) -- (\x,-5.2); }
+    \foreach \x in {2.6,4.6,6.6} { \draw[msg] (0,-0.3) -- (\x,-0.9); }
+    \node[font=\scriptsize\sffamily, fill=white, inner sep=1pt] at (1.3,-0.25) {Prepare(5)};
+    \foreach \x in {2.6,4.6} { \draw[msg, accent3] (\x,-1.3) -- (0,-1.9); }
+    \node[font=\scriptsize\sffamily, fill=white, inner sep=1pt] at (1.1,-1.35) {Promise};
+    \foreach \x in {2.6,4.6,6.6} { \draw[msg, accent] (0,-2.6) -- (\x,-3.2); }
+    \node[font=\scriptsize\sffamily, fill=white, inner sep=1pt] at (1.3,-2.55) {Accept(5,$v$)};
+    \foreach \x in {2.6,4.6,6.6} { \draw[msg, accent3] (\x,-3.6) -- (0,-4.2); }
+    \node[font=\scriptsize\sffamily, fill=white, inner sep=1pt] at (1.1,-3.65) {Accepted};
+    \node[font=\scriptsize\sffamily, accent, anchor=west] at (0.1,-4.75) {$v$ chosen};
+  \end{tikzpicture}
+  \caption{A failure-free run of single-decree Paxos with three acceptors.}
+\end{figure}
+
+\section{Why it is safe}
+
+The key invariant, Lamport's ``P2c'':
+
+\begin{proposition}
+  If a value $v$ is chosen in ballot $b$, then every \textsc{Accept} message with a ballot $b' > b$ carries value $v$.
+\end{proposition}
+
+\emph{Proof sketch.} By induction on $b'$. A proposer sends \textsc{Accept}($b'$, $\cdot$) only after receiving promises from a majority $Q'$. Since $v$ was chosen in $b$, a majority $Q$ accepted $v$ in ballot $b$. $Q$ and $Q'$ intersect in some acceptor $a$. Acceptor $a$ accepted $(b, v)$ before promising $b'$: had it promised $b'$ first, it would have rejected the ballot-$b$ accept, since $b < b'$. So $a$ reports an accepted ballot $\ge b$. The proposer picks the value with the highest reported ballot, which is some $b'' \in [b, b')$; by the induction hypothesis every accept in ballot $b''$ carries $v$ (or $b'' = b$, which also carries $v$). So the proposer sends $v$. \qed
+
+Agreement follows: any two chosen values are both values of accepts in the higher of their ballots, so they're equal.
+
+\begin{intuition}[Promises close the past; reports carry it forward]
+  Phase 1 does two jobs. The promise stops acceptors from accepting anything in older ballots, closing the door on the past. The report of previously accepted values lets the new proposer discover anything that might already have been chosen, and carry it forward. A proposer in Paxos isn't free to propose what it likes; it's obliged to continue whatever the past may have decided.
+\end{intuition}
+
+\section{Tracing through failure}
+
+\begin{worked}[A proposer crashes mid-ballot]
+  Acceptors A1, A2, A3. Proposer P1 runs ballot 1 with value $x$: all three promise; P1 sends \textsc{Accept}(1, $x$), which reaches only A1 before P1 crashes. State: A1 has accepted $(1,x)$; A2 and A3 have accepted nothing. Is $x$ chosen? No: only one acceptor accepted it.
+
+  Proposer P2 runs ballot 2 with value $y$. Case 1: promises come from A2 and A3. Neither reports an accepted value, so P2 is free to propose $y$; it sends \textsc{Accept}(2, $y$), A2 and A3 accept, $y$ is chosen. A1's stale acceptance of $x$ doesn't matter, since $x$ was never chosen.
+
+  Case 2: promises come from A1 and A2. A1 reports $(1,x)$. P2 must propose $x$. It sends \textsc{Accept}(2, $x$); a majority accepts; $x$ is chosen. P2 did not know whether $x$ had been chosen, so it conservatively assumed it might have been.
+\end{worked}
+
+\section{Liveness and duelling proposers}
+
+Paxos guarantees safety under any asynchrony, but not progress. Two proposers can \emph{duel}: P1 completes Phase 1 with ballot 1; P2 completes Phase 1 with ballot 2, causing acceptors to reject P1's accepts; P1 retries Phase 1 with ballot 3, invalidating P2's; and so on forever. This is FLP made concrete. The practical fix is to elect a single distinguished proposer (a leader) using timeouts, and to have others defer to it, with randomised backoff for retries. Under partial synchrony, a stable leader eventually emerges and the protocol terminates.
+
+\section{Multi-Paxos}
+
+Real systems need to agree on a sequence of values: a log. Running full two-phase Paxos for every log slot would cost two round trips per entry. \term{Multi-Paxos} optimises the common case:
+\begin{enumerate}
+  \item A leader runs Phase 1 once, for \emph{all} log slots from some index onwards, with ballot $b$. Acceptors reply with their accepted values for any of those slots.
+  \item For slots where some value may have been chosen, the leader re-proposes it; other slots it fills with new client commands (or no-ops for gaps).
+  \item Thereafter, for each new command, the leader sends only Phase 2 (\textsc{Accept}($b$, slot, cmd)). One round trip to a majority per command.
+  \item If another node suspects the leader has failed, it starts Phase 1 with a higher ballot, becoming the new leader.
+\end{enumerate}
+
+\begin{worked}[Latency of Multi-Paxos]
+  Five replicas in one region, with 0.5\,ms round trips. A client sends a command to the leader (0.25\,ms one way), the leader sends \textsc{Accept} to the four others and waits for two replies (0.5\,ms round trip, plus disk sync of maybe 0.1\,ms on fast NVMe), executes the command, and replies (0.25\,ms). Total $\approx 1.1$\,ms. With batching, a leader can commit tens or hundreds of thousands of commands per second, limited mainly by its own CPU and network bandwidth.
+\end{worked}
+
+\section{What the papers leave out}
+
+Google's 2007 paper ``Paxos Made Live,'' by Tushar Chandra, Robert Griesemer and Joshua Redstone, described the gap between the algorithm and a production system for Chubby. Among the problems they faced: disk corruption (they added checksums and a protocol for a replica to rejoin after losing its state); master leases (so the leader could serve reads locally without a quorum round); group membership changes; snapshots, so the log doesn't grow forever; and testing, which they did by running the system under randomised failure injection for long periods. They found bugs in their implementation that would have been nearly impossible to find otherwise, and concluded that ``there are significant gaps between the description of the Paxos algorithm and the needs of a real-world system.'' Raft, in the next chapter, was largely a response to that gap.
+
+\section{Variants}
+
+\begin{itemize}
+  \item \textbf{Fast Paxos} (Lamport, 2006): clients send directly to acceptors, saving a message delay when there's no contention, at the cost of larger quorums (about $3n/4$).
+  \item \textbf{Generalized Paxos} and \textbf{EPaxos} (Moraru, Andersen and Kaminsky, 2013): exploit commutativity so non-conflicting commands needn't be ordered, with no single leader; good for geo-distribution.
+  \item \textbf{Flexible Paxos} (2016): Phase 1 and Phase 2 quorums need only intersect each other (\cref{ch:quorums}).
+  \item \textbf{Vertical Paxos} and \textbf{Cheap Paxos}: use an external configuration master or auxiliary acceptors to reduce the number of full replicas.
+\end{itemize}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Paxos has proposers, acceptors and learners; a value is chosen when a majority accepts it in one ballot.
+    \item Phase 1 (prepare/promise) closes older ballots and discovers possibly chosen values; Phase 2 (accept/accepted) gets one chosen.
+    \item Safety follows from majority intersection and the rule to re-propose the highest-ballot reported value.
+    \item Liveness needs a stable leader; duelling proposers are FLP in practice.
+    \item Multi-Paxos runs Phase 1 once per leader and one round trip per command; production systems need much more (leases, snapshots, membership, checksums).
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Acceptor states: A1 accepted $(2, x)$, A2 accepted $(3, y)$, A3 accepted nothing, A4 accepted $(2, x)$, A5 accepted nothing. A proposer with ballot 4 gets promises from A1, A2 and A5. Which value must it propose? Could $x$ have been chosen?
+  \item Why must acceptors write their promise to disk before replying? Describe an execution that violates agreement if an acceptor forgets its promise after a crash.
+  \item Explain why Fast Paxos needs larger quorums than classic Paxos.
+\end{exercises}

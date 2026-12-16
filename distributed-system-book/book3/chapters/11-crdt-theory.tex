@@ -1,0 +1,98 @@
+\chapter{The Theory of CRDTs}
+\label{ch:crdt}
+
+\epigraph{Every update must commute, or be causally ordered.}{Folklore of replicated data types}
+
+CRDTs moved from a niche idea to a mainstream tool in a decade. This chapter develops their mathematical foundations, the equivalence of state- and operation-based designs, delta-state CRDTs, the hard problem of sequence CRDTs and interleaving, verification, Byzantine-tolerant CRDTs, and the limits of the approach.
+
+\section{Semilattices}
+
+\begin{definition}
+  A \term{join semilattice} is a partially ordered set $(S, \le)$ in which every pair $x, y$ has a least upper bound $x \sqcup y$ (the \emph{join}). Join is commutative, associative and idempotent; conversely, any such binary operation defines a semilattice via $x \le y \iff x \sqcup y = y$.
+\end{definition}
+
+\begin{definition}[State-based CRDT, CvRDT]
+  A state-based CRDT is a tuple $(S, s^0, q, u, m)$: a state space $S$ forming a join semilattice, initial state $s^0$, query functions $q$, update functions $u$ that are \emph{inflations} ($s \le u(s)$), and merge $m = \sqcup$.
+\end{definition}
+
+\begin{theorem}[Shapiro, Pregui\c{c}a, Baquero and Zawirski 2011]
+  Replicas of a CvRDT that exchange states infinitely often (any delivery order, loss and duplication allowed, as long as each replica's state eventually reaches each other replica, possibly transitively) converge: any two replicas that have (transitively) received the same updates have equal states.
+\end{theorem}
+\begin{proof}
+  A replica's state is the join of $s^0$ and the results of all updates it has (transitively) received, since joins of inflations are monotone and $\sqcup$ is ACI. Two replicas with the same set of updates compute the same join.
+\end{proof}
+
+Many useful lattices are built compositionally: products (pairwise join), lexicographic products (for last-writer-wins with versions), maps from keys to lattices (pointwise join), and power sets (union). Proving a data type is a CvRDT reduces to showing its state is such a composite.
+
+\section{Operation-based CRDTs}
+
+\begin{definition}[Op-based CRDT, CmRDT]
+  Updates are split into a \emph{prepare} phase at the origin replica (side-effect free, may read local state, produces a message) and an \emph{effect} phase applied at every replica. Concurrent effects must commute.
+\end{definition}
+
+\begin{theorem}
+  If messages are delivered exactly once to every replica in an order consistent with causality (reliable causal broadcast), and concurrent effects commute, replicas converge.
+\end{theorem}
+
+\begin{theorem}[Equivalence]
+  Any CvRDT can be emulated by a CmRDT (send whole states as operations; merge is the effect) and any CmRDT by a CvRDT (state is the set of delivered operations, with a causal-delivery buffer; the join is union).
+\end{theorem}
+
+The equivalence is about expressiveness, not efficiency. Op-based designs send small messages but require a causal broadcast layer, whose metadata (vector clocks) can be large; state-based designs tolerate unreliable networks but ship large states.
+
+\paragraph{Pure op-based CRDTs.} Baquero, Almeida and Shoker (2014) showed that with a \emph{tagged causal stable} broadcast middleware, which exposes causal metadata and stability (when an operation is known to have been delivered everywhere), the per-type logic of op-based CRDTs becomes very simple: effects just add timestamped operations to a partially ordered log, and stability is used to compact it.
+
+\section{Delta-state CRDTs}
+
+\term{$\delta$-CRDTs} (Almeida, Shoker and Baquero, 2015--2018) get the best of both: each update produces a small \emph{delta} state $d$ with $u(s) = s \sqcup d$; replicas ship (joins of) deltas instead of full states, over unreliable channels, and periodically full states for recovery. Because deltas are lattice elements, they can be joined into ``delta groups,'' duplicated or reordered without harm. Causal consistency for composite types requires shipping \emph{delta intervals} in order or tracking acknowledgements. Riak, Akka Distributed Data and others adopted delta-CRDTs.
+
+\section{Causal contexts and dots}
+
+Efficient CRDTs for sets and maps rely on \emph{dots} and \emph{causal contexts}. A \term{dot} is a pair (replica ID, counter) uniquely identifying an event. A \term{causal context} is a set of dots summarising which events a replica has seen, compressible to a version vector plus a small ``dot cloud'' of exceptions. An \textbf{add-wins OR-Set} can be represented as a map from elements to sets of dots plus a causal context: an element is present if it has at least one dot; removing it deletes its dots (recording them in the context); merging two replicas keeps a dot if it's in both, or in one and not in the other's context. This avoids tombstones entirely, a technique made systematic by Almeida et al.'s ``dot store'' framework.
+
+\section{Sequences and the interleaving problem}
+
+Collaborative text editing needs a list CRDT supporting insert-at-position and delete. All designs assign each element a unique identifier and define a total order on identifiers consistent with every replica's view.
+
+\begin{description}[leftmargin=1.2em, style=nextline]
+  \item[WOOT] (Oster et al., 2006): each character records its left and right neighbours at insertion time; integration resolves concurrency. Correct but slow.
+  \item[Treedoc, Logoot, LSEQ] Dense identifiers from a tree or variable-length digit strings; inserting between two identifiers creates a new one between them. Identifiers can grow long.
+  \item[RGA] (Roh et al., 2011): each insert names its left predecessor; concurrent inserts after the same element are ordered by timestamp. Efficient and widely used (Automerge's original list).
+  \item[YATA] (Nicolaescu et al., 2016): names both left and right origins; used by Yjs.
+\end{description}
+
+\paragraph{Interleaving.} Kleppmann, Gomes, Mulligan and Beresford (2019) identified a usability flaw: when two users concurrently type words at the same position, some algorithms (Logoot, LSEQ) can interleave their characters, producing gibberish (``HelWorlolld''). RGA avoids interleaving for forward typing but not in all cases. Weidner and Kleppmann's \term{Fugue} (2023) is the first list CRDT proved to satisfy a strong non-interleaving property, \emph{maximal non-interleaving}, for both forward and backward insertion.
+
+\paragraph{Efficiency.} Early CRDT editors used orders of magnitude more memory than plain text. Engineering advances (run-length encoding of consecutive insertions, columnar encodings, B-tree indexed sequences) have made modern implementations (Yjs, Automerge 2, Diamond Types, Loro) competitive with centralised editors; Gentle and Kleppmann's \emph{Eg-walker} (EuroSys 2025) stores only the event graph and replays it with a transient CRDT only when merging concurrent branches, reducing steady-state memory to that of a plain string.
+
+\section{Verification}
+
+CRDT convergence proofs are short but error-prone; several published CRDTs were incorrect. Gomes, Kleppmann, Mulligan and Beresford (OOPSLA 2017) verified convergence of RGA, OR-Set and counters in Isabelle/HOL against a formal network model, discovering that some prior proofs assumed properties networks don't provide. Automated approaches check commutativity of effects with SMT solvers (e.g.\ Nagar and Jagannathan, 2019; Liu et al.'s VeriFx, 2023), or verify that application invariants are preserved under concurrent execution (CISE, Gotsman et al., POPL 2016; Indigo).
+
+\section{Byzantine and secure CRDTs}
+
+CRDTs assume replicas are honest. In peer-to-peer settings, a malicious replica could send different operations to different peers with the same ID, breaking convergence. Kleppmann (2022) showed that by naming operations by the hash of their content and causal predecessors (a hash DAG, as in Git), honest replicas can converge despite any number of Byzantine replicas, without consensus, because equivocation produces distinct hashes that are both eventually delivered. Access control in decentralised CRDT systems (who may write; revocation when concurrent operations race with removal of permission) is an active area.
+
+\section{Limits}
+
+CRDTs cannot express non-monotonic invariants (CALM, \cref{ch:consistency}). Hybrid designs use CRDTs for most operations and coordination for the rest: \emph{escrow} and \emph{bounded counters} (Balegas et al., 2015) pre-allocate rights (``replica A may decrement up to 30'') and coordinate only to transfer rights. Garbage collection of metadata requires knowing that an operation is \emph{causally stable} (delivered everywhere), which requires knowledge of membership, a form of coordination. Moving or re-parenting elements in trees (needed for file systems and outliners) is surprisingly hard: concurrent moves can create cycles; Kleppmann et al.'s move operation (2021) solves this with an undo--redo approach based on a total order of operations.
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item CvRDTs are join semilattices with inflationary updates; convergence follows from ACI joins.
+    \item CmRDTs need commuting concurrent effects and causal delivery; the two styles are equivalent in expressiveness.
+    \item Delta-CRDTs ship small lattice deltas; dots and causal contexts eliminate tombstones in sets and maps.
+    \item Sequence CRDTs (RGA, YATA, Fugue) must avoid interleaving; modern implementations are efficient.
+    \item CRDTs have been formally verified, made Byzantine-tolerant via hash DAGs, and combined with coordination for non-monotonic invariants.
+  \end{itemize}
+\end{summarybox}
+
+\section*{Research directions}
+Schema evolution for CRDT documents; decentralised access control; rich text and tree CRDTs with intuitive semantics; formal guarantees of user intent preservation; garbage collection without global membership knowledge.
+
+\begin{exercises}
+  \item Prove that the product of two join semilattices with pointwise join is a join semilattice.
+  \item Design a state-based multi-value register using version vectors; prove it's a CvRDT.
+  \item Show that an op-based add-wins OR-Set requires causal delivery: give an execution with non-causal delivery where replicas diverge.
+  \item Two users concurrently insert ``abc'' and ``xyz'' at the same position in an RGA list, each typing left to right. Show the resulting order and why it doesn't interleave.
+\end{exercises}

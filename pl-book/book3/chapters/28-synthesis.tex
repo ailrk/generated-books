@@ -1,0 +1,61 @@
+\chapter{Program Synthesis and Machine Learning for Code}
+\label{ch:synthesis}
+
+\epigraph{The ultimate goal of programming languages research is to make programming unnecessary.}{An overstatement often heard at synthesis talks}
+
+Program synthesis generates programs from specifications. This chapter covers deductive synthesis, inductive (example-based) synthesis, syntax-guided synthesis and its solvers, type-directed synthesis, neural and LLM-based approaches, and the emerging combination of statistical generation with formal verification.
+
+\section{Deductive synthesis}
+
+Manna and Waldinger (1971, 1980) synthesised programs as by-products of constructive proofs of specifications $\forall x.\exists y.\,\phi(x,y)$. Under Curry--Howard, extraction from proofs in type theory is deductive synthesis (\cref{ch:ch3}). Refinement calculi (Back, 1978; Morgan, 1990; Dijkstra's derivation style) derive programs stepwise from specifications. Fiat (Delaway, Pit-Claudel, Gross and Chlipala, 2015) synthesises abstract data types by refinement in Rocq; KIDS and Specware (Smith, Kestrel) applied the approach industrially.
+
+\section{Inductive synthesis: programming by example}
+
+Specify by input-output examples, and search for a program in a DSL consistent with them. FlashFill (Gulwani, 2011), shipped in Excel 2013, synthesises string transformations from one or two examples, using version-space algebras to represent all consistent programs compactly and ranking to choose. The PROSE framework (Polozov and Gulwani, 2015) generalised it via \term{witness functions} that propagate examples backwards through DSL operators. Other domains: data wrangling, regular expressions, SQL queries, spreadsheet formulas, and list-manipulating functional programs (Escher; $\lambda^2$, Feser, Chaudhuri and Dillig 2015; Myth, Osera and Zdancewic 2015, type- and example-directed).
+
+\section{Syntax-guided synthesis}
+
+SyGuS (Alur et al., 2013) standardises synthesis as: given a background theory, a grammar of candidate programs, and a logical specification, find a program in the grammar satisfying it. Main algorithms:
+\begin{itemize}
+  \item \textbf{Enumerative search} with observational equivalence pruning (Udupa et al.'s Transit, 2013): enumerate programs by size, discarding those equivalent on the current examples. Surprisingly strong.
+  \item \textbf{Counterexample-guided inductive synthesis} (CEGIS; Solar-Lezama's Sketch, 2006--08): alternate between synthesising a candidate from finitely many examples (via SAT/SMT) and verifying it against the full specification; counterexamples become new examples.
+  \item \textbf{Solver-aided languages}: Rosette (Torlak and Bod\'ik, 2013--14) lifts a Racket DSL to symbolic evaluation, turning interpreters into verifiers and synthesisers.
+  \item \textbf{Deductive SMT synthesis}: cvc5's built-in synthesis for single-invocation specifications (Reynolds et al., 2015).
+  \item \textbf{Divide and conquer}: unification-based approaches (EUSolver, Alur, Radhakrishna and Udupa, 2017) synthesise terms for subsets of examples and combine them with conditionals learned as decision trees.
+\end{itemize}
+
+\section{Type- and logic-directed synthesis}
+
+Types prune the search space dramatically: enumerate only well-typed terms, use refinement types as specifications. Synquid (Polikarpova, Kuraj and Solar-Lezama, 2016) synthesises recursive functions from liquid types with SMT-checked refinements; SuSLik (Polikarpova and Sergey, 2019) synthesises heap-manipulating programs from separation-logic specifications by proof search; Hoogle$+$ (Guo et al., 2020) synthesises compositions of library functions from types and examples. Djinn and Agda's auto find inhabitants of types (theorem proving under Curry--Howard), and focusing (\cref{ch:prooftheory}) decides when inhabitants are unique, so ``the'' program of a type is determined.
+
+\section{Synthesis for specific domains}
+
+Superoptimisation (\cref{ch:staging3}); synthesis of concurrent programs and synchronisation (Vechev, Yahav and Yorsh's abstraction-guided synthesis, 2010); reactive synthesis from temporal logic (Pnueli and Rosner, 1989; LTL synthesis is 2EXPTIME-complete, with practical GR(1) fragments); synthesis of network configurations, of probabilistic programs, of program repair patches (GenProg, Le Goues et al.\ 2012; Angelix; SapFix at Meta), and of invariants and specifications.
+
+\section{Neural program synthesis and LLMs}
+
+\paragraph{Before LLMs.} DeepCoder (Balog et al., 2017) used neural networks to guide enumerative search; RobustFill (Devlin et al., 2017) generated programs directly; neural-guided deduction (Kalyan et al., 2018) learned to rank PROSE branches. Naturalness of software (Hindle, Barr, Su, Gabel and Devanbu, 2012) showed code is highly predictable by language models, motivating statistical models of code.
+
+\paragraph{LLMs for code.} Large models trained on code (Codex, 2021, and successors) changed the landscape: they generate plausible programs from natural language, but without guarantees. PL techniques re-enter as:
+\begin{itemize}
+  \item \textbf{Constrained decoding}: restrict generation to syntactically valid (grammar-constrained; Synchromesh, Poesia et al.\ 2022) or well-typed outputs (type-constrained decoding, M\"undler et al.\ 2025), via incremental parsing and type checking.
+  \item \textbf{Execution and testing}: generate-then-test with sampled candidates; CodeT; self-debugging with execution feedback.
+  \item \textbf{Static analysis as feedback}: compiler errors and type errors in agent loops; repository-level analysis for context selection.
+  \item \textbf{Verified generation}: models produce code with specifications and proofs in Dafny, Verus, F* or Lean; the verifier accepts or rejects. Benchmarks (e.g.\ DafnyBench, VerusBench, miniCodeProps) and techniques (proof repair loops, Baldur's whole-proof generation for Isabelle, First, Rabe, Ringer and Brun 2023) are developing rapidly.
+  \item \textbf{Formal translation}: C-to-Rust and legacy-code migration combining LLM proposals with equivalence checking or testing.
+  \item \textbf{Specification inference}: generating candidate invariants, contracts and postconditions for verifiers to check (LLM-guided loop invariant synthesis).
+\end{itemize}
+
+\paragraph{Open questions.} How to specify intent (natural language is ambiguous, formal specifications are costly); how to evaluate (benchmark contamination, functional correctness vs.\ test passing); how to trust generated code (the checker must be trusted, and the specification must be right); and how programming languages themselves should change when much code is written by models.
+
+\begin{keyidea}
+  Synthesis is search guided by specification. Classical PL synthesis gets guarantees from specifications and solvers but scales poorly; LLMs scale but give no guarantees. The promising direction is their combination: statistical proposal, formal disposal.
+\end{keyidea}
+
+\begin{exercises}
+  \item Implement enumerative synthesis with observational equivalence for an arithmetic DSL with $+$, $\times$, constants and one variable; synthesise $f(x) = x^2 + 1$ from examples.
+  \item Run CEGIS by hand for synthesising $\max(x,y)$ in a grammar with $\kw{if}$, $<$, $x$, $y$.
+  \item Explain how a refinement type such as $\{v:\ty{List}\,a\mid\mathit{len}\,v = \mathit{len}\,xs + \mathit{len}\,ys\}$ prunes synthesis of \texttt{append}.
+  \item Design a grammar-constrained decoding procedure for a small expression language and argue it never produces syntax errors.
+  \item Discuss the risks of using an LLM to generate both a program and its specification. How might a verifier help or fail?
+\end{exercises}

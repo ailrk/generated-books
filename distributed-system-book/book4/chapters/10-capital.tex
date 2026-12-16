@@ -1,0 +1,69 @@
+\chapter{Capital and the Infrastructure Boom}
+\label{ch:capital}
+
+\epigraph{The market can remain irrational longer than you can remain solvent.}{Attributed to John Maynard Keynes}
+
+Between 2023 and 2026, spending on data centres grew faster than at any time in the history of computing, driven by AI. This chapter looks at the scale of that spending, how it is financed, the debate over whether it is sustainable, and the historical parallels people reach for.
+
+\section{The scale of spending}
+
+The four largest US technology companies' capital expenditures (Amazon, Microsoft, Alphabet and Meta), most of it on data centres and servers, rose from roughly \$140 billion in 2023 to about \$410 billion in 2025. Guidance issued in early 2026 pointed to around \$650--725 billion for 2026, and several companies raised their guidance further during the year: Amazon to about \$220 billion, Alphabet to roughly \$195--205 billion, Microsoft citing figures in the \$175--190 billion range for calendar 2026 (partly because of higher memory and component prices), and Meta \$130--145 billion including finance leases. Alphabet signalled that 2027 spending would rise ``significantly'' again. Oracle, CoreWeave, other neoclouds, AI labs, sovereign funds and colocation companies added hundreds of billions more.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[ybar, width=9cm, height=4.8cm, bar width=16pt, ylabel={\small US\$bn},
+      symbolic x coords={2020,2021,2022,2023,2024,2025,2026e}, xtick=data, ymin=0, ymax=800,
+      axis lines=left, tick label style={font=\scriptsize}, label style={font=\small},
+      nodes near coords, every node near coord/.append style={font=\tiny}]
+      \addplot[fill=accent!60, draw=none] coordinates {(2020,95) (2021,125) (2022,150) (2023,140) (2024,230) (2025,410) (2026e,720)};
+    \end{axis}
+  \end{tikzpicture}
+  \caption{Approximate combined capital expenditure of Amazon, Microsoft, Alphabet and Meta (rounded; 2026 based on mid-2026 guidance; definitions vary, e.g.\ inclusion of finance leases).}
+\end{figure}
+
+For comparison: at roughly \$700 billion a year, the four companies' capex in 2026 exceeded the annual GDP of all but about twenty countries, and was on the order of 2\% of US GDP if counted domestically. Economists noted that investment in data centres and related equipment accounted for a remarkable share of US GDP growth in 2025.
+
+\section{Where the money goes}
+
+Roughly half or more of AI data-centre spending goes to chips and servers (dominated by Nvidia's share of accelerators), with the rest on buildings, power and cooling equipment, networking, and land. Memory prices rose sharply in 2025--2026 because of HBM demand, increasing costs across the board. Electricity infrastructure (transformers, turbines, transmission) became a bottleneck with long lead times.
+
+\section{How it is financed}
+
+The hyperscalers fund most spending from operating cash flow, which is enormous. But as spending outgrew even their cash generation, and as newer players built at scale, financing grew more creative:
+\begin{itemize}
+  \item \textbf{Corporate bonds}: hyperscalers and Oracle issued record amounts of debt in 2025--2026.
+  \item \textbf{Off-balance-sheet structures}: special-purpose vehicles owning data centres leased to a tech company (Meta's Hyperion campus in Louisiana was financed through a joint venture with Blue Owl Capital worth around \$27 billion in 2025).
+  \item \textbf{GPU-backed loans}: neoclouds borrowed billions using GPUs and customer contracts as collateral.
+  \item \textbf{Vendor financing and circular deals}: chipmakers investing in their customers (Nvidia's investments in OpenAI, CoreWeave and others), and cloud providers investing in AI labs that commit to buy their cloud capacity. Critics called some arrangements ``circular,'' since money flowed from supplier to customer and back.
+  \item \textbf{Private credit and infrastructure funds}: Blackstone, Brookfield, KKR and others became major data-centre owners and lenders.
+  \item \textbf{Sovereign wealth}: Gulf and Asian sovereign funds co-invested in AI infrastructure.
+\end{itemize}
+
+\begin{keyidea}[Concentrated counterparty risk]
+  Much of the build-out is justified by long-term contracts with a small number of AI companies whose own revenues, though growing fast, were in 2026 far smaller than their commitments. If one large AI customer cannot pay, the losses spread to cloud providers, neoclouds, lenders and investors simultaneously: a financial version of a correlated failure.
+\end{keyidea}
+
+\section{Bubble or build-out?}
+
+The bull case: demand for AI computing is real and growing, as shown by rapidly rising inference usage and revenues at AI labs and cloud providers; capacity was sold out; the infrastructure has long-lasting value (buildings, power connections) even if chips depreciate quickly; and the hyperscalers can afford it.
+
+The bear case: revenue from AI applications was still small relative to the hundreds of billions invested; depreciation of accelerators might be faster than accounting assumes; circular financing could inflate reported demand; a few customers account for much of the backlog; and efficiency improvements (cheaper models, better algorithms) might reduce the computing needed per unit of value. Market sell-offs in 2025 and 2026, triggered by efficient models from Chinese labs, doubts about specific contracts, or rising interest rates, showed how sensitive valuations were to these questions.
+
+\begin{history}[Railways and fibre]
+  Commentators reached for two historical parallels. In the 1840s British ``railway mania,'' speculative investment built far more track than early traffic justified; many investors lost fortunes, but the railways transformed the economy. In the late 1990s, telecom companies laid enormous amounts of fibre-optic cable; the 2000--2002 crash bankrupted firms such as WorldCom and Global Crossing, and by some estimates only a few percent of the fibre was lit at the bottom. Yet that ``dark fibre'' became the cheap backbone for the broadband internet and, eventually, the cloud. The lesson often drawn: infrastructure booms can be both bubbles for investors and good investments for society.
+\end{history}
+
+\section{Valuations and market concentration}
+
+By 2026, a handful of technology companies (the ``Magnificent Seven'' plus Broadcom, Oracle and a few others) accounted for an unusually large share of the value of US stock indices, much of it on expectations about AI and cloud. This concentration meant that ordinary pension savers were heavily exposed to the AI infrastructure bet, whether they knew it or not, and that a correction in AI expectations would have broad financial effects. Central banks and financial stability bodies, including the Bank of England and the IMF, flagged the risk in 2025--2026 reports.
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Big Tech capex rose from about \$140bn (2023) to about \$410bn (2025) and roughly \$700bn (2026 guidance), with more from Oracle, neoclouds and others.
+    \item Spending goes mainly to accelerators and servers, then buildings, power and networks; memory and power equipment are bottlenecks.
+    \item Financing has expanded to bonds, off-balance-sheet vehicles, GPU-backed loans, vendor and circular deals, private credit and sovereign funds.
+    \item Counterparty risk is concentrated in a few AI customers; bubble and build-out narratives coexist, with railways and fibre as parallels.
+    \item Market concentration spreads exposure to the AI bet across the financial system.
+  \end{itemize}
+\end{summarybox}

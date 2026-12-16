@@ -1,0 +1,120 @@
+\chapter{Consistency Models}
+\label{ch:consistency}
+
+\epigraph{Linearizability provides the illusion that each operation takes effect instantaneously at some point between its invocation and its response.}{Maurice Herlihy and Jeannette Wing, 1990}
+
+A consistency model defines which outcomes of concurrent operations are allowed. Book~I gave the intuition. Here we make the main models precise enough to check by hand: given a \emph{history} of operations with their start and end times and results, is that history allowed?
+
+\section{Histories}
+
+We observe a system from outside. Each operation has an \term{invocation} (when the client sent it) and a \term{response} (when the client got the result). A \term{history} is the set of these, with their real-time intervals. Operations whose intervals overlap are \term{concurrent}; if operation $A$'s response precedes $B$'s invocation, $A$ \term{precedes} $B$ in real time.
+
+All the models below ask the same kind of question: does there exist a sequential ordering of the operations, satisfying certain constraints, in which each read returns the value of the most recent write before it?
+
+\section{Linearizability}
+
+\begin{definition}
+  A history is \term{linearizable} if there is a total order of all operations such that (1) the order is consistent with real-time precedence, and (2) each read returns the value written by the most recent preceding write in that order (on a single register).
+\end{definition}
+
+Equivalently, each operation appears to take effect at a single instant, its \term{linearization point}, somewhere within its interval.
+
+\begin{worked}[Is this history linearizable?]
+  \begin{center}
+  \begin{tikzpicture}[yscale=0.75]
+    \foreach \y/\n in {0/A, -1.1/B, -2.2/C} { \node[font=\sffamily\small, anchor=east] at (-0.2,\y) {\n}; \draw[ink!20] (0,\y) -- (10,\y); }
+    \draw[line width=5pt, accent!40] (0.4,0) -- (5.8,0) node[midway, above=2pt, font=\scriptsize\sffamily, ink]{write($x$, 1)};
+    \draw[line width=5pt, accent2!40] (1.2,-1.1) -- (2.6,-1.1) node[midway, above=2pt, font=\scriptsize\sffamily, ink]{read $\to 1$};
+    \draw[line width=5pt, accent2!40] (3.4,-2.2) -- (4.6,-2.2) node[midway, above=2pt, font=\scriptsize\sffamily, ink]{read $\to 0$};
+  \end{tikzpicture}
+  \end{center}
+  Initially $x=0$. B's read returns 1, so the write's linearization point must be before B's read ends (at 2.6). C's read starts at 3.4, after B's read finished, so C's read must be ordered after B's, hence after the write, and must return 1. It returned 0. Not linearizable. If C's read had overlapped B's, the history would be fine: C's linearization point could come before the write's.
+\end{worked}
+
+Linearizability has two important properties. It is \term{composable} (or local): if each object individually is linearizable, the system as a whole is. And it respects real time, so it agrees with what external observers see, for example two people on the phone comparing what their apps show.
+
+\section{Sequential consistency}
+
+\begin{definition}
+  A history is \term{sequentially consistent} if there is a total order of all operations that (1) is consistent with each individual process's program order, and (2) in which each read returns the most recent preceding write.
+\end{definition}
+
+The difference from linearizability: real-time order between \emph{different} processes needn't be respected. In the example above, the history is sequentially consistent: order C's read first, then A's write, then B's read. Each process's own order is respected. Sequential consistency was defined by Lamport in 1979 for multiprocessor memory. It is not composable, and its failure to respect real time can surprise users: you can tell a friend ``I've posted it,'' and they still don't see it.
+
+\section{Causal consistency}
+
+\begin{definition}
+  A history is \term{causally consistent} if every process observes operations in an order consistent with the causal order: if write $w_1$ causally precedes write $w_2$ (through program order or because the process that wrote $w_2$ had read $w_1$), then no process sees $w_2$'s effect and then $w_1$'s.
+\end{definition}
+
+Concurrent writes may be seen in different orders by different processes. Causal consistency is attractive because, as Mahajan, Alvisi and Dahlin showed in 2011, it is essentially the strongest consistency model achievable while remaining available during partitions (with some technical caveats). Research systems like COPS (2011) and Eiger showed it could be implemented efficiently across data centres.
+
+\section{Session guarantees}
+
+In 1994 Doug Terry and colleagues at Xerox PARC, working on the Bayou system, defined four guarantees for a single client's \term{session}:
+\begin{description}[leftmargin=1.2em, style=nextline]
+  \item[Read your writes] A read reflects all writes the client previously made.
+  \item[Monotonic reads] Successive reads never return older states than earlier reads.
+  \item[Writes follow reads] A write is ordered after any writes whose effects the client had read.
+  \item[Monotonic writes] A client's writes are applied in the order the client made them.
+\end{description}
+Together the four are roughly equivalent to causal consistency from one client's perspective. Individually, they are cheap fixes for specific annoyances; many databases offer some of them as options (MongoDB's causally consistent sessions, for example).
+
+\section{Eventual consistency}
+
+\begin{definition}
+  A system is \term{eventually consistent} if, when no new updates are made, all replicas eventually converge to the same state.
+\end{definition}
+
+This is a liveness property: it says nothing about what reads return in the meantime, and nothing about \emph{which} state replicas converge to. \term{Strong eventual consistency}, the property CRDTs provide, adds that replicas which have received the same set of updates are in the same state, immediately and without coordination.
+
+\section{The hierarchy}
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[node distance=0.55cm, every node/.style={font=\sffamily\small}]
+    \node[blk, fill=accent!15] (strict) {Strict serializability};
+    \node[blk, below left=0.6cm and -0.6cm of strict] (lin) {Linearizability};
+    \node[blk, below right=0.6cm and -0.6cm of strict] (ser) {Serializability};
+    \node[blk, below=of lin] (seq) {Sequential};
+    \node[blk, below=of seq, fill=greenbox] (causal) {Causal};
+    \node[blk, below=of causal] (sess) {Session guarantees};
+    \node[blk, below=of sess, fill=bluebox] (ev) {Eventual};
+    \draw[arr] (strict) -- (lin); \draw[arr] (strict) -- (ser);
+    \draw[arr] (lin) -- (seq); \draw[arr] (seq) -- (causal); \draw[arr] (causal) -- (sess); \draw[arr] (sess) -- (ev);
+    \draw[dashed, accent, thick] (-4.2,-3.42) -- (5.2,-3.42);
+    \node[font=\scriptsize\sffamily, accent, anchor=west] at (2.2,-3.17) {above: unavailable under partition};
+    \node[font=\scriptsize\sffamily, accent3, anchor=west] at (2.2,-3.67) {below: can stay available};
+  \end{tikzpicture}
+  \caption{A simplified hierarchy. Arrows point from stronger to weaker models. Serializability concerns multi-object transactions (\cref{ch:transactions}).}
+\end{figure}
+
+\section{CAP, precisely}
+
+Gilbert and Lynch's theorem: in an asynchronous network where messages can be lost, it is impossible for a read/write register to guarantee both \emph{linearizability} and \emph{availability} (every request to a non-failed node eventually receives a response). The proof is the two-sided partition argument from Book~I.
+
+The theorem is narrow. Its ``consistency'' is linearizability specifically, its ``availability'' is total (every non-failed node must respond), and it says nothing about latency or about the system when there's no partition. Martin Kleppmann and others have argued that the CP/AP labels are too crude to be useful: most real systems are neither linearizable nor totally available, and are better described by which specific guarantees they provide under which failures. PACELC (\cref{ch:quorums}) adds the latency trade-off.
+
+\begin{pitfall}[``Our database is CP, so it's linearizable'']
+  Many systems marketed as ``CP'' or ``strongly consistent'' were found by Jepsen tests to permit stale reads, because reads were served by a leader that hadn't confirmed it was still the leader. A leader that has been deposed but doesn't know it yet will happily return stale data. Linearizable reads require either a quorum round, a lease with bounded clock drift, or a confirmation that the leader is still current (Raft's ``read index'').
+\end{pitfall}
+
+\section{Checking consistency}
+
+Given a recorded history, deciding whether it is linearizable is NP-complete in general (Gibbons and Korach, 1997), but practical checkers handle realistic histories using search with pruning. Jepsen's Knossos and Porcupine check linearizability; Elle, by Kingsbury and Alvaro (2020), checks transactional isolation levels efficiently by inferring dependency graphs from cleverly designed workloads (such as appending unique values to lists) and searching for cycles.
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Consistency models are checked against histories of invocations and responses.
+    \item Linearizability: a real-time-respecting total order; composable; requires coordination.
+    \item Sequential consistency drops real-time order across processes; causal consistency orders only causally related operations.
+    \item Session guarantees protect a single client; eventual consistency only promises convergence.
+    \item CAP concerns linearizability and total availability under partition; real systems need finer descriptions.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item In the worked example, change C's read to start at 2.0 and end at 4.6. Is the history now linearizable? Give a linearization or explain why not.
+  \item Give a history that is sequentially consistent but not linearizable, different from the one in the text.
+  \item Which session guarantee is violated when a user refreshes a page and sees an older comment count than before? Which when they don't see a comment they just posted?
+\end{exercises}

@@ -1,0 +1,83 @@
+\chapter{Foundries and the Economics of Fabs}
+\label{ch:foundry}
+
+\epigraph{When I started TSMC, people said it was a crazy idea.}{Morris Chang}
+
+The foundry business is the industry's industrial core: a few companies turning designs into silicon for everyone else. This chapter explains the economics of a fab, why the leading edge has consolidated to a handful of players, how TSMC came to dominate, and the strategies of its challengers.
+
+\section{The economics of a fab}
+
+A fab's costs are dominated by depreciation of equipment and buildings. A leading-edge fab producing 100{,}000 wafers per month might cost \$20--30 billion; depreciated over five years, that's \$4--6 billion per year, or roughly \$4{,}000 per wafer before materials, labour, power and overhead. Leading-edge wafers sell for perhaps \$17{,}000--20{,}000 (3~nm) and reportedly around \$30{,}000 (2~nm), compared with a few thousand dollars for mature 28~nm wafers.
+
+Key dynamics:
+\begin{itemize}
+  \item \textbf{Utilisation} is everything: an idle fab still depreciates. Foundries run near capacity in booms and cut prices or suffer losses in downturns.
+  \item \textbf{Yield learning}: early in a node's life, yields are low and costs high; as the fab learns, yields rise and costs fall. The leader's head start translates into better yields and margins.
+  \item \textbf{Node economics}: each new node costs more to develop (several billions to over \$10 billion of R\&D) and to equip, but offers more transistors per wafer. Since about 28~nm, the cost per transistor has fallen more slowly, and some analyses suggest it has barely fallen at the most recent nodes, so the leading edge is used where performance or power justifies the premium.
+  \item \textbf{Long lives}: older fabs, fully depreciated, keep producing mature-node chips profitably for decades.
+\end{itemize}
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[width=10cm, height=5cm, ybar, bar width=10pt, ymin=0, ymax=32,
+      symbolic x coords={2001,2005,2009,2014,2018,2022}, xtick=data,
+      ylabel={companies at leading edge}, axis lines*=left, nodes near coords, nodes near coords style={font=\scriptsize},
+      label style={font=\small}, tick label style={font=\scriptsize}]
+      \addplot[fill=accent!50, draw=accent] coordinates {(2001,29) (2005,20) (2009,14) (2014,7) (2018,4) (2022,3)};
+    \end{axis}
+  \end{tikzpicture}
+  \caption{Approximate number of companies manufacturing at the leading-edge logic node, by year (130~nm in 2001 through 3~nm in 2022). Consolidation followed rising costs.}
+\end{figure}
+
+\section{Why consolidation happened}
+
+As each node's cost escalated, only companies with enough volume could recoup it. Companies dropped out one by one: AMD (spun off its fabs into GlobalFoundries, 2009), which itself abandoned the leading edge at 7~nm in 2018; UMC stopped leading-edge development at 12~nm (2018); IBM sold its fabs to GlobalFoundries (2014, paying \$1.5 billion to do so); Fujitsu, Texas Instruments, Freescale, NEC, Sony, Toshiba and others stopped. By 2022 only TSMC, Samsung and Intel were developing leading-edge logic processes, with Japan's Rapidus attempting to re-enter at 2~nm.
+
+\section{TSMC}
+
+TSMC's strengths, compounded over decades:
+\begin{itemize}
+  \item \textbf{Trust}: as a pure-play foundry it doesn't compete with customers, unlike Samsung and Intel, whose foundry customers also compete with their product divisions.
+  \item \textbf{Ecosystem}: the Open Innovation Platform (2008) of EDA and IP partners ensures customers' design flows and IP blocks are ready for each node.
+  \item \textbf{Execution}: an annual cadence of improvements and a reliable two- to three-year node cadence; high yields early; aggressive capital investment through downturns.
+  \item \textbf{Apple}: from the A8 (2014) and especially the A10 (2016) onward, TSMC made all of Apple's iPhone processors, giving it the high-volume, high-paying lead customer to ramp each new node.
+  \item \textbf{Advanced packaging}: CoWoS (2012), InFO (for Apple, 2016) and SoIC position TSMC as the integrator of chiplets and HBM.
+  \item \textbf{Talent and location}: a deep pool of engineers in Hsinchu, Taichung and Tainan, a culture of round-the-clock work, and dense local suppliers.
+\end{itemize}
+
+By 2024--25, TSMC held roughly two thirds of global foundry revenue and an overwhelming share of leading-edge foundry output. Its revenue was about \$90 billion in 2024, rising sharply in 2025; its market value exceeded \$1 trillion. Its 2~nm (N2) process entered volume production in late 2025, with A16 (adding backside power) following.
+
+\begin{industry}[Taiwan's ``silicon shield'']
+  TSMC's centrality has led some in Taiwan to speak of a ``silicon shield'': the world's dependence on Taiwanese chips gives major powers an interest in Taiwan's security. Others argue it makes Taiwan a target, and US pressure to build fabs in Arizona has raised concerns in Taiwan of ``hollowing out''. Taiwan's government has kept the most advanced processes at home first (the ``N-1'' principle debate about allowing only older nodes abroad). The question of what would happen to the world economy if Taiwanese production were disrupted, by blockade, conflict or disaster, is a central scenario in policy planning; estimates of global GDP loss run into the trillions of dollars.
+\end{industry}
+
+\section{Samsung Foundry}
+
+Samsung, the world's largest memory maker, built a logic foundry to make chips for itself and others (it made Apple's early iPhone processors). It was first to gate-all-around transistors at 3~nm (2022), but reports of low yields and lost customers (Qualcomm and Nvidia moved high-end products to TSMC) hampered it. Samsung's foundry division posted losses in 2023--24. Its integration with memory (for HBM base dies and logic-memory stacking) is a potential advantage. In 2025 it won a large multi-year contract to make Tesla's AI chips at its Texas fab.
+
+\section{Intel Foundry}
+
+Intel historically manufactured only its own designs, and its process lead was its greatest asset until the 10~nm delays. Under IDM 2.0 (2021), Intel Foundry opened to external customers and pursued an aggressive roadmap through Intel 4, Intel 3, 20A (cancelled for products) and 18A, which combines RibbonFET gate-all-around transistors with PowerVia backside power, entering production in 2025 for Intel's own Panther Lake processors. Winning large external customers proved difficult; Intel's financial losses in 2024 led to cost cuts and leadership change. The US government's 2025 equity stake and investments from Nvidia and SoftBank tied Intel's foundry ambitions to US industrial policy.
+
+\section{Mature nodes and specialty processes}
+
+Most chips by volume are made on mature nodes (28~nm and older): microcontrollers, power management, analog, display drivers, image sensors, RF. Specialty processes (BCD for power, SiGe and RF-SOI for radio, embedded flash/MRAM for MCUs, CMOS image sensors) are a large business for UMC, GlobalFoundries, Tower, Vanguard, Powerchip, and IDMs like TI and Infineon. China's foundries (SMIC, Hua Hong) expanded mature-node capacity rapidly in 2022--25, raising concerns in the West of oversupply and price pressure.
+
+\section{SMIC and China's foundries}
+
+SMIC, founded in 2000 by Richard Chang (a former TI engineer) in Shanghai, is China's largest foundry. Despite US restrictions (added to the Entity List in 2020), SMIC produced 7~nm-class chips using DUV multipatterning, revealed in 2022 in a cryptocurrency-mining chip and in 2023 in Huawei's Kirin 9000S smartphone processor, a shock in Washington. Yields and costs are reportedly much worse than TSMC's, and further shrinking without EUV is hard but not impossible. SMIC's revenue was around \$8 billion in 2024, mostly from mature nodes.
+
+\begin{keyidea}
+  A fab is a depreciation machine that must stay full. Rising node costs consolidated the leading edge to TSMC, Samsung and Intel, with TSMC dominant through trust, execution, ecosystem, Apple's volume and advanced packaging. Mature nodes remain a large, increasingly contested business, and SMIC has pushed toward 7~nm despite sanctions.
+\end{keyidea}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Depreciation dominates fab cost; utilisation and yield learning drive profitability.
+    \item The number of leading-edge logic manufacturers fell from about 30 to 3 in two decades.
+    \item TSMC holds about two thirds of foundry revenue; Taiwan's centrality is a geopolitical issue.
+    \item Samsung and Intel compete at the leading edge with mixed results; Rapidus aims to enter.
+    \item Mature nodes and specialty processes matter for volume; China's foundries are expanding and SMIC reached 7~nm-class with DUV.
+  \end{itemize}
+\end{summarybox}

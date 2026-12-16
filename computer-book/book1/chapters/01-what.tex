@@ -1,0 +1,86 @@
+\chapter{What Is a Computer?}
+\label{ch:what}
+
+\epigraph{Computer science is no more about computers than astronomy is about telescopes.}{attributed to Edsger Dijkstra}
+
+Until about 1950, ``computer'' was a job title. Computers were people, very often women, who sat in rows at desks and did arithmetic by hand or with mechanical calculators: firing tables for artillery, tide predictions, the orbits of comets, actuarial tables for insurance companies. A large calculation was broken into small steps, each step written on a sheet, and the sheets passed from desk to desk. The work was organised so that no single computer needed to understand the whole problem. Each just followed instructions.
+
+That last sentence is the heart of the matter. A computer, human or electronic, is something that \emph{follows instructions mechanically}, without needing to understand what the instructions are for. This chapter unpacks that idea and builds the mental picture we'll use for the rest of the book.
+
+\section{Following rules without understanding}
+
+Here is a recipe for adding two numbers written in decimal, the one you learned at school: line up the digits, start on the right, add the two digits and any carry, write down the last digit of the result, carry the rest, move one place left, repeat. Nothing in that recipe requires you to know what a number \emph{is}. You could teach it to someone who believes the digits are decorative squiggles, and they would still get the right answer.
+
+A recipe like this, precise enough to be followed without judgment, is called an \term{algorithm}. The word comes from the name of the ninth-century Persian mathematician Muhammad ibn Musa al-Khwarizmi, whose book on Hindu--Arabic numerals taught Europe how to calculate with pen and paper instead of an abacus.
+
+The great discovery of the twentieth century, which we'll meet properly in \cref{ch:computation}, is that a surprisingly small set of mechanical abilities is enough to carry out \emph{any} algorithm whatsoever. You need to be able to:
+\begin{itemize}
+  \item store symbols somewhere (memory);
+  \item read a symbol and, depending on what it is, do one thing or another (decisions);
+  \item change a stored symbol (writing);
+  \item repeat (loops).
+\end{itemize}
+A machine with these abilities and enough memory can compute anything that any other machine can compute. It might be slower; it might need more memory; but given time, it gets there. Such a machine is called \term{universal}. Your phone is universal. So is your washing machine's controller in principle, though nobody bothers to reprogram it. So, remarkably, is a system of dominoes laid out cleverly enough, or the card game \emph{Magic: The Gathering}, or the rules of Conway's Game of Life.
+
+\begin{keyidea}
+  A computer is a machine that manipulates symbols according to rules. Once a machine can store symbols, test them, change them and repeat, it can in principle compute anything that any machine can. Everything else (speed, size, cost, energy) is engineering.
+\end{keyidea}
+
+\section{Symbols all the way down}
+
+If computers only shuffle symbols, how do they show films, steer aircraft and recognise faces? The answer is \term{encoding}. Anything that can be described precisely can be described with symbols, and anything described with symbols can be described with just two symbols, conventionally written 0 and 1. A letter becomes a number (in the common UTF-8 standard, ``A'' is 65, which is 01000001 in binary). A colour becomes three numbers for red, green and blue. A photograph becomes a grid of colours. A sound becomes a list of air-pressure measurements taken 48{,}000 times per second. A program itself, the list of instructions, is also just a pattern of 0s and 1s stored in the same memory as the data it works on.
+
+That last point deserves to be underlined, because it was one of the decisive ideas in the history of the field. Early electronic machines such as ENIAC (1945) were programmed by physically rewiring them with cables and switches, which could take days. The \term{stored-program} idea, worked out in 1945 and usually associated with John von Neumann, put the instructions in memory alongside the data. A program could then be loaded as quickly as data, and, more subtly, programs could read, write and generate other programs. Compilers, operating systems, viruses and app stores all depend on this.
+
+\section{Layers of abstraction}
+
+Nobody understands a modern computer all at once. It's too big. A high-end chip has more transistors than there are people on Earth, many times over, and the software running on it has hundreds of millions of lines of code. We cope by building in \term{layers}, where each layer hides the messy details of the one below and offers something simpler to the one above.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[node distance=0.12cm]
+    \node[layer, fill=accent!8] (a) {Applications: browser, game, spreadsheet};
+    \node[layer, below=of a, fill=accent!6] (b) {Programming languages and libraries};
+    \node[layer, below=of b, fill=accent!4] (c) {Operating system};
+    \node[layer, below=of c, fill=accent2!4] (d) {Instruction set architecture (ISA)};
+    \node[layer, below=of d, fill=accent2!7] (e) {Microarchitecture: pipelines, caches};
+    \node[layer, below=of e, fill=accent2!10] (f) {Logic gates and circuits};
+    \node[layer, below=of f, fill=accent2!13] (g) {Transistors};
+    \node[layer, below=of g, fill=accent2!16] (h) {Physics: electrons in silicon};
+    \draw[decorate, decoration={brace, amplitude=5pt}, thick, ink!60] ([xshift=4pt]a.north east) -- ([xshift=4pt]c.south east) node[midway, right=7pt, font=\sffamily\small, align=left] {software};
+    \draw[decorate, decoration={brace, amplitude=5pt}, thick, ink!60] ([xshift=4pt]e.north east) -- ([xshift=4pt]h.south east) node[midway, right=7pt, font=\sffamily\small, align=left] {hardware};
+    \node[font=\sffamily\scriptsize, accent, right=0.2cm of d] {$\leftarrow$ the contract};
+  \end{tikzpicture}
+  \caption{The tower of abstraction. Each layer relies only on the interface of the one below.}
+  \label{fig:layers}
+\end{figure}
+
+The most important seam in the tower is the \term{instruction set architecture}, or ISA: the vocabulary of basic instructions a processor promises to understand (``add these two numbers'', ``load this value from memory'', ``if this is zero, jump over there''). Software is written against the ISA; hardware designers are free to implement it however they like. That contract is why a program compiled for an Intel chip in 2005 still runs on an AMD chip in 2026, even though the two chips share almost nothing in their internal design, and why Apple could move its whole Mac line from Intel to its own ARM-based chips in 2020 with a translation layer smoothing the transition.
+
+\begin{intuition}[The restaurant]
+  A diner orders from a menu (the application). The waiter translates the order for the kitchen (the operating system). Chefs follow standard recipes (the ISA). How the kitchen is laid out, how many stoves it has, whether it preps vegetables in advance (the microarchitecture) is invisible to the diner, as long as the right dish arrives. Swap the kitchen for a bigger one and the menu doesn't change.
+\end{intuition}
+
+\section{What makes a computer fast?}
+
+Since any universal computer can compute what any other can, the practical differences between machines come down to three things: how many operations they can do per second, how quickly they can get data to where the operations happen, and how much energy each operation costs. A theme of this book is that the balance between those three has shifted over time. In the 1990s the main story was raw speed: clock rates rose from tens of megahertz to gigahertz. In the 2000s, power became the limit, and chips stopped speeding up their clocks and started adding cores. Today, for many workloads, including the large neural networks that power modern AI, the bottleneck is moving data: from memory to the processor, from chip to chip, from machine to machine. A modern AI chip spends far more energy shuttling numbers around than it does multiplying them.
+
+\begin{industry}[Orders of magnitude]
+  A rough sense of scale for 2026: a smartphone processor performs on the order of $10^{12}$ to $10^{13}$ simple operations per second; a single top-end AI accelerator around $10^{15}$ to $10^{16}$ low-precision operations per second; the largest AI training clusters link more than a hundred thousand such accelerators. ENIAC, in 1946, did about 5{,}000 additions per second. That's a factor of roughly a trillion in single-machine speed in eighty years, a rate of improvement no other technology in history comes close to.
+\end{industry}
+
+\section{Many kinds of computer}
+
+When people say ``computer'' they usually picture a laptop. But by count, most computers are invisible. A modern car contains a hundred or more small processors called \term{microcontrollers}. So do washing machines, credit cards (the chip on the card is a tiny computer), hearing aids, thermostats and toothbrushes. Tens of billions of microcontrollers ship every year. At the other end, a single data centre can hold hundreds of thousands of servers and consume as much electricity as a small city.
+
+And not every computer is digital, electronic, or even made of silicon. For centuries people computed with gears (the Antikythera mechanism, around 100~BCE, predicted eclipses with bronze gearwheels), with water flowing through pipes (the MONIAC, built in 1949, modelled the British economy hydraulically), and with continuously varying voltages (analog computers solved differential equations for rocket engineers into the 1960s). Today researchers compute with light, with superconducting circuits cooled close to absolute zero, with strands of DNA, with networks that mimic neurons. Part IV of this book surveys that landscape. The theory tells us they can't compute anything a Turing machine can't. But ``can't compute anything more'' is not the same as ``can't compute it faster or cheaper'', and that gap is where much of the excitement lies.
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item A computer follows instructions mechanically. A precise recipe of instructions is an algorithm.
+    \item A small set of abilities (store, test, change, repeat) is enough for universality: any such machine can compute what any other can.
+    \item Everything, including programs themselves, can be encoded in 0s and 1s. Storing programs as data was a decisive step.
+    \item Computers are built in layers of abstraction; the instruction set architecture is the key contract between hardware and software.
+    \item Practical performance is about operations per second, data movement and energy, and the balance among them has shifted over the decades.
+  \end{itemize}
+\end{summarybox}

@@ -1,0 +1,98 @@
+\chapter{Partitioning and Load Balancing}
+\label{ch:partitioning}
+
+\epigraph{Divide et impera.}{Attributed to Philip II of Macedon}
+
+Partitioning (sharding) is how systems scale beyond one machine's capacity. This chapter covers partitioning schemes in detail, consistent hashing and its alternatives, secondary indexes, rebalancing, request routing, hot spots, and load balancing for stateless services.
+
+\section{Goals}
+
+A partitioning scheme should spread data and load evenly, keep related data together when queries need it, minimise data movement when the cluster changes, and let clients find data cheaply. These goals conflict, and the right balance depends on the access pattern.
+
+\section{Key-range partitioning}
+
+Each partition holds a contiguous range of keys, with boundaries chosen to balance data size. Bigtable, HBase, Spanner, CockroachDB and TiKV do this, splitting a range in two when it grows too large or too hot, and merging small neighbours.
+
+Strengths: efficient range scans, ordered iteration, and locality (keys sharing a prefix live together, so a composite key like (\texttt{user\_id}, \texttt{timestamp}) keeps a user's events in one place). Weakness: sequential keys, such as timestamps or auto-incrementing IDs, send all inserts to the last partition. Remedies include prefixing keys with a hash or a bucket number, or using random identifiers (UUIDs), at the cost of losing ordering.
+
+\section{Hash partitioning}
+
+Hash each key and partition by hash value. Load spreads evenly regardless of key distribution, but range queries must be sent to every partition (\term{scatter--gather}). Cassandra combines both: a \term{partition key} is hashed to choose the partition, and within it rows are sorted by a \term{clustering key}, so queries for one partition key can scan ranges efficiently.
+
+\section{Consistent hashing and its relatives}
+
+\paragraph{Ring hashing.} Karger et al.\ (1997): hash nodes and keys onto a circle; each key belongs to the next node clockwise. Adding or removing a node moves only $\approx 1/n$ of keys. With one point per node, load is uneven: the expected maximum load is $\Oh(\log n)$ times the average. Placing each node at $k$ \term{virtual nodes} (Dynamo used many per node) smooths it.
+
+\paragraph{Rendezvous hashing} (highest random weight; Thaler and Ravishankar, 1996): for key $k$, compute $h(k, \text{node})$ for every node and pick the node with the largest value. No ring to maintain; perfect minimal disruption; but $\Oh(n)$ work per lookup.
+
+\paragraph{Jump consistent hash} (Lamping and Veach, Google, 2014): a few lines of code map a key to one of $n$ numbered buckets with perfect balance and minimal movement when $n$ grows, using no memory, but buckets can only be added or removed at the end.
+
+\paragraph{Fixed partition count.} Create many more partitions than nodes (say 1{,}024 for 10 nodes) and assign whole partitions to nodes. Adding a node steals some partitions from each existing one. Simple and widely used (Riak, Elasticsearch, Kafka, Couchbase), but the partition count must be chosen well in advance.
+
+\begin{worked}[How much data moves?]
+  A cluster of 10 nodes stores 50\,TB. Naive mod-$N$ hashing: going to 11 nodes, a key stays put only if $h \bmod 10 = h \bmod 11$, which happens for about 1 in 11 keys, so roughly 91\% of data, 45\,TB, moves. Consistent hashing or fixed partitions: the new node takes $1/11$ of the data, about 4.5\,TB. At 1\,GB/s of spare network bandwidth per node, that's 45{,}000\,s (12.5 hours) versus 4{,}500\,s (75 minutes), and the rebalancing traffic competes with production load in both cases.
+\end{worked}
+
+\section{Secondary indexes}
+
+Partitioning by primary key makes lookup by primary key fast. What about ``find all red cars''?
+\begin{itemize}
+  \item \textbf{Local (document-partitioned) indexes}: each partition indexes only its own data. Writes are cheap (one partition), but queries by the secondary key must scatter to all partitions. MongoDB, Cassandra and Elasticsearch use local indexes.
+  \item \textbf{Global (term-partitioned) indexes}: the index is itself partitioned by the indexed value, so all ``red'' entries live together. Queries are cheap, but a single write may need to update index partitions on other nodes, requiring either a distributed transaction or asynchronous (eventually consistent) index maintenance. DynamoDB's global secondary indexes are updated asynchronously.
+\end{itemize}
+
+\section{Rebalancing and routing}
+
+Rebalancing should be gradual and throttled. Fully automatic rebalancing can be dangerous: if a node is merely slow, the system may decide it's dead and start moving its data, adding load to an already stressed cluster and to the node itself. Many systems automate the plan but rate-limit the moves.
+
+Clients find partitions in one of three ways: contact any node, which forwards the request; go through a routing tier aware of the assignment; or cache the partition map in the client. The authoritative map usually lives in a consensus store (ZooKeeper, etcd, or the system's own metadata Raft group). Clients with stale maps get redirected and refresh.
+
+\section{Hot spots and skew}
+
+Even a perfect hash can't spread load if one key is extremely popular: a celebrity's profile, a viral product, a global counter. Remedies:
+\begin{itemize}
+  \item \textbf{Key splitting}: append a random suffix (0--99) to the hot key, spreading its writes over 100 partitions; readers must read all 100 and combine.
+  \item \textbf{Caching and replication}: serve hot reads from caches or extra read replicas.
+  \item \textbf{Adaptive splitting}: split a range based on load, not just size (CockroachDB and Spanner do load-based splitting).
+  \item \textbf{Request coalescing}: when many concurrent requests miss the cache for the same key, let one fetch it while the rest wait (``single-flight''), preventing a \term{thundering herd} on the backing store.
+\end{itemize}
+
+\section{Load balancing}
+
+For stateless services, load balancing is about choosing a backend per request.
+\begin{description}[leftmargin=1.2em, style=nextline]
+  \item[Layer 4 vs layer 7] Network (L4) balancers route TCP connections by address and port; application (L7) balancers parse HTTP and route individual requests, enabling per-request decisions and retries.
+  \item[Round robin and random] Simple, but ignore load differences.
+  \item[Least outstanding requests] Send to the backend with the fewest in-flight requests. Effective, but requires a global view, and many independent balancers can all pick the same lightly loaded backend at once.
+  \item[Power of two choices] Pick two random backends and choose the less loaded. Mitzenmacher's analysis (1996) showed that the maximum load drops from $\Theta(\log n/\log\log n)$ for one random choice to $\Theta(\log\log n)$, an exponential improvement, with only local information.
+  \item[Consistent hashing with bounded loads] Route each key to its hash owner unless that owner is over $(1+\varepsilon)$ times average load, then move on; used for cache affinity (Mirrokni, Thorup and Zadimoghaddam, 2016; adopted by Vimeo and HAProxy).
+\end{description}
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[ybar, width=9cm, height=4.4cm, bar width=12pt, ylabel={\small max load / avg}, symbolic x coords={random, two choices, least loaded},
+      xtick=data, ymin=0, ymax=3.2, axis lines=left, tick label style={font=\scriptsize}, label style={font=\small}, nodes near coords, every node near coord/.append style={font=\scriptsize}]
+      \addplot[fill=accent!60, draw=none] coordinates {(random,2.6) (two choices,1.3) (least loaded,1.1)};
+    \end{axis}
+  \end{tikzpicture}
+  \caption{Illustrative maximum load relative to average for 100 servers at high utilisation. Two random choices capture most of the benefit of a global view.}
+\end{figure}
+
+\paragraph{Global load balancing.} Across regions, DNS-based routing and \term{anycast} (announcing the same IP address from many locations, so the internet's routing delivers each user to the nearest) direct users to a nearby, healthy region. Content delivery networks use anycast extensively.
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Key-range partitioning supports scans but risks hot spots on sequential keys; hash partitioning spreads load but scatters ranges.
+    \item Ring, rendezvous and jump hashing, or fixed partition counts, limit data movement on membership changes.
+    \item Local secondary indexes make writes cheap and queries scatter; global indexes do the reverse.
+    \item Rebalance gradually; route via any node, a routing tier, or client-cached maps backed by a consensus store.
+    \item Hot keys need splitting, caching or coalescing; power-of-two-choices load balancing is simple and nearly optimal.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item With mod-$N$ hashing, what fraction of keys move when going from 4 to 5 nodes? From 100 to 101?
+  \item A social app partitions posts by \texttt{post\_id}. Users mostly view a single author's posts in time order. Propose a better partition and clustering key.
+  \item Implement rendezvous hashing in pseudocode. What happens to the assignment of keys when one of five nodes is removed?
+\end{exercises}

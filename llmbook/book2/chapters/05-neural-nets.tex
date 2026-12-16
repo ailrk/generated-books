@@ -1,0 +1,150 @@
+\chapter{Neural Networks and How They Learn}
+\label{ch:nn}
+
+\epigraph{What I cannot create, I do not understand.}{Richard Feynman}
+
+An LLM is a neural network: a large function built from simple pieces, with parameters set by gradient descent. This chapter builds up the idea from a single artificial neuron to the optimisers used to train trillion-parameter models.
+
+\section{A neuron}
+
+An artificial neuron takes a vector of inputs $\vect{x}$, computes a weighted sum plus a constant, and passes the result through a simple non-linear function $\sigma$:
+\begin{equation}
+  y = \sigma(\vect{w}\cdot\vect{x} + b).
+\end{equation}
+The weights $\vect{w}$ and bias $b$ are learned. The weighted sum asks ``how much does the input match the pattern $\vect{w}$?''; the non-linearity decides how to respond.
+
+\section{Layers and depth}
+
+Stack many neurons side by side and you get a \term{layer}, which is just a matrix multiplication followed by an element-wise non-linearity: $\vect{h} = \sigma(W\vect{x} + \vect{b})$. Stack layers one after another and you get a \term{multilayer perceptron} (MLP), the simplest deep network:
+\begin{equation}
+  \vect{h}_1 = \sigma(W_1\vect{x}+\vect{b}_1),\quad \vect{h}_2 = \sigma(W_2\vect{h}_1+\vect{b}_2),\quad \ldots,\quad \vect{y} = W_L\vect{h}_{L-1}+\vect{b}_L .
+\end{equation}
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[x=1.7cm, y=0.75cm, nd/.style={circle, draw=ink!60, fill=white, minimum size=5mm, inner sep=0}]
+    \foreach \i in {1,...,3} \node[nd, fill=paperbox] (x\i) at (0,\i+0.5) {};
+    \foreach \i in {1,...,4} \node[nd, fill=bluebox] (h\i) at (1,\i) {};
+    \foreach \i in {1,...,4} \node[nd, fill=bluebox] (g\i) at (2,\i) {};
+    \foreach \i in {1,...,2} \node[nd, fill=greenbox] (y\i) at (3,\i+1) {};
+    \foreach \i in {1,...,3} \foreach \j in {1,...,4} \draw[ink!30] (x\i) -- (h\j);
+    \foreach \i in {1,...,4} \foreach \j in {1,...,4} \draw[ink!30] (h\i) -- (g\j);
+    \foreach \i in {1,...,4} \foreach \j in {1,...,2} \draw[ink!30] (g\i) -- (y\j);
+    \node[font=\scriptsize\sffamily] at (0,0.3) {input};
+    \node[font=\scriptsize\sffamily] at (1.5,0.0) {hidden layers};
+    \node[font=\scriptsize\sffamily] at (3,1.3) {output};
+  \end{tikzpicture}
+  \caption{A small multilayer perceptron. Every line is a weight.}
+\end{figure}
+
+\section{Why non-linearity matters}
+
+Without $\sigma$, a stack of layers collapses into one matrix (\cref{ch:linalg}). The non-linearity is what lets depth add power. Common choices:
+\begin{itemize}
+  \item \textbf{ReLU}: $\sigma(z) = \max(0, z)$. It passes positive values and zeroes negatives: simple, fast, and the default for a decade.
+  \item \textbf{GELU} and \textbf{SiLU (Swish)}: smooth versions of ReLU, used in most modern Transformers.
+  \item \textbf{Gated units} such as SwiGLU multiply two linear projections, one passed through a non-linearity, letting the network learn ``if this, then pass that through.'' Most current LLMs use them in their MLP blocks.
+\end{itemize}
+
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[width=8cm, height=4.6cm, xmin=-4, xmax=3, ymin=-0.6, ymax=3, axis lines=middle,
+      tick label style={font=\scriptsize}, legend style={font=\scriptsize, draw=none, at={(0.02,0.98)}, anchor=north west}]
+      \addplot[thick, ink!50, domain=-4:3, samples=100] {max(0,x)};
+      \addplot[thick, accent, domain=-4:3, samples=100] {0.5*x*(1+tanh(0.7978845608*(x+0.044715*x^3)))};
+      \addplot[thick, accent2, dashed, domain=-4:3, samples=100] {x/(1+exp(-x))};
+      \legend{ReLU, GELU, SiLU}
+    \end{axis}
+  \end{tikzpicture}
+  \caption{Common activation functions. GELU and SiLU are smooth versions of ReLU that let a little negative signal through.}
+\end{figure}
+\begin{intuition}[Bending space, layer by layer]
+  Each layer applies a linear map (rotate, stretch, project) and then a non-linear ``fold'' (ReLU folds everything negative onto zero). Repeating this many times can bend and crease the input space into almost any shape. Problems that are tangled in the original space, like separating sentences that mean ``yes'' from those that mean ``no,'' become simple after enough folding.
+\end{intuition}
+
+The \term{universal approximation theorem} makes this formal: a network with even one hidden layer, if wide enough, can approximate any reasonable function as closely as you like. The theorem says nothing about how wide, or whether training will find the right weights. In practice depth is far more efficient than width, because each layer can build on features computed by earlier ones.
+
+\section{Learning as optimisation}
+
+Training means finding parameters $\theta$ that make the loss $\mathcal{L}(\theta)$ small. For an LLM, $\mathcal{L}$ is the average negative log-probability of the true next tokens (\cref{ch:prob}). The \term{gradient} $\nabla_\theta\mathcal{L}$ is the vector of partial derivatives, one per parameter, saying how much the loss would change if that parameter were nudged. It points in the direction of steepest increase. \term{Gradient descent} steps the other way:
+\begin{equation}
+  \theta \leftarrow \theta - \eta\,\nabla_\theta\mathcal{L}(\theta),
+\end{equation}
+with \term{learning rate} $\eta$. Too small and training crawls; too large and it overshoots and diverges.
+
+\paragraph{Mini-batches.} Computing the exact gradient over trillions of tokens for every step is impossible. Instead, each step uses a random \term{mini-batch} (for LLMs, millions of tokens) and computes the gradient on that alone. The estimate is noisy but unbiased, and the noise even seems to help find solutions that generalise well. This is \term{stochastic gradient descent} (SGD).
+
+\section{Backpropagation}
+
+How do we get the gradient for billions of parameters efficiently? By the chain rule of calculus, applied backwards through the network. Each operation in the forward pass knows how to pass gradients backwards: ``if my output should change by this much, here's how my inputs and weights should change.''
+
+\begin{worked}[Backprop on a tiny network]
+  Take a one-neuron ``network'' $y = w_2\,\mathrm{ReLU}(w_1x)$ with loss $\mathcal{L} = \tfrac12(y - t)^2$, where $t$ is the target. Let $x=2$, $w_1=0.5$, $w_2=3$, $t=1$.
+
+  \emph{Forward:} $a = w_1x = 1$; $h = \mathrm{ReLU}(a) = 1$; $y = w_2h = 3$; $\mathcal{L} = \tfrac12(3-1)^2 = 2$.
+
+  \emph{Backward}, applying the chain rule one step at a time:
+  \begin{align*}
+    \frac{\partial\mathcal{L}}{\partial y} &= y - t = 2, \\
+    \frac{\partial\mathcal{L}}{\partial w_2} &= \frac{\partial\mathcal{L}}{\partial y}\cdot h = 2, \qquad
+    \frac{\partial\mathcal{L}}{\partial h} = \frac{\partial\mathcal{L}}{\partial y}\cdot w_2 = 6, \\
+    \frac{\partial\mathcal{L}}{\partial a} &= \frac{\partial\mathcal{L}}{\partial h}\cdot \mathbf{1}[a>0] = 6, \qquad
+    \frac{\partial\mathcal{L}}{\partial w_1} = \frac{\partial\mathcal{L}}{\partial a}\cdot x = 12 .
+  \end{align*}
+  With learning rate $\eta = 0.05$: $w_2 \leftarrow 3 - 0.1 = 2.9$ and $w_1 \leftarrow 0.5 - 0.6 = -0.1$. Oops: $w_1$ is now negative, so the ReLU outputs zero and \emph{no gradient flows} at all. This ``dead neuron'' shows why learning rates matter and why smoother activations became popular.
+\end{worked}
+
+Backpropagation costs about twice as much as the forward pass, so a full training step costs about three times a forward pass. That's where the factor 6 in the ``$6ND$'' rule comes from: $2N$ operations per token forward, $4N$ backward. Software libraries such as PyTorch and JAX do all of this automatically (\term{automatic differentiation}): you write the forward computation, and the gradients come for free.
+
+\section{Better optimisers: momentum and Adam}
+
+Plain SGD has problems: it zigzags across narrow valleys, and a single learning rate suits some parameters but not others. Two ideas fix most of this.
+
+\paragraph{Momentum.} Keep a running average of recent gradients and step along that average, like a ball rolling downhill that builds up speed in consistent directions and damps out oscillations.
+
+\paragraph{Adaptive step sizes.} Keep a running average of each parameter's \emph{squared} gradients, and divide its step by the square root. Parameters with consistently large gradients take smaller steps; rarely updated ones take larger steps.
+
+\textbf{Adam} (2014) combines the two:
+\begin{align}
+  \vect{m} &\leftarrow \beta_1\vect{m} + (1-\beta_1)\,\vect{g}, &
+  \vect{v} &\leftarrow \beta_2\vect{v} + (1-\beta_2)\,\vect{g}^2, &
+  \theta &\leftarrow \theta - \eta\,\frac{\vect{m}}{\sqrt{\vect{v}}+\epsilon},
+\end{align}
+where $\vect{g}$ is the current gradient and squares and division are element-wise (the full version also corrects a start-up bias in $\vect{m}$ and $\vect{v}$). Its variant AdamW, which adds weight decay (a gentle pull of all weights toward zero), has been the default optimiser for LLMs for years. Newer optimisers such as Muon, which treat each weight matrix as a whole rather than as a bag of numbers, have shown efficiency gains and been adopted by some labs.
+
+Adam stores two extra numbers per parameter, so optimiser state roughly triples the memory needed during training: one reason training needs far more hardware than inference.
+
+\section{Learning-rate schedules}
+
+LLMs are almost never trained with a fixed learning rate. A typical schedule has a short \term{warm-up} (the rate ramps up from near zero over the first few thousand steps, while the optimiser's statistics settle), followed by a slow decay, often a cosine curve down to a small fraction of the peak. Lowering the rate at the end lets the model settle into a lower part of the loss landscape. Some labs use ``warmup--stable--decay'' schedules that hold the rate constant for most of training and decay sharply at the end, which makes it easier to extend training later.
+
+\section{Keeping deep networks trainable}
+
+Very deep networks are fragile: signals and gradients can shrink to nothing or blow up as they pass through many layers. Three tricks make depth workable, and all appear in every Transformer:
+\begin{itemize}
+  \item \textbf{Careful initialisation}: start weights at a scale that keeps activations roughly the same size from layer to layer.
+  \item \textbf{Normalisation}: rescale each token's vector to a standard size inside every block (LayerNorm, or the simpler RMSNorm).
+  \item \textbf{Residual connections}: each block \emph{adds} its output to its input, $\vect{x} \leftarrow \vect{x} + f(\vect{x})$, so information and gradients have a direct path through the whole network (\cref{ch:transformer}).
+\end{itemize}
+
+\section{Generalisation}
+
+A model that merely memorised its training data would be useless on new text. Classical statistics warned that models with more parameters than data points would \emph{overfit}. Yet modern networks have billions of parameters and generalise well. Several observations help explain this. Gradient descent seems to prefer simple solutions. Very large models show ``double descent,'' where test error first rises then falls again as size increases past the point of fitting the training data exactly. And LLMs usually see each training token only once or a few times, so there's little opportunity to memorise. Memorisation does happen for text that's repeated often in the data, such as famous quotes, licences and some copyrighted passages, which has legal and privacy implications.
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item A layer is a matrix multiplication plus a non-linearity; depth lets networks bend space into useful shapes.
+    \item Training is stochastic gradient descent on mini-batches; backpropagation computes gradients via the chain rule.
+    \item Forward $\approx 2N$, backward $\approx 4N$ operations per token: hence $6ND$ for training.
+    \item AdamW (momentum + adaptive steps) is the standard optimiser, with warm-up and decay schedules.
+    \item Initialisation, normalisation and residual connections make very deep networks trainable.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item In the worked example, redo the update with $\eta = 0.01$. Does the neuron survive?
+  \item Explain in your own words why momentum helps in a long, narrow valley.
+  \item A 7-billion-parameter model is trained with AdamW in 32-bit precision. Roughly how many gigabytes are needed just for the weights, gradients and two optimiser states?
+\end{exercises}

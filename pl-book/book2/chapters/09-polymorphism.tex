@@ -1,0 +1,130 @@
+\chapter{Polymorphism and Type Inference}
+\label{ch:poly}
+
+\epigraph{Type reconstruction is a remarkably useful idea.}{Robin Milner}
+
+The simply typed lambda calculus forces us to write a separate identity function for every type: $\tlam{x}{\Bool}{x}$, $\tlam{x}{\Bool\to\Bool}{x}$, and so on. Real languages need code that works at many types. This chapter develops \term{parametric polymorphism}, from Hindley--Milner type inference used in ML and Haskell to the more powerful System F, and then looks at ad-hoc polymorphism via type classes.
+
+\section{Type variables and substitution}
+
+Add type variables $\alpha, \beta, \ldots$ to types: $\tau ::= \alpha \mid \Bool \mid \tau_1 \to \tau_2$. A \term{type substitution} $S$ maps type variables to types; $S\tau$ applies it. The identity function has type $\alpha \to \alpha$, and every instance $S(\alpha\to\alpha)$, such as $\Bool\to\Bool$ or $(\beta\to\beta)\to(\beta\to\beta)$, is also a valid type for it. A type is \term{more general} than another if the second is an instance of the first.
+
+\section{Type inference as constraint solving}
+
+Given an \emph{unannotated} term, can we find a type for it? Hindley (1969, for combinatory logic) and Milner (1978, for ML) showed that we can always find a \term{principal type}: a most general type of which every other valid type is an instance.
+
+The algorithm has two parts. First, walk the term, inventing a fresh type variable for every unknown, and collect \term{equality constraints}. Second, solve the constraints by \term{unification} (J.~Alan Robinson, 1965, originally for theorem proving).
+
+\begin{worked}[Inferring the type of \texttt{twice}]
+For $\lam{f}{\lam{x}{f\,(f\,x)}}$:
+\begin{enumerate}
+  \item Assign $f : \alpha$, $x : \beta$.
+  \item $f\,x$: $f$ must be a function from $\beta$; let its result be $\gamma$. Constraint $\alpha = \beta \to \gamma$.
+  \item $f\,(f\,x)$: argument type is $\gamma$; result $\delta$. Constraint $\alpha = \gamma \to \delta$.
+  \item Whole term: $\alpha \to \beta \to \delta$.
+\end{enumerate}
+Unify: $\beta \to \gamma = \gamma \to \delta$ gives $\beta = \gamma$ and $\gamma = \delta$. Substituting: $(\beta\to\beta)\to\beta\to\beta$.
+\end{worked}
+
+\paragraph{Unification.} Given a set of equations $\{\tau_i = \tau_i'\}$, compute the most general substitution that makes each pair equal:
+\begin{itemize}
+  \item $\alpha = \alpha$: discard.
+  \item $\alpha = \tau$ with $\alpha$ not occurring in $\tau$: substitute $\tau$ for $\alpha$ everywhere and record it.
+  \item $\alpha = \tau$ with $\alpha$ occurring in $\tau$ (and $\tau \ne \alpha$): fail. This \term{occurs check} rejects infinite types such as $\alpha = \alpha \to \beta$, which is what $\lam{x}{x\,x}$ would need.
+  \item $\tau_1 \to \tau_2 = \tau_1' \to \tau_2'$: replace by $\tau_1 = \tau_1'$ and $\tau_2 = \tau_2'$.
+  \item $\Bool = \tau_1 \to \tau_2$: fail.
+\end{itemize}
+
+\section{Let-polymorphism}
+
+Inference alone gives each function a type with variables, but each use of a $\lambda$-bound variable must have a single type. In
+\[
+  (\lam{id}{(id\ 1,\ id\ \kw{true})})\ (\lam{x}{x})
+\]
+$id$ is used at $\Int \to \Int$ and $\Bool \to \Bool$, and inference fails. Milner's solution is to make $\kw{let}$ special:
+\[
+  \kw{let}\ id = \lam{x}{x}\ \kw{in}\ (id\ 1,\ id\ \kw{true})
+\]
+is accepted. At a $\kw{let}$, the inferred type $\alpha\to\alpha$ is \term{generalised} to a \term{type scheme} $\forall\alpha.\,\alpha\to\alpha$, and each use of $id$ \term{instantiates} the scheme with fresh variables:
+\begin{mathpar}
+  \inferrule{\hast{\Gamma}{e_1}{\tau_1} \\ \hast{\Gamma, x{:}\mathrm{gen}_\Gamma(\tau_1)}{e_2}{\tau_2}}{\hast{\Gamma}{\kw{let}\ x = e_1\ \kw{in}\ e_2}{\tau_2}}
+  \and
+  \inferrule{x{:}\forall\vec\alpha.\,\tau \in \Gamma}{\hast{\Gamma}{x}{\subst{\tau}{\vec\tau'}{\vec\alpha}}}
+\end{mathpar}
+where $\mathrm{gen}_\Gamma(\tau)$ quantifies the type variables of $\tau$ that are not free in $\Gamma$. Type schemes have quantifiers only at the outside: this restriction, called \term{rank-1} or \term{prenex} polymorphism, is what keeps inference decidable.
+
+\begin{history}[Algorithm W]
+  Milner's paper presented Algorithm W, which interleaves constraint generation and unification. Luis Damas proved in his 1984 thesis that it computes principal types, which is why the system is often called Damas--Hindley--Milner. Inference is theoretically expensive (DEXPTIME-complete, as Mairson and Kfoury--Tiuryn--Urzyczyn showed in 1990, using deeply nested \texttt{let}s), but in practice it is nearly linear.
+\end{history}
+
+\begin{pitfall}[The value restriction]
+  Let-generalisation is unsound with mutable references. If \texttt{r = ref []} were generalised to $\forall\alpha.\ \alpha\ \mathtt{list\ ref}$, one could store a list of integers and read it as a list of strings. ML's fix (Wright, 1995) is to generalise only \emph{syntactic values}, such as functions and constants. That is why OCaml sometimes shows weak type variables like \texttt{'\_weak1}.
+\end{pitfall}
+
+\section{System F}
+
+What if a polymorphic function is passed as an argument, as in the $\lambda$-bound $id$ above? \term{System F}, discovered by Girard (1972) and Reynolds (1974), makes type abstraction and application explicit:
+\[
+\begin{array}{rcl}
+\tau &::=& \alpha \mid \tau \to \tau \mid \forall\alpha.\,\tau \\
+e &::=& \cdots \mid \Lambda\alpha.\,e \mid e\,[\tau]
+\end{array}
+\]
+\begin{mathpar}
+  \inferrule{\hast{\Gamma, \alpha}{e}{\tau}}{\hast{\Gamma}{\Lambda\alpha.\,e}{\forall\alpha.\,\tau}}
+  \and
+  \inferrule{\hast{\Gamma}{e}{\forall\alpha.\,\tau}}{\hast{\Gamma}{e\,[\sigma]}{\subst{\tau}{\sigma}{\alpha}}}
+  \and
+  (\Lambda\alpha.\,e)\,[\sigma] \step \subst{e}{\sigma}{\alpha}
+\end{mathpar}
+The polymorphic identity is $\Lambda\alpha.\,\tlam{x}{\alpha}{x} : \forall\alpha.\,\alpha\to\alpha$, and now we can write
+\[
+  \tlam{id}{\forall\alpha.\,\alpha\to\alpha}{(id\,[\Int]\ 1,\ id\,[\Bool]\ \kw{true})}
+\]
+a \term{rank-2} type. System F is \term{impredicative}: $\forall\alpha.\,\tau$ quantifies over all types, including itself.
+
+System F is remarkably expressive. Natural numbers, lists, products and sums can all be encoded (Church encodings with types), for instance $\ty{Nat} = \forall\alpha.\,(\alpha\to\alpha)\to\alpha\to\alpha$. Every well-typed term still terminates (Girard, using his method of ``reducibility candidates''), so System F can express every function that second-order arithmetic can prove total. But Joe Wells proved in 1994 that type inference for System F is undecidable. Languages therefore use System F internally (GHC's Core is an extension of it) and ask programmers for annotations where higher-rank types are needed.
+
+\section{Parametricity}
+
+A polymorphic function can't inspect values of type $\alpha$; it must treat them uniformly. Reynolds's \term{abstraction theorem} (1983) makes this precise using logical relations, and Wadler's ``Theorems for free!'' (1989) draws out consequences:
+\begin{itemize}
+  \item Every total function of type $\forall\alpha.\,\alpha\to\alpha$ is the identity.
+  \item A function $r : \forall\alpha.\,\ty{List}\ \alpha \to \ty{List}\ \alpha$ commutes with $\mathit{map}$: $r \circ \mathit{map}\,f = \mathit{map}\,f \circ r$. It can only rearrange, drop or duplicate elements.
+\end{itemize}
+Parametricity underlies data abstraction (clients can't see through an abstract type) and justifies compiler optimisations like short-cut fusion in GHC.
+
+\section{Ad-hoc polymorphism and type classes}
+
+Some functions, like equality or printing, should work at many types but with different code for each. Haskell's \term{type classes} (Wadler and Blott, 1989) let one declare an interface and its instances:
+\begin{lstlisting}[language=Haskell]
+class Eq a where (==) :: a -> a -> Bool
+instance Eq Bool where
+  True == True = True; False == False = True; _ == _ = False
+member :: Eq a => a -> [a] -> Bool
+member x = any (== x)
+\end{lstlisting}
+The type $\mathtt{Eq\ a \Rightarrow a \to [a] \to Bool}$ is \term{qualified}: it holds for any $a$ that is an instance of \texttt{Eq}. The compiler implements this by \term{dictionary passing}: \texttt{member} takes a hidden extra argument, a record of the \texttt{Eq} methods for $a$. Type classes generalise to multi-parameter classes, functional dependencies and type families, and they inspired Rust's traits, Scala's implicits and given instances, Swift's protocols with associated types, and C++20's concepts.
+
+\section{Polymorphism in mainstream languages}
+
+Java and C\# \term{generics} are parametric polymorphism with bounded quantification (\cref{ch:subtyping}). Java implements them by \term{erasure}: generic types are checked at compile time and then erased, so \texttt{List<String>} and \texttt{List<Integer>} share one run-time class. C\# instead \term{reifies} them in the runtime. C++ \term{templates} are instantiated separately for each type (\term{monomorphisation}), as is Rust's generic code; this gives fast code at the cost of compile time and binary size. Go added generics in 2022 after a decade of debate, with a design influenced by the Featherweight Go calculus (Griesemer, Wadler and colleagues, 2020).
+
+\begin{summarybox}
+\begin{itemize}
+  \item Type inference generates equality constraints and solves them by unification with an occurs check.
+  \item Hindley--Milner generalises at $\kw{let}$ to type schemes; principal types always exist.
+  \item The value restriction keeps let-polymorphism sound with mutable state.
+  \item System F has explicit, first-class polymorphism; it is strongly normalising but inference is undecidable.
+  \item Parametricity gives ``theorems for free'' from types.
+  \item Type classes provide principled overloading via dictionary passing.
+\end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Infer the principal type of $\lam{f\,g\,x}{f\,(g\,x)}$ (function composition).
+  \item Show that unification fails for $\lam{x}{x\,x}$, and identify which step fails.
+  \item Write the Church encoding of booleans in System F, with its type $\forall\alpha.\,\alpha\to\alpha\to\alpha$. Using parametricity, argue there are exactly two such functions.
+  \item What free theorem does the type $\forall\alpha\,\beta.\,(\alpha\to\beta)\to\ty{List}\ \alpha\to\ty{List}\ \beta$ give?
+  \item Translate the \texttt{member} function above into explicit dictionary-passing style.
+\end{exercises}

@@ -1,0 +1,77 @@
+\chapter{The AI Stack: From Sand to Software}
+\label{ch:stack}
+
+\epigraph{During a gold rush, sell shovels.}{Old business saying}
+
+When people talk about ``the AI industry'' they usually mean the companies with chatbots. Those companies sit at the top of a tall tower of other businesses, each depending on the layers below. Understanding that tower, which people call the \term{AI stack}, is the key to understanding who has power, who makes money, and where things can break.
+
+\section{The layers}
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[layer/.style={draw=ink!60, fill=#1, text width=8.4cm, minimum height=0.78cm, font=\sffamily\small, align=center, rounded corners=1pt}]
+    \node[layer=greenbox] (l7) at (0,6.3) {\textbf{Applications}: chat apps, coding tools, enterprise software};
+    \node[layer=greenbox] (l6) at (0,5.4) {\textbf{Model developers}: OpenAI, Anthropic, Google, Meta, DeepSeek\ldots};
+    \node[layer=bluebox] (l5) at (0,4.5) {\textbf{Cloud platforms}: AWS, Microsoft Azure, Google Cloud, Oracle, ``neoclouds''};
+    \node[layer=bluebox] (l4) at (0,3.6) {\textbf{Data centres and energy}: buildings, cooling, power plants, grids};
+    \node[layer=paperbox] (l3) at (0,2.7) {\textbf{Chip designers}: Nvidia, AMD, Google (TPU), Amazon, Broadcom};
+    \node[layer=paperbox] (l2) at (0,1.8) {\textbf{Manufacturing}: TSMC (logic), SK hynix, Samsung, Micron (memory)};
+    \node[layer=paperbox] (l1) at (0,0.9) {\textbf{Tools and materials}: ASML (lithography), chemicals, wafers};
+    \draw[arr, accent] (5.0,0.6) -- node[right, font=\scriptsize\sffamily, align=left]{value\\flows\\up} (5.0,6.6);
+  \end{tikzpicture}
+  \caption{A simplified AI stack. Each layer depends on all those below it.}
+  \label{fig:stack}
+\end{figure}
+
+\paragraph{Tools and materials.} At the bottom are the machines that make chips. The most famous is the extreme ultraviolet (EUV) lithography machine, which prints the finest features on modern chips. Exactly one company in the world makes them: ASML, in the Netherlands. Each machine costs over \$150 million (newer versions considerably more) and is shipped in pieces on several cargo planes.
+
+\paragraph{Manufacturing.} Chips are designed by one company and manufactured by another. Almost every advanced AI chip, whoever designs it, is made by TSMC in Taiwan. The memory stacked beside the processor, called high-bandwidth memory or HBM, comes from just three companies: SK hynix and Samsung in South Korea, and Micron in the United States.
+
+\paragraph{Chip designers.} Nvidia dominates, with AMD a distant second. The big cloud companies also design their own chips: Google's TPUs, Amazon's Trainium, Microsoft's Maia and Meta's MTIA. They often work with Broadcom or Marvell to turn designs into products.
+
+\paragraph{Data centres and energy.} Chips are useless until they're installed in buildings with enormous power supplies and cooling systems. A large AI campus today draws as much electricity as a mid-sized city.
+
+\paragraph{Cloud platforms.} Most model developers don't own their data centres outright. They rent computing from Amazon Web Services, Microsoft Azure, Google Cloud or Oracle, or from a newer group of specialised ``neoclouds'' such as CoreWeave that rent out GPU capacity.
+
+\paragraph{Model developers.} The labs that train foundation models. A handful of frontier labs spend tens of billions of dollars a year; many smaller ones fine-tune or build on open models.
+
+\paragraph{Applications.} Everything people actually touch: chat assistants, coding tools, customer-service bots, writing aids, and AI features inside existing software.
+
+\section{Where the bottlenecks are}
+
+A stack is only as strong as its narrowest layer. For most of the boom, the narrowest layers have been near the bottom:
+
+\begin{itemize}
+  \item \textbf{One lithography supplier} (ASML).
+  \item \textbf{One leading-edge foundry} (TSMC), concentrated on one island 160\,km from mainland China.
+  \item \textbf{Three memory makers}, with HBM output sold out years ahead.
+  \item \textbf{Advanced packaging}, the step that bonds processor and memory together (TSMC's CoWoS), which was a bottleneck for much of 2023--2025.
+  \item \textbf{Electricity}, which by 2025--2026 had become the binding constraint on new data centres in many places.
+\end{itemize}
+
+\begin{keyidea}[Power follows scarcity]
+  The companies that control a bottleneck capture outsized profits and have outsized leverage. That's why Nvidia became, for a while, the most valuable company in the world, why governments treat ASML and TSMC as strategic assets, and why AI companies now sign deals with nuclear power plants.
+\end{keyidea}
+
+\section{Vertical integration}
+
+Because the stack is so interdependent, the biggest players try to own several layers. Google is the most integrated: it designs its own chips (TPUs), runs its own data centres and cloud, trains its own models (Gemini), and owns huge consumer applications (Search, Android, YouTube, Workspace). Microsoft, Amazon and Meta each own several layers. The frontier labs started at the model layer and have pushed downward into data centres (OpenAI's ``Stargate'' projects, Anthropic's multi-gigawatt compute deals) and upward into consumer and enterprise products.
+
+\begin{intuition}[Why everyone wants the layer below]
+  If you depend on a single supplier for something you can't do without, that supplier sets your margins. Every company in the stack is trying to reduce its dependence on the layer below (labs designing chips, clouds designing chips, chip designers investing in labs) while making the layer above depend more on it.
+\end{intuition}
+
+\section{Who captures the value?}
+
+In past technology waves, value moved around the stack over time. In the early PC era, hardware makers prospered; later, Microsoft and Intel captured most of the profit. In the internet era, infrastructure companies boomed in the late 1990s, then many collapsed, and the long-term winners were applications and platforms such as Google and Amazon.
+
+So far in the AI boom, most of the \emph{profit} has gone to the bottom of the stack (Nvidia, TSMC, the memory makers), while most of the \emph{revenue growth} at the top has gone straight back down the stack as spending on compute. Whether the top layers eventually earn enough to justify that spending is the central economic question of the boom, and we'll return to it in \cref{ch:capital}.
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item The AI stack runs from lithography machines and fabs up through chips, data centres, clouds, model labs and apps.
+    \item Several layers are dominated by one to three companies, which creates bottlenecks and leverage.
+    \item Big players try to own multiple layers; dependence on suppliers drives much strategic behaviour.
+    \item So far, profits have concentrated at the bottom of the stack.
+  \end{itemize}
+\end{summarybox}

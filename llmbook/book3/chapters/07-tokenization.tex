@@ -1,0 +1,122 @@
+\chapter{Tokenisation: Theory and Practice}
+\label{ch:tokenization}
+
+\epigraph{Everything should be made as simple as possible, but not simpler.}{Attributed to Albert Einstein}
+
+Tokenisation is the one component of an LLM that's usually not learned end to end, and it has outsized effects on efficiency, multilingual fairness, arithmetic and robustness. This chapter treats it as a research topic: the algorithms and their objectives, what makes a tokeniser good, and the push toward tokeniser-free models.
+
+\section{The problem}
+
+A tokeniser is a pair of maps: an encoder from strings to sequences over a vocabulary $\mathcal V$, and a decoder back. We want:
+\begin{enumerate}
+  \item \textbf{Losslessness}: decoding an encoding returns the original string. Byte-level fallbacks guarantee this.
+  \item \textbf{Compression}: short sequences, since compute and context both scale with length.
+  \item \textbf{Learnability}: tokens should be units the model can learn useful representations for, appearing often enough and aligning with meaningful structure.
+\end{enumerate}
+Compression and learnability conflict: a vocabulary of every frequent phrase compresses well but has many rare tokens with poorly trained embeddings.
+
+\section{Byte-pair encoding as greedy compression}
+
+BPE (Sennrich et al., 2016, adapting Gage, 1994) starts from bytes and repeatedly merges the most frequent adjacent pair. Each merge reduces the corpus length by the pair's count, so BPE is a \emph{greedy} algorithm for minimising the number of tokens needed to encode the training corpus with a fixed number of merges. Finding the optimal set of merges is NP-hard in general; greedy merging works well in practice.
+
+\paragraph{Pre-tokenisation.} Before BPE, text is split by a regular expression into chunks (words with leading spaces, runs of digits, punctuation), and merges are never allowed across chunk boundaries. This prevents tokens like ``\texttt{.\textvisiblespace The}'' and has large effects. For example, splitting numbers into individual digits or groups of three is done at this stage.
+
+\paragraph{Encoding.} New text is encoded by applying merges in learned priority order. This is deterministic but not necessarily the shortest encoding; and a string's encoding depends on context in ways that can surprise (``\texttt{\textvisiblespace hello}'' and ``\texttt{hello}'' are different tokens).
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[x=1.05cm, y=0.95cm, b/.style={tok, minimum width=0.7cm}]
+    \foreach \c [count=\i] in {l,o,w,e,s,t} \node[b] (c\i) at (\i,0) {\c};
+    \node[b, fill=accent2!20] (lo) at (1.5,1) {lo};
+    \node[b, fill=accent2!20] (es) at (4.5,1) {es};
+    \node[b, fill=accent!25] (low) at (2.2,2) {low};
+    \node[b, fill=accent!25] (est) at (5.0,2) {est};
+    \draw[ink!50] (c1.north) -- (lo.south) (c2.north) -- (lo.south) (c4.north) -- (es.south) (c5.north) -- (es.south);
+    \draw[ink!50] (lo.north) -- (low.south) (c3.north) -- (low.south) (es.north) -- (est.south) (c6.north) -- (est.south);
+    \foreach \y/\t in {0/bytes, 1/merges 1--2, 2/merges 3--4} \node[font=\scriptsize\sffamily, ink!60, anchor=west] at (6.7,\y) {\t};
+  \end{tikzpicture}
+  \caption{BPE builds tokens bottom-up: frequent adjacent pairs are merged in order, so \texttt{lowest} becomes \texttt{low}\,+\,\texttt{est}.}
+\end{figure}
+
+
+\section{Unigram language-model tokenisation}
+
+Kudo (2018) proposed a probabilistic alternative. Assume a vocabulary $\mathcal V$ with probabilities $p(v)$, and model a string's segmentation $\vect s = (s_1,\ldots,s_k)$ as independent draws: $p(\vect s) = \prod_i p(s_i)$. The probability of a string $x$ marginalises over its segmentations, $p(x) = \sum_{\vect s\in S(x)}p(\vect s)$.
+
+\begin{derivation}[Training by EM and pruning]
+  Start with a large candidate vocabulary (all frequent substrings).
+  \begin{enumerate}[leftmargin=1.4em]
+    \item \textbf{E-step}: for each training string, compute the posterior over segmentations under current $p(v)$ (efficiently by a forward--backward pass over the string's lattice), and accumulate the expected count of each token.
+    \item \textbf{M-step}: set $p(v)\propto$ expected count.
+    \item \textbf{Prune}: remove the tokens whose removal least reduces the total likelihood, keeping single characters for coverage.
+  \end{enumerate}
+  Repeat until the vocabulary reaches the target size. Encoding uses the Viterbi (most likely) segmentation, or samples segmentations as a regulariser during training (``subword regularisation'').
+\end{derivation}
+
+SentencePiece implements both BPE and Unigram, treating input as raw characters with whitespace encoded explicitly, which suits languages without spaces.
+
+\section{Measuring tokenisers}
+
+\begin{itemize}
+  \item \textbf{Fertility}: average tokens per word (or per character, for scripts without spaces). Lower is better for efficiency.
+  \item \textbf{Bytes per token}: the compression ratio, needed for converting losses to bits per byte (\cref{ch:lmproblem}).
+  \item \textbf{Parity}: the ratio of token counts for translations of the same content across languages. Petrov et al. (2023) found differences of up to an order of magnitude across languages for popular tokenisers.
+  \item \textbf{Downstream performance}: the ultimate test, but expensive, since it requires training models.
+\end{itemize}
+
+\begin{worked}[The cost of poor parity]
+  Suppose a sentence takes 20 tokens in English and 80 in another language. With attention cost quadratic in length, a full-context document in that language costs up to 16 times more attention compute per unit of content, fits a quarter as much content in the window, and costs four times as much under per-token pricing. Each word's meaning is also spread over four tokens, so the model must spend layers reassembling it.
+\end{worked}
+
+\section{Vocabulary size and scaling}
+
+Larger vocabularies shorten sequences but add embedding parameters and dilute training signal per token. Studies of vocabulary scaling (for example, Tao et al., 2024) suggest the compute-optimal vocabulary grows with model size, and that many models have used vocabularies smaller than optimal. Since 2023 vocabularies have grown from about 32k--50k to 128k--256k.
+
+\paragraph{Under-trained tokens.} Tokens that are frequent in the tokeniser's corpus but rare in the model's training data get poorly trained embeddings, producing ``glitch tokens.'' Land and Bartolo (2024) gave methods to detect them automatically from embedding statistics.
+
+\section{Tokenisation and capabilities}
+
+\paragraph{Arithmetic.} Number tokenisation strongly affects arithmetic. Right-to-left grouping of digits in threes (aligning with place value) or single-digit tokenisation improves arithmetic substantially over left-to-right BPE merges, which produce inconsistent chunkings.
+
+\paragraph{Character-level tasks.} Spelling, counting letters, rhyming and anagrams require knowing a token's characters, which the model must learn indirectly. Probing shows models do learn token spellings, imperfectly.
+
+\paragraph{Robustness.} Small perturbations (a typo, an extra space, unusual capitalisation) can change tokenisation drastically, so the model sees a very different input. Adversarial attacks exploit this.
+
+\section{Tokeniser-free models}
+
+The alternative is to model bytes directly. The difficulty is length: bytes are about four times longer than tokens. Approaches:
+\begin{itemize}
+  \item \textbf{Byte-level Transformers with downsampling}: compress byte sequences into shorter latent sequences inside the model (CANINE, Charformer, MegaByte).
+  \item \textbf{Dynamic patching}: the Byte Latent Transformer (Pagnoni et al., 2024) groups bytes into variable-length patches based on the entropy of a small byte-level model's next-byte predictions, spending more computation where text is unpredictable. At matched compute it matched token-based models, with better robustness.
+  \item \textbf{Learned tokenisation} jointly with the model, a long-sought goal.
+\end{itemize}
+
+\begin{keyidea}
+  BPE is greedy compression with a frozen vocabulary chosen before the model ever trains. It is a remarkably good heuristic, but its choices leak into everything downstream: cost, fairness across languages, arithmetic, spelling and robustness. Learned, adaptive segmentation is one of the more likely architectural changes of the coming years.
+\end{keyidea}
+
+\section{Research frontier}
+
+\begin{itemize}
+  \item End-to-end learned tokenisation at frontier scale.
+  \item Fair multilingual tokenisation without sacrificing English efficiency.
+  \item Theory linking tokenisation to learnability. Some work shows that, for certain processes, tokenisation lets Transformers learn what they otherwise can't (Rajaraman et al., 2024).
+\end{itemize}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Tokenisers trade compression against learnability, with byte fallbacks for losslessness.
+    \item BPE greedily minimises corpus length; Unigram fits a probabilistic segmentation model by EM and pruning.
+    \item Fertility, bytes per token and cross-lingual parity measure tokenisers; parity gaps can be tenfold.
+    \item Tokenisation shapes arithmetic, character-level tasks and robustness.
+    \item Byte-level models with dynamic patching are a promising tokeniser-free route.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Run three BPE merges by hand on the corpus \texttt{aaabdaaabac}. What is the final token sequence?
+  \item Explain why BPE's greedy merges might not minimise corpus length for a fixed number of merges. Construct a small counterexample if you can.
+  \item $\star$ Describe the forward--backward computation for the expected count of a token under the Unigram model for a single string.
+\end{exercises}
+
+\section*{Notes and references}
+Sennrich, Haddow and Birch (2016); Kudo (2018); Kudo and Richardson, ``SentencePiece'' (2018); Petrov et al., ``Language Model Tokenizers Introduce Unfairness Between Languages'' (2023); Singh and Strouse, ``Tokenization Counts'' (2024), on arithmetic; Pagnoni et al., ``Byte Latent Transformer'' (2024); Land and Bartolo, ``Fishing for Magikarp'' (2024).

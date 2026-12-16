@@ -1,0 +1,131 @@
+\chapter{Attention}
+\label{ch:attention}
+
+\epigraph{Attention is all you need.}{Vaswani et al., 2017}
+
+Attention is the mechanism that lets each token in a sequence gather information from other tokens. It's the defining component of the Transformer and the main reason LLMs can use long contexts. This chapter builds it up carefully, computes it by hand on a tiny example, and looks at the patterns real models learn.
+
+\section{The idea: a soft lookup}
+
+Think of an ordinary dictionary lookup: you have a \emph{query}, you compare it against \emph{keys}, and when one matches you return its \emph{value}. Attention is a soft, differentiable version. Instead of returning the single best match, it returns a weighted blend of all the values, with more weight on keys that match the query better.
+
+For each token $i$, the model computes three vectors from its current representation $\vect{x}_i$, using three learned matrices:
+\begin{equation}
+  \vect{q}_i = W_Q\vect{x}_i \ \ (\text{query}), \qquad
+  \vect{k}_i = W_K\vect{x}_i \ \ (\text{key}), \qquad
+  \vect{v}_i = W_V\vect{x}_i \ \ (\text{value}).
+\end{equation}
+Then token $i$'s output is
+\begin{equation}
+  \vect{o}_i = \sum_j \alpha_{ij}\,\vect{v}_j, \qquad
+  \alpha_{ij} = \frac{\exp(\vect{q}_i\cdot\vect{k}_j/\sqrt{d_k})}{\sum_{j'}\exp(\vect{q}_i\cdot\vect{k}_{j'}/\sqrt{d_k})} .
+\end{equation}
+The weights $\alpha_{ij}$ are a softmax over the scaled dot products: for each $i$ they're positive and sum to one. In matrix form, for all tokens at once:
+\begin{equation}
+  \boxed{\;\mathrm{Attention}(Q,K,V) = \softmax\!\Big(\frac{QK^\top}{\sqrt{d_k}} + M\Big)V\;}
+\end{equation}
+where $M$ is a \emph{mask} explained below.
+
+\begin{intuition}[Why separate queries, keys and values?]
+  Using three different projections lets a token \emph{look for} one thing, \emph{advertise} another, and \emph{hand over} a third. A pronoun's query might ask ``which earlier noun is a plausible referent?''; a noun's key advertises ``I'm a singular, animate noun''; and its value carries the information worth copying, such as the noun's identity and properties. If a single vector played all three roles, these jobs would interfere.
+\end{intuition}
+
+\section{A worked example}
+
+\begin{worked}[Attention by hand]
+  Three tokens, ``the cat sat,'' with 2-dimensional keys, values and queries (we skip the projections and give the vectors directly). We compute the output for the last token, ``sat.''
+  \begin{align*}
+    &\text{query:} && \vect{q}_{\text{sat}} = (1,0),\\
+    &\text{keys:} && \vect{k}_{\text{the}} = (0,1),\quad \vect{k}_{\text{cat}} = (2,1),\quad \vect{k}_{\text{sat}} = (1,1),\\
+    &\text{values:} && \vect{v}_{\text{the}} = (1,0),\quad \vect{v}_{\text{cat}} = (0,2),\quad \vect{v}_{\text{sat}} = (1,1).
+  \end{align*}
+  \begin{enumerate}[leftmargin=1.4em]
+    \item \textbf{Scores} $\vect{q}\cdot\vect{k}$: the $\to 0$, cat $\to 2$, sat $\to 1$.
+    \item \textbf{Scale} by $\sqrt{d_k}=\sqrt2\approx1.414$: $0,\ 1.414,\ 0.707$.
+    \item \textbf{Softmax}: $e^0=1$, $e^{1.414}\approx4.11$, $e^{0.707}\approx2.03$; sum $\approx7.14$; weights $\approx(0.14,\ 0.58,\ 0.28)$.
+    \item \textbf{Blend values}: $0.14(1,0) + 0.58(0,2) + 0.28(1,1) \approx (0.42,\ 1.44)$.
+  \end{enumerate}
+  ``Sat'' attends mostly to ``cat'' (its subject), and its output is dominated by cat's value vector. In a real model this output is added to the residual stream of ``sat,'' enriching it with information about who did the sitting.
+\end{worked}
+
+\section{Why divide by $\sqrt{d_k}$?}
+
+If the entries of $\vect{q}$ and $\vect{k}$ are roughly independent with variance 1, their dot product is a sum of $d_k$ such products, so its variance is about $d_k$. With $d_k = 128$, raw scores would typically be around $\pm11$, large enough that softmax puts nearly all weight on one token and gradients vanish. Dividing by $\sqrt{d_k}$ brings the variance back to about 1, keeping attention soft enough to learn.
+
+\section{Causal masking}
+
+A language model predicts each token from the ones before it. During training we process a whole sequence in parallel, so we must stop each position from peeking at future tokens. The mask $M$ adds $-\infty$ to every score where $j > i$, which softmax turns into zero weight:
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[scale=0.55]
+    \foreach \i in {0,...,4} \foreach \j in {0,...,4} {
+      \pgfmathparse{\j<=\i ? 1 : 0}
+      \ifnum\pgfmathresult=1 \fill[accent!55] (\j,-\i) rectangle ++(1,-1);
+      \else \fill[ink!8] (\j,-\i) rectangle ++(1,-1); \fi
+      \draw[white, thick] (\j,-\i) rectangle ++(1,-1);
+    }
+    \foreach \w [count=\k from 0] in {The,cat,sat,on,the} {
+      \node[font=\scriptsize\ttfamily, anchor=east] at (-0.1,-\k-0.5) {\w};
+      \node[font=\scriptsize\ttfamily, rotate=60, anchor=west] at (\k+0.3,0.15) {\w};
+    }
+    \node[font=\scriptsize\sffamily, align=left, anchor=west] at (5.6,-2.5) {coloured: allowed\\grey: masked (future)};
+  \end{tikzpicture}
+  \caption{The causal mask. Row = the token doing the attending; column = the token attended to.}
+\end{figure}
+
+This one trick lets a Transformer train on every position of a sequence simultaneously, a sequence of 8{,}000 tokens gives 8{,}000 prediction problems in a single pass, which is a big part of why training is so efficient.
+
+\section{Multi-head attention}
+
+A single attention operation computes one weighting per token. But a token may need several kinds of information at once: its syntactic head, the referent of a pronoun, the previous token, the current topic. So each layer runs several attention \term{heads} in parallel, each with its own smaller $W_Q, W_K, W_V$. A model with width $d = 4096$ might use 32 heads of dimension 128. Their outputs are concatenated and multiplied by an output matrix $W_O$, which mixes them back into the residual stream.
+
+\begin{worked}[Parameter count of an attention layer]
+  With $d=4096$ and full-size projections, $W_Q$, $W_K$, $W_V$ and $W_O$ are each $4096\times4096$: $4\times 16.8\text{M}\approx 67$ million parameters per layer. (Many modern models shrink $W_K$ and $W_V$ using grouped-query attention, \cref{ch:variants}.)
+\end{worked}
+
+\section{What heads learn}
+
+Researchers inspecting trained models have found heads with recognisable jobs:
+\begin{itemize}
+  \item \textbf{Previous-token heads} that attend to the immediately preceding token.
+  \item \textbf{Syntactic heads} that link verbs to their subjects or objects, and adjectives to nouns.
+  \item \textbf{Induction heads}, perhaps the most important discovery: they implement the rule ``if the current token is A, and earlier in the context A was followed by B, then predict B.'' This is a basic form of in-context copying and pattern completion. Researchers at Anthropic found that induction heads form abruptly at a particular point in training, at the same moment as a jump in the model's ability to learn from its context, and argued they're a key mechanism behind in-context learning.
+\end{itemize}
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}
+    \foreach \w [count=\i] in {Mr,Dursley,was,\ldots,Mr} \node[tok] (t\i) at (\i*1.5,0) {\w};
+    \node[tok, fill=accent!20] (t6) at (9,0) {?};
+    \draw[arr, accent2] (t5.north) to[out=140,in=40] node[above, font=\scriptsize\sffamily]{1. find earlier ``Mr''} (t1.north);
+    \draw[arr, accent] (t2.south) to[out=-40,in=-140] node[below, font=\scriptsize\sffamily]{2. copy what followed it: ``Dursley''} (t6.south);
+  \end{tikzpicture}
+  \caption{An induction head: find the previous occurrence of the current token, and predict what came after it.}
+\end{figure}
+
+\section{Self-attention and cross-attention}
+
+In \term{self-attention}, queries, keys and values all come from the same sequence. This is what decoder-only LLMs use. In \term{cross-attention}, queries come from one sequence and keys and values from another. The original Transformer used it for translation (the decoder attending to the encoded source sentence), and some multimodal models use it to attend from text to image features.
+
+\section{The cost of attention}
+
+For a sequence of $n$ tokens, the score matrix $QK^\top$ has $n^2$ entries. Computing it takes about $2n^2d$ operations per layer, and storing it naïvely takes $n^2$ memory per head. For $n=1{,}000$ that's fine; for $n=1{,}000{,}000$ it's a trillion entries per head per layer. This quadratic cost is the main obstacle to very long contexts, and \cref{ch:variants} describes the many techniques for working around it, from memory-efficient implementations (FlashAttention) to sparse and linear alternatives.
+
+During generation, the keys and values of past tokens never change, so they're stored in a \term{KV cache} and reused. Each new token then costs attention proportional to $n$ rather than $n^2$, but the cache itself grows with context length and becomes a major memory cost (\cref{ch:inference}).
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Attention is a soft lookup: queries compared with keys produce weights that blend values.
+    \item $\mathrm{Attention}(Q,K,V)=\softmax(QK^\top/\sqrt{d_k}+M)V$; the $\sqrt{d_k}$ keeps softmax from saturating.
+    \item Causal masking lets a model train on every position of a sequence in parallel.
+    \item Multiple heads learn distinct relationships; induction heads enable in-context copying.
+    \item Attention costs $O(n^2)$ in sequence length, the central challenge for long contexts.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Redo the worked example for the query $\vect{q}_{\text{sat}} = (0,1)$. Which token gets the most weight now?
+  \item Why would attention without the causal mask make next-token training trivial?
+  \item How many entries are in a single head's attention matrix for a 128{,}000-token context? At 2 bytes each, how much memory is that?
+\end{exercises}

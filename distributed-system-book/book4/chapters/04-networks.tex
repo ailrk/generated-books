@@ -1,0 +1,54 @@
+\chapter{Cables, Exchanges and the Edge}
+\label{ch:networks}
+
+\epigraph{The internet is a series of tubes.}{Senator Ted Stevens, 2006 (widely mocked, not entirely wrong)}
+
+The cloud's data centres are useless without the networks that connect them to each other and to users. This chapter looks at the physical internet: submarine cables, terrestrial fibre, internet exchange points, and content delivery networks, and at the economic and political forces shaping them.
+
+\section{Submarine cables}
+
+About 99\% of intercontinental internet traffic travels through submarine fibre-optic cables, not satellites. By 2026 there were more than 500 active or planned cable systems, totalling well over a million kilometres. A modern cable contains a handful of fibre pairs, each carrying tens of terabits per second, protected by steel armour near shore and little more than a garden-hose-thick jacket in the deep ocean. Repeaters every 50--100\,km, powered through the cable itself, amplify the light.
+
+\paragraph{Who owns them.} Cables were historically built by consortia of telecom operators. Since the mid-2010s, content and cloud companies (Google, Meta, Microsoft and Amazon) have become the dominant investors, owning or co-owning a large share of new capacity. Google alone has invested in dozens of cables, some wholly owned (named after pioneers: Curie, Dunant, Grace Hopper, Equiano). For hyperscalers, owning cables secures capacity between their own regions at predictable cost.
+
+\paragraph{Faults.} Around 150--200 cable faults occur each year, mostly from fishing gear and ship anchors; a global fleet of a few dozen specialised repair ships fixes them, often taking days to weeks. Concentrated landing points and narrow passages (the Red Sea, the Strait of Malacca, the English Channel, Luzon Strait) are vulnerable: in early 2024, several cables in the Red Sea were cut, reportedly by the anchor of a ship disabled in an attack, affecting traffic between Europe, Asia and East Africa; repeated cable and pipeline damage in the Baltic Sea in 2023--2025, involving ships dragging anchors, led NATO to step up patrols.
+
+\begin{intuition}[The redundancy is real, but finite]
+  Routing protocols reroute traffic around a cut cable automatically, just as packet switching was designed to. But capacity on remaining routes is limited, and some countries and islands depend on one or two cables. When Tonga's only international cable was severed by a volcanic eruption in January 2022, the country was largely offline for weeks. Redundancy at the global level can coexist with fragility at the local level.
+\end{intuition}
+
+\section{Geopolitics of cables}
+
+Cables have become a theatre of US--China competition. The US has blocked or rerouted several cables that would have landed in Hong Kong or involved Chinese equipment vendors (HMN Technologies, formerly Huawei Marine), and in 2025 the US Federal Communications Commission moved to restrict cables using equipment from ``foreign adversaries.'' China has promoted its own cable projects under the Digital Silk Road. Security agencies worry about both sabotage and espionage at landing stations. Several governments now treat cable landing stations as critical national infrastructure.
+
+\section{Satellites}
+
+Low-earth-orbit constellations, led by SpaceX's Starlink (with several million subscribers and thousands of satellites by 2026), Amazon's Project Kuiper and others, provide connectivity where fibre doesn't reach, and backup when cables fail. Their capacity is small compared with the cable system, but their strategic importance, shown vividly in Ukraine, is large. Laser links between satellites can, over very long distances, offer lower latency than fibre because light travels faster in a vacuum than in glass.
+
+\section{Internet exchange points and peering}
+
+Networks exchange traffic at \term{internet exchange points} (IXPs), where many networks connect to a shared switching fabric, and through private interconnections in colocation buildings. Large IXPs such as DE-CIX Frankfurt, AMS-IX Amsterdam and LINX London carry peak traffic measured in tens of terabits per second. \term{Peering} (exchanging traffic without payment, because both sides benefit) and \term{transit} (paying a larger network to reach the rest of the internet) are the two basic economic arrangements. As content companies built their own global networks, more and more traffic flowed directly from a hyperscaler or CDN to a user's access network, bypassing the traditional ``backbone'' carriers: the internet became flatter.
+
+\section{Content delivery networks and the edge}
+
+A \term{content delivery network} caches content and runs code in hundreds of locations close to users. Akamai, founded in 1998, pioneered the industry; Cloudflare, Fastly, and the hyperscalers' own CDNs (Amazon CloudFront, Azure Front Door, Google's edge network) followed. Netflix and Google place caching servers inside internet service providers' networks. CDNs also absorb distributed denial-of-service attacks and provide web application firewalls, which makes them security infrastructure as well.
+
+CDNs are another concentration point. A large share of the world's most visited websites sit behind a few CDNs. When Cloudflare had a major outage on 18 November 2025, triggered by an oversized configuration file in its bot-management system, a long list of popular services, including major AI chatbots and social networks, became unreachable for several hours. Fastly's June 2021 outage, triggered by a single customer's configuration change that exposed a software bug, briefly took down news sites and government portals around the world.
+
+\section{DNS}
+
+The Domain Name System translates names into addresses. It is famously decentralised in design, with a hierarchy of root, top-level-domain and authoritative servers, yet in practice many organisations depend on a few managed DNS providers. The October 2016 attack on Dyn, a DNS provider, by the Mirai botnet of compromised cameras and routers made Twitter, Netflix, Reddit and others unreachable for much of the US East Coast. Book~I and Book~II described how, in October 2025, a DNS automation fault inside AWS triggered one of the largest outages in cloud history. DNS is a recurring single point of failure precisely because everything depends on it and it is so often taken for granted.
+
+\begin{keyidea}[Decentralised protocols, centralised practice]
+  The internet's protocols were designed to be decentralised and to route around damage. Economic forces (economies of scale, convenience, security services) have concentrated actual traffic and dependencies onto a few cloud providers, CDNs and DNS operators. The protocols still route around damage; the companies, sometimes, do not.
+\end{keyidea}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Submarine cables carry almost all intercontinental traffic; hyperscalers are now the main investors; faults are common and chokepoints vulnerable.
+    \item Cables are a front in US--China competition and a target for sabotage concerns.
+    \item Satellites complement cables, especially for remote areas and resilience.
+    \item IXPs and peering link networks; hyperscaler and CDN networks have flattened the internet.
+    \item CDNs and DNS providers are concentration points whose outages ripple across the web.
+  \end{itemize}
+\end{summarybox}

@@ -1,0 +1,91 @@
+\chapter{The Warehouse-Scale Computer}
+\label{ch:datacenter}
+
+\epigraph{The datacenter is the computer.}{Luiz Andr\'e Barroso and Urs H\"olzle, 2009}
+
+A modern data centre is not a room full of computers; it is one computer the size of a warehouse, with its own power plant connection, cooling system, network and operating software. This chapter explains how these machines are built and run, what they cost, and how the AI boom is transforming them.
+
+\section{Anatomy}
+
+A large data centre holds tens to hundreds of thousands of servers in \term{racks}, each rack a frame about two metres tall with 20--40 servers plus a top-of-rack network switch. Racks are arranged in rows with hot and cold aisles. The building also contains:
+
+\begin{itemize}
+  \item \textbf{Power}: high-voltage grid connections, transformers, uninterruptible power supplies (batteries) and diesel generators for backup, and distribution to each rack.
+  \item \textbf{Cooling}: chillers, cooling towers or evaporative systems, air handlers, and increasingly liquid-cooling loops to the chips.
+  \item \textbf{Network}: a fabric of switches (typically a Clos or fat tree) connecting every server to every other with high bisection bandwidth, plus links to the internet and to other data centres.
+\end{itemize}
+
+\section{Efficiency: PUE}
+
+\term{Power usage effectiveness} is total facility power divided by IT equipment power. A PUE of 2.0 means half the energy goes to cooling and power losses. Typical enterprise data centres in the 2000s were around 2.0; Google and other hyperscalers drove theirs to about 1.1 through hot-aisle containment, higher operating temperatures, free cooling with outside air or water, efficient power distribution, and in Google's case machine-learning control of cooling (2016). PUE says nothing about how efficiently the IT equipment itself computes, which is where most remaining gains lie.
+
+\section{Cost structure}
+
+Barroso and H\"olzle's analysis divides costs into capital (buildings, power and cooling infrastructure, servers, network) and operating expenses (electricity, staff, maintenance). For conventional cloud data centres, servers dominate; infrastructure costs on the order of \$10 million per megawatt of critical load. For AI data centres, accelerators dominate overwhelmingly: a rack of the latest AI GPUs can cost several million dollars, and a gigawatt-scale AI campus implies tens of billions of dollars of chips.
+
+\begin{worked}[Total cost of ownership for a GPU]
+  An accelerator costs \$30{,}000 and draws 1~kW (including its share of CPU, memory and network); the facility has PUE 1.2; power costs \$0.07/kWh; depreciation is over 5 years. Annual depreciation: \$6{,}000. Annual electricity: $1.2\times8760\times0.07\approx\$736$. So hardware is about 90\% of the cost; electricity, about 10\%. Cheap power matters for siting, but utilisation (keeping that \$30{,}000 chip busy) matters far more.
+\end{worked}
+
+\section{Software for warehouse-scale computers}
+
+Google's early insight (late 1990s) was to build from cheap, unreliable commodity hardware and make software tolerate failures. At scale, failure is constant: with 10{,}000 servers each failing once every three years, roughly ten fail every day. The software stack includes:
+
+\begin{itemize}
+  \item \textbf{Cluster managers} that schedule jobs across thousands of machines (Google's Borg, 2003 onward, published 2015; its open descendant Kubernetes).
+  \item \textbf{Distributed storage}: GFS (2003), Colossus; Bigtable (2006); Amazon's Dynamo (2007) and S3; Spanner (2012), a globally distributed database using GPS and atomic clocks to bound clock uncertainty.
+  \item \textbf{Batch and stream processing}: MapReduce (2004), Hadoop, Spark, Flink, Beam.
+  \item \textbf{Replication and consensus}: Paxos and Raft to keep replicas consistent.
+\end{itemize}
+
+The sibling volume on distributed systems in this series treats these in depth.
+
+\begin{intuition}[The tail at scale]
+  If a web request fans out to 100 servers and each is slow 1\% of the time, then 63\% of requests hit at least one slow server. Dean and Barroso's ``The Tail at Scale'' (2013) argued that at warehouse scale, rare slowdowns dominate user-visible latency, and that systems must be designed to tolerate them, for instance by sending backup requests to a second replica after a short delay.
+\end{intuition}
+
+\section{The cloud business}
+
+Cloud computing sells this machine by the hour, second or request. Amazon Web Services (launched 2006) leads, followed by Microsoft Azure and Google Cloud; Alibaba, Oracle and others follow. Cloud revenue across the major providers was in the hundreds of billions of dollars by the mid-2020s. The economics rely on scale: hyperscalers design their own servers (Open Compute Project, founded by Facebook in 2011, open-sourced many designs), their own chips (Graviton CPUs, Nitro cards, TPUs), and negotiate directly with component makers.
+
+\section{The AI data centre}
+
+AI changed data-centre design faster than anything before it:
+
+\begin{itemize}
+  \item \textbf{Power density}: traditional racks drew 5--15~kW. AI racks such as Nvidia's GB200 NVL72 draw around 120--130~kW, with roadmaps toward 600~kW and beyond.
+  \item \textbf{Liquid cooling}: air can't remove that much heat. Direct-to-chip liquid cooling (cold plates on the processors, coolant distribution units per row) became standard for AI racks around 2024--25; immersion cooling is used in some deployments.
+  \item \textbf{Scale}: training clusters grew from thousands of GPUs (2020) to around 100{,}000 (2024) and several hundred thousand (2025--26), in campuses of hundreds of megawatts to more than a gigawatt.
+  \item \textbf{Networking}: back-end networks dedicated to accelerator traffic, separate from the front-end network.
+  \item \textbf{Power procurement}: companies signed long-term deals for nuclear power (including agreements to restart retired plants and to buy power from future small modular reactors), built on-site gas generation, and sought sites wherever grid capacity existed.
+\end{itemize}
+
+\begin{industry}[Electricity demand]
+  The International Energy Agency estimated that data centres used about 415~TWh in 2024, around 1.5\% of global electricity, and projected roughly a doubling by 2030, with AI the main driver. In the United States, data-centre load was a few percent of electricity and growing fast, concentrated in places like northern Virginia, the world's largest data-centre market. Utilities faced connection queues of years. Electricity, transformers and turbines, not chips, became the binding constraint on AI expansion in many places.
+\end{industry}
+
+\section{Reliability at scale}
+
+Large training runs synchronise tens of thousands of accelerators; one failure can stall the whole job. Meta reported that during a 54-day training run of its Llama 3 405B model on 16{,}384 GPUs, there were 419 unexpected interruptions, roughly one every three hours, mostly from GPU and HBM failures. Mitigations include frequent checkpointing (saving model state), fast restart, spare capacity, and automated detection of ``silent data corruption'': chips that compute wrong answers without raising errors, which both Google and Meta reported finding at rates of roughly one in a thousand machines.
+
+\begin{keyidea}
+  The data centre is a single computer built from commodity parts with failure handled in software. Its costs are dominated by servers, and for AI by accelerators; power and cooling set its limits. AI has pushed rack power from kilowatts to over a hundred kilowatts, made liquid cooling standard, and made electricity supply a strategic constraint.
+\end{keyidea}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Racks, power, cooling and Clos networks make up the warehouse-scale computer.
+    \item PUE measures facility overhead; hyperscalers reached about 1.1.
+    \item Hardware depreciation dominates TCO; utilisation is key.
+    \item Cluster managers, distributed storage and fault tolerance make unreliable hardware reliable.
+    \item AI drove liquid cooling, 100+~kW racks, gigawatt campuses and new power deals.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item A data centre has 50~MW of IT load and PUE 1.3. What's its total power? Annual energy?
+  \item Redo the TCO worked example with an accelerator costing \$40{,}000, drawing 1.5~kW, and power at \$0.12/kWh.
+  \item If each of 100{,}000 GPUs has a mean time between failures of 50{,}000 hours, how often does the cluster see a failure?
+  \item Compute the probability a request fanning out to 1000 servers hits at least one server in its 99.9th percentile.
+  \item $\star$ Discuss the trade-offs between siting an AI data centre near cheap remote power versus near users.
+\end{exercises}

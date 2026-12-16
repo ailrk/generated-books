@@ -1,0 +1,66 @@
+\chapter{GPUs and the AI Hardware Boom}
+\label{ch:gpuai}
+
+\epigraph{The more you buy, the more you save.}{Jensen Huang, 2018 onward}
+
+Between 2022 and 2025, the market for AI accelerators grew from tens of billions to hundreds of billions of dollars a year, making it the fastest-growing large market in the history of semiconductors. This chapter covers Nvidia's rise and moat, its competitors, the hyperscalers' custom chips, the startups, the supply constraints, and the economics and risks of the boom.
+
+\section{How Nvidia got here}
+
+Nvidia was one of dozens of graphics-chip startups in the 1990s and survived a near-death experience (its first chip, NV1, flopped) before the RIVA 128 (1997) and GeForce (1999) established it. Its programmable GPUs became platforms for scientific computing, and in 2006 Jensen Huang committed the company to CUDA, adding general-purpose compute features to every GPU, at a cost to gross margins that investors questioned for years. Nvidia courted researchers, donated GPUs, and built libraries (cuBLAS, cuDNN from 2014). When AlexNet (2012) launched deep learning on Nvidia GPUs, the company pivoted aggressively: data-centre GPUs (Tesla P100, V100), the DGX systems (2016), tensor cores (2017), and the acquisition of Mellanox (2019--2020, \$6.9 billion), which gave it InfiniBand networking.
+
+\section{The moat}
+
+Nvidia's position in 2023--25, with an estimated 80--90\% of AI accelerator revenue, rested on several mutually reinforcing advantages:
+
+\begin{itemize}
+  \item \textbf{Software}: CUDA and its libraries; nearly every AI framework and model was developed and tuned on Nvidia first. Developers' skills, tools and code bases are switching costs.
+  \item \textbf{Systems}: not just chips but complete systems: HGX boards, DGX servers, NVLink and NVSwitch connecting GPUs into rack-scale domains (GB200 NVL72), InfiniBand and Spectrum-X Ethernet networks, and reference data-centre designs.
+  \item \textbf{Cadence}: annual product releases (Hopper 2022, Blackwell 2024--25, Blackwell Ultra 2025, Rubin planned 2026), outpacing competitors' cycles.
+  \item \textbf{Supply}: priority access to TSMC's leading nodes and CoWoS packaging and to HBM, secured with large prepayments.
+  \item \textbf{Scale}: revenue that funds R\&D at a scale competitors struggle to match.
+\end{itemize}
+
+Nvidia's data-centre revenue went from about \$15 billion in fiscal 2023 (calendar 2022) to about \$115 billion in fiscal 2025, with gross margins around 70--75\%. In fiscal 2026 it continued to grow strongly.
+
+\begin{industry}[The H100 shortage]
+  In 2023 Nvidia's H100 was the most sought-after product in technology. Prices on secondary markets exceeded \$30{,}000--40{,}000; startups advertised their H100 allocations to attract talent; venture-backed ``GPU clouds'' (CoreWeave, Lambda, Crusoe) raised billions secured against GPUs; and governments and sovereign funds sought allocations. The constraint was not TSMC's 4~nm wafers but CoWoS packaging capacity and HBM supply. TSMC multiplied CoWoS capacity several times over 2023--25.
+\end{industry}
+
+\section{Competitors}
+
+\paragraph{AMD} entered the AI accelerator market seriously with the Instinct MI300X (December 2023), offering more HBM than the H100, and won deployments at Microsoft, Meta, Oracle and others; AI GPU revenue exceeded \$5 billion in 2024. AMD invested heavily in its ROCm software stack and acquired ZT Systems (2025) for rack-scale system design. In 2025 it struck a large deal with OpenAI involving warrants for AMD shares.
+
+\paragraph{Intel}'s AI efforts (Nervana, acquired 2016 and abandoned; Habana Labs' Gaudi, acquired 2019; the Ponte Vecchio and Falcon Shores GPUs) had limited success.
+
+\paragraph{Hyperscaler custom silicon.} Google's TPU (since 2015, seventh generation ``Ironwood'' announced 2025) is the most mature alternative, used internally and rented via Google Cloud; Anthropic and others signed large TPU commitments. Amazon's Trainium (Trainium2 in 2024, Trainium3 in 2025) powered large training clusters including Project Rainier for Anthropic. Microsoft's Maia and Meta's MTIA were earlier-stage. These are designed with partners: Broadcom (Google TPU, Meta, and an announced OpenAI chip), Marvell and Alchip (Amazon). Broadcom's AI revenue grew rapidly, making it the second semiconductor company to pass \$1 trillion in market value (2024).
+
+\paragraph{Startups.} Cerebras (wafer-scale; filed for an IPO in 2024, delayed by a national-security review of its UAE investor), Groq (inference; Nvidia struck a roughly \$20 billion licensing and talent deal in December 2025), SambaNova, Tenstorrent (led by Jim Keller; RISC-V and licensable IP), Graphcore (acquired by SoftBank, 2024), Etched (Transformer-specific ASIC), d-Matrix, and many in China. Most struggled against Nvidia's ecosystem; inference, where workloads are more stable and cost-sensitive, offered better openings.
+
+\paragraph{China.} Under export controls, Huawei's Ascend 910B/C (made by SMIC) became China's leading alternative, alongside Cambricon, Hygon, Biren, Moore Threads and MetaX. Chinese firms also bought Nvidia's export-compliant variants (A800/H800, then H20) until those too were restricted; in 2025 the US alternated between banning and licensing H20 sales, while Chinese authorities discouraged purchases of Nvidia chips. DeepSeek's efficient models (V3, R1, early 2025), trained on export-compliant H800s, sparked debate about the effectiveness of controls and briefly wiped about \$600 billion off Nvidia's market value in a day.
+
+\section{The economics of AI compute}
+
+\paragraph{Buyers.} The largest buyers are the hyperscalers (Microsoft, Google, Amazon, Meta), AI labs (OpenAI, Anthropic, xAI), GPU clouds, sovereigns, and enterprises. Combined capital spending by the big four US hyperscalers rose from about \$150 billion in 2023 to around \$230 billion in 2024 and well over \$350 billion in 2025. Projects like OpenAI's ``Stargate'' (announced January 2025 with SoftBank, Oracle and MGX, targeting up to \$500 billion) and xAI's Colossus cluster in Memphis (100{,}000 GPUs built in months in 2024, then expanded) illustrated the scale.
+
+\paragraph{Unit economics.} A cluster's value depends on utilisation and on the revenue its models generate. Analysts debated a gap between AI capital spending and AI revenue (Sequoia's David Cahn framed it as ``AI's \$600 billion question'' in 2024). Depreciation schedules for GPUs (often five to six years in accounting, while generations turn over yearly) became a subject of scrutiny. The cost per unit of AI capability fell rapidly, by more than ten times per year for some benchmarks, while total spending rose, a classic case of Jevons' paradox.
+
+\paragraph{Circularity.} In 2025, a web of deals in which chip suppliers invested in their customers (Nvidia's investments in OpenAI, xAI, CoreWeave and others; AMD's warrants to OpenAI) drew comparisons with vendor financing in the 1990s telecom bubble, raising questions about how much demand was self-reinforcing.
+
+\begin{intuition}[Picks and shovels]
+  In a gold rush, the reliable money is made selling picks and shovels. Nvidia, TSMC, SK hynix, and the makers of power and cooling equipment are the pick-and-shovel sellers of the AI boom. Whether the miners (AI labs and their customers) find enough gold to justify their purchases is the open question, and it determines how long the boom lasts.
+\end{intuition}
+
+\begin{keyidea}
+  Nvidia built a near-monopoly in AI accelerators through two decades of CUDA investment, full-system integration, an annual cadence and secured supply. Challenges come from AMD, hyperscaler ASICs with Broadcom and others, startups focused on inference, and a Chinese ecosystem forced by export controls. The boom's sustainability depends on whether AI revenue grows into enormous capital spending.
+\end{keyidea}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Nvidia's early CUDA bet positioned it for deep learning; it holds most AI accelerator revenue.
+    \item Its moat combines software, systems, networking, cadence, supply and scale.
+    \item AMD, TPUs, Trainium and Broadcom-designed ASICs are the main alternatives; startups target inference.
+    \item China built domestic accelerators under export controls.
+    \item Hyperscaler capex exceeded \$350 billion in 2025; questions of ROI, depreciation and circular deals loom.
+  \end{itemize}
+\end{summarybox}

@@ -1,0 +1,84 @@
+\chapter{Chips and Geopolitics}
+\label{ch:geopolitics}
+
+\epigraph{Whoever becomes the leader in this sphere will become the ruler of the world.}{Vladimir Putin, on artificial intelligence, 2017}
+
+\section{Why governments care}
+
+Governments see AI as decisive for economic competitiveness, military power and intelligence. Because frontier AI depends on a few chokepoints (advanced chips, the tools to make them, and the memory beside them), controlling those chokepoints has become a tool of foreign policy. The central contest is between the United States and China.
+
+\section{The US export-control regime}
+
+\begin{table}[H]
+  \centering
+  \small
+  \begin{tabular}{@{}lp{8.6cm}@{}}
+    \toprule
+    Date & Event \\
+    \midrule
+    Oct 2022 & US restricts exports to China of advanced AI chips and chip-making equipment. Nvidia responds with cut-down chips for China (A800, H800). \\
+    Oct 2023 & Rules tightened to close loopholes; H800-class chips now banned too. Nvidia designs the H20, a weaker China-specific chip. \\
+    Dec 2024 & Further controls on equipment and HBM memory. \\
+    Jan 2025 & Outgoing administration issues the ``AI Diffusion Rule,'' sorting the world into tiers with compute caps. \\
+    May 2025 & New administration rescinds the Diffusion Rule, favouring bilateral deals (for example, with Gulf states). \\
+    Apr--Jul 2025 & H20 sales to China halted, then allowed again under an arrangement giving the US government a share of revenue. \\
+    Dec 2025 & US announces it will allow H200 sales to approved Chinese customers, case by case, with a reported 25\% fee; newest Blackwell chips remain barred. \\
+    2026 & Debate continues in Congress; Nvidia guides to no China data-centre revenue in its forecasts. \\
+    \bottomrule
+  \end{tabular}
+  \caption{A simplified timeline of US AI chip export controls toward China.}
+\end{table}
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[x=1.95cm]
+    \draw[thick, ink!50, -{Stealth}] (0,0) -- (5,0);
+    \foreach \y in {0,...,4} { \draw (\y,0.08) -- (\y,-0.08); \pgfmathtruncatemacro{\yr}{2022+\y}\node[font=\scriptsize\bfseries, below] at (\y,-0.1) {\yr}; }
+    \foreach \x/\t/\h/\c in {0.8/{Oct 2022\\first controls}/1.0/accent, 1.8/{Oct 2023\\tightened}/1.0/accent, 2.95/{Jan 2025\\diffusion rule}/1.0/accent, 3.35/{May 2025\\rule rescinded}/-1.0/accent3, 3.5/{Jul 2025\\H20 allowed}/1.7/accent3, 3.93/{Dec 2025\\H200 case-by-case}/-1.8/accent3} {
+      \fill[\c] (\x,0) circle (2.5pt);
+      \draw[\c!60] (\x,0) -- (\x,\h*0.6);
+      \node[font=\tiny, align=center, \c] at (\x,\h) {\t};
+    }
+    \node[font=\scriptsize, accent, anchor=west] at (0,2.5) {$\bullet$ tightening};
+    \node[font=\scriptsize, accent3, anchor=west] at (1.4,2.5) {$\bullet$ loosening / deal-based};
+  \end{tikzpicture}
+  \caption{US AI-chip export policy toward China has alternated between tightening and deal-based loosening.}
+\end{figure}
+
+
+The policy has swung between two philosophies. The first holds that the US should deny China the most advanced chips for as long as possible, to preserve a lead in AI. The second holds that selling chips (at a profit, with a cut for the government) keeps China dependent on American technology and starves its domestic chip industry of customers. Critics of the second view argue that compute is the key input to frontier AI, and selling it erodes a strategic advantage. The arguments are unresolved, and policy has changed with administrations and negotiations.
+
+\section{Smuggling and enforcement}
+
+Export controls are only as good as their enforcement. Reports have repeatedly described advanced chips reaching China through third countries, shell companies and cloud access, since renting remote computing from a data centre abroad can substitute for owning chips. Enforcement agencies have pursued cases, and proposals to build location verification into chips have been debated. Chips are small, valuable and in demand, a classic recipe for smuggling.
+
+\section{China's response}
+
+China has responded on several fronts:
+\begin{itemize}
+  \item \textbf{Self-reliance}: massive investment in domestic chips (Huawei, SMIC, Cambricon), memory (CXMT) and equipment makers, through national ``Big Fund'' programmes.
+  \item \textbf{Efficiency}: labs designing models that need less compute (\cref{ch:china}).
+  \item \textbf{Counter-pressure}: restrictions on exports of critical minerals (gallium, germanium, graphite, rare earths) on which Western electronics and defence industries depend; antitrust investigation of Nvidia; and guidance to Chinese firms to avoid certain US chips.
+  \item \textbf{Open models} as a source of global influence that export controls can't easily touch.
+\end{itemize}
+
+\section{Taiwan}
+
+Taiwan sits at the centre of all this. Because TSMC manufactures nearly all advanced AI chips, Taiwan is sometimes said to be protected by a ``silicon shield'': the world can't afford a conflict that would destroy it. Others argue the opposite: the concentration makes Taiwan a more tempting target and the world more fragile. Either way, the US, Japan and Europe have subsidised new fabs (including TSMC's in Arizona) to reduce dependence, and the question of how a crisis over Taiwan would affect AI hangs over the industry.
+
+\section{Allies and the middle}
+
+Export controls work only if allies cooperate. The Netherlands (ASML) and Japan (Tokyo Electron and others) aligned their equipment controls with the US, after considerable pressure. South Korea's memory makers balance their US customers against their Chinese factories. Countries such as the UAE, Saudi Arabia, India and Malaysia position themselves between the blocs, offering capital, energy, markets or manufacturing in exchange for access to advanced technology.
+
+\begin{keyidea}
+  AI chips have become instruments of statecraft, like oil or nuclear technology before them. Policy oscillates between denial (keep the lead) and dependence (sell, and keep others reliant), and every move invites counter-moves: self-reliance drives, mineral restrictions and open-model strategies.
+\end{keyidea}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item The US has restricted AI chip exports to China since 2022, with policy swinging between tighter and looser.
+    \item In 2025--2026 the US allowed sales of some older-generation chips in exchange for a revenue share.
+    \item Enforcement is hard; smuggling and remote cloud access are persistent gaps.
+    \item China answers with self-reliance, efficiency, mineral export curbs and open models.
+    \item Taiwan's centrality makes AI supply a security question for the whole world.
+  \end{itemize}
+\end{summarybox}

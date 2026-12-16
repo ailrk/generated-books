@@ -1,0 +1,123 @@
+\chapter{Automata and Languages}
+\label{ch:automata}
+
+\epigraph{Things should be made as simple as possible, but not simpler.}{attributed to Albert Einstein}
+
+Before we study the most powerful machines, it pays to study weak ones. A \term{finite automaton} is a computer with a fixed, finite amount of memory and no ability to grow it. That sounds like a toy, but every real digital circuit is one, as is every network protocol handler, every regular-expression search, and the lexer at the front of every compiler. Understanding exactly what finite memory can and cannot do sharpens our intuition for what memory buys us, and leads to a hierarchy of machine models that is one of the cleanest results in computer science.
+
+\section{Languages as problems}
+
+To study computation uniformly, theorists phrase problems as \term{languages}. Fix an \term{alphabet} $\Sigma$, a finite set of symbols such as $\{0,1\}$. A \term{string} is a finite sequence of symbols, and a \term{language} is any set of strings. A yes/no problem becomes the language of inputs whose answer is yes: ``is this number prime?'' becomes $\{\texttt{10}, \texttt{11}, \texttt{101}, \texttt{111}, \ldots\}$ in binary. A machine \emph{decides} a language if, given any string, it correctly answers whether the string belongs.
+
+\section{Deterministic finite automata}
+
+A \term{deterministic finite automaton} (DFA) consists of a finite set of states $Q$, a start state, a set of accepting states, and a transition function $\delta : Q\times\Sigma\to Q$. It reads the input one symbol at a time, moving between states, and accepts if it ends in an accepting state.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[->, >={Stealth}, thick, node distance=2.4cm, auto]
+    \node[accept] (q0) {$0$};
+    \node[state, right=of q0] (q1) {$1$};
+    \node[state, right=of q1] (q2) {$2$};
+    \draw (q0) edge[loop above] node {\texttt{0}} (q0);
+    \draw (q0) edge[bend left] node {\texttt{1}} (q1);
+    \draw (q1) edge[bend left] node {\texttt{1}} (q0);
+    \draw (q1) edge[bend left] node {\texttt{0}} (q2);
+    \draw (q2) edge[bend left] node {\texttt{0}} (q1);
+    \draw (q2) edge[loop above] node {\texttt{1}} (q2);
+    \draw[<-] (q0.west) -- ++(-0.6,0);
+  \end{tikzpicture}
+  \caption{A DFA that accepts binary numbers divisible by 3. The state is the remainder so far; reading bit $b$ takes remainder $r$ to $(2r+b)\bmod 3$.}
+  \label{fig:div3}
+\end{figure}
+
+\Cref{fig:div3} illustrates the key idea: a DFA's state summarises everything about the past input that matters for the future. Here only the remainder mod 3 matters, so three states suffice no matter how long the number.
+
+\section{Nondeterminism}
+
+A \term{nondeterministic finite automaton} (NFA) may have several possible transitions on the same symbol, or none, and may also take ``$\varepsilon$-moves'' without reading input. It accepts if \emph{some} sequence of choices leads to an accepting state. Nondeterminism lets you describe languages like ``strings whose third-to-last symbol is 1'' with a tiny machine that guesses where the end is.
+
+\begin{theorem}[Rabin and Scott, 1959]
+  Every NFA can be converted into a DFA that accepts the same language.
+\end{theorem}
+
+The construction, the \term{subset construction}, makes each DFA state a \emph{set} of NFA states: all the places the NFA could be. An NFA with $n$ states yields a DFA with at most $2^n$ states, and for some languages (like ``the $n$-th symbol from the end is 1'') that blow-up is unavoidable. So nondeterminism adds no power to finite automata, but can make descriptions exponentially more compact. Keep that pattern in mind: whether nondeterminism adds \emph{efficiency} to Turing machines is the P versus NP question.
+
+\section{Regular expressions}
+
+A \term{regular expression} builds languages from single symbols using three operations: union ($a\mid b$), concatenation ($ab$), and Kleene star ($a^*$, zero or more repetitions). Stephen Kleene showed in 1951 that regular expressions describe exactly the languages DFAs recognise; such languages are called \term{regular}. Ken Thompson's 1968 algorithm compiles a regular expression into an NFA and simulates it efficiently; it powered the Unix tools \texttt{ed} and \texttt{grep}, whose name comes from the \texttt{ed} command \texttt{g/re/p} (globally search for a regular expression and print).
+
+\begin{industry}[Regular expressions in the wild]
+  Most programming languages' regex libraries (Perl, Python, Java, JavaScript) don't use Thompson's construction. They use \emph{backtracking}, which supports extra features like back-references that aren't regular, but can take exponential time on unlucky inputs. On 2 July 2019, a single badly-behaved regular expression in Cloudflare's firewall rules consumed all CPU on its servers worldwide and took down a large fraction of the websites it served for about half an hour. Google's RE2 and Rust's regex crate deliberately use automata-based matching to guarantee linear time.
+\end{industry}
+
+\section{The limits of finite memory: the pumping lemma}
+
+Is the language $\{0^n1^n : n\ge0\}$, any number of 0s followed by the same number of 1s, regular? Intuitively not: a machine would have to count the 0s, and a finite machine can only count up to its number of states. The \term{pumping lemma} makes this rigorous.
+
+\begin{lemma}[Pumping lemma for regular languages]
+  If $L$ is regular, there is a number $p$ such that every string $s\in L$ with $|s|\ge p$ can be split as $s=xyz$ with $|xy|\le p$, $|y|\ge1$, and $xy^iz\in L$ for all $i\ge0$.
+\end{lemma}
+
+The proof is the pigeonhole principle: a DFA with $p$ states reading $p$ symbols must revisit some state, and the loop between visits can be repeated (``pumped'') any number of times. For $0^p1^p$, the loop $y$ must lie within the 0s, so pumping it changes the number of 0s but not 1s, giving a string outside $L$. Contradiction, so $L$ is not regular.
+
+\begin{intuition}
+  A finite automaton is a creature with a fixed number of fingers to count on. It can track remainders, parities and patterns of bounded length, but it cannot match unboundedly nested parentheses or compare two unbounded counts.
+\end{intuition}
+
+A cleaner characterisation, the \term{Myhill--Nerode theorem}, says a language is regular exactly when the relation ``$x$ and $y$ are interchangeable as prefixes'' has finitely many classes; the number of classes is the size of the smallest DFA. Minimal DFAs are unique and can be computed efficiently, which hardware synthesis tools use to optimise state machines.
+
+\section{Context-free grammars and pushdown automata}
+
+Give a finite automaton a \emph{stack}, unbounded memory accessible only at the top, and you get a \term{pushdown automaton}. It can recognise $0^n1^n$ (push for each 0, pop for each 1) and balanced parentheses. The languages pushdown automata recognise are exactly those generated by \term{context-free grammars}, sets of rewriting rules like
+\[
+  E \to E + E \;\mid\; E \times E \;\mid\; (E) \;\mid\; \texttt{num}.
+\]
+Noam Chomsky introduced such grammars in 1956 to study natural language; within a few years John Backus and Peter Naur used the same idea (``BNF'') to define the syntax of ALGOL~60. Every programming language's syntax is now specified this way, and \term{parsers} (generated by tools such as yacc and its descendants) turn source code into syntax trees. Context-free languages have their own pumping lemma; $\{a^nb^nc^n\}$, which needs two independent counts, is not context-free.
+
+\section{The Chomsky hierarchy}
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}
+    \draw[thick, ink!70, fill=ink!3] (0,0) ellipse (5.0 and 2.4);
+    \draw[thick, accent4, fill=accent4!5] (-0.6,-0.2) ellipse (4.0 and 1.85);
+    \draw[thick, accent2, fill=accent2!7] (-1.2,-0.4) ellipse (3.0 and 1.35);
+    \draw[thick, accent, fill=accent!10] (-1.8,-0.55) ellipse (1.9 and 0.85);
+    \node[font=\sffamily\scriptsize, align=center] at (-2.2,-0.55) {Regular\\finite automata};
+    \node[font=\sffamily\scriptsize, align=center] at (0.6,0.25) {Context-free\\pushdown};
+    \node[font=\sffamily\scriptsize, align=center] at (2.4,0.9) {Context-sensitive\\linear-bounded};
+    \node[font=\sffamily\scriptsize, align=center] at (3.5,1.6) {Recursively enumerable\\Turing machines};
+  \end{tikzpicture}
+  \caption{The Chomsky hierarchy: each class of languages strictly contains the one inside it, and each corresponds to a class of machines.}
+\end{figure}
+
+Above context-free sit the \term{context-sensitive} languages, recognised by Turing machines restricted to the space occupied by their input (linear-bounded automata), and above those the \term{recursively enumerable} languages, recognised by unrestricted Turing machines. Two stacks are already as powerful as a Turing machine: one holds the tape to the left of the head, the other the tape to the right.
+
+\begin{keyidea}
+  Memory organisation determines computational power: finite memory gives regular languages; a stack gives context-free languages; unrestricted tape gives everything computable. Nondeterminism adds no power to finite automata or to Turing machines, only (possibly) efficiency.
+\end{keyidea}
+
+\section{Automata in hardware}
+
+Every synchronous digital circuit is a finite automaton: its state is the contents of its flip-flops, and each clock tick applies a transition function computed by combinational logic. Designers describe controllers explicitly as \term{finite-state machines} in hardware description languages. A modern processor with a few kilobytes of architectural state technically has $2^{10^4}$ or more states, which is why we model it as something more like a Turing machine. Finite automata also underpin \term{model checking}, a verification technique (Clarke, Emerson and Sifakis, Turing Award 2007) that exhaustively explores a system's state space to find bugs, used routinely to verify cache-coherence protocols and processor control logic.
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Decision problems are languages; machines decide them.
+    \item DFAs have finite state; NFAs can be converted to DFAs with possibly exponential blow-up.
+    \item Regular expressions and finite automata describe the same languages (Kleene); backtracking regex engines can be exponentially slow.
+    \item The pumping lemma and Myhill--Nerode theorem show what finite memory cannot do.
+    \item Adding a stack gives context-free languages, the basis of programming-language syntax; the Chomsky hierarchy orders language classes by memory power.
+    \item Digital circuits are finite automata; model checking verifies them.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Draw a DFA for binary strings containing an even number of 1s and ending in 0.
+  \item Design a DFA that accepts decimal numbers divisible by 4. How many states do you need, and why does only the last two digits' value matter?
+  \item Use the pumping lemma to show that the language of palindromes over $\{0,1\}$ is not regular.
+  \item Write a context-free grammar for balanced strings of parentheses and brackets, such as \texttt{([]())}.
+  \item Explain why a regular expression like \texttt{(a+)+b} can make a backtracking matcher take exponential time on the input \texttt{aaaa\ldots a}.
+  \item $\star$ Show that the NFA for ``the $n$-th symbol from the end is 1'' needs only $n+1$ states, but any DFA for it needs at least $2^n$. (Hint: Myhill--Nerode.)
+\end{exercises}

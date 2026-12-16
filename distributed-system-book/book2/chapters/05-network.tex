@@ -1,0 +1,105 @@
+\chapter{Networks and Remote Calls}
+\label{ch:network}
+
+\epigraph{The network is reliable.}{The first fallacy of distributed computing}
+
+Every interaction in a distributed system is a message on a network. This chapter covers the parts of networking a distributed-systems engineer needs: what TCP does and doesn't guarantee, how data centre networks are built, how remote procedure calls work, how data is serialised, and how to make operations safe to retry.
+
+\section{The layers, briefly}
+
+The internet is built in layers. IP delivers individual packets, best effort, from one address to another; packets can be lost, duplicated, reordered or corrupted. On top, TCP provides a reliable, ordered byte stream between two endpoints, and UDP provides thin access to raw datagrams. Above those, application protocols (HTTP, gRPC, database wire protocols) define the messages.
+
+\section{What TCP gives you}
+
+TCP numbers every byte, retransmits what isn't acknowledged, reorders what arrives out of order, and discards duplicates. It also adapts its sending rate to avoid overwhelming the receiver (\term{flow control}) and the network (\term{congestion control}).
+
+\begin{pitfall}[TCP is ``reliable,'' so my messages arrive]
+  TCP guarantees that bytes \emph{that are delivered} arrive in order and uncorrupted, within one connection. It does not guarantee that they arrive at all. If the connection breaks, you don't know how much the other side received and processed. If you reconnect and resend, the other side may get a request twice. TCP's reliability ends at the connection boundary; your application's reliability has to be built on top, end to end.
+\end{pitfall}
+
+Two other TCP behaviours matter in practice. \term{Head-of-line blocking}: one lost packet stalls everything behind it in the stream, which is why multiplexing many requests over one TCP connection can increase tail latency; HTTP/3 runs over QUIC, a UDP-based protocol with independent streams, partly to avoid this. And \term{connection setup cost}: a TCP handshake plus a TLS handshake take one to three round trips before any data flows, so systems keep connections open and reuse them.
+
+\section{Inside the data centre}
+
+Modern data centre networks are built as \term{Clos} or \term{fat-tree} topologies: racks of servers connect to a top-of-rack switch, which connects to many spine switches, which connect to each other. There are many equal-cost paths between any two servers, and traffic is spread across them by hashing each flow's addresses. This gives enormous total bandwidth and tolerance of individual switch failures.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[scale=0.9]
+    \foreach \i in {0,...,3} { \node[srv, fill=accent!12] (s\i) at (\i*2.2+1.1, 2.4) {spine}; }
+    \foreach \i in {0,...,4} { \node[srv] (t\i) at (\i*2.0, 1) {ToR}; }
+    \foreach \i in {0,...,4} { \foreach \j in {0,...,3} { \draw[ink!30] (t\i.north) -- (s\j.south); } }
+    \foreach \i in {0,...,4} { \foreach \k in {-0.5,0,0.5} { \draw[ink!50] (t\i.south) -- (\i*2.0+\k, 0.1); \fill[accent2] (\i*2.0+\k, 0.05) rectangle ++(0.25,-0.3); } }
+    \node[font=\scriptsize\sffamily, ink!70] at (4,-0.65) {servers in racks};
+  \end{tikzpicture}
+  \caption{A leaf--spine (Clos) network: every top-of-rack switch connects to every spine.}
+\end{figure}
+
+Failures still happen: a switch can drop packets silently, a link can flap up and down, a misconfigured routing change can black-hole traffic. Inside large clouds, the network is also shared, so a noisy neighbour can congest links you depend on.
+
+\section{Remote procedure calls}
+
+An RPC framework lets a client call a function on a remote server as if it were local. The client calls a \term{stub}, which serialises the arguments into a message, sends it, waits for the reply, and deserialises the result. The idea dates to Birrell and Nelson (1984) and lives on in gRPC, Thrift, and countless HTTP/JSON APIs.
+
+An RPC can end in four ways: success; an error returned by the server; a timeout; or a connection failure. The last two are ambiguous: the server may or may not have executed the call. This yields three possible semantics:
+\begin{description}[leftmargin=1.2em, style=nextline]
+  \item[At most once] Send once, never retry. The call executes zero or one times. Safe, but requests are lost.
+  \item[At least once] Retry until a reply arrives. The call executes one or more times. Fine only for idempotent operations.
+  \item[Exactly once (effect)] Retry, and have the server recognise and suppress duplicates. Requires server-side state.
+\end{description}
+
+\section{Idempotency keys}
+
+The standard way to get exactly-once effect is an \term{idempotency key}: the client generates a unique identifier for each logical operation and sends it with every attempt. The server records, in the same transaction as the operation's effect, that the key was processed and what the result was. A retry with the same key returns the stored result without re-executing.
+
+\begin{worked}[A payment API]
+  A client wants to charge a card \$40. It generates key \texttt{k-91f3} and sends \texttt{POST /charges \{amount: 40, key: k-91f3\}}. The server begins a transaction, checks a table of processed keys, finds none, creates the charge, inserts (\texttt{k-91f3}, charge \#5521) into the table, and commits. The reply is lost. The client times out and retries with the same key. The server finds \texttt{k-91f3} in the table and returns charge \#5521 again. The customer is charged once. Payment providers such as Stripe expose exactly this mechanism in their public APIs.
+\end{worked}
+
+Two details matter. The key must be stored \emph{atomically} with the effect, otherwise a crash between them reopens the window. And keys must eventually expire, so the server should document how long a client may retry.
+
+\section{Serialisation and schemas}
+
+Messages must be encoded as bytes. Text formats like JSON are readable and flexible but verbose and slow to parse. Binary formats with schemas, such as Protocol Buffers, Thrift and Avro, are compact and fast, and the schema documents the interface.
+
+In a distributed system, different versions of a program run at the same time: during a rolling upgrade, old and new servers coexist, and old clients may talk to new servers for months. So encodings must support \term{schema evolution}:
+\begin{itemize}
+  \item \textbf{Backward compatibility}: new code can read data written by old code.
+  \item \textbf{Forward compatibility}: old code can read data written by new code, ignoring fields it doesn't know.
+\end{itemize}
+Protocol Buffers achieves both by tagging each field with a number: new optional fields get new numbers; old readers skip unknown tags; field numbers are never reused.
+
+\section{Backoff, jitter and deadlines}
+
+When calls fail, clients retry. Done naively, retries synchronise: thousands of clients fail at the same instant and retry at the same instant, hammering the recovering server in waves. Two remedies:
+
+\begin{itemize}
+  \item \textbf{Exponential backoff}: wait $b, 2b, 4b, \ldots$ between attempts, up to a cap.
+  \item \textbf{Jitter}: randomise each wait, for example uniformly between 0 and the backoff value. AWS engineers showed in a well-known 2015 analysis that this ``full jitter'' approach spreads load far better than fixed backoff.
+\end{itemize}
+
+\term{Deadlines} should propagate. If a user request has 300\,ms to complete and has already spent 200\,ms, a downstream call should be given at most 100\,ms, and should be abandoned if the deadline passes, rather than continuing to do work whose result nobody will use. gRPC propagates deadlines automatically.
+
+\begin{keyidea}[Every remote call needs a policy]
+  For each remote call, decide: what is the timeout, is it safe to retry, how many times, with what backoff, and what happens to the deadline. A call without such a policy is a latent outage.
+\end{keyidea}
+
+\section{Messaging and queues}
+
+Not all communication is request--reply. With \term{asynchronous messaging}, a sender puts a message into a broker (RabbitMQ, Amazon SQS, Kafka) and continues; consumers process messages later. Queues decouple services in time and absorb bursts. They come with their own semantics: most deliver \emph{at least once}, so consumers must be idempotent; ordering may be guaranteed only within a partition; and a \term{poison message} that always crashes its consumer must be moved aside to a dead-letter queue, or it will block everything behind it.
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item TCP gives an ordered, reliable stream within a connection, not end-to-end delivery of application requests.
+    \item Data centre networks use Clos topologies with many paths; they are fast but still fail in subtle ways.
+    \item RPC outcomes can be ambiguous; at-least-once plus idempotency keys gives exactly-once effect.
+    \item Schemas must evolve with backward and forward compatibility, because versions coexist.
+    \item Retries need exponential backoff with jitter; deadlines should propagate; queues decouple but deliver at least once.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Classify as idempotent or not: (a) \texttt{DELETE /users/42}; (b) \texttt{POST /orders}; (c) ``set x = 5''; (d) ``increment x''; (e) ``append item to list.'' How would you make the non-idempotent ones safe to retry?
+  \item With exponential backoff starting at 100\,ms, doubling, capped at 5\,s, what are the waits for the first eight retries? What is the total wait?
+  \item Why must an idempotency key be stored in the same transaction as the effect it guards? Describe a crash that causes a double charge if it isn't.
+\end{exercises}

@@ -1,0 +1,69 @@
+\chapter{Trends and Open Directions}
+\label{ch:trends}
+
+\epigraph{Prediction is very difficult, especially about the future.}{Niels Bohr (attributed)}
+
+This final chapter surveys where distributed systems are heading as of late 2026: the AI workload, new hardware, serverless and edge computing, local-first software, verification, and the growing recognition that infrastructure concentration is a systemic risk. Book~III treats several of these as research topics; Book~IV examines their economic and political dimensions.
+
+\section{Distributed systems for AI}
+
+Training a large model is a single computation spread across tens or hundreds of thousands of accelerators. It combines several forms of parallelism:
+\begin{itemize}
+  \item \textbf{Data parallelism}: each group of devices holds a copy of the model and processes different data; gradients are averaged with an \term{all-reduce} collective each step. Sharded variants (ZeRO, FSDP) split optimiser state and parameters across devices to save memory.
+  \item \textbf{Tensor parallelism}: individual layers' matrices are split across devices that must exchange partial results within each layer, requiring very high-bandwidth links (such as NVLink within a server or a rack-scale domain).
+  \item \textbf{Pipeline parallelism}: different layers live on different devices; micro-batches flow through the pipeline.
+  \item \textbf{Expert parallelism}: in mixture-of-experts models, different experts live on different devices and tokens are routed among them, an all-to-all communication pattern.
+\end{itemize}
+
+\begin{worked}[The cost of an all-reduce]
+  Ring all-reduce over $p$ devices sends each device's data around a ring in $2(p-1)$ steps, with each device sending and receiving $2(p-1)/p \times N$ bytes for an $N$-byte gradient, nearly independent of $p$. For a model with $10^{11}$ parameters in 16-bit precision, $N = 200$\,GB. At 400\,Gb/s (50\,GB/s) per device, that is about $2 \times 200 / 50 = 8$\,seconds per step if done naively, far too slow, which is why gradients are sharded, communication overlaps computation, hierarchical algorithms exploit fast intra-node links, and data parallelism is combined with the other forms so that each all-reduce covers only a slice of the model.
+\end{worked}
+
+At this scale, failures are constant. Meta reported that during a 54-day training run of Llama~3 405B on 16{,}384 GPUs there were 419 unexpected interruptions, about one every three hours, mostly from GPU and memory faults. Systems respond with frequent asynchronous checkpointing, fast restart, hot spares, straggler detection, and increasingly with elastic training that continues on fewer devices. Large-scale \term{inference} is a distributed-systems problem of its own: routing requests to replicas holding the right model, batching requests dynamically, disaggregating the compute-heavy ``prefill'' phase from the memory-bound ``decode'' phase onto different machines, and sharing cached attention state (KV caches) across requests and machines.
+
+\section{Hardware shifts}
+
+\begin{itemize}
+  \item \textbf{Networks faster than storage}: 400 and 800\,Gb/s Ethernet and InfiniBand, RDMA, and SmartNICs/DPUs that offload networking and storage protocols from the CPU. Systems such as FaRM (Microsoft) showed distributed transactions at millions per second using RDMA.
+  \item \textbf{CXL} (Compute Express Link) enables memory pooling across servers within a rack, blurring the line between local and remote memory and raising new questions about failure domains.
+  \item \textbf{Persistent and disaggregated memory} change the cost of durability.
+  \item \textbf{Accurate time}: PTP and cloud time services with bounded error make clock-based protocols (\cref{ch:clocks}) available to everyone; research systems use them to cut coordination.
+\end{itemize}
+
+\section{Serverless and the edge}
+
+Serverless platforms (AWS Lambda, Cloudflare Workers, Google Cloud Run) abstract machines away completely, and a research agenda, outlined in Berkeley's 2019 ``Cloud Programming Simplified'' report, aims to make stateful distributed programming as easy. Challenges include cold-start latency, the cost of moving state to functions, and coordination between ephemeral functions. \term{Durable execution} frameworks (Temporal, Restate, AWS Step Functions, Azure Durable Functions) persist each step of a workflow so it can resume after any failure, making sagas (\cref{ch:disttx}) and long-running processes much easier to write correctly.
+
+At the edge, providers run code and data stores in hundreds of locations. Designing for edge means choosing per data item where its single source of truth lives, how far replicas may lag, and how to route writes. Cloudflare's Durable Objects, for example, give each object a single location that can move, providing strong consistency per object without global coordination.
+
+\section{Local-first software}
+
+The 2019 essay ``Local-first software'' by Kleppmann, Wiggins, van Hardenberg and McGranaghan argued for applications that keep the primary copy of data on users' devices, work offline, sync peer-to-peer or via servers, and let users keep their data if the vendor disappears. CRDT libraries (Automerge, Yjs, and newer ones like Loro) and sync engines have matured to the point that commercial products use them. Open problems include schema migration across devices, access control without a central server, and efficient history storage.
+
+\section{Verified and simulated systems}
+
+Formal verification has moved from research to production for critical components. AWS has reported using automated reasoning extensively (for example, to verify its authorisation policy engine and parts of its storage systems), and in 2023 described the formal verification of S3's ShardStore storage node using lightweight methods. Deterministic simulation testing is spreading. Large language models are beginning to help write specifications and proofs, which may lower the cost enough to change practice significantly.
+
+\section{Agents as distributed systems}
+
+AI agents that call tools, run for hours, and coordinate with other agents are distributed systems with unreliable, non-deterministic components. They need durable execution, idempotent tool calls, timeouts, consistent shared state, and recovery from partial failure, all the machinery of this book, with the extra twist that the components themselves may behave unpredictably. Designing reliable multi-agent systems is an active area where old ideas are being rediscovered.
+
+\section{Concentration and systemic risk}
+
+Finally, a trend that is reshaping policy. A large share of the world's computing runs on three hyperscale cloud providers; much of the web passes through a few CDNs; most enterprises depend on a handful of identity, security and observability vendors. The CrowdStrike incident of July 2024 and the AWS and Cloudflare outages of October and November 2025 showed that single faults in these shared layers can disrupt airlines, banks, hospitals and governments at once. Regulators have responded: the EU's Digital Operational Resilience Act (DORA), applying since January 2025, brings critical technology providers to the financial sector under direct oversight; the UK designated a regime for critical third parties; and many governments are reconsidering dependence on foreign cloud providers. Engineering responses include multi-region and multi-cloud designs, \term{static stability}, and careful dependency mapping, but each adds cost and complexity. These questions are explored in Book~IV.
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item AI training combines data, tensor, pipeline and expert parallelism; collectives, checkpointing and failure handling dominate at scale; inference is its own distributed problem.
+    \item Faster networks, CXL and accurate clocks change long-standing design trade-offs.
+    \item Serverless, durable execution and edge platforms push state management into the infrastructure.
+    \item Local-first software and CRDTs return data ownership to users.
+    \item Formal methods and simulation are mainstream for critical systems; agents are new distributed systems; concentration is a systemic risk.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Using the ring all-reduce formula, how much data does each of 1{,}024 devices send per all-reduce of a 20\,GB gradient? How long at 50\,GB/s?
+  \item If GPU-related interruptions occur on average once every 3 hours and a checkpoint takes 5 minutes to restore, plus losing on average half a checkpoint interval of work, what checkpoint interval minimises lost time if writing a checkpoint costs 1 minute? (Hint: Young's approximation, $\sqrt{2 \times \text{checkpoint cost} \times \text{MTBF}}$.)
+  \item Pick an AI agent workflow (e.g., booking travel). Identify where idempotency, timeouts and compensation are needed.
+\end{exercises}

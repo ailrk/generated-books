@@ -1,0 +1,93 @@
+\chapter{Substructural Types, Ownership and Sessions}
+\label{ch:substructural}
+
+\epigraph{Linear logic is a logic of resources.}{Jean-Yves Girard}
+
+Substructural type systems restrict the structural rules of weakening and contraction, so that variables represent resources that cannot be freely duplicated or discarded. This chapter develops linear logic and linear lambda calculi, quantitative type theory, uniqueness and ownership types, Rust's borrow checking and its formalisations, and session types.
+
+\section{Linear logic}
+
+Girard's linear logic (1987) arose from the structure of coherence spaces. In the sequent calculus, dropping contraction and weakening splits each classical connective in two:
+\begin{center}
+\small\begin{tabular}{@{}lll@{}}
+\toprule
+ & \textbf{multiplicative} & \textbf{additive} \\
+\midrule
+conjunction & $A\otimes B$ (both, simultaneously) & $A\mathbin{\&}B$ (consumer chooses) \\
+disjunction & $A\invamp B$ (par) & $A\oplus B$ (producer chooses) \\
+units & $1$, $\bot$ & $\top$, $0$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+Linear implication $A\multimap B \equiv A^\perp\invamp B$ consumes exactly one $A$. The \term{exponentials} $!A$ (``of course'') and $?A$ reintroduce contraction and weakening in a controlled way; Girard's translation $A\to B \equiv\ !A\multimap B$ embeds intuitionistic logic.
+
+\paragraph{Proof nets.} Linear logic proofs can be represented as graphs (proof nets) that quotient out irrelevant rule orderings; cut elimination becomes local graph rewriting, connecting to interaction nets (Lafont, 1990) and optimal reduction (Lamping, 1990).
+
+\paragraph{Semantics and complexity.} Coherence spaces, game semantics and the relational model give linear logic denotations. Light and bounded linear logics (Girard, Scedrov and Scott, 1992; Girard, 1998) characterise polynomial-time computation, the start of \term{implicit computational complexity}.
+
+\section{Linear lambda calculi}
+
+A linear type system splits contexts: in $\Gamma_1,\Gamma_2\vdash e_1\,e_2:\tau$, the contexts for function and argument are disjoint, so each linear variable is used in exactly one place.
+\begin{mathpar}
+  \inferrule{ }{x{:}\tau\vdash x:\tau} \and
+  \inferrule{\Gamma,x{:}\tau_1\vdash e:\tau_2}{\Gamma\vdash\lam{x}{e}:\tau_1\multimap\tau_2} \and
+  \inferrule{\Gamma_1\vdash e_1:\tau_1\multimap\tau_2 \\ \Gamma_2\vdash e_2:\tau_1}{\Gamma_1,\Gamma_2\vdash e_1\,e_2:\tau_2}
+\end{mathpar}
+Practical systems combine linear and unrestricted variables: Wadler's ``Linear types can change the world!'' (1990), Benton's LNL models (1994) with an adjunction between a linear and a cartesian category, Walker's survey in \emph{ATTAPL} (2005). Uses: safe in-place update, resource protocols, memory management without GC, quantum programs (no-cloning). Linear Haskell (Bernardy, Boespflug, Newton, Peyton Jones and Spiwack, 2018) attaches multiplicity to arrows ($a\ \%1\!\to b$) rather than to types, so linear and non-linear code share data types.
+
+\section{Quantitative type theory}
+
+McBride (2016) and Atkey (2018) combined dependent types with usage tracking: each variable in the context is annotated with a \term{multiplicity} from a semiring (e.g.\ $\{0, 1, \omega\}$). Multiplicity 0 means the variable is used only in types (erasable at run time), 1 linear, $\omega$ unrestricted. The key insight is that type-level uses count as 0. Idris 2 is built on QTT. More generally, \term{graded} and \term{coeffect} systems (Petricek, Orchard and Mycroft 2014; Brunel, Gaboardi et al.\ 2014; Granule, Orchard, Liepelt and Eades 2019) parameterise types by resource algebras to track usage counts, privacy budgets, security levels or data flow.
+
+\section{Uniqueness, regions and ownership}
+
+\begin{itemize}
+  \item \textbf{Uniqueness types} (Clean; Barendsen and Smetsers, 1993) guarantee that a value has at most one reference \emph{now}, enabling in-place update, a property of the past rather than the future (dual to linearity; Marshall, Vollmer and Orchard, 2022).
+  \item \textbf{Region types} (Tofte and Talpin, 1994) infer lexically scoped regions with effect annotations so that region deallocation is safe. Cyclone (2002) added regions, unique pointers and a borrowing discipline to C.
+  \item \textbf{Ownership types} (Clarke, Potter and Noble, 1998) restrict aliasing in object graphs (owners-as-dominators), for encapsulation and reasoning.
+  \item \textbf{Capabilities and permissions}: fractional permissions (Boyland, 2003) split write access into read shares; Alias Types (Smith, Walker and Morrisett, 2000), Vault (DeLine and F\"ahndrich, 2001), Mezzo (Pottier and Protzenko, 2013) and Pony's reference capabilities (Clebsch et al., 2015) explore the space.
+\end{itemize}
+
+\section{Rust}
+
+Rust's type system enforces \emph{aliasing XOR mutability} through:
+\begin{itemize}
+  \item \textbf{Ownership}: affine types with moves; \texttt{Copy} types are unrestricted; \texttt{Drop} runs destructors.
+  \item \textbf{Borrows}: \texttt{\&'a T} (shared) and \texttt{\&'a mut T} (unique) references with \term{lifetimes} $'a$; a lifetime is a region of the program during which the borrow is valid.
+  \item \textbf{Borrow checking}: originally lexical, since 2018 \term{non-lexical lifetimes} (NLL) on the MIR control-flow graph, computing lifetimes as sets of program points satisfying outlives constraints. Polonius (Matsakis, 2018--) reformulates it in terms of \emph{loans} and origins, computed by Datalog, accepting more programs.
+  \item \textbf{Interior mutability}: \texttt{Cell}, \texttt{RefCell}, \texttt{Mutex} permit mutation through shared references, implemented with \texttt{unsafe} code and justified semantically.
+\end{itemize}
+
+\paragraph{Formalisations.}
+\begin{itemize}
+  \item \textbf{RustBelt} (Jung, Jourdan, Krebbers and Dreyer, 2018): $\lambda_{\text{Rust}}$, a core calculus in continuation-passing style, with a semantic model in Iris where each type is interpreted as an ownership predicate and lifetimes as a \term{lifetime logic}. Proves soundness of safe Rust and of key \texttt{unsafe} libraries. Later work handles relaxed memory (RustBelt Relaxed, 2020).
+  \item \textbf{Aliasing models}: what may \texttt{unsafe} code do without invalidating compiler optimisations that assume \texttt{\&mut} is unique? Stacked Borrows (Jung, Dang, Kang and Dreyer, 2020) and Tree Borrows (Villani et al., 2025) are operational models, implemented in the Miri interpreter, that define undefined behaviour for aliasing.
+  \item \textbf{Oxide} (Weiss, Gierczak, Patterson and Ahmed, 2019): a source-level formalisation of borrow checking.
+  \item \textbf{Verification tools}: Prusti (Viper-based), Creusot (Why3; uses prophecies for mutable borrows, after RustHornBelt), Verus (SMT-based, with linear ghost state), Aeneas (translation to pure functional code via a borrow-centric semantics; Ho and Protzenko, 2022), Kani (bounded model checking).
+\end{itemize}
+
+\begin{intuition}
+  A mutable borrow \texttt{\&mut T} is like a linear token that must be returned. Prophecy-based verification (RustHorn, Matsushita, Tsukada and Kobayashi, 2020) captures this: a mutable borrow is a pair of the current value and a \emph{prophecy} of the final value it will have when returned. The program can then be reasoned about functionally.
+\end{intuition}
+
+\section{Session types}
+
+Binary session types (Honda 1993; Honda, Vasconcelos and Kubo 1998) type channels with protocols: $!\tau.S$ (send then continue as $S$), $?\tau.S$, $\oplus\{l_i:S_i\}$ (internal choice), $\&\{l_i:S_i\}$ (external choice), $\kw{end}$. Duality $\overline{S}$ swaps send/receive and $\oplus/\&$. Linearity ensures each endpoint is used according to its type.
+
+\paragraph{Propositions as sessions.} Caires and Pfenning (2010) interpreted intuitionistic linear logic as session-typed $\pi$-calculus: $A\otimes B$ sends a channel of type $A$ and continues as $B$; $A\multimap B$ receives; cut is parallel composition with a private channel; cut elimination is communication. Wadler's CP (2012) does the same for classical linear logic. Deadlock freedom follows from cut elimination.
+
+\paragraph{Multiparty session types} (Honda, Yoshida and Carbone, 2008): a global protocol among several roles projects to local types for each participant; well-typed processes follow the protocol and don't deadlock. Implementations exist for Java, Scala, Rust, OCaml, TypeScript and Go via code generation (Scribble) or typestate APIs.
+
+\paragraph{Practice.} Session types remain mostly in research and DSLs, but ideas appear in typestate APIs in Rust, protocol checkers, and smart-contract languages. Gay and Ravara's \emph{Behavioural Types} (2017) surveys the field.
+
+\begin{keyidea}
+  Substructural types turn usage into a static property: how many times, by whom, and in what order. Linear logic gives the logical foundation; Rust shows the engineering payoff; semantic models in separation logic (RustBelt) and Curry--Howard for sessions show the theory and practice are one.
+\end{keyidea}
+
+\begin{exercises}
+  \item Show that $A\otimes B\multimap B\otimes A$ is provable in linear logic but $A\multimap A\otimes A$ is not.
+  \item Give typing rules for $\&$ and $\oplus$ in a linear lambda calculus. Why does $\&$ share its context between components while $\otimes$ splits it?
+  \item Write a Rust function that compiles under NLL but not under lexical lifetimes, and one that Polonius accepts but NLL rejects.
+  \item Write a session type for a two-party file transfer protocol with retry, and its dual.
+  \item Explain why QTT treats type-level uses of a variable as multiplicity 0.
+\end{exercises}

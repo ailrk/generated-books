@@ -1,0 +1,73 @@
+\chapter{Who Cares About Programming Languages?}
+\label{ch:stakeholders}
+
+\epigraph{The tools we use have a profound (and devious!) influence on our thinking habits, and, therefore, on our thinking abilities.}{Edsger W.\ Dijkstra, 1975}
+
+To most people, programming languages are invisible. Nobody chooses a bank because its systems are written in COBOL or a phone because its apps are written in Swift. Yet language choices shape what software costs, how often it fails, how secure it is, who can build it, and who profits. This chapter maps the people and institutions with a stake in programming languages.
+
+\section{A map of stakeholders}
+
+\begin{center}
+\small
+\begin{tabular}{@{}p{3.2cm}p{7.3cm}@{}}
+\toprule
+\textbf{Stakeholder} & \textbf{What they care about} \\
+\midrule
+Programmers & productivity, enjoyment, employability, tools, community \\
+Engineering managers & hiring pool, delivery speed, maintenance cost, risk \\
+Platform companies & developers on their platform; control of the stack \\
+Cloud providers & efficient, secure workloads; developer loyalty \\
+Tool vendors & selling IDEs, analysers, testing and AI assistants \\
+Open-source maintainers & sustainability, governance, recognition \\
+Researchers & ideas, publications, impact, funding \\
+Educators & teachability, student outcomes, industry relevance \\
+Regulators and governments & security, safety, procurement, sovereignty \\
+Safety-critical industries & certification, predictability, evidence of correctness \\
+Users and the public & software that works, is secure, and respects them \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+These interests often conflict. A programmer may want a new, expressive language; a manager may prefer the one with the largest hiring pool; a security agency may want memory safety; a company may want developers locked into its platform's language.
+
+\section{Programmers}
+
+Estimates of the number of professional software developers worldwide range from about 30 to about 50 million depending on definitions; GitHub reported more than 100 million accounts by 2023. For most of them, the choice of language is not theirs: it is set by the employer, the platform (iOS, Android, the browser), or the existing codebase. Surveys such as Stack Overflow's annual developer survey show striking gaps between what developers use and what they would like to use. Rust has topped the ``most admired'' (formerly ``most loved'') list every year since 2016, while being used by a small minority.
+
+Language also forms professional identity. Programmers describe themselves as ``a Java developer'' or ``a Pythonista'', join language-specific communities and conferences, and invest years in a language's idioms and libraries. This is part of why language debates become so heated (\cref{ch:culture}).
+
+\section{Companies}
+
+Companies care about languages for several distinct reasons:
+\begin{itemize}
+  \item \textbf{As users}: language choice affects how fast teams ship, how often software fails, and how hard it is to hire. Large companies run internal language policies, approved-language lists and migration programmes.
+  \item \textbf{As platform owners}: Apple, Google and Microsoft each control languages (Swift, Kotlin/Dart/Go, C\#/TypeScript) that shape developers' relationship with their platforms (\cref{ch:corporate}).
+  \item \textbf{As infrastructure providers}: cloud providers fund language runtimes, security tooling and verification because inefficiency and insecurity cost them directly.
+  \item \textbf{As tool sellers}: JetBrains, GitHub/Microsoft, and AI-assistant companies sell productivity around languages (\cref{ch:tooling}).
+\end{itemize}
+
+\section{Governments}
+
+Governments have interacted with programming languages since the beginning. The US Department of Defense sponsored COBOL (1959) and Ada (1980s) to reduce the cost of software diversity; it mandated Ada for new systems from 1987 to 1997. Governments fund much programming-languages research (\cref{ch:academia}). Since 2022, governments have also become active in language \emph{choice}: US and allied cybersecurity agencies published guidance urging memory-safe languages, and the White House Office of the National Cyber Director's February 2024 report called on the technical community to adopt them (\cref{ch:security}). The EU's Cyber Resilience Act (2024) makes manufacturers responsible for the security of products with digital elements, raising the stakes of language choice. And governments increasingly see software stacks, including languages and compilers, as matters of national sovereignty (\cref{ch:global}).
+
+\section{Safety-critical industries}
+
+Avionics, automotive, rail, medical devices and nuclear power operate under certification regimes (DO-178C for airborne software, ISO 26262 for road vehicles, EN 50128 for rail, IEC 62304 for medical devices). These regimes don't mandate particular languages, but they demand evidence of correctness that some languages make easier to produce. The result is a distinctive ecosystem: restricted subsets of C (MISRA C, first published 1998), Ada and SPARK, synchronous languages like Lustre and SCADE (used in Airbus flight controls), qualified compilers, and formal verification tools (\cref{ch:formalindustry}).
+
+\section{The public}
+
+Everyone is affected by software failures, but the link to programming languages is rarely visible. When a buffer overflow in C code allows a ransomware attack on a hospital, the news reports a cyberattack, not a language design choice made in 1972. Chapter~\ref{ch:security} traces such links. The public also has an interest in who can learn to program, and so in education and language accessibility (\cref{ch:labour}), and in whether the AI systems now writing code produce reliable software (\cref{ch:ai}).
+
+\begin{keyidea}
+  Programming languages are infrastructure. Like roads or electrical standards, they are mostly invisible, costly to change, and shape everything built on them. Decisions made by a handful of designers affect millions of developers and billions of users for decades.
+\end{keyidea}
+
+\begin{summarybox}
+\begin{itemize}
+  \item Stakeholders include programmers, managers, platform companies, cloud providers, tool vendors, maintainers, researchers, educators, governments, safety-critical industries and the public.
+  \item Most programmers don't choose their language; platforms, employers and legacy code do.
+  \item Companies engage with languages as users, platform owners, infrastructure providers and tool sellers.
+  \item Governments have sponsored, mandated, funded and now advise on languages.
+  \item Language choices have public consequences, mostly invisible until something fails.
+\end{itemize}
+\end{summarybox}

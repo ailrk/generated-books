@@ -1,0 +1,92 @@
+\chapter{Transactions and Isolation}
+\label{ch:transactions}
+
+\epigraph{A transaction is a transformation of state which has the properties of atomicity (all or nothing), durability (effects survive failures) and consistency (a correct transformation).}{Jim Gray, 1981}
+
+A transaction groups reads and writes into a unit that the database executes as if it were alone and as if it could not partially fail. Transactions are the most successful abstraction in data management: they let application programmers ignore concurrency and crashes for most purposes. This chapter covers what transactions promise on a single node, especially the subtle meaning of \emph{isolation}. The next chapter takes them across machines.
+
+\section{ACID}
+
+The acronym, coined by Theo H\"arder and Andreas Reuter in 1983:
+\begin{description}[leftmargin=1.2em, style=nextline]
+  \item[Atomicity] All of a transaction's writes take effect, or none do. If it aborts, or the system crashes midway, partial writes are undone. (``Abortability'' would be a better name.)
+  \item[Consistency] The transaction moves the database from one valid state to another, according to the application's invariants. This is really the application's responsibility; the database helps with constraints.
+  \item[Isolation] Concurrent transactions don't interfere: the result is as if they ran one after another (in the strongest form).
+  \item[Durability] Once committed, a transaction's effects survive crashes: they're on stable storage, or replicated.
+\end{description}
+Atomicity and durability are implemented with a \term{write-ahead log}: changes are recorded in an append-only log, flushed to disk, before being applied to data pages. After a crash, the log is replayed to redo committed work and undo uncommitted work (the ARIES algorithm, Mohan et al., 1992, is the classic design).
+
+\section{Serializability}
+
+\begin{definition}
+  An execution of transactions is \term{serializable} if its outcome (the final state and the values each transaction read) is the same as that of \emph{some} serial execution, one transaction at a time.
+\end{definition}
+
+Serializability is the gold standard of isolation: if every transaction preserves your invariants when run alone, a serializable execution preserves them too. Note what it doesn't say: the equivalent serial order needn't match real time. \term{Strict serializability} adds that if $T_1$ commits before $T_2$ starts, $T_1$ comes first in the serial order: serializability plus linearizability.
+
+The standard tool for reasoning about serializability is the \term{dependency graph}: a node per transaction, and an edge $T_i \to T_j$ if $T_j$ reads a value $T_i$ wrote (wr), overwrites a value $T_i$ wrote (ww), or overwrites a value $T_i$ read (rw, an ``anti-dependency''). An execution is (conflict-)serializable if and only if this graph has no cycle.
+
+\section{Anomalies and weaker levels}
+
+Full serializability was historically considered too expensive, so databases offer weaker \term{isolation levels}, defined by which anomalies they permit.
+
+\begin{description}[leftmargin=1.2em, style=nextline]
+  \item[Dirty read] Reading another transaction's uncommitted write.
+  \item[Dirty write] Overwriting another transaction's uncommitted write.
+  \item[Non-repeatable read (read skew)] Reading the same item twice and seeing different values, or reading two items at inconsistent points in time.
+  \item[Lost update] Two transactions read a value, both modify it, both write: one update vanishes. (``Read balance 100; add 10; write 110'' run concurrently twice yields 110, not 120.)
+  \item[Write skew] Two transactions read overlapping data, make decisions based on it, and write \emph{different} items, together violating an invariant.
+  \item[Phantom] A transaction's query result would change because another transaction inserted or deleted matching rows.
+\end{description}
+
+\begin{worked}[Write skew: the on-call doctors]
+  A hospital requires at least one doctor on call. Alice and Bob are both on call and both feel ill. Each runs a transaction: ``count doctors on call; if $\ge 2$, set myself off call.'' Under snapshot isolation, both transactions read count $=2$ from their snapshots, and each updates a \emph{different} row (their own). No write--write conflict, so both commit. Now nobody is on call. In the dependency graph, each transaction has an rw edge to the other: a cycle, so the execution isn't serializable.
+\end{worked}
+
+The common levels, from weakest:
+\begin{itemize}
+  \item \textbf{Read uncommitted}: prevents dirty writes only.
+  \item \textbf{Read committed}: no dirty reads or writes. The default in PostgreSQL and Oracle.
+  \item \textbf{Snapshot isolation} (SI): each transaction reads from a consistent snapshot as of its start; at commit, it aborts if another committed transaction wrote any item it also wrote (``first committer wins''). Prevents dirty reads, read skew and lost updates; allows write skew. Often labelled ``repeatable read'' (PostgreSQL) or confusingly ``serializable'' (Oracle, historically).
+  \item \textbf{Serializable}.
+\end{itemize}
+
+\begin{history}[A critique of ANSI isolation levels]
+  The SQL standard (1992) defined isolation levels in terms of three phenomena, in English. In 1995 Hal Berenson, Phil Bernstein, Jim Gray and colleagues published ``A Critique of ANSI SQL Isolation Levels,'' showing the definitions were ambiguous, didn't cover snapshot isolation, and that SI was incomparable with ``repeatable read.'' In 1999 Atul Adya's thesis gave implementation-independent definitions based on dependency graphs, which are now the standard way to define and test isolation, including by Jepsen's Elle checker.
+\end{history}
+
+\section{Implementing isolation}
+
+\paragraph{Two-phase locking (2PL).} Each transaction acquires shared locks to read and exclusive locks to write, and releases none until it commits (strict 2PL). This guarantees serializability. To prevent phantoms, it locks ranges or predicates (index-range locks), not just existing rows. Costs: readers block writers and vice versa, and \term{deadlocks} occur and must be detected and broken by aborting a transaction.
+
+\paragraph{Multi-version concurrency control (MVCC).} Keep multiple versions of each item, tagged with the writing transaction's timestamp. Readers see the latest version committed before their snapshot, without locks. MVCC is the natural implementation of snapshot isolation and is used by PostgreSQL, MySQL's InnoDB, Oracle, and most distributed databases.
+
+\paragraph{Serializable snapshot isolation (SSI).} Cahill, R\"ohm and Fekete (2008) showed how to make SI serializable by tracking rw-dependencies at runtime and aborting a transaction when it forms a ``dangerous structure'' (two consecutive rw edges, which every non-serializable SI execution contains). PostgreSQL's \texttt{SERIALIZABLE} level has used SSI since 2011. It keeps most of SI's performance.
+
+\paragraph{Optimistic concurrency control (OCC).} Run the transaction without locks, recording what it read; at commit, validate that nothing it read has changed, and abort if it has. Good under low contention, wasteful under high.
+
+\paragraph{Actual serial execution.} With data in memory and transactions as short stored procedures, simply run them one at a time on a single thread per partition. VoltDB (from the H-Store research project) does this and achieves high throughput without any concurrency control.
+
+\begin{keyidea}[Know your isolation level]
+  Most databases default to read committed or snapshot isolation, not serializability. Many application bugs, including some that have cost real money (concurrency bugs in cryptocurrency exchanges have let users withdraw more than their balance), come from code written as if transactions were serializable when they weren't. Check the default, and use \texttt{SELECT ... FOR UPDATE}, explicit constraints, or the serializable level where invariants span multiple rows.
+\end{keyidea}
+
+\section{Isolation in distributed databases}
+
+Isolation levels carry over to distributed databases, but implementations change: snapshots require a consistent notion of time across nodes (timestamps from a central oracle, as in TiDB and Percolator; hybrid logical clocks, as in CockroachDB; or TrueTime, as in Spanner), and locks or validation must span machines. The cost of serializability is higher, because detecting conflicts may need cross-node communication. Nonetheless several distributed databases (Spanner, CockroachDB, FoundationDB) default to serializable or strict serializable isolation, on the principle that correctness should be the default.
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item ACID: atomicity and durability via write-ahead logging; isolation is the subtle part.
+    \item Serializability means equivalent to some serial order; strict serializability also respects real time. A cycle-free dependency graph certifies it.
+    \item Weaker levels allow anomalies: read committed allows read skew and lost updates; snapshot isolation allows write skew.
+    \item Implementations: 2PL, MVCC, SSI, OCC and serial execution, each with different performance under contention.
+    \item Distributed databases need consistent timestamps for snapshots; several default to serializable.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Two transactions each read $x=5$ and write $x \leftarrow x+1$. Under read committed, what are the possible final values? Under snapshot isolation?
+  \item Draw the dependency graph for: $T_1$ reads $a$, writes $b$; $T_2$ reads $b$, writes $c$; $T_3$ reads $c$, writes $a$; with each read seeing the initial value. Is the execution serializable?
+  \item Give a real-world example of write skew other than the doctors, and show how to prevent it with explicit locking.
+\end{exercises}

@@ -1,0 +1,90 @@
+\chapter{Security and the Memory-Safety Reckoning}
+\label{ch:security}
+
+\epigraph{The single biggest problem in security is that C and C++ are not memory safe.}{A view widely held among security engineers by the 2020s}
+
+For fifty years, much of the world's most critical software has been written in C and C++, languages that let a program read and write memory it shouldn't. This chapter traces how that design choice became one of the largest sources of security vulnerabilities, how the evidence accumulated, and how governments and industry began, in the 2020s, to treat programming language choice as a matter of public policy.
+
+\section{What memory safety means}
+
+A language is \term{memory safe} if programs can't access memory outside the objects they legitimately reference: no reading past the end of a buffer (spatial safety), no using memory after it has been freed (temporal safety), no treating bytes of one type as another in ways that break invariants. Java, C\#, Python, JavaScript, Go, Swift and safe Rust are memory safe (with escape hatches); C and C++ are not. In C, an out-of-bounds write is \term{undefined behaviour}: the language makes no promise about what happens, and in practice an attacker who controls the overflowing data may take control of the program.
+
+\section{A history of exploits}
+
+\begin{itemize}
+  \item \textbf{1988, the Morris worm}: exploited a buffer overflow in the Unix \texttt{fingerd} daemon (which used the C function \texttt{gets}, with no bounds check), among other weaknesses. It infected a significant fraction of the then-small internet.
+  \item \textbf{1996}: ``Smashing the Stack for Fun and Profit'' (Aleph One) popularised stack-overflow exploitation techniques.
+  \item \textbf{2000s}: worms such as Code Red (2001), SQL Slammer (2003) and Blaster (2003) exploited memory-safety bugs in Windows and server software, prompting Microsoft's Trustworthy Computing initiative (2002) and its Security Development Lifecycle.
+  \item \textbf{2014, Heartbleed}: a missing bounds check in OpenSSL's C code let attackers read server memory, exposing private keys and passwords on a large fraction of secure web servers. It also exposed how underfunded critical open-source projects were; OpenSSL had a handful of developers.
+  \item \textbf{2010s--2020s}: memory-safety bugs underpinned high-profile mobile spyware (zero-click exploits in iOS and Android messaging), browser exploits, and many actively exploited vulnerabilities.
+\end{itemize}
+
+Mitigations (stack canaries, non-executable memory, address space layout randomisation, control-flow integrity, sandboxing) raised the cost of exploitation but didn't remove the underlying bugs. Exploit developers adapted with techniques like return-oriented programming.
+
+\section{The evidence}
+
+By the late 2010s, large vendors had quantified the problem:
+\begin{itemize}
+  \item Microsoft (Matt Miller, 2019): about 70\% of the security vulnerabilities it fixed each year over a decade were memory-safety issues.
+  \item Google Chromium (2020): about 70\% of serious security bugs were memory-safety problems.
+  \item Android: memory-safety vulnerabilities were 76\% of Android vulnerabilities in 2019. Google then directed new development toward memory-safe languages (Kotlin, Java, Rust) without rewriting old code. By 2024 the share had fallen to 24\%, and Google reported Rust code's vulnerability density was far lower than C/C++'s. A key finding: vulnerabilities concentrate in new code, so changing the language of new code has outsized effect.
+  \item Apple, Mozilla and others reported similar figures.
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+  \begin{axis}[width=9cm, height=4.6cm, ybar, bar width=14pt, ymin=0, ymax=90,
+    symbolic x coords={2019,2024}, xtick=data, axis lines=left,
+    ylabel={\sffamily\small \% of vulnerabilities}, nodes near coords, nodes near coords style={font=\sffamily\scriptsize},
+    enlarge x limits=0.6, ticklabel style={font=\sffamily\small}]
+    \addplot[fill=accent!70, draw=accent] coordinates {(2019,76) (2024,24)};
+  \end{axis}
+\end{tikzpicture}
+\caption{Share of Android vulnerabilities that were memory-safety issues, as reported by Google (2024), after new development shifted to memory-safe languages.}
+\end{figure}
+
+\section{Policy}
+
+From 2022, governments turned this evidence into guidance:
+\begin{itemize}
+  \item \textbf{November 2022}: the US National Security Agency published ``Software Memory Safety'', recommending organisations shift to memory-safe languages where possible.
+  \item \textbf{December 2023}: CISA, NSA, the FBI and cybersecurity agencies of Australia, Canada, New Zealand and the UK published ``The Case for Memory Safe Roadmaps'', urging software manufacturers to publish plans for adopting memory-safe languages.
+  \item \textbf{February 2024}: the White House Office of the National Cyber Director released ``Back to the Building Blocks: A Path Toward Secure and Measurable Software'', explicitly calling for memory-safe languages and for better ways to measure software security.
+  \item \textbf{October 2024}: CISA and the FBI listed development of new product lines in memory-unsafe languages, for critical infrastructure, as a ``bad practice'', and suggested manufacturers publish memory-safety roadmaps by January 2026.
+  \item \textbf{EU}: the Cyber Resilience Act (in force December 2024, with obligations phasing in through 2027) makes manufacturers responsible for security throughout a product's life, and the revised Product Liability Directive (2024) extends liability to software, increasing the cost of preventable vulnerabilities whatever their cause.
+\end{itemize}
+This was the first time governments publicly recommended against particular programming languages on security grounds since the Ada mandate, and it put the C++ standards committee under unusual external pressure (\cref{ch:governance}).
+
+\section{Industry response}
+
+\begin{itemize}
+  \item \textbf{Rust adoption}: in the Linux kernel (support merged in 6.1, December 2022, initially for drivers), Windows (kernel components and font parsing), Android (Bluetooth, Wi-Fi, keystore, binder components), Chrome (font and image parsing), cloud infrastructure (AWS's Firecracker, used by Lambda), and Cloudflare's proxies.
+  \item \textbf{Safer C++}: hardened standard library modes with bounds checks, ``profiles'' proposals, Google's Carbon experiment, and research on borrow checking for C++.
+  \item \textbf{Hardware}: CHERI capability hardware (Arm Morello prototype, 2022; CHERI-enabled microcontrollers) and memory tagging (Arm MTE, enabled on some Android devices).
+  \item \textbf{Sandboxing}: isolating risky C/C++ libraries, e.g.\ with WebAssembly (Firefox's RLBox).
+  \item \textbf{Translation}: DARPA's TRACTOR programme (2024) and industry efforts to translate C to Rust, increasingly with AI assistance.
+\end{itemize}
+
+\section{Not just memory safety}
+
+Memory safety is not all of security. Log4Shell (December 2021), a remote-code-execution flaw in the Java logging library Log4j, arose in a memory-safe language from a dangerous feature (looking up and loading remote objects from log messages). SQL injection and cross-site scripting arise from mixing code and data in strings, which typed query builders and templating languages can prevent. Supply-chain attacks (\cref{ch:culture}) bypass language guarantees entirely. And the July 2024 CrowdStrike incident, in which a faulty content update caused an out-of-bounds memory read in a Windows kernel driver and crashed about 8.5 million machines worldwide, showed both a memory-safety failure and failures of testing, staged rollout and architecture. Language choice is one layer of defence among many, but an unusually cost-effective one because it removes whole classes of bugs.
+
+\section{The economics of insecurity}
+
+Why did the industry tolerate memory-unsafe languages for so long? Economists of security (Ross Anderson's ``Why Information Security Is Hard'', 2001) point to \term{externalities}: the costs of vulnerabilities fall largely on users and third parties, not on the vendors who choose languages. Switching costs are high (\cref{ch:economics}); benefits are diffuse and delayed. Liability regimes and procurement requirements, which shift costs back to vendors, are the policy levers now being pulled.
+
+\begin{keyidea}
+  Memory-unsafe languages impose a large, measurable, externalised cost on society. Evidence from Microsoft, Google and others, and policy from the US, its allies and the EU, have turned programming language choice from a matter of engineering taste into a matter of public interest.
+\end{keyidea}
+
+\begin{summarybox}
+\begin{itemize}
+  \item Memory safety prevents out-of-bounds and use-after-free accesses; C and C++ don't provide it.
+  \item From the Morris worm to Heartbleed and modern spyware, memory-safety bugs have driven major exploits.
+  \item About 70\% of serious vulnerabilities at Microsoft and in Chrome were memory-safety bugs; Android's shift to memory-safe languages cut its share from 76\% to 24\%.
+  \item Since 2022 US, allied and EU policy has pushed for memory-safe languages and vendor accountability.
+  \item Rust, safer C++, hardware capabilities, sandboxing and translation are the main responses.
+  \item Memory safety is necessary but not sufficient; externalities explain the slow response.
+\end{itemize}
+\end{summarybox}

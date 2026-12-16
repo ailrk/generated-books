@@ -1,0 +1,78 @@
+\chapter{The Lambda Calculus: Computation from Almost Nothing}
+\label{ch:lambda}
+
+\epigraph{Whenever you see a lambda, you are looking at the smallest programming language in the world.}{A folk saying among PL researchers}
+
+In 1932 Alonzo Church, a logician at Princeton, introduced a notation for describing functions. He hoped it would serve as a foundation for logic. It didn't: his students Stephen Kleene and J.~Barkley Rosser found a contradiction in the logic. But the functional core survived, and by 1936 it had become a precise definition of computation itself. Ninety years later, the \term{lambda calculus} is the standard laboratory of programming language theory: small enough to study completely, rich enough to express any computation.
+
+\section{Three kinds of expression}
+
+The lambda calculus has only three kinds of terms:
+
+\begin{itemize}
+  \item \textbf{Variables}: $x$, $y$, $z$, \ldots
+  \item \textbf{Functions} (``abstractions''): $\lam{x}{M}$, the function that takes an argument $x$ and returns $M$. In Python this is \texttt{lambda x: M}; in JavaScript \texttt{x => M}.
+  \item \textbf{Applications}: $M\,N$, apply function $M$ to argument $N$.
+\end{itemize}
+
+That's everything. No numbers, no booleans, no loops, no variables that change. There is one computation rule, called \term{beta reduction}: applying a function to an argument means substituting the argument for the parameter in the body.
+\[
+  (\lam{x}{M})\,N \;\step\; M[N/x]
+\]
+Read $M[N/x]$ as ``$M$ with $N$ substituted for $x$''. For example, $(\lam{x}{x\,x})\,y \step y\,y$. In words: the function that applies its argument to itself, given $y$, produces $y$ applied to $y$.
+
+\section{Making something from nothing}
+
+How can such a sparse language compute anything? By encoding data as functions. Church represented the number $n$ as ``apply a function $n$ times'':
+\[
+  \underline{0} = \lam{f}{\lam{x}{x}} \qquad \underline{1} = \lam{f}{\lam{x}{f\,x}} \qquad \underline{2} = \lam{f}{\lam{x}{f\,(f\,x)}}
+\]
+Addition, multiplication and the other arithmetic operations can then be written as lambda terms. Booleans become ``choose the first'' and ``choose the second'':
+\[
+  \kw{true} = \lam{a}{\lam{b}{a}} \qquad \kw{false} = \lam{a}{\lam{b}{b}}
+\]
+and ``if $c$ then $t$ else $e$'' is just $c\,t\,e$. Pairs, lists and trees can all be encoded the same way.
+
+What about loops? A loop is repetition, and repetition comes from self-application. The term
+\[
+  \Omega = (\lam{x}{x\,x})(\lam{x}{x\,x})
+\]
+reduces to itself in one step, forever. With a little more cleverness, the \term{Y combinator} (credited to Haskell Curry) turns any function into a recursive version of itself, and that gives you general recursion. With numbers, conditionals and recursion you can compute anything a Turing machine can.
+
+\begin{intuition}
+  The lambda calculus shows that ``functions'' alone are a complete programming language. Data, control flow and recursion can all be built from abstraction and application. Every language with first-class functions (JavaScript, Python, Haskell, Rust's closures) carries a copy of the lambda calculus inside it.
+\end{intuition}
+
+\section{Order of evaluation}
+
+A term may contain several places where beta reduction could happen. Does the choice matter? The \term{Church--Rosser theorem} (1936) says: not for the final answer. If a term can be reduced to a result that can't be reduced further, that result is unique. But the choice can matter for \emph{whether} you reach it. Consider $(\lam{x}{y})\,\Omega$, a function that ignores its argument, applied to a looping term. If you evaluate the argument first, you loop forever. If you substitute first, you get $y$ immediately.
+
+These two strategies correspond to real language designs:
+\begin{itemize}
+  \item \term{Call-by-value} (eager): evaluate arguments before calling. Used by almost all languages: C, Java, Python, OCaml, Rust.
+  \item \term{Call-by-name} or \term{call-by-need} (lazy): pass arguments unevaluated and compute them only if and when needed. Used by Haskell, and in a limited way by every language's \texttt{\&\&} and \texttt{||} operators.
+\end{itemize}
+
+\section{The lambda calculus as a common ancestor}
+
+Peter Landin's insight in the mid-1960s was that real programming languages could be explained by translating them into the lambda calculus plus a few extras (numbers, assignment, jumps). His 1966 paper ``The Next 700 Programming Languages'' argued that languages should be designed as a common core with different surface syntax. Lisp, Scheme, ML, Haskell and their descendants all take the lambda calculus as their core, and compilers for functional languages still transform programs into lambda-calculus-like intermediate forms.
+
+\section{Computability and its limits}
+
+Because the lambda calculus and Turing machines compute the same functions, results about one apply to the other. The most famous is negative. Turing proved in 1936 that no program can decide, for every program and input, whether it will eventually stop. This is the \term{halting problem}. Church proved the equivalent for lambda terms. A generalisation, \term{Rice's theorem} (1953), says that \emph{every} non-trivial question about what a program does (not how it's written) is undecidable in general.
+
+This is the most important limit in PL. Any tool that answers questions about program behaviour (a type checker, a bug finder, an optimiser) must sometimes be wrong, say ``I don't know'', or fail to terminate. Everything in \cref{ch:types,ch:formal} is a way of living with this limit: restricting the language, approximating soundly, or asking a human for help.
+
+\begin{keyidea}
+  No tool can perfectly predict the behaviour of every program. So every analysis must choose its compromise: reject some good programs, miss some bad ones, or need help. A type system, for example, rejects some programs that would have worked, in exchange for a guarantee about all the programs it accepts.
+\end{keyidea}
+
+\begin{summarybox}
+\begin{itemize}
+  \item The lambda calculus has three constructs (variables, functions, application) and one rule (substitution).
+  \item Numbers, booleans, data structures and recursion can all be encoded with functions.
+  \item The order of evaluation doesn't change the answer but can change whether you get one; this is eager versus lazy evaluation.
+  \item It is the theoretical core of functional programming and the standard model for PL research.
+  \item The halting problem and Rice's theorem mean no tool can decide every interesting property of every program.
+\end{itemize}
+\end{summarybox}

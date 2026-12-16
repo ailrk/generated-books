@@ -1,0 +1,72 @@
+\chapter{The Toolmakers}
+\label{ch:equipment}
+
+\epigraph{We are a company that sells machines no one else can make to customers no one else can serve.}{paraphrase of ASML's position}
+
+Chip factories are assembled from machines bought from a handful of equipment companies, and those machines embody most of the industry's process know-how. Wafer fab equipment (WFE) spending was roughly \$100 billion in 2024. This chapter profiles the toolmakers, explains why they are so concentrated, and why they've become instruments of national policy.
+
+\section{The big five}
+
+\begin{table}[H]
+  \centering\small
+  \begin{tabular}{p{2.8cm}p{1.6cm}p{6.6cm}}
+    \toprule
+    Company & HQ & Core segments \\
+    \midrule
+    ASML & Netherlands & lithography scanners (monopoly in EUV; majority of DUV) \\
+    Applied Materials & USA & deposition (CVD, PVD, epitaxy), etch, implant, CMP, inspection \\
+    Lam Research & USA & etch (leading), deposition (ALD, CVD), cleaning \\
+    Tokyo Electron & Japan & coater/developers (near-monopoly for EUV tracks), etch, deposition, cleaning \\
+    KLA & USA & inspection and metrology (dominant), process control software \\
+    \bottomrule
+  \end{tabular}
+  \caption{The leading wafer fab equipment makers.}
+\end{table}
+
+Together they account for roughly 70\% of the market. Behind them are important specialists: Screen and Kokusai (Japan, cleaning and furnaces), ASM International (Netherlands, ALD and epitaxy), Advantest and Teradyne (test), Disco (dicing and grinding), Lasertec (EUV mask inspection, a near monopoly), Canon and Nikon (older-generation lithography and Canon's nanoimprint), and a rising set of Chinese firms (Naura, AMEC, SMEE, Piotech).
+
+\section{Why so concentrated?}
+
+\paragraph{R\&D intensity.} Equipment makers spend 10--15\% or more of revenue on R\&D, and each tool generation requires years of co-development with leading chipmakers. ASML's EUV programme took about two decades and many billions of euros before profitability.
+
+\paragraph{Embedded know-how.} A modern etch or deposition tool encodes thousands of parameters (chemistries, plasma conditions, chamber materials) tuned with customers. Process recipes and field data accumulate with installed base, creating a learning advantage that new entrants can't easily replicate.
+
+\paragraph{Customer concentration.} Leading-edge equipment is bought by very few customers (TSMC, Samsung, Intel, SK hynix, Micron), who prefer proven tools because a failed tool insertion can cost billions in lost output. Incumbents' reputations are a barrier.
+
+\paragraph{Supply chains of their own.} ASML's EUV scanners contain over 100{,}000 parts from some 5{,}000 suppliers; key modules (Zeiss optics, Trumpf lasers, and many precision mechatronics firms in the Eindhoven region) are themselves near-monopolies.
+
+\begin{history}[How ASML won]
+  ASML was spun out of Philips in 1984 as a joint venture with ASM International, in a leaky shed next to a Philips office in Veldhoven. In the 1980s Nikon and Canon dominated lithography, having overtaken the American pioneers GCA and Perkin-Elmer. ASML's advantages emerged through the 1990s and 2000s: a modular design that eased upgrades, the TWINSCAN dual-stage platform (2001) that measured one wafer while exposing another, raising throughput; and a bet on immersion lithography (with TSMC's Burn Lin championing water immersion) that Nikon resisted. Then ASML committed to EUV, which Nikon and Canon abandoned. Intel, Samsung and TSMC invested about \texteuro4 billion in ASML in 2012 to fund EUV and 450~mm development. By the 2020s ASML was Europe's most valuable technology company.
+\end{history}
+
+\section{Business models}
+
+Equipment makers earn revenue from new tools (cyclical, tied to fab construction) and from the \emph{installed base}: service contracts, spare parts and upgrades, which are steadier and may be a third or more of revenue. Tools last a decade or longer and are frequently resold to fabs running older processes; a large secondary market for used tools supplies mature-node fabs worldwide, including in China.
+
+Pricing reflects value: an EUV scanner at around \texteuro200 million and a high-NA EUV at \texteuro350 million or more; a leading etch tool a few million dollars; a coater/developer track several million. A leading-edge fab with 100{,}000 wafer starts per month may contain over a thousand tools, of which lithography is roughly a quarter of equipment cost.
+
+\section{Equipment as geopolitics}
+
+Because a handful of US, Dutch and Japanese firms supply the tools, these countries can control who can build advanced fabs. The US has used export controls on equipment since the Cold War (CoCom, then the Wassenaar Arrangement). In 2019 the Netherlands, under US pressure, withheld an export licence for an EUV tool to China's SMIC; no EUV tool has been shipped to China. From October 2022, the US restricted exports of tools for advanced logic (16/14~nm and below FinFETs), DRAM (18~nm half-pitch and below) and NAND (128 layers and above) to Chinese fabs, and barred US persons from supporting them. In 2023 Japan and the Netherlands adopted their own restrictions, including on advanced DUV immersion scanners. Further tightening came in December 2024 (including HBM and more tool categories) and through 2025.
+
+\begin{industry}[China's equipment boom]
+  China became the largest buyer of wafer fab equipment in 2023--24, at times over 40\% of ASML's and other toolmakers' sales, as Chinese firms stockpiled tools ahead of restrictions and built mature-node capacity. Simultaneously, Chinese equipment makers grew rapidly with state support and domestic preference: Naura and AMEC in etch and deposition, Piotech in deposition, ACM Research in cleaning, and SMEE in lithography (whose most advanced scanners lagged ASML's by many years). Domestic tools' share of Chinese fabs' purchases rose, though lithography, metrology and advanced deposition remained heavily import-dependent.
+\end{industry}
+
+\section{The next tools}
+
+Roadmaps include high-NA EUV and beyond; atomic-layer and area-selective processes for 3D transistors; hybrid bonding and advanced packaging tools (where BESI, Applied, ASMPT and TEL compete); new metrology for buried 3D structures (X-ray, e-beam); and process-control software using machine learning. Each transistor architecture change (FinFET, nanosheet, CFET) shifts spending between segments: gate-all-around and backside power raise demand for deposition, etch and metrology relative to lithography, and 3D NAND is dominated by etch and deposition rather than lithography.
+
+\begin{keyidea}
+  A few toolmakers, mostly American, Dutch and Japanese, embody the industry's process know-how. High R\&D, installed-base learning, cautious customers and their own specialised supply chains keep them concentrated, and that concentration makes equipment export controls a powerful instrument of state policy.
+\end{keyidea}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Five firms (ASML, Applied, Lam, TEL, KLA) hold about 70\% of a roughly \$100 billion market.
+    \item Concentration stems from R\&D intensity, embedded know-how, customer conservatism and specialised sub-suppliers.
+    \item ASML won lithography through dual-stage, immersion and EUV bets.
+    \item Revenue mixes cyclical tool sales with steady service; used tools supply mature fabs.
+    \item Export controls on tools (2019 onward) aim to cap China's leading-edge capability; Chinese toolmakers are growing.
+  \end{itemize}
+\end{summarybox}

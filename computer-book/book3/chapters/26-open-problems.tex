@@ -1,0 +1,100 @@
+\chapter{Open Problems}
+\label{ch:open}
+
+\epigraph{Problems worthy of attack prove their worth by fighting back.}{Piet Hein}
+
+This final chapter collects major open problems from across the book, with brief context and pointers. They range from century-defining questions to concrete technical targets that a new researcher might plausibly attack. The selection is necessarily personal.
+
+\section{Complexity theory}
+
+\begin{enumerate}
+  \item \textbf{P vs NP.} And its relatives: NP vs coNP (equivalently, superpolynomial lower bounds for every propositional proof system), P vs PSPACE, L vs P, NC vs P. Any resolution must evade relativisation, natural proofs and algebrisation (\cref{ch:lowerbounds}).
+  \item \textbf{Circuit lower bounds.} Prove a superlinear lower bound for an explicit function in NP against general circuits; prove $\cc{NEXP}\not\subseteq\cc{TC}^0$; prove superpolynomial formula lower bounds (KRW conjecture); prove rigidity of explicit matrices sufficient for Valiant's programme.
+  \item \textbf{Derandomisation.} Prove $\cc{BPP}=\cc{P}$, or even derandomise polynomial identity testing unconditionally; prove $\cc{RL}=\cc{L}$.
+  \item \textbf{Algebraic complexity.} $\cc{VP}$ vs $\cc{VNP}$; determinantal complexity of the permanent; superpolynomial lower bounds for general algebraic formulas.
+  \item \textbf{Matrix multiplication.} Is $\omega=2$? New methods beyond the laser method are needed. Is there a practical subcubic algorithm better than Strassen's?
+  \item \textbf{Unique Games Conjecture.} Prove or refute; and the related Small-Set Expansion hypothesis.
+  \item \textbf{Fine-grained hypotheses.} Is SETH true? Are APSP, 3SUM and OV hypotheses related? Can fine-grained hardness support cryptography?
+  \item \textbf{Meta-complexity.} Is MCSP NP-hard? Can one-way functions be based on $\cc{NP}\ne\cc{P}$ or on worst-case hardness? Which of Impagliazzo's worlds do we live in?
+  \item \textbf{Graph isomorphism.} Is it in P? (Babai: quasi-polynomial.)
+  \item \textbf{Time vs space.} After Williams' 2025 $\sqrt{t\log t}$ space simulation, how far can it go? Is $\mathrm{TIME}(t)\subseteq\mathrm{SPACE}(t^{\varepsilon})$ for some $\varepsilon<1/2$? Could this approach separate P from PSPACE?
+\end{enumerate}
+
+\section{Algorithms}
+
+\begin{enumerate}
+  \item \textbf{Dynamic optimality} of splay trees.
+  \item \textbf{Strongly polynomial linear programming}; polynomial Hirsch conjecture for polytope diameters (the original Hirsch bound was refuted by Santos, 2010).
+  \item \textbf{Metric TSP}: is the Held--Karp integrality gap $4/3$? Improve the $1.5-10^{-36}$ ratio meaningfully.
+  \item \textbf{Integer factoring}: is there a classical polynomial-time algorithm? (Few expect so, but nothing rules it out.)
+  \item \textbf{The $k$-server conjecture} (deterministic).
+  \item \textbf{Perfect matching in NC} deterministically.
+  \item \textbf{Shortest paths}: optimal algorithms for single-source shortest paths with real weights in directed graphs after the 2025 sorting-barrier break; negative weights in near-linear time strongly polynomially.
+  \item \textbf{Explaining heuristics}: a theory predicting when CDCL SAT solvers, MIP solvers and local search succeed on real instances.
+\end{enumerate}
+
+\section{Cryptography and quantum}
+
+\begin{enumerate}
+  \item \textbf{Post-quantum confidence}: are LWE and its structured variants (Module-LWE) hard against quantum algorithms at deployed parameters? Is there a quantum algorithm for approximate SVP with polynomial factors?
+  \item \textbf{Obfuscation in practice}: can iO be made remotely efficient? Can it be based on LWE alone?
+  \item \textbf{The power of BQP}: is there an exponential quantum speedup for an NP-hard optimisation problem's useful approximation? Natural problems in BQP outside BPP besides factoring and simulation?
+  \item \textbf{Quantum PCP conjecture}; complexity of quantum many-body ground states in practice.
+  \item \textbf{Fault-tolerance overhead}: minimal space--time overhead for universal fault-tolerant computation on realistic hardware; practical qLDPC codes with efficient logical gates and decoders.
+  \item \textbf{Useful quantum advantage}: a verified, economically relevant computation performed faster by a quantum computer than by any classical method.
+\end{enumerate}
+
+\section{Physics of computing and devices}
+
+\begin{enumerate}
+  \item \textbf{Steep-slope switching}: a transistor with $SS<60$~mV/dec over many decades of current and competitive on-current, enabling supply voltages well below 0.5~V.
+  \item \textbf{2D-material CMOS}: low-resistance contacts, p-type doping, and wafer-scale integration of monolayer channels.
+  \item \textbf{Interconnect}: conductors that beat copper at sub-20~nm widths; energy-efficient optical interconnect below 0.1~pJ/bit at chip scale.
+  \item \textbf{EUV stochastics}: resist and process innovations that break the resolution--roughness--sensitivity tradeoff.
+  \item \textbf{3D thermal limits}: heat removal from dense 3D-stacked logic.
+  \item \textbf{Thermodynamic costs}: tight lower bounds on the energy of realistic computations (finite speed, given architecture) and practical reversible or thermodynamic computing with net system benefits.
+\end{enumerate}
+
+\section{Architecture and systems}
+
+\begin{enumerate}
+  \item \textbf{Models for accelerators}: a model of computation that predicts performance and energy on spatial and accelerator hardware as reliably as the RAM model once did.
+  \item \textbf{General-purpose efficiency}: architectures that approach accelerator efficiency while remaining programmable.
+  \item \textbf{Memory}: a dense, fast, non-volatile memory technology that changes the hierarchy; practical processing-in-memory.
+  \item \textbf{Secure speculation}: performance comparable to unrestricted speculation with provable absence of transient leakage.
+  \item \textbf{Reliability at scale}: detecting and tolerating silent data corruption cheaply.
+  \item \textbf{Memory models}: a satisfying solution to the out-of-thin-air problem; verified compilation for concurrent languages.
+  \item \textbf{End-to-end verification}: verified hardware--software stacks at commercial scale.
+\end{enumerate}
+
+\section{Learning and computation}
+
+\begin{enumerate}
+  \item A theory of generalisation for deep networks on natural data.
+  \item What can Transformers and successors \emph{learn} efficiently from data? Length generalisation, systematic composition.
+  \item The ultimate efficiency of learning: energy per bit learned or per token inferred, compared with physical limits and with brains.
+  \item Can AI systems produce new results on the open problems above?
+\end{enumerate}
+
+\section{Advice for new researchers}
+
+Pick problems where you have an unfair advantage: a technique from another field, access to data or hardware, or an unusual perspective. Many of the most celebrated recent results crossed boundaries: spectral graph theory into max-flow, algorithms into lower bounds, coding theory into quantum error correction, physics into computation. Read the history of a problem before attacking it; it will tell you which approaches failed and why. Work on concrete special cases. And keep a list of the things you don't understand; it is the beginning of a research agenda.
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item The great open questions of complexity (P vs NP, lower bounds, derandomisation) remain unresolved after half a century.
+    \item Algorithms, cryptography and quantum computing each have concrete, active open problems.
+    \item Device physics, lithography and thermal limits shape the next decades of hardware.
+    \item Architecture needs new models, secure and reliable designs, and memory breakthroughs.
+    \item Learning theory lags practice; the interplay of learning and computation is a new frontier.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Choose one open problem from this chapter. Write a two-page survey of what is known, the best partial results, and why the standard techniques fail.
+  \item For one hardware open problem, estimate the economic impact of a solution.
+  \item $\star$ Find a problem in this list whose resolution would imply the resolution of another, and explain the implication.
+\end{exercises}
+
+\section*{Notes}
+Aaronson, ``P $\stackrel{?}{=}$ NP'' (2016 survey); Wigderson, \emph{Mathematics and Computation} (2019); the IRDS roadmaps; Hennessy and Patterson, ``A new golden age for computer architecture'' (CACM 2019); Preskill, ``Quantum computing in the NISQ era and beyond'' (2018).

@@ -1,0 +1,101 @@
+\chapter{Circuits and Communication}
+\label{ch:circuits}
+
+\epigraph{The circuit model is the most natural model for proving lower bounds; it is also the model in which we have failed most spectacularly.}{folk saying in complexity theory}
+
+Boolean circuits are both a model of hardware and the main battlefield for lower bounds. Communication complexity, which measures the bits two parties must exchange, is the most successful source of lower bounds across models. This chapter develops both and the connections between them.
+
+\section{Circuits and non-uniformity}
+
+A Boolean circuit is a DAG of gates (AND, OR, NOT, or a specified basis) with $n$ inputs. Its \term{size} is the number of gates; its \term{depth} the longest path. A language has a circuit family $\{C_n\}$, one per input length. $\cc{P/poly}$ is the class decided by polynomial-size families; $\cc{P}\subseteq\cc{P/poly}$ because Turing machine computations unroll into circuits (the tableau construction). Circuit families can be \emph{non-uniform}: $C_n$ need not be computable from $n$, so $\cc{P/poly}$ contains undecidable unary languages. Equivalently, $\cc{P/poly}$ is polynomial time with polynomial-length advice.
+
+\begin{theorem}[Karp--Lipton, 1980]
+  If $\cc{NP}\subseteq\cc{P/poly}$ then the polynomial hierarchy collapses to $\Sigma_2^p$.
+\end{theorem}
+
+So proving $\cc{NP}\not\subseteq\cc{P/poly}$ (super-polynomial circuit lower bounds for an NP problem) would separate $\cc{P}$ from $\cc{NP}$, and is believed true. Shannon's counting argument shows most functions need size $\Omega(2^n/n)$; Lupanov (1958) showed $\Oh(2^n/n)$ suffices. Yet the best explicit lower bound for general circuits is about $(3+\frac{1}{86})n$ (Find, Golovnev, Hirsch, Kulikov, 2016) and $5n-o(n)$ over the De Morgan basis (Iwama, Morizumi et al., 2002), barely linear.
+
+\section{Restricted circuit classes}
+
+\begin{itemize}
+  \item $\cc{NC}^i$: size $\poly(n)$, depth $\Oh(\log^i n)$, fan-in 2. $\cc{NC}^1$ = polynomial-size formulas = width-5 branching programs (Barrington, 1989).
+  \item $\cc{AC}^0$: constant depth, unbounded fan-in AND/OR, polynomial size.
+  \item $\cc{AC}^0[p]$: add MOD$_p$ gates. $\cc{ACC}^0$: allow MOD$_m$ for any fixed $m$.
+  \item $\cc{TC}^0$: constant depth with threshold (majority) gates; captures integer multiplication, division (Hesse, Allender, Barrington 2002) and, notably, fixed-precision Transformers with constant layers (Merrill and Sabharwal, 2023).
+\end{itemize}
+\[
+  \cc{AC}^0\subsetneq\cc{AC}^0[p]\subseteq\cc{ACC}^0\subseteq\cc{TC}^0\subseteq\cc{NC}^1\subseteq\cc{L}\subseteq\cc{NL}\subseteq\cc{NC}^2\subseteq\cc{P}.
+\]
+
+\section{Lower bounds for constant depth}
+
+\begin{theorem}[Furst--Saxe--Sipser 1981; Ajtai 1983; Yao 1985; H\aa stad 1986]
+  Parity on $n$ bits requires depth-$d$ AC$^0$ circuits of size $2^{\Omega(n^{1/(d-1)})}$.
+\end{theorem}
+
+H\aa stad's \term{switching lemma} is the key: under a random restriction fixing all but a small fraction $p$ of variables at random, a DNF of small width collapses with high probability to a shallow decision tree, hence to a CNF of small width. Applying restrictions layer by layer collapses a depth-$d$ circuit, while parity restricted remains parity on the surviving variables, a contradiction.
+
+Razborov (1987) and Smolensky (1987) used polynomial approximation: an $\cc{AC}^0[p]$ circuit of size $s$ and depth $d$ agrees with a polynomial of degree $\Oh(\log s)^d$ over $\F_p$ on most inputs, but MOD$_q$ for prime $q\ne p$ cannot be so approximated. So MOD$_3\notin\cc{AC}^0[2]$. For composite moduli the method fails, and $\cc{ACC}^0$ lower bounds stalled for 25 years until Williams.
+
+\begin{theorem}[Williams, 2011]
+  $\cc{NEXP}\not\subseteq\cc{ACC}^0$.
+\end{theorem}
+
+The proof is a remarkable connection: a \emph{satisfiability algorithm} for $\cc{ACC}^0$ circuits running slightly faster than $2^n$ (using the Beigel--Tarui/Yao representation of ACC$^0$ as symmetric functions of low-degree polynomials and fast rectangular matrix multiplication) implies a lower bound, because otherwise $\cc{NEXP}$ problems could be solved in nondeterministic time below the time hierarchy bound. Murray and Williams (2018) extended this to $\cc{NQP}\not\subseteq\cc{ACC}^0$. ``Algorithms to lower bounds'' is now a major programme.
+
+\section{Monotone circuits}
+
+Monotone circuits use only AND and OR. Razborov (1985) proved CLIQUE requires super-polynomial monotone circuits, via the method of approximations; Andreev and Alon--Boppana improved this to exponential. Tardos (1988) showed a monotone function in $\cc{P}$ needing exponential monotone circuits, so monotone lower bounds do not directly give general ones. Raz and Wigderson, and Karchmer and Wigderson, linked monotone depth to communication games (below). Recent ``lifting'' theorems yield strong monotone lower bounds, including exponential monotone circuit lower bounds for explicit functions in monotone $\cc{P}$.
+
+\section{Formula lower bounds}
+
+For De Morgan formulas (fan-out 1), Subbotovskaya (1961) introduced shrinkage under random restrictions; Andreev's function and H\aa stad's shrinkage exponent of 2 (1998, tightened by Tal 2014) give the best known lower bound, $n^{3-o(1)}$. The \emph{KRW conjecture} (Karchmer, Raz, Wigderson, 1995) on the depth of composed functions would imply $\cc{P}\not\subseteq\cc{NC}^1$, and is a major target.
+
+\section{Communication complexity}
+
+Alice holds $x$, Bob holds $y$; they want $f(x,y)$. The deterministic communication complexity $D(f)$ is the minimum worst-case number of bits exchanged (Yao, 1979). A protocol partitions the input matrix $M_f$ into monochromatic \emph{combinatorial rectangles}; $D(f)\ge\log_2$ of the minimum number of such rectangles.
+
+\begin{itemize}
+  \item \textbf{Equality} on $n$ bits: $D=n+1$, but randomised $R=\Oh(\log n)$ with private coins, $\Oh(1)$ with public coins (fingerprinting).
+  \item \textbf{Disjointness}: are the sets $x,y\subseteq[n]$ disjoint? $R(\mathrm{DISJ})=\Theta(n)$ (Kalyanasundaram and Schnitger 1987; Razborov 1992; Bar-Yossef et al.\ 2004 via information complexity). The workhorse for lower bounds in streaming, data structures, property testing and more.
+  \item \textbf{Inner product mod 2}: $\Theta(n)$ even randomised, via discrepancy.
+  \item \textbf{Log-rank conjecture} (Lov\'asz and Saks, 1988): $D(f)\le\polylog(\mathrm{rank}(M_f))$? The best known upper bound is $\Oh(\sqrt{\mathrm{rank}}\log\mathrm{rank})$ (Lovett, 2014), improved to $\Oh(\sqrt{\mathrm{rank}})$ by Sudakov and Tomon (2023); the conjecture is open.
+\end{itemize}
+
+\paragraph{Information complexity.} Measure the information the transcript reveals about the inputs rather than its length; information complexity is additive under direct sums and equals amortised communication (Braverman and Rao, 2011). Disjointness's linear lower bound follows from analysing AND on one coordinate.
+
+\paragraph{Applications.} A streaming algorithm with space $s$ yields a one-way protocol with $s$ bits per pass, so communication lower bounds give streaming lower bounds ($F_\infty$ needs $\Omega(n)$ via disjointness). Data-structure lower bounds come from asymmetric communication (Miltersen et al., 1998). VLSI area--time tradeoffs ($AT^2=\Omega(I^2)$, Thompson 1979) come from cutting a chip in two and bounding information across the cut. Extension complexity of polytopes: Fiorini et al.\ (2012) and Rothvo\ss{} (2014) showed the TSP and perfect matching polytopes have no polynomial-size linear-programming extended formulations, via nonnegative rank and communication.
+
+\begin{theorem}[Karchmer--Wigderson, 1990]
+  The depth of the smallest fan-in-2 circuit for $f$ equals the communication complexity of the relation in which Alice gets $x\in f^{-1}(1)$, Bob gets $y\in f^{-1}(0)$, and they must find $i$ with $x_i\ne y_i$.
+\end{theorem}
+
+\section{Lifting theorems}
+
+\term{Lifting} (or query-to-communication simulation) theorems show that for a composed function $f\circ g^n$ with a suitable small gadget $g$, communication complexity equals query complexity of $f$ times $\Theta(\log n)$ or similar (Raz and McKenzie, 1997; G\"o\"os, Pitassi, Watson, 2015 onward). They convert decision-tree lower bounds, which are easy, into communication, monotone circuit, proof complexity and extension complexity lower bounds, which are hard. Lifting has settled several long-standing questions, for example a super-polynomial separation between deterministic communication complexity and the partition number (G\"o\"os, Pitassi, Watson, 2015).
+
+\begin{frontier}[Circuit lower bounds in 2026]
+  Frontier questions: prove $\cc{NEXP}\not\subseteq\cc{TC}^0$ (even depth-2 threshold circuits lack super-quadratic lower bounds in some regimes); prove super-linear lower bounds for log-depth circuits (Valiant's rigidity programme; Alman and Williams (2017) showed Hadamard matrices are not rigid enough, and constructions of rigid matrices in $\cc{P}^{\cc{NP}}$ followed in 2019--20); resolve KRW; and deepen hardness magnification, which shows that slightly super-linear lower bounds for certain problems would imply super-polynomial ones, though the barrier implications remain unclear.
+\end{frontier}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Circuits are non-uniform; NP $\not\subseteq$ P/poly would separate P and NP; explicit general lower bounds are only linear.
+    \item AC$^0$ and AC$^0[p]$ lower bounds come from switching lemmas and polynomial approximation; Williams' ACC$^0$ bound came from a SAT algorithm.
+    \item Monotone and formula lower bounds are stronger but limited; KRW would separate P from NC$^1$.
+    \item Communication complexity gives lower bounds in many models; disjointness is the workhorse.
+    \item Karchmer--Wigderson links depth to communication; lifting transfers query lower bounds.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Show that every $f:\bits^n\to\bits$ has a circuit of size $\Oh(n2^n)$, and that most need $\Omega(2^n/n)$.
+  \item Show parity has depth-$d$ circuits of size $2^{\Oh(n^{1/(d-1)})}$.
+  \item Give a public-coin protocol for Equality with error $1/3$ and $\Oh(1)$ bits.
+  \item Show $D(\mathrm{EQ})\ge n$ via the fooling-set method.
+  \item Use $R(\mathrm{DISJ})=\Omega(n)$ to show that any one-pass streaming algorithm computing $\max_i f_i$ exactly needs $\Omega(n)$ space.
+  \item $\star$ Prove the Karchmer--Wigderson theorem in the direction circuit depth $\ge$ communication.
+\end{exercises}
+
+\section*{Notes}
+Jukna, \emph{Boolean Function Complexity} (2012); Kushilevitz and Nisan, \emph{Communication Complexity} (1997); Rao and Yehudayoff, \emph{Communication Complexity and Applications} (2020); Williams' survey ``Some estimated likelihoods for computational complexity'' (2019).

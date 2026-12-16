@@ -1,0 +1,112 @@
+\chapter{Parallel Computing}
+\label{ch:parallel}
+
+\epigraph{The free lunch is over.}{Herb Sutter, 2005}
+
+When single cores stopped getting much faster, performance had to come from parallelism. This chapter covers the forms of parallel hardware, the laws that limit speedup, the models used to reason about parallel algorithms, the programming models people actually use, and the networks that connect thousands of processors.
+
+\section{Flynn's taxonomy and beyond}
+
+Michael Flynn's 1966 classification remains a handy starting point:
+\begin{itemize}
+  \item \textbf{SISD}: one instruction stream, one data stream (a classic sequential processor).
+  \item \textbf{SIMD}: one instruction stream operating on many data elements (vector processors, CPU vector extensions such as AVX-512, Arm SVE and RISC-V V; GPUs approximately).
+  \item \textbf{MISD}: rare; arguably systolic arrays.
+  \item \textbf{MIMD}: many independent instruction streams (multicore chips, clusters).
+\end{itemize}
+Further distinctions: \emph{shared memory} (all processors address the same memory; communication is implicit through loads and stores) versus \emph{distributed memory} (each node has private memory; communication is explicit messages); and \emph{uniform} versus \emph{non-uniform memory access} (NUMA), where memory attached to a distant socket is slower.
+
+\section{The laws of speedup}
+
+\term{Amdahl's law}: if a fraction $s$ of work is serial, speedup on $p$ processors is
+\[
+  S(p) = \frac{1}{s + (1-s)/p} \le \frac{1}{s}.
+\]
+\term{Gustafson's law}: if problem size grows with $p$ so that parallel work scales while serial time stays fixed, scaled speedup is $S(p) = s + (1-s)p$, nearly linear. Amdahl describes \emph{strong scaling} (fixed problem); Gustafson \emph{weak scaling} (problem grows with machine). Real systems also suffer overheads: communication, synchronisation and load imbalance, which can make speedup \emph{decrease} beyond some $p$.
+
+\section{The work--span model}
+
+To analyse parallel algorithms independently of machine size, represent a computation as a directed acyclic graph of tasks. Its \term{work} $T_1$ is the total number of operations; its \term{span} (or depth) $T_\infty$ is the length of the longest dependency chain. Then on $p$ processors
+\[
+  \max\!\left(\frac{T_1}{p}, T_\infty\right) \le T_p \le \frac{T_1}{p} + T_\infty,
+\]
+where the upper bound (Brent's theorem, 1974) is achieved by greedy scheduling. \term{Parallelism} is $T_1/T_\infty$: the maximum useful number of processors.
+
+\begin{worked}[Parallel sum and prefix sum]
+  Summing $n$ numbers with a balanced tree has work $\Theta(n)$ and span $\Theta(\log n)$, so parallelism $n/\log n$. \emph{Prefix sum} (scan), computing all partial sums $x_1, x_1+x_2, \ldots$, looks inherently sequential, but a two-pass tree algorithm (Blelloch, 1990) does it in work $\Theta(n)$ and span $\Theta(\log n)$, the same structure as the parallel-prefix adder of \cref{ch:logic}. Scan is a building block for parallel sorting, stream compaction, and the recurrent layers of some neural networks.
+\end{worked}
+
+Work-stealing schedulers (Cilk, 1990s; now in Intel TBB, Java's ForkJoin, Rust's Rayon, Go's runtime) implement near-greedy scheduling efficiently: each processor keeps a deque of tasks and idle processors steal from others' deques.
+
+\section{Synchronisation and its hazards}
+
+Shared-memory programs coordinate with \term{locks}, atomic operations (compare-and-swap, fetch-and-add), barriers and condition variables. Getting this right is notoriously hard:
+
+\begin{itemize}
+  \item \textbf{Data races}: unsynchronised concurrent access with at least one write, causing nondeterministic bugs. The Therac-25 accidents (1985--87) involved a race condition.
+  \item \textbf{Deadlock}: threads each waiting for a lock the other holds.
+  \item \textbf{Contention}: many threads serialising on one lock or cache line.
+\end{itemize}
+
+\term{Lock-free} data structures use atomic instructions to guarantee system-wide progress. \term{Transactional memory}, hardware or software support for atomic blocks, was long promised; Intel's TSX shipped in 2013 but suffered bugs and side-channel issues and was largely disabled. Languages respond with stricter models: Rust's ownership types reject data races at compile time; Go encourages message passing (``share memory by communicating'').
+
+\section{Programming models}
+
+\begin{table}[H]
+  \centering\small
+  \begin{tabular}{p{2.6cm}p{3.2cm}p{5.3cm}}
+    \toprule
+    Model & Memory & Examples \\
+    \midrule
+    Threads + locks & shared & pthreads, Java threads, C++ \texttt{std::thread} \\
+    Directives & shared & OpenMP (1997): \texttt{\#pragma omp parallel for} \\
+    Task parallel & shared & Cilk, TBB, Rayon \\
+    Message passing & distributed & MPI (1994), the standard of supercomputing \\
+    Data parallel / SPMD & varies & CUDA, OpenCL, SYCL; JAX \texttt{pmap}/\texttt{shard\_map} \\
+    Dataflow / MapReduce & distributed & MapReduce (2004), Spark (2010), Ray \\
+    PGAS & partitioned global & UPC, Chapel, OpenSHMEM \\
+    \bottomrule
+  \end{tabular}
+  \caption{Parallel programming models.}
+\end{table}
+
+\section{Interconnection networks}
+
+Parallel machines are only as good as their networks. Topology choices trade cost, diameter and bisection bandwidth (the bandwidth across the narrowest cut splitting the machine in half):
+
+\begin{itemize}
+  \item \textbf{Buses and crossbars} for a few processors.
+  \item \textbf{Meshes and tori} (2D, 3D, up to 6D in Fujitsu's Tofu): cheap, local wiring; used inside chips and in Google's TPU pods (3D torus with optical circuit switches).
+  \item \textbf{Fat trees} (Leiserson, 1985) and \textbf{Clos networks} (Charles Clos, 1953, for telephone switching): full bisection bandwidth from commodity switches; the standard data-centre topology.
+  \item \textbf{Dragonfly} (2008): groups of routers fully connected within and between groups, minimising long expensive links; used in HPE Cray Slingshot systems such as Frontier.
+\end{itemize}
+
+\begin{industry}[Networks for AI]
+  Training large neural networks across tens of thousands of accelerators requires collective operations (all-reduce, all-gather, all-to-all) over enormous data volumes. Nvidia's NVLink connects GPUs within a node or rack (the GB200 NVL72 rack links 72 GPUs as one NVLink domain with about 130~TB/s aggregate bandwidth); InfiniBand (Mellanox, acquired by Nvidia for \$6.9 billion in 2019--2020) or specialised Ethernet (the Ultra Ethernet Consortium, 2023) connects racks. Networking has become a major fraction of AI cluster cost and a competitive battleground; Broadcom, Arista and others build switches with over 100~Tbit/s of capacity on one chip.
+\end{industry}
+
+\section{Supercomputers}
+
+The TOP500 list (since 1993) ranks supercomputers by the LINPACK benchmark: solving a dense linear system in FP64. Milestones: teraflop (ASCI Red, 1997), petaflop (IBM Roadrunner, 2008), exaflop (Frontier, 2022, with AMD CPUs and GPUs). Japan's Fugaku (2020) used Arm CPUs with wide vector units and no GPUs. El Capitan at Lawrence Livermore (2024) topped the list at about 1.7 exaflops. Critics note LINPACK rewards dense arithmetic; the HPCG benchmark, which stresses memory and communication, shows real machines achieving only a few percent of peak on sparse workloads.
+
+\begin{keyidea}
+  Parallel performance is bounded by Amdahl's serial fraction for fixed problems and by work and span for any computation. Shared-memory programs fight races and contention; distributed ones fight communication cost. Interconnect topology and bandwidth, not just processor count, determine what large machines can do.
+\end{keyidea}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Flynn's taxonomy; shared versus distributed memory; NUMA.
+    \item Amdahl (strong scaling) and Gustafson (weak scaling).
+    \item Work, span and Brent's bound; scan has logarithmic span; work-stealing schedules well.
+    \item Races, deadlocks and contention make shared-memory programming hard; models range from OpenMP to MPI to CUDA.
+    \item Topologies (torus, fat tree, dragonfly) and AI interconnects (NVLink, InfiniBand, Ethernet) shape large systems.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item A program is 98\% parallel. What's the speedup on 64 and on 4096 processors? What's the limit?
+  \item Compute the work and span of merge sort with parallel recursive calls but a sequential merge. What's its parallelism?
+  \item Describe a deadlock with two threads and two locks, and a lock-ordering rule that prevents it.
+  \item What's the bisection bandwidth of a $k\times k$ 2D torus with links of bandwidth $b$?
+  \item $\star$ Ring all-reduce over $p$ GPUs sends $2(p-1)/p$ times the data size per GPU. Explain why, and compute the time to all-reduce 10~GB of gradients over 1024 GPUs with 50~GB/s links.
+\end{exercises}

@@ -1,0 +1,113 @@
+\chapter{Computational Complexity}
+\label{ch:complexity}
+
+\epigraph{If P = NP, then the world would be a profoundly different place than we usually assume it to be.}{Scott Aaronson}
+
+Computability asks whether a problem can be solved at all. Complexity asks what it costs: how much time, memory, randomness or parallelism. The answers organise problems into \term{complexity classes}, and the relationships among those classes are some of the deepest open questions in mathematics. This chapter introduces the main classes, the theory of NP-completeness, and the landscape beyond.
+
+\section{Measuring cost}
+
+The \term{time complexity} of a Turing machine is the function $t(n)$ giving the maximum number of steps it takes on inputs of length $n$. \term{Space complexity} counts tape cells used. We care about growth rates, written with asymptotic notation: $f = \Oh(g)$ if $f(n)\le c\,g(n)$ for some constant $c$ and all large $n$; $f=\Omega(g)$ for the reverse; $f=\Theta(g)$ for both.
+
+Why tolerate constant factors? Because they depend on the machine model and get swamped by growth. Why polynomial time as ``efficient''? Partly robustness: every reasonable deterministic model simulates every other with polynomial overhead, so $\cc{P}$ is the same for Turing machines, RAMs and real computers. Partly composition: polynomials composed with polynomials are polynomials, so an efficient algorithm calling an efficient subroutine stays efficient. And partly experience: natural problems in \cc{P} usually have algorithms with small exponents, often after an initial $n^{12}$ algorithm is improved.
+
+\begin{pitfall}[Polynomial isn't always practical]
+  An $n^{100}$ algorithm is ``efficient'' by definition and useless in practice, while the simplex method for linear programming takes exponential time in the worst case yet runs fast on almost everything. $\cc{P}$ is a mathematical idealisation, enormously useful but not the same as ``fast''.
+\end{pitfall}
+
+\section{The class P}
+
+$\cc{P}$ is the set of languages decidable in time $\Oh(n^k)$ for some constant $k$. Examples: graph connectivity, shortest paths, maximum matching (Edmonds, 1965, the paper that first argued for polynomial time as the definition of efficiency), linear programming (Khachiyan, 1979; Karmarkar, 1984), and primality testing, which Agrawal, Kayal and Saxena placed in $\cc{P}$ in 2002 with a strikingly simple algorithm, by a professor and two undergraduates.
+
+\section{The class NP}
+
+$\cc{NP}$ is the set of languages with efficiently checkable certificates: $L\in\cc{NP}$ if there's a polynomial-time verifier $V$ and polynomial $p$ such that
+\[
+  x\in L \iff \exists\, c \text{ with } |c|\le p(|x|) \text{ and } V(x,c) \text{ accepts}.
+\]
+Equivalently, $\cc{NP}$ is the set of languages decided by \emph{nondeterministic} Turing machines in polynomial time (the name stands for ``nondeterministic polynomial'', not ``non-polynomial''). The certificate is the sequence of lucky guesses.
+
+Examples: SAT (does a Boolean formula have a satisfying assignment?), Hamiltonian cycle, graph 3-colouring, subset sum, integer factoring (as a decision problem: does $N$ have a factor below $k$?), and many scheduling, packing and routing problems.
+
+\section{NP-completeness}
+
+A language $B$ is \term{NP-hard} if every $A\in\cc{NP}$ reduces to it in polynomial time ($A\le_p B$), and \term{NP-complete} if additionally $B\in\cc{NP}$.
+
+\begin{theorem}[Cook 1971, Levin 1973]
+  SAT is NP-complete.
+\end{theorem}
+
+\begin{proof}[Proof idea]
+  Take any $L\in\cc{NP}$ with a nondeterministic machine $M$ running in time $p(n)$. Its computation on input $x$ is a $p(n)\times p(n)$ table (the \emph{tableau}): row $t$ is the configuration at step $t$. Introduce Boolean variables for ``cell $(t,i)$ contains symbol $s$''. Write clauses saying: each cell holds exactly one symbol; row 0 is the start configuration on $x$; each $2\times3$ window of adjacent cells is consistent with $M$'s transition rules (locality!); and some row contains the accept state. The formula has polynomial size and is satisfiable iff $M$ has an accepting computation on $x$.
+\end{proof}
+
+Once one problem is NP-complete, others follow by reduction chains. Karp (1972) gave 21; Garey and Johnson's 1979 book catalogued hundreds; there are now thousands.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[node distance=0.55cm and 0.7cm, every node/.style={font=\sffamily\scriptsize}]
+    \node[unitbox, minimum width=1.6cm] (sat) {SAT};
+    \node[unitbox, minimum width=1.6cm, below=of sat] (3sat) {3-SAT};
+    \node[unitbox, minimum width=1.6cm, below left=of 3sat] (is) {Independent set};
+    \node[unitbox, minimum width=1.6cm, below=of 3sat] (col) {3-colouring};
+    \node[unitbox, minimum width=1.6cm, below right=of 3sat] (ss) {Subset sum};
+    \node[unitbox, minimum width=1.6cm, below=of is] (vc) {Vertex cover};
+    \node[unitbox, minimum width=1.6cm, below=of col] (ham) {Hamiltonian cycle};
+    \node[unitbox, minimum width=1.6cm, below=of ss] (knap) {Knapsack};
+    \node[unitbox, minimum width=1.6cm, below=of ham] (tsp) {TSP};
+    \draw[arr] (sat) -- (3sat); \draw[arr] (3sat) -- (is); \draw[arr] (3sat) -- (col); \draw[arr] (3sat) -- (ss);
+    \draw[arr] (is) -- (vc); \draw[arr] (3sat) -- (ham); \draw[arr] (ss) -- (knap); \draw[arr] (ham) -- (tsp);
+  \end{tikzpicture}
+  \caption{Some classic reduction chains. An arrow $A\to B$ means $A\le_p B$.}
+\end{figure}
+
+\begin{worked}[3-SAT reduces to Independent Set]
+  Given a 3-CNF formula with $m$ clauses, build a graph: for each clause, a triangle of three vertices labelled by its literals; and an edge between every pair of vertices labelled $x$ and $\neg x$. The formula is satisfiable iff the graph has an independent set (no two adjacent) of size $m$. An independent set picks at most one vertex per triangle (triangle edges) and never both $x$ and $\neg x$ (consistency edges); picking one per triangle means one true literal per clause.
+\end{worked}
+
+\section{P versus NP, and what it would mean}
+
+If $\cc{P}=\cc{NP}$, every NP-complete problem would have a polynomial-time algorithm; so would finding proofs of mathematical theorems of bounded length, optimising chip layouts, and breaking most cryptography. If $\cc{P}\neq\cc{NP}$, as nearly everyone believes, NP-complete problems have no efficient worst-case algorithms. Ladner (1975) showed that if $\cc{P}\ne\cc{NP}$ there are problems in between, neither in $\cc{P}$ nor NP-complete. Natural candidates include factoring and graph isomorphism (which Babai showed in 2015 can be solved in quasi-polynomial time, $2^{(\log n)^{O(1)}}$).
+
+\section{Beyond NP}
+
+\begin{itemize}
+  \item $\cc{coNP}$: languages whose complements are in NP; ``no'' answers have short certificates. Tautology checking is coNP-complete. Whether $\cc{NP}=\cc{coNP}$ is open.
+  \item $\cc{PSPACE}$: decidable in polynomial space. Includes deciding the winner of generalised games like Go or chess on $n\times n$ boards (with suitable rules), and truth of quantified Boolean formulas (QBF), which is PSPACE-complete. Savitch's theorem: nondeterministic polynomial space equals deterministic polynomial space.
+  \item $\cc{EXP}$: exponential time. By the \term{time hierarchy theorem} (Hartmanis and Stearns, 1965), $\cc{P}\subsetneq\cc{EXP}$: more time provably lets you solve more problems.
+  \item $\cc{L}$ and $\cc{NL}$: logarithmic space, relevant to streaming and parallel computation.
+  \item $\cc{BPP}$: problems solvable by randomised polynomial-time algorithms with bounded error. Strong evidence now suggests $\cc{BPP}=\cc{P}$: randomness probably doesn't add power, though it often simplifies algorithms.
+  \item $\cc{BQP}$: problems solvable by quantum computers in polynomial time with bounded error. Contains factoring (Shor); believed not to contain NP-complete problems.
+\end{itemize}
+
+\[
+  \cc{L}\subseteq\cc{NL}\subseteq\cc{P}\subseteq\cc{NP}\subseteq\cc{PSPACE}\subseteq\cc{EXP}.
+\]
+We know $\cc{NL}\ne\cc{PSPACE}$ and $\cc{P}\ne\cc{EXP}$ by hierarchy theorems, so at least one inclusion in each stretch is strict, but we can't prove which.
+
+\section{Why is it so hard to prove?}
+
+Three \term{barriers} explain why techniques that work elsewhere fail on P versus NP. \emph{Relativisation} (Baker, Gill, Solovay, 1975): there are oracles relative to which $\cc{P}=\cc{NP}$ and others where they differ, so any proof technique that works unchanged in the presence of oracles, like diagonalisation, can't settle it. \emph{Natural proofs} (Razborov and Rudich, 1994): a broad class of circuit lower-bound arguments would, if they worked, break pseudorandom generators, which we believe exist. \emph{Algebrisation} (Aaronson and Wigderson, 2008) extends the oracle barrier. Book III discusses these in detail.
+
+\begin{industry}[Hardness as a design tool]
+  Industry depends on complexity theory in both directions. Chip-design tools solve NP-hard placement, routing and logic-minimisation problems with heuristics every day. Cryptography assumes certain problems are hard on average, a stronger assumption than $\cc{P}\ne\cc{NP}$. Blockchains use deliberately costly ``proof of work'' puzzles. And modern zero-knowledge proof systems, deployed in cryptocurrencies and identity systems, are direct descendants of complexity-theoretic ideas about interactive proofs from the 1980s.
+\end{industry}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Complexity measures resources (time, space) as functions of input length, up to constant factors.
+    \item \cc{P} is robust across models; \cc{NP} is the class of efficiently verifiable problems.
+    \item SAT is NP-complete (Cook--Levin); reductions show thousands of problems NP-complete.
+    \item Beyond NP lie coNP, PSPACE, EXP; randomised (BPP) and quantum (BQP) classes add other dimensions.
+    \item Hierarchy theorems separate some classes; relativisation, natural proofs and algebrisation explain why P vs NP resists proof.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Show that if $A\le_p B$ and $B\in\cc{P}$ then $A\in\cc{P}$.
+  \item Show that 2-SAT (each clause has two literals) is in \cc{P}. (Hint: implication graph.)
+  \item Reduce Vertex Cover to Independent Set. (Hint: complements.)
+  \item Explain why $\cc{NP}\subseteq\cc{PSPACE}$.
+  \item A brute-force SAT solver tries all $2^n$ assignments. At $10^{9}$ assignments per second, how large can $n$ be in a year? How much does a computer $1000\times$ faster help?
+  \item $\star$ Show that if $\cc{P}=\cc{NP}$ then given a satisfiable formula you can \emph{find} a satisfying assignment in polynomial time, not just decide satisfiability (self-reducibility).
+\end{exercises}

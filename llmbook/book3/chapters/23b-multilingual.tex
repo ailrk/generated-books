@@ -1,0 +1,73 @@
+\chapter{Multilinguality and Culture}
+\label{ch:multilingual}
+
+\epigraph{If you talk to a man in a language he understands, that goes to his head. If you talk to him in his language, that goes to his heart.}{Attributed to Nelson Mandela}
+
+There are about 7{,}000 languages; a handful dominate the training data of LLMs. This chapter examines how multilingual models work internally, how capability transfers across languages, why performance falls off for low-resource languages, and how cultural knowledge and values vary, which raises questions of fairness and representation.
+
+\section{The data imbalance}
+
+English typically makes up a large majority of LLM pre-training data, followed by a few major languages (Chinese, Spanish, French, German, Russian, Japanese, code). Most of the world's languages have tiny amounts of web text, much of it low quality (machine-translated pages, religious texts, or misclassified content). Language identification itself is unreliable for low-resource languages, so filtered corpora for those languages are often noisy (Kreutzer et al., 2022).
+
+\section{Cross-lingual transfer}
+
+Remarkably, skills learned mainly in English often work in other languages. Multilingual BERT, trained without any parallel data, could be fine-tuned on an English task and evaluated zero-shot in other languages with substantial success (Pires et al., 2019). In LLMs, reasoning and instruction-following abilities transfer broadly, though performance generally declines with a language's share of training data.
+
+\paragraph{Why does transfer happen?} Shared subword tokens (numbers, names, cognates), shared structure in the data (code, URLs, formatting), and, most importantly, pressure to compress: representing the same concepts once in a shared space is more parameter-efficient than separately per language.
+
+\section{Inside a multilingual model}
+
+\begin{itemize}
+  \item \textbf{Shared concept space}: interpretability work finds language-independent features for many concepts in middle layers, with language-specific processing concentrated in early layers (reading) and late layers (writing). Attribution graphs (\cref{ch:interp}) showed the same ``opposite of small'' features activating for prompts in English, French and Chinese, with language-specific output features at the end.
+  \item \textbf{An English-centric pivot?} Applying the logit lens to Llama-2 on French-to-Chinese translation, Wendler et al. (2024) found intermediate layers decoding most readily to English tokens before switching to the target language, suggesting a concept space biased toward English. Later analyses interpreted this as a concept space closest to the dominant training language rather than literal translation through English.
+  \item \textbf{Language-specific neurons}: a small fraction of neurons are selectively active for particular languages; ablating them degrades that language specifically.
+\end{itemize}
+
+\section{The curse of multilinguality}
+
+Conneau et al. (2019) observed that, at fixed model capacity, adding more languages first improves low-resource languages (through transfer) and then degrades performance across all languages, as capacity is spread thin. Larger models mitigate this. Scaling-law studies of multilingual training find that each language's loss depends on its own data share and on transfer from related languages, and that optimal sampling upweights low-resource languages (temperature-based sampling of languages, $p_\ell\propto n_\ell^{1/T}$ with $T>1$) while avoiding excessive repetition.
+
+\section{Tokenisation and cost}
+
+Tokenisers trained on English-heavy data fragment other scripts, increasing sequence length, cost and latency (\cref{ch:tokenization}). This compounds the data imbalance: a low-resource language gets fewer tokens of training data, and each word is split into more, rarer pieces.
+
+\section{Evaluating multilingual ability}
+
+Translated benchmarks (multilingual MMLU, MGSM) are convenient but measure translation quality and Anglocentric content as well as capability. Native benchmarks written in each language with local cultural content (for example, regional exam questions, as in INCLUDE and Global-MMLU's culturally sensitive subsets) show larger gaps. Machine translation quality itself, once a specialised task, is now a capability of general LLMs, strong for high-resource pairs and weak for many low-resource ones.
+
+\section{Culture and values}
+
+Models absorb cultural assumptions from their data. Studies comparing model responses to survey instruments such as the World Values Survey find that model ``values'' resemble those of English-speaking, Western, educated populations more than others (Atari et al., 2023, ``Which humans?''). Prompting in a different language shifts answers only partially. Cultural knowledge (local customs, foods, history, etiquette) is weaker for underrepresented regions, and models may present Western norms as universal.
+
+These observations raise design questions without purely technical answers: should a model adapt its values to the user's culture, hold a fixed set of values, or present multiple perspectives? Who decides? Sovereign-AI initiatives (Book~IV) are partly motivated by the desire for models that reflect local languages and values.
+
+\begin{keyidea}
+  Multilingual LLMs share a largely language-independent concept space, which enables striking cross-lingual transfer, but data imbalance, tokenisation and English-centric training create persistent gaps in capability, cost and cultural fit. Closing them requires better data, fairer tokenisers and culturally grounded evaluation.
+\end{keyidea}
+
+\section{Research frontier}
+
+\begin{itemize}
+  \item Data-efficient learning for low-resource languages (including speech-only languages).
+  \item Measuring and controlling cultural defaults; pluralistic models.
+  \item Understanding how the concept space is organised across languages, and whether it can be made less dominated by English.
+\end{itemize}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Training data is dominated by a few languages; low-resource data is scarce and noisy.
+    \item Skills transfer across languages via shared representations, with performance tracking data share.
+    \item Middle layers hold language-independent concepts, possibly biased toward the dominant language.
+    \item The curse of multilinguality trades transfer against capacity; temperature sampling rebalances data.
+    \item Models reflect Western, English-speaking values by default; native evaluation reveals cultural gaps.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item With language token counts $n = (10^{12}, 10^{10}, 10^8)$, compute sampling proportions for $T = 1$, $T = 3$ and $T = 5$.
+  \item Why might translated benchmarks overestimate or underestimate a model's ability in a language?
+  \item $\star$ Design a logit-lens experiment to test whether a model ``thinks in English'' when reasoning in Japanese.
+\end{exercises}
+
+\section*{Notes and references}
+Pires et al., ``How Multilingual is Multilingual BERT?'' (2019); Conneau et al., ``Unsupervised Cross-lingual Representation Learning at Scale'' (XLM-R, 2019); Kreutzer et al., ``Quality at a Glance'' (2022); Wendler et al., ``Do Llamas Work in English?'' (2024); Tang et al., ``Language-Specific Neurons'' (2024); Atari et al., ``Which Humans?'' (2023); Singh et al., ``Global MMLU'' (2024); Romanou et al., ``INCLUDE'' (2024); Üstün et al., ``Aya Model'' (2024).

@@ -1,0 +1,57 @@
+\chapter{The Hardware Supply Chain}
+\label{ch:hardware}
+
+\epigraph{Whoever controls the chips controls the future.}{Paraphrase of a common Washington view, 2020s}
+
+Cloud providers buy (and increasingly design) millions of servers a year. This chapter follows the hardware: who makes processors, accelerators, memory and network equipment; why the largest clouds design their own chips; and where the supply chain is fragile.
+
+\section{Servers and the original design manufacturers}
+
+Hyperscalers don't buy servers the way enterprises do, from Dell or HPE with standard configurations. They specify their own designs and have them built by \term{original design manufacturers} (ODMs), mostly Taiwanese firms such as Quanta, Wiwynn and Foxconn, often in factories in Taiwan, mainland China, Mexico and Southeast Asia. Facebook's 2011 \textbf{Open Compute Project} published its server and data-centre designs, pushing the industry toward open, stripped-down hardware without unnecessary components. Supply chains shifted away from China in the late 2010s and 2020s because of tariffs and export controls, with Mexico, Vietnam, Thailand and Malaysia gaining.
+
+\section{Processors}
+
+For general computing, Intel dominated server CPUs for two decades. AMD's EPYC line, launched in 2017, won substantial share. And the clouds began designing their own Arm-based processors: AWS's \textbf{Graviton} (2018 onward, with AWS reporting that a large share of new EC2 capacity used Graviton by the mid-2020s), Microsoft's \textbf{Cobalt}, and Google's \textbf{Axion}. Custom CPUs let providers optimise for their workloads and capture margin that would otherwise go to Intel or AMD.
+
+\section{Accelerators}
+
+AI changed the hardware balance completely. Nvidia's data-centre GPUs, together with its CUDA software ecosystem and its high-speed NVLink and InfiniBand networking, became the default hardware for training and serving AI models, and Nvidia became for a time the world's most valuable company. The clouds responded with their own accelerators:
+\begin{itemize}
+  \item \textbf{Google TPUs} (since 2015), used for Google's own models and increasingly rented to outside customers, including large commitments from AI labs.
+  \item \textbf{AWS Trainium and Inferentia}, with AWS building very large Trainium clusters for Anthropic.
+  \item \textbf{Microsoft Maia} and \textbf{Meta MTIA}.
+\end{itemize}
+AMD's Instinct GPUs became the main merchant alternative to Nvidia. The economics of accelerators, and their role in AI geopolitics, are covered in depth in Book~IV of the companion series on large language models.
+
+\section{Memory and storage}
+
+High-bandwidth memory (HBM), stacked DRAM placed next to AI accelerators, became a critical bottleneck: only three companies make DRAM at scale (SK Hynix, Samsung and Micron), and HBM is harder still to manufacture. AI demand pushed memory prices sharply higher in 2025--2026, raising the cost of ordinary servers too; several hyperscalers cited higher component costs when raising capital spending guidance. Flash storage (SSDs) and hard drives (from Seagate and Western Digital, still the cheapest bulk storage for object stores) complete the picture.
+
+\section{Networking hardware}
+
+Data-centre networks are built from switches using merchant silicon (Broadcom's Tomahawk and Jericho families dominate), or from Nvidia's InfiniBand and Spectrum-X for AI clusters, plus optical transceivers from a range of suppliers. Hyperscalers design their own switches and network operating systems; Google developed its own optical circuit switches for TPU pods. For AI clusters, the network can account for a substantial fraction of total system cost.
+
+\section{The chokepoint: advanced manufacturing}
+
+Nearly all advanced processors and accelerators, whoever designs them, are manufactured by TSMC in Taiwan, with advanced packaging (such as CoWoS, needed to place HBM next to GPUs) also concentrated there. TSMC is building fabs in Arizona, Japan and Germany, and Samsung and Intel compete at the leading edge, but in 2026 the world's ability to build cloud and AI hardware still depended heavily on an island 160\,km from mainland China. The lithography machines that make advanced chips come from one company, ASML in the Netherlands.
+
+\begin{keyidea}[A single point of failure for the world's computer]
+  The cloud's distributed systems tolerate the loss of servers, racks, buildings and regions. They cannot tolerate the loss of the supply of new hardware. A disruption to Taiwanese manufacturing would not stop existing clouds, but it would freeze their growth and replacement cycles for years. This is why chip manufacturing became a matter of national security, with subsidy programmes such as the US CHIPS and Science Act (2022) and the EU Chips Act (2023).
+\end{keyidea}
+
+\section{Export controls}
+
+Since October 2022, the United States has restricted exports of advanced AI chips and chipmaking equipment to China, tightening the rules repeatedly. The controls shape where cloud providers can deploy their most advanced hardware, have pushed Chinese providers to develop domestic accelerators (Huawei's Ascend line), and raised questions about cloud access as a loophole: a Chinese company might rent advanced GPUs in a third country rather than buy them. Rules on cloud ``know-your-customer'' requirements and on the geographic distribution of AI computing became part of US policy debates in 2024--2026, with shifting approaches between administrations.
+
+\section{Depreciation and the hardware cycle}
+
+Servers are depreciated over several years. In the early 2020s the hyperscalers extended the assumed useful life of servers from three or four years to five or six, boosting reported profits. AI accelerators raise a harder question: if a new GPU generation every year or two delivers several times the performance per dollar, do older accelerators lose value faster than accounting assumes? Investors debated this intensely in 2025--2026, because the answer affects how profitable the AI build-out really is (\cref{ch:capital}).
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Hyperscalers design their own servers, built by Taiwanese ODMs, and increasingly their own CPUs (Graviton, Cobalt, Axion) and accelerators (TPU, Trainium, Maia).
+    \item Nvidia dominates AI accelerators; HBM from three memory makers is a key bottleneck that also raised ordinary server costs.
+    \item Advanced manufacturing is concentrated at TSMC in Taiwan, with ASML supplying lithography: a global single point of failure.
+    \item Export controls and subsidies make hardware geopolitical; depreciation assumptions for fast-changing accelerators are a live financial question.
+  \end{itemize}
+\end{summarybox}

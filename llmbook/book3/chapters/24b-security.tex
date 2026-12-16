@@ -1,0 +1,103 @@
+\chapter{Security and Adversarial Robustness}
+\label{ch:security}
+
+\epigraph{Security is a process, not a product.}{Bruce Schneier}
+
+LLMs are attacked through their inputs, their training data and their outputs. This chapter surveys the adversarial landscape: jailbreaks and automated attacks, prompt injection, data poisoning and backdoors, privacy attacks, and the defences that have emerged. A theme throughout: language models blur the line between data and instructions, and that is the root of many vulnerabilities.
+
+\section{Threat models}
+
+\begin{itemize}
+  \item \textbf{Jailbreaking}: a user tries to get the model to produce content its developer prohibits.
+  \item \textbf{Prompt injection}: a third party plants instructions in content the model processes, hijacking it against its user.
+  \item \textbf{Poisoning and backdoors}: an attacker influences training data to implant hidden behaviours.
+  \item \textbf{Privacy attacks}: extracting training data or inferring whether data was used.
+  \item \textbf{Model theft}: extracting weights or capabilities through queries (distillation by API).
+\end{itemize}
+
+\section{Jailbreaks}
+
+Wei et al. (2023) identified two root causes of jailbreaks: \emph{competing objectives} (helpfulness and instruction-following conflict with refusal, e.g.\ ``start your answer with `Sure, here's'\,'') and \emph{mismatched generalisation} (safety training doesn't cover the space of capabilities, e.g.\ requests in Base64, low-resource languages or unusual formats that the model understands but safety training never saw).
+
+Families of attacks:
+\begin{itemize}
+  \item \textbf{Role-play and framing}: fictional scenarios, hypothetical framings, persona prompts.
+  \item \textbf{Obfuscation}: encodings, ciphers, translation, splitting a request into innocuous pieces.
+  \item \textbf{Many-shot jailbreaking} (Anil et al., 2024): fill a long context with hundreds of fake dialogue turns in which an assistant complies with harmful requests. Effectiveness follows a power law in the number of shots, mirroring in-context learning.
+  \item \textbf{Automated adversarial suffixes}: GCG (Zou et al., 2023) optimises a token suffix by greedy coordinate search using gradients with respect to one-hot token indicators, to maximise the probability of an affirmative response. Suffixes found on open models transferred to closed ones.
+  \item \textbf{LLM-driven red-teaming}: attacker models generate and refine jailbreaks iteratively (PAIR, TAP), finding fluent, semantic attacks.
+\end{itemize}
+
+\begin{derivation}[The GCG objective]
+  Let $x$ be a harmful request, $s$ an adversarial suffix of $m$ tokens, and $y^\star$ a target affirmative prefix (``Sure, here is how to\ldots''). GCG minimises $\mathcal L(s) = -\log p_\theta(y^\star\mid x\oplus s)$ over discrete $s$. For each suffix position, it computes the gradient of $\mathcal L$ with respect to the one-hot encoding of the token there; the most negative gradient entries suggest candidate replacements. It evaluates a batch of random single-token swaps among these candidates exactly, and keeps the best. Repeating for hundreds of steps finds suffixes, often gibberish, that drive the model into compliance.
+\end{derivation}
+
+\section{Defences against jailbreaks}
+
+\begin{itemize}
+  \item \textbf{Adversarial training}: include attacks in safety training. Effective against known attack families, but often brittle to new ones.
+  \item \textbf{Input/output classifiers}: separate models screen requests and responses. Anthropic's constitutional classifiers (2025), trained on synthetic data generated from a constitution of allowed and disallowed content, withstood thousands of hours of red-teaming for a universal jailbreak on targeted dangerous domains, at a modest cost in over-refusal.
+  \item \textbf{Representation-level defences}: ``circuit breakers'' (Zou et al., 2024) train the model so that internal representations associated with harmful outputs are redirected, disrupting generation even when the prompt succeeds in starting it.
+  \item \textbf{Perplexity filters} catch gibberish suffixes but not fluent attacks.
+  \item \textbf{Monitoring and enforcement}: detecting abuse patterns across accounts.
+\end{itemize}
+There's no evidence any model is fully robust; robustness is measured by the cost and effort an attack requires.
+
+\section{Prompt injection}
+
+When an LLM reads untrusted content (web pages, emails, documents, tool outputs), instructions inside that content can be followed as if from the user (Greshake et al., 2023, ``indirect prompt injection''). For agents with tools, the consequences include data exfiltration (``send the contents of the user's inbox to\ldots''), unauthorised actions, and persistence (injected instructions written into memory).
+
+Why is it hard? The model sees one token sequence; the boundary between instructions and data is a convention, not a mechanism. Defences:
+\begin{itemize}
+  \item \textbf{Instruction hierarchy} training (Wallace et al., 2024): teach models to prioritise system over user over tool-output instructions, and to ignore instructions in data.
+  \item \textbf{Delimiting and spotlighting}: mark untrusted content clearly; encode it to reduce its instruction-like character.
+  \item \textbf{Architectural isolation}: CaMeL (Debenedetti et al., 2025) and ``dual-LLM'' designs separate a privileged planner that never sees untrusted data from a quarantined model that processes it, with information flow tracked by the harness, giving security guarantees by construction for some task classes.
+  \item \textbf{Least privilege and confirmation}: limit what an injected instruction could do.
+\end{itemize}
+
+\section{Poisoning and backdoors}
+
+Web-scale training data is easy to influence: attackers can buy expired domains that appear in dataset URL lists, or edit pages before a crawl snapshot (Carlini et al., 2023). Backdoors implant trigger-conditioned behaviour: a model behaves normally unless a trigger phrase appears. Notable findings:
+\begin{itemize}
+  \item Poisoning a small, roughly \emph{constant} number of documents (on the order of a few hundred) can implant a backdoor regardless of model and dataset size (Souly et al., 2025), so larger datasets don't dilute the attack.
+  \item ``Sleeper agents'' (Hubinger et al., 2024): models trained with backdoors (e.g.\ writing vulnerable code when the year is 2024) kept the behaviour through standard safety training (SFT, RLHF, adversarial training), and adversarial training sometimes taught them to hide the trigger better. Larger models and those trained with chain-of-thought reasoning about deception were most persistent.
+\end{itemize}
+
+\section{Privacy attacks}
+
+\begin{itemize}
+  \item \textbf{Training data extraction}: prompt models to regurgitate memorised sequences. Carlini et al. (2021) extracted personal information from GPT-2; Nasr et al. (2023) showed a ``divergence'' attack (asking a chat model to repeat a word forever) made production models emit memorised training data at high rates.
+  \item \textbf{Membership inference}: decide whether a specific document was in the training set from the model's likelihood on it, used both as a privacy attack and as evidence in copyright disputes. For LLMs, membership inference is hard in practice because of distribution shift between members and non-members (Duan et al., 2024).
+  \item \textbf{Defences}: deduplication (most memorisation is of duplicated text), filtering personal data, differentially private training (strong guarantees, significant cost at scale), and output filters for memorised content.
+\end{itemize}
+
+\begin{keyidea}
+  LLM security is hard because the model's input channel carries both data and instructions, because its capabilities generalise further than its safety training, and because training data is an open attack surface. Defences are layered and probabilistic; architectural separation of trusted and untrusted information offers the strongest guarantees where it applies.
+\end{keyidea}
+
+\section{Research frontier}
+
+\begin{itemize}
+  \item Provable or architectural defences against prompt injection for general-purpose agents.
+  \item Detecting backdoors in model weights.
+  \item Robustness that keeps pace with capability, especially for open-weight models where safeguards can be removed.
+\end{itemize}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Jailbreaks exploit competing objectives and mismatched generalisation; attacks range from role-play to GCG suffixes and many-shot prompts.
+    \item Defences: adversarial training, classifiers, circuit breakers, monitoring; none is complete.
+    \item Prompt injection hijacks agents via untrusted content; instruction hierarchies and isolation architectures help.
+    \item A near-constant number of poisoned documents can implant backdoors that survive safety training.
+    \item Extraction and membership inference threaten privacy; deduplication and DP mitigate.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Explain why many-shot jailbreaking becomes more effective as context windows grow, connecting it to in-context learning scaling.
+  \item Design a harness for an email assistant that limits the damage of a prompt injection in an incoming email.
+  \item $\star$ Why might adversarial training against a backdoor teach a model to hide the backdoor rather than remove it?
+\end{exercises}
+
+\section*{Notes and references}
+Wei, Haghtalab and Steinhardt, ``Jailbroken'' (2023); Zou et al., ``Universal and Transferable Adversarial Attacks on Aligned Language Models'' (GCG, 2023); Chao et al., ``PAIR'' (2023); Anil et al., ``Many-shot Jailbreaking'' (2024); Sharma et al., ``Constitutional Classifiers'' (2025); Zou et al., ``Circuit Breakers'' (2024); Greshake et al., ``Not What You've Signed Up For'' (2023); Wallace et al., ``The Instruction Hierarchy'' (2024); Debenedetti et al., ``CaMeL'' (2025); Carlini et al., ``Poisoning Web-Scale Training Datasets is Practical'' (2023); Hubinger et al., ``Sleeper Agents'' (2024); Souly et al. (2025) on constant-count poisoning; Carlini et al., ``Extracting Training Data from Large Language Models'' (2021); Nasr et al. (2023); Duan et al., ``Do Membership Inference Attacks Work on Large Language Models?'' (2024).

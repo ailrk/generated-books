@@ -1,0 +1,75 @@
+\chapter{The Supply Chain: Fabs, Memory and Packaging}
+\label{ch:supply}
+
+\epigraph{Chips are the new oil.}{A common, and imperfect, comparison}
+
+The oil comparison is imperfect because oil comes out of the ground in many countries. Advanced chips come out of a handful of buildings, mostly on one island, made with machines from one company. This chapter follows an AI chip from design to finished system and points out each place where the world depends on very few suppliers.
+
+\section{Designing versus making}
+
+Until the 1980s, chip companies designed and manufactured their own chips. Then the industry split. \term{Fabless} companies (Nvidia, AMD, Apple, Qualcomm, Broadcom) design chips, and \term{foundries} manufacture them. Building a leading-edge factory, or \term{fab}, now costs \$20 billion or more, and only a company manufacturing for many customers can keep one full. That economics produced one dominant winner.
+
+\section{TSMC}
+
+The Taiwan Semiconductor Manufacturing Company, founded in 1987 by Morris Chang with backing from the Taiwanese government, manufactures the overwhelming majority of the world's most advanced chips, including essentially every leading AI accelerator. Samsung is a distant second at the leading edge; Intel is trying to catch up.
+
+TSMC's advantage comes from decades of accumulated process know-how: turning a design into billions of working transistors, each a few dozen atoms across, with high \emph{yield} (the share of chips on each wafer that work). This is very hard to copy, even with money. TSMC is building fabs in Arizona, Japan and Germany, partly under pressure from governments, but its most advanced production remains in Taiwan.
+
+\begin{keyidea}[The Taiwan question]
+  Because so much advanced manufacturing is concentrated in Taiwan, any conflict or blockade involving the island would halt the supply of new AI chips worldwide. This risk shapes US and allied industrial policy, export controls, and Chinese strategy alike (\cref{ch:geopolitics}).
+\end{keyidea}
+
+\section{ASML and the machines that make the machines}
+
+The finest features on modern chips are printed with \term{extreme ultraviolet} (EUV) light, at a wavelength of 13.5 nanometres. Producing that light involves hitting tiny droplets of molten tin with a laser 50{,}000 times a second, then guiding the light with the smoothest mirrors ever made. Only one company, ASML in the Netherlands, has mastered this, after roughly two decades and many billions of euros of development with partners such as Zeiss in Germany. No EUV machine has ever been sold to China; Dutch export rules, under US pressure, forbid it.
+
+\section{Memory: the new bottleneck}
+
+As \cref{ch:hardware} explained, AI chips need high-bandwidth memory (HBM) placed right beside them. HBM is made by stacking a dozen or more thin memory chips and connecting them vertically with thousands of microscopic channels. Three companies make it: SK hynix (the leader, with an estimated share of over half the market), Samsung, and Micron.
+
+By 2026, HBM had become one of the tightest constraints on the whole industry:
+\begin{itemize}
+  \item Memory makers shifted factory capacity toward HBM, which earns far more per wafer than ordinary memory.
+  \item That squeezed supply of the ordinary DRAM used in phones, PCs and servers, and prices of conventional memory jumped sharply in early 2026, by tens of percent within a quarter by some estimates.
+  \item Suppliers reported HBM output sold out through 2026, with customers reserving capacity into 2027. New fabs won't add much before 2028--2030.
+  \item SK hynix reported record profits; some consumer electronics makers raised prices or cut specifications.
+\end{itemize}
+
+\begin{intuition}[The AI boom in your laptop's price]
+  This is one of the clearest ways the AI boom reaches ordinary consumers. Factory capacity is finite. When AI data centres bid more for memory than phone makers can, the phone makers pay more or get less, and those costs pass through to shoppers.
+\end{intuition}
+
+\section{Advanced packaging}
+
+A modern AI accelerator isn't one chip. It's several processor dies and several HBM stacks sitting side by side on a silicon base layer (an \emph{interposer}), wired together at extremely high density. TSMC's version of this process is called CoWoS (``chip on wafer on substrate''). In 2023--2024, CoWoS capacity, not chip-making itself, was the main limit on how many Nvidia GPUs could be shipped. TSMC has expanded it several times over since, and packaging has become a field of competition in its own right.
+
+\section{From chip to rack}
+
+Finished accelerators go to manufacturers (Foxconn, Quanta, Wistron, Supermicro, Dell and others) that assemble them into servers and racks with power supplies, cooling and networking, before they're shipped to data centres. Taiwanese companies dominate this stage too, although assembly is spreading to Mexico, the US and Southeast Asia.
+
+\section{Fragility and resilience}
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[scale=0.88, transform shape, node distance=0.3cm, s/.style={blk, minimum width=1.6cm, text width=1.9cm, font=\sffamily\scriptsize}]
+    \node[s, fill=paperbox] (a) {EUV tools\\\textbf{ASML} (NL)};
+    \node[s, fill=paperbox, right=of a] (b) {Logic fab\\\textbf{TSMC} (TW)};
+    \node[s, fill=paperbox, below=0.5cm of b] (c) {HBM\\\textbf{SK hynix, Samsung} (KR), \textbf{Micron} (US)};
+    \node[s, fill=bluebox, right=of b] (d) {Packaging\\\textbf{TSMC CoWoS}};
+    \node[s, fill=bluebox, right=of d] (e) {Servers\\\textbf{Foxconn, Quanta\ldots}};
+    \draw[arr] (a) -- (b); \draw[arr] (b) -- (d); \draw[arr] (c) -| (d); \draw[arr] (d) -- (e);
+  \end{tikzpicture}
+  \caption{The main chokepoints between a chip design and a finished AI server.}
+\end{figure}
+
+The supply chain is remarkable and fragile at the same time. A single earthquake in Taiwan, a fire at a chemical supplier in Japan, or an export ban on a critical mineral (China dominates the refining of gallium, germanium and several rare earths, and has restricted their export) can ripple through the whole system. Governments have responded with subsidies to build fabs at home: the US CHIPS and Science Act (2022, \$52.7 billion), the EU Chips Act, and large programmes in Japan, South Korea, India and China. Even so, moving the leading edge out of Taiwan will take many years, if it happens at all.
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Chip design and manufacturing are separate businesses; TSMC makes almost all advanced AI chips.
+    \item ASML is the sole supplier of EUV lithography machines.
+    \item HBM memory, from three suppliers, became a binding constraint in 2026 and pushed up consumer memory prices.
+    \item Advanced packaging (CoWoS) was the bottleneck of 2023--24.
+    \item Concentration creates geopolitical risk, prompting national subsidy programmes.
+  \end{itemize}
+\end{summarybox}

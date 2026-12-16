@@ -1,0 +1,96 @@
+\chapter{VLSI Design and EDA Algorithms}
+\label{ch:vlsi}
+
+\epigraph{Design automation is applied algorithms under a deadline.}{folk wisdom}
+
+Designing a chip with $10^{10}$--$10^{11}$ transistors is impossible without algorithms that solve enormous, mostly NP-hard optimisation problems quickly and well enough. This chapter treats electronic design automation as an algorithms field: logic synthesis, technology mapping, partitioning and placement, routing, timing analysis, power and signal integrity, and the emerging role of machine learning, along with theoretical models of VLSI complexity.
+
+\section{VLSI complexity theory}
+
+Thompson (1979) modelled a chip as a planar grid with unit-width wires and asked about area $A$ and time $T$. Information crossing a bisection of the layout is limited by the bisection width; if a problem requires $I$ bits to cross any balanced cut, then $AT^2=\Omega(I^2)$. For sorting or computing the DFT of $n$ $\log n$-bit numbers, $AT^2=\Omega(n^2\log^2n)$; for multiplication of $n$-bit integers, $AT^2=\Omega(n^2)$ (Brent and Kung, 1981). These bounds connect to communication complexity (\cref{ch:circuits}) and to graph layout: any $n$-node graph with bisection width $b$ needs area $\Omega(b^2)$, so butterflies and hypercubes need $\Omega(n^2/\log^2n)$ area (Leiserson; Valiant 1981). Fat trees (Leiserson, 1985) were designed to be area-universal. The model predicted a core insight of modern architecture: wires, not gates, are the scarce resource.
+
+\section{Logic synthesis}
+
+Synthesis converts RTL into an optimised gate-level netlist.
+
+\paragraph{Two-level minimisation.} Find a minimum sum-of-products cover: Quine--McCluskey (exact, exponential), Espresso (heuristic expand--reduce--irredundant loop, Brayton et al.\ 1984).
+
+\paragraph{Multi-level synthesis.} Represent logic as a network; apply algebraic division, kernel extraction, resubstitution and don't-care optimisation. Modern tools use \term{And-Inverter Graphs} (AIGs) with structural hashing, rewriting by precomputed optimal subgraphs, balancing, and SAT-based optimisations; Berkeley's ABC (Mishchenko, Brayton, from 2005) is the open reference.
+
+\paragraph{BDDs.} Reduced ordered binary decision diagrams (Bryant, 1986) are canonical for a fixed variable order, enabling equivalence checking by pointer comparison; size can be exponential and depends heavily on order (finding the optimal order is NP-hard); multiplication has exponential-size BDDs for every order (Bryant, 1991).
+
+\paragraph{Technology mapping.} Cover the subject graph with library cells to minimise area or delay. Keutzer's DAGON (1987) reduced it to tree covering, solved optimally by dynamic programming; cut-based mapping for FPGAs and standard cells (FlowMap, Cong and Ding 1994, optimal for depth in LUT mapping) enumerates $k$-feasible cuts.
+
+\paragraph{Sequential optimisation.} \term{Retiming} (Leiserson and Saxe, 1983/91) moves registers across combinational logic to minimise clock period, solved via shortest paths / min-cost flow on a graph with register weights; it's a beautiful example of polynomial-time optimality in EDA.
+
+\section{Partitioning and floorplanning}
+
+Partition a hypergraph of cells into balanced parts minimising cut nets. Kernighan--Lin (1970), Fiduccia--Mattheyses (1982, linear-time passes), and multilevel partitioning (hMETIS, Karypis et al., 1997; KaHyPar) coarsen the hypergraph, partition the small version, and refine during uncoarsening. Floorplanning places macro blocks: represented by slicing trees, sequence pairs (Murata et al., 1995) or B*-trees, and optimised with simulated annealing; mixed-size placement merges floorplanning with standard-cell placement.
+
+\section{Placement}
+
+Place millions to billions of cells in rows to minimise wire length subject to density, timing and routability.
+
+\paragraph{Analytical placement.} Approximate half-perimeter wirelength (HPWL) by smooth functions (quadratic, log-sum-exp, weighted-average) and solve a nonlinear optimisation with a density penalty. ePlace (Lu et al., 2015) models density as an electrostatic system, cells as charges, and computes the potential via FFT-based Poisson solves; Nesterov's method optimises. DREAMPlace (Lin et al., 2019) implemented this in a deep-learning framework on GPUs, achieving large speedups, a nice instance of ML infrastructure repurposed for classic optimisation.
+
+\paragraph{Legalisation and detailed placement.} Snap cells to rows and sites without overlap (Abacus, Tetris), then locally improve by swaps and window-based dynamic programming.
+
+\begin{worked}[Quadratic placement]
+  Model each two-pin net as a spring: minimise $\sum_{(i,j)}w_{ij}[(x_i-x_j)^2+(y_i-y_j)^2]$ with fixed I/O pads. Setting gradients to zero gives a sparse linear system $Lx=b$ with $L$ a weighted graph Laplacian, solved with conjugate gradients. Without density constraints, cells clump at the centre; algorithms like GORDIAN (1991) and FastPlace (2004) alternate solving and spreading forces. Note the Laplacian: the same object central to the nearly-linear-time solvers of \cref{ch:paradigms}.
+\end{worked}
+
+\section{Routing}
+
+\paragraph{Global routing} assigns nets to coarse regions (gcells) under capacity constraints, essentially a multicommodity flow / integer program; heuristics use negotiated congestion (PathFinder, McMurchie and Ebeling, 1995, originally for FPGAs) with rip-up and reroute. Steiner tree construction (rectilinear minimal Steiner trees are NP-hard; FLUTE uses lookup tables for small nets) estimates wire topology.
+
+\paragraph{Detailed routing} assigns exact tracks and vias obeying design rules, which at advanced nodes include complex spacing, end-of-line, minimum-area, via-pattern, and multipatterning colour constraints. Maze routing (Lee, 1961, BFS on a grid; A* variants) and SAT/ILP-based routers handle the hardest regions.
+
+\section{Timing analysis}
+
+\term{Static timing analysis} computes arrival and required times on a timing graph with forward and backward longest-path passes in linear time, avoiding simulation of input vectors. Delay models evolved from linear and lookup-table (NLDM) to current-source models (CCS, ECSM) capturing waveform effects. Complications:
+
+\begin{itemize}
+  \item \textbf{False paths}: topological paths that can't be sensitised; detecting them needs SAT.
+  \item \textbf{Variation}: on-chip variation (OCV) derates, advanced OCV (AOCV), parametric OCV (POCV) with per-cell sigma; \term{statistical STA} propagates delay distributions (Visweswariah et al., 2004), complicated by the max of correlated Gaussians not being Gaussian (Clark's approximation).
+  \item \textbf{Multi-corner multi-mode} (MCMM): sign-off at dozens to hundreds of PVT corners and operating modes.
+  \item \textbf{Crosstalk}: coupling capacitance between neighbouring wires changes delay depending on switching activity.
+\end{itemize}
+
+Gate sizing (choosing drive strengths) to meet timing at minimum power is a geometric program in the convex Elmore-delay model (Fishburn and Dunlop's TILOS, 1985), solved by Lagrangian relaxation in modern tools.
+
+\section{Power, clock and signal integrity}
+
+\term{Clock tree synthesis}: zero-skew trees via deferred-merge embedding (DME; Chao, Hsu, Ho, Boese, Kahng, 1992) and H-trees and meshes for high-performance designs; useful skew deliberately borrows time between stages. Power grid analysis solves large resistive (and RLC) networks for IR drop: sparse linear systems with $10^9$ nodes, solved by multigrid and random-walk methods. Electromigration, thermal analysis and di/dt noise round out sign-off. Power optimisation includes multi-$\Vth$ assignment, clock gating insertion, power gating with retention, and dynamic voltage-frequency islands.
+
+\section{Design for manufacturability and test}
+
+Layouts must satisfy design rules checked by geometric algorithms (scanline, hierarchical DRC), and be manufacturable: OPC and lithography simulation, CMP density filling, double-via insertion, and litho hotspot detection (increasingly with CNN classifiers). \term{Test}: automatic test pattern generation (ATPG) for stuck-at and transition faults is NP-complete (it's SAT); the D-algorithm (Roth, 1966), PODEM and FAN, now SAT-based; scan chains make sequential circuits combinationally testable; test compression (embedded deterministic test, Rajski et al., 2004) reduces data volume a hundredfold.
+
+\section{Machine learning in EDA}
+
+ML is used for: predicting routability and timing early in the flow; learned placement guidance; RL for macro placement (Mirhoseini et al., \emph{Nature} 2021, followed by a public dispute in which independent studies found the RL approach underperformed strong baselines such as simulated annealing and commercial tools; Cheng et al., 2023), illustrating benchmarking difficulty; Bayesian optimisation of tool parameters (commercial DSO.ai, Cerebrus); LLMs for RTL generation and verification assistance (VerilogEval, RTLLM benchmarks; results promising for small modules, weak for large designs); and GNNs on netlists. Open infrastructure (OpenROAD, an end-to-end open-source RTL-to-GDS flow since 2018; open PDKs) has made reproducible research more feasible.
+
+\begin{frontier}[EDA frontiers]
+  Directions: 3D-IC and chiplet co-design (placement across tiers, thermal-aware partitioning, TSV and hybrid-bond planning); design--technology co-optimisation for CFET and backside power; GPU-accelerated EDA across the flow; formal guarantees for ML-driven optimisation; and agentic LLM systems orchestrating full design flows. A theoretical question: why do heuristics for these NP-hard problems work so well on real circuits, which have Rent's-rule locality and hierarchical structure?
+\end{frontier}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Thompson's model gives $AT^2$ lower bounds; wires are the scarce resource.
+    \item Synthesis uses AIG rewriting, BDDs, SAT, tree-covering technology mapping and optimal retiming.
+    \item Placement is analytical optimisation (electrostatic density, Nesterov, GPUs); routing uses negotiated congestion and maze routing.
+    \item STA is linear-time longest path; variation, crosstalk and MCMM complicate it; gate sizing is a geometric program.
+    \item ML in EDA is promising but hard to benchmark; open flows enable reproducibility.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Show that the HPWL of a net is a lower bound on its rectilinear Steiner tree length, and at most a factor $\Oh(\sqrt k)$ less for $k$ pins.
+  \item Formulate retiming as a system of difference constraints and solve it with Bellman--Ford.
+  \item Build ROBDDs for $x_1x_2+x_3x_4$ under orders $(x_1,x_2,x_3,x_4)$ and $(x_1,x_3,x_2,x_4)$.
+  \item Prove that ATPG for stuck-at faults is NP-complete.
+  \item $\star$ Derive Thompson's $AT^2=\Omega(n^2)$ bound for $n$-bit integer multiplication's middle output bits.
+\end{exercises}
+
+\section*{Notes}
+Kahng, Lienig, Markov and Hu, \emph{VLSI Physical Design: From Graph Partitioning to Timing Closure} (2nd ed., 2022); Hachtel and Somenzi, \emph{Logic Synthesis and Verification Algorithms} (1996); Ullman, \emph{Computational Aspects of VLSI} (1984); Lavagno, Markov, Martin and Scheffer (eds.), \emph{EDA for IC Implementation} (2016).

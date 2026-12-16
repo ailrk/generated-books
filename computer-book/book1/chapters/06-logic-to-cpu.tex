@@ -1,0 +1,105 @@
+\chapter{From Transistor to Processor}
+\label{ch:logic-to-cpu}
+
+\epigraph{The most profound technologies are those that disappear.}{Mark Weiser, 1991}
+
+This chapter climbs the tower of \cref{fig:layers} from the bottom. We start with a single transistor, build logic gates, then circuits that add and remember, and finally a complete processor that fetches instructions from memory and carries them out. At every stage the trick is the same: hide the details of the level below behind a simple interface.
+
+\section{The transistor as a switch}
+
+A modern transistor, a \term{MOSFET} (metal--oxide--semiconductor field-effect transistor), is a tiny switch with three terminals. Current can flow between two of them, the \emph{source} and the \emph{drain}, through a channel of silicon. The third terminal, the \emph{gate}, sits just above the channel, separated from it by an insulating layer a few atoms thick. Put a voltage on the gate and its electric field pulls charge carriers into the channel, turning the switch on. Remove the voltage and the switch turns off. No moving parts; switching takes a few trillionths of a second.
+
+There are two flavours. An \emph{n-type} transistor turns on when its gate is high; a \emph{p-type} transistor turns on when its gate is low. Pair them and you get \term{CMOS} (complementary MOS), the technology inside essentially every chip made today.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[scale=0.95]
+    % CMOS inverter, schematic-ish
+    \draw[thick] (0,3) -- (0,2.4); \node[above, font=\sffamily\small] at (0,3) {$\Vdd$ (1)};
+    \draw[thick, accent2, fill=accent2!10] (-0.35,1.6) rectangle (0.35,2.4); \node[font=\sffamily\scriptsize] at (0,2) {p};
+    \draw[thick] (0,1.6) -- (0,1.4);
+    \draw[thick, accent, fill=accent!10] (-0.35,0.6) rectangle (0.35,1.4); \node[font=\sffamily\scriptsize] at (0,1) {n};
+    \draw[thick] (0,0.6) -- (0,0); \node[below, font=\sffamily\small] at (0,0) {ground (0)};
+    \draw[thick] (-0.35,2) -- (-1.0,2) -- (-1.0,1) -- (-0.35,1);
+    \draw[thick] (-1.0,1.5) -- (-1.8,1.5) node[left, font=\sffamily\small] {in};
+    \draw[thick] (0,1.5) -- (1.0,1.5) node[right, font=\sffamily\small] {out};
+    \fill (0,1.5) circle (1.5pt); \fill (-1.0,1.5) circle (1.5pt);
+    \node[font=\sffamily\small, align=left, anchor=west] at (2.4,1.5) {in = 0: p on, n off $\Rightarrow$ out = 1\\ in = 1: p off, n on $\Rightarrow$ out = 0};
+  \end{tikzpicture}
+  \caption{A CMOS inverter (NOT gate): one p-type transistor connects the output to the supply, one n-type connects it to ground, and exactly one is on at a time.}
+\end{figure}
+
+The beauty of CMOS is that, in either steady state, one of the two transistors is off, so almost no current flows from supply to ground. Power is consumed mainly when the gate \emph{switches}, charging or discharging the tiny capacitance of the wires. That property, discovered in 1963 by Frank Wanlass at Fairchild, is why CMOS displaced every rival technology by the late 1980s and why a phone can run all day on a battery.
+
+\section{Gates, adders and arithmetic}
+
+With a few transistors more you get NAND and NOR gates, and from those, anything. Here's the first truly useful circuit: adding two one-bit numbers. The sum bit is 1 when exactly one input is 1 (an XOR gate); the carry bit is 1 when both are (an AND gate). That's a \term{half adder}. Add a third input for the carry coming in from the right and you have a \term{full adder}. Chain 64 full adders together and you can add two 64-bit numbers, just as you add decimal numbers column by column.
+
+Real processors use cleverer adders that compute carries in parallel instead of waiting for them to ripple along the chain. Multiplication is built from many additions arranged in a tree. Division, square roots and floating-point arithmetic are built on top of those. All of it reduces to gates, and all gates reduce to transistors.
+
+\section{Memory: circuits that remember}
+
+The circuits so far are \term{combinational}: their outputs depend only on current inputs. To compute in steps, a machine also needs to remember. Wire two NOR gates in a loop, each feeding the other, and the loop holds one of two stable states indefinitely: a \term{latch}, storing one bit. Add a \term{clock}, a signal that ticks between 0 and 1 billions of times a second, and you get a \term{flip-flop}, which captures its input only at the moment of each tick. A row of 64 flip-flops is a \term{register}, holding one 64-bit number.
+
+The clock is the heartbeat of a digital system. Between ticks, signals ripple through combinational logic; at each tick, results are captured in registers, ready for the next step. The clock frequency, say 4~GHz, is limited by how long the slowest path of logic takes to settle between ticks: at 4~GHz that's a quarter of a nanosecond, during which light itself travels only 7.5~centimetres.
+
+\section{The processor}
+
+A processor (CPU) combines these parts into a machine that executes a program. Its core loop has barely changed since 1945:
+
+\begin{enumerate}
+  \item \textbf{Fetch}: read the next instruction from memory, at the address held in a special register called the \term{program counter}.
+  \item \textbf{Decode}: work out what the instruction means: which operation, which registers.
+  \item \textbf{Execute}: do it, using the \term{arithmetic logic unit} (ALU) for arithmetic, or the memory unit for loads and stores.
+  \item \textbf{Write back}: store the result in a register; advance the program counter (or, for a jump, set it to a new address).
+\end{enumerate}
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[node distance=0.8cm]
+    \node[unitbox] (pc) {Program\\counter};
+    \node[unitbox, right=of pc] (im) {Memory};
+    \node[unitbox, right=of im] (dec) {Decoder};
+    \node[unitbox, below=0.9cm of dec] (rf) {Registers};
+    \node[unitbox, left=of rf, fill=accent!10, draw=accent] (alu) {ALU};
+    \draw[arr] (pc) -- node[above, font=\scriptsize] {address} (im);
+    \draw[arr] (im) -- node[above, font=\scriptsize] {instruction} (dec);
+    \draw[arr] (dec) -- (rf);
+    \draw[arr] ([yshift=4pt]rf.west) -- ([yshift=4pt]alu.east);
+    \draw[arr] ([yshift=-4pt]alu.east) -- ([yshift=-4pt]rf.west);
+    \draw[arr] (alu.west) -| node[below left, font=\scriptsize] {next address} (pc.south);
+    \draw[arr, dashed] (alu.north) -- node[left, font=\scriptsize] {load/store} (im.south);
+  \end{tikzpicture}
+  \caption{A minimal processor. The program counter selects an instruction; the decoder routes register values through the ALU; results return to registers or memory.}
+\end{figure}
+
+An instruction in a modern ISA such as RISC-V looks like \texttt{add x3, x1, x2}: add the contents of registers 1 and 2, put the result in register 3. Encoded in binary, it's a 32-bit pattern whose fields tell the decoder which registers and which operation. Programs in human languages like Python or C are translated into millions of such instructions by compilers (\cref{ch:software}).
+
+\section{Making it fast: the hidden machinery}
+
+A simple processor does one instruction at a time. Modern processors cheat, in ways invisible to the programmer, to do many at once.
+
+\begin{itemize}
+  \item \term{Pipelining}, like an assembly line: while one instruction executes, the next is decoded and the one after is fetched. A 15-stage pipeline can have 15 instructions in flight.
+  \item \term{Superscalar} execution: several pipelines side by side, issuing four, six or eight instructions per clock cycle.
+  \item \term{Out-of-order} execution: the processor looks ahead through a window of hundreds of upcoming instructions, finds ones whose inputs are ready, and runs them early, then puts the results back in program order so the illusion of sequential execution is preserved.
+  \item \term{Branch prediction}: when the program reaches an ``if'', the processor guesses which way it will go, often with more than 95\% accuracy using learned patterns, and runs ahead speculatively. A wrong guess throws away the work.
+\end{itemize}
+
+\begin{industry}[When the illusion leaks]
+  In January 2018 researchers disclosed \emph{Spectre} and \emph{Meltdown}, attacks that exploit speculative execution. A processor that guesses wrong discards the results, but not the side effects on its caches, and by timing memory accesses an attacker could read data it should never see, such as passwords in other programs. Almost every high-performance processor made in the previous twenty years was affected. The fixes cost performance and the lesson stuck: the abstractions of \cref{fig:layers} are not perfectly sealed, and performance tricks in one layer can become security holes in another.
+\end{industry}
+
+\begin{keyidea}
+  A processor is a loop of fetch, decode, execute, write back, built from registers, an ALU and control logic, all of it made of transistors acting as switches. Almost all of the complexity in a modern CPU exists to run that simple loop on many instructions at once while pretending to do them one at a time.
+\end{keyidea}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item A MOSFET is a voltage-controlled switch; CMOS pairs n- and p-type transistors so that almost no power flows except when switching.
+    \item Gates combine into adders and multipliers; looped gates form latches and flip-flops that remember bits.
+    \item A clock synchronises the whole system; its frequency is limited by the slowest logic path.
+    \item A processor repeatedly fetches, decodes and executes instructions defined by its ISA.
+    \item Pipelining, superscalar issue, out-of-order execution and branch prediction run many instructions in parallel behind a sequential facade, which can leak, as Spectre showed.
+  \end{itemize}
+\end{summarybox}

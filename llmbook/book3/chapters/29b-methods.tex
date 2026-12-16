@@ -1,0 +1,112 @@
+\chapter{Doing Research on Language Models}
+\label{ch:methods}
+
+\epigraph{The first principle is that you must not fool yourself, and you are the easiest person to fool.}{Richard Feynman}
+
+This chapter is practical advice for starting research on LLMs: choosing problems, designing experiments that survive scrutiny, working at small scale, managing compute, reading the literature, and avoiding the most common ways that results turn out to be wrong.
+
+\section{Choosing problems}
+
+Good research problems for an individual or small group often have these properties:
+\begin{itemize}
+  \item \textbf{Not purely a function of scale.} If the obvious answer is ``a bigger model will fix it,'' a lab with more compute will get there first. Favour questions about mechanisms, measurement, methods that change scaling behaviour, or phenomena that persist across scales.
+  \item \textbf{Cheap to iterate.} A question you can test in hours on a small model teaches you more per week than one requiring a month-long run.
+  \item \textbf{Clear success criteria.} Know in advance what result would change your mind.
+  \item \textbf{Durable.} Will the result still matter after the next generation of models? Findings about \emph{why} things work tend to age better than leaderboard results.
+\end{itemize}
+Productive sources of questions: surprising empirical regularities nobody has explained, failures of current models that persist with scale, assumptions everyone makes but nobody has tested, and methods that work in one setting but haven't been tried in another.
+
+\section{Small-scale science}
+
+Much valuable LLM research uses small models: tens to hundreds of millions of parameters, trainable on one GPU in hours. The legitimacy of small-scale results rests on whether phenomena transfer. Practices that help:
+\begin{itemize}
+  \item \textbf{Test across scales}: show a trend over at least a few model sizes, not one point.
+  \item \textbf{Use scaling-aware parametrisation} ($\mu$P, \cref{ch:dynamics}) so hyperparameters are comparable across sizes.
+  \item \textbf{Use small-scale proxies for large-scale phenomena}: training instabilities reproducible at small scale with high learning rates (\cref{ch:stability}), toy models of superposition, synthetic tasks for ICL.
+  \item \textbf{Use open model families with checkpoints} (Pythia, OLMo) to study training dynamics without training models yourself.
+  \item \textbf{Speed-run baselines}: community benchmarks for training small GPTs to a target loss as fast as possible, which make optimiser and architecture comparisons quick and well-tuned.
+\end{itemize}
+
+\section{Baselines and tuning}
+
+The single most common reason published improvements fail to replicate is weak baselines. A new method tuned carefully, compared with a baseline at default settings, will appear to win.
+\begin{itemize}
+  \item Tune the baseline with the same budget as your method (at minimum, the learning rate).
+  \item Compare at equal compute (FLOPs), not equal steps, when methods differ in cost per step.
+  \item Report the full tuning procedure.
+\end{itemize}
+Studies re-examining claimed architecture and optimiser improvements under fair tuning have repeatedly found most gains shrink or vanish, with a few robust exceptions (Narang et al., 2021; Kaddour et al., 2023).
+
+\section{Statistics and variance}
+
+\begin{itemize}
+  \item \textbf{Seeds}: run several seeds; training noise can exceed the effect size, especially for fine-tuning and RL.
+  \item \textbf{Evaluation noise}: use paired tests and confidence intervals (\cref{ch:eval3}).
+  \item \textbf{Multiple comparisons}: if you try twenty variants, one will look significant by chance. Hold out a final test set and use it once.
+  \item \textbf{Report negative results} and the variants that didn't work; they're informative and guard against selective reporting.
+\end{itemize}
+
+\section{Ablations}
+
+An ablation removes one component at a time to measure its contribution. Good ablations isolate a single change, keep compute matched, and include the interaction effects that matter. ``Kitchen-sink'' methods with many components need ablations to show which parts matter.
+
+\section{Common pitfalls}
+
+\begin{itemize}
+  \item \textbf{Contamination} of evaluation data in training (\cref{ch:data}).
+  \item \textbf{Prompt-format confounds}: a method that changes formatting may ``win'' through formatting alone.
+  \item \textbf{Evaluating on the development set} used for tuning.
+  \item \textbf{Chat template mismatches} and tokeniser quirks (leading spaces, special tokens) silently degrading results.
+  \item \textbf{Confusing decodability with use} in interpretability (\cref{ch:interp}).
+  \item \textbf{Over-claiming from toy settings} without testing transfer.
+  \item \textbf{Measuring the wrong thing}: perplexity changes that don't affect downstream behaviour, or benchmark gains that don't reflect real capability.
+\end{itemize}
+
+\section{Compute budgeting}
+
+Estimate before you run. Training FLOPs $\approx6ND$ (\cref{ch:transformer3}); divide by realistic throughput (peak FLOP/s $\times$ MFU) to get time. Inference-heavy research (evaluation, RL rollouts, sampling) is often dominated by generation cost: tokens generated times $2N$ FLOPs, at the low utilisation typical of decoding. Budget for failed runs and debugging, usually several times the cost of the final experiments.
+
+\begin{worked}[Budgeting a small study]
+  Train 125M-parameter models on 2.5B tokens (20 tokens/parameter): $6\times1.25\times10^8\times2.5\times10^9\approx1.9\times10^{18}$ FLOPs. On a GPU at $3\times10^{14}$ effective FLOP/s (about 30\% MFU on a $10^{15}$ peak), that's about 1.7 hours per run. A study with 4 model sizes, 3 seeds and 5 hyperparameter settings at the largest size, plus debugging, might need on the order of 100--200 GPU-hours: feasible for a small lab.
+\end{worked}
+
+\section{Reading the literature}
+
+The field publishes thousands of papers a month, mostly as preprints. Strategies:
+\begin{itemize}
+  \item Read the foundational papers in your area closely (the reference lists in this book are a start), and skim the rest.
+  \item For any paper, ask: what is the claim, what is the evidence, what would falsify it, and how strong is the baseline?
+  \item Technical reports from labs often contain more useful engineering detail than papers; blog posts and code repositories often contain the details that papers omit.
+  \item Replicate key results yourself before building on them.
+\end{itemize}
+
+\section{Writing and sharing}
+
+Clear writing is part of research. State the claim early; show the key evidence in figures with uncertainty; describe what didn't work; release code, configurations and (where possible) data and checkpoints. Reproducibility is a contribution in itself.
+
+\section{Responsibility}
+
+Research on capabilities, jailbreaks, or dual-use knowledge can cause harm. Consider coordinated disclosure for vulnerabilities, think about misuse before releasing tools, and follow your institution's and venue's guidelines. Many safety-relevant results are best shared with developers before publication.
+
+\begin{keyidea}
+  Good LLM research is careful empirical science: well-chosen questions not reducible to scale, strong tuned baselines, matched compute, multiple seeds, honest statistics, clean evaluations and full reporting. The field moves fast, which makes rigour more valuable, not less.
+\end{keyidea}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Choose questions that are cheap to test, durable, and not solved by scale alone.
+    \item Small models are powerful tools if trends are shown across scales with proper parametrisation.
+    \item Tune baselines, match compute, run seeds, use paired statistics, avoid multiple-comparison traps.
+    \item Watch for contamination, formatting confounds, template bugs and over-claiming.
+    \item Budget compute in advance, read critically, replicate, share code, and consider misuse.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Pick a recent paper claiming an architectural improvement. List the questions you'd ask about its baselines and compute matching.
+  \item Estimate the GPU-hours for an RL fine-tuning study of a 1B model generating 50M tokens of rollouts, at 10\% decoding utilisation of a $10^{15}$ FLOP/s GPU.
+  \item $\star$ Propose a research question about LLMs that you believe is not solved by scale, and design a first experiment costing under 50 GPU-hours.
+\end{exercises}
+
+\section*{Notes and references}
+Narang et al., ``Do Transformer Modifications Transfer Across Implementations and Applications?'' (2021); Kaddour et al., ``No Train No Gain'' (2023); Biderman et al., ``Pythia'' (2023); Groeneveld et al., ``OLMo'' (2024); Dodge et al., ``Show Your Work: Improved Reporting of Experimental Results'' (2019); Henderson et al., ``Deep Reinforcement Learning that Matters'' (2018); Lipton and Steinhardt, ``Troubling Trends in Machine Learning Scholarship'' (2018).

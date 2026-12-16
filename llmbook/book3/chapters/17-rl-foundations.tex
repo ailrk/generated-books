@@ -1,0 +1,174 @@
+\chapter{Reinforcement Learning Foundations for LLMs}
+\label{ch:rl}
+
+\epigraph{Reward is enough.}{Silver, Singh, Precup and Sutton, 2021}
+
+Reinforcement learning has become the second major phase of LLM training. This chapter develops the RL needed to read current post-training papers: the formulation of generation as a decision process, the policy gradient theorem, variance reduction with baselines and advantages, PPO, and the role of KL regularisation. Everything is derived from scratch.
+
+\section{Text generation as a decision process}
+
+Map generation onto an RL problem:
+\begin{itemize}
+  \item \textbf{State} $s_t = (x, y_{<t})$: the prompt and tokens generated so far.
+  \item \textbf{Action} $a_t = y_t\in\mathcal V$: the next token.
+  \item \textbf{Policy} $\pi_\theta(a_t\mid s_t)$: the language model.
+  \item \textbf{Transition}: deterministic, $s_{t+1} = (x, y_{\le t})$; the episode ends at \texttt{eos}.
+  \item \textbf{Reward}: usually a single terminal reward $R(x,y)$ for the complete response (from a reward model, a verifier or a human), sometimes with per-token terms such as a KL penalty.
+\end{itemize}
+This is a very particular MDP: deterministic dynamics, enormous action space (100k+ tokens), long horizons (thousands of tokens), sparse reward, and a policy pre-trained to a strong starting point. The last feature makes LLM RL much easier than RL from scratch: the policy already produces sensible trajectories, and RL only needs to re-weight them.
+
+The objective is to maximise expected reward:
+\begin{equation}
+  J(\theta) = \E_{x\sim\mathcal D,\ y\sim\pi_\theta(\cdot\mid x)}\big[R(x,y)\big].
+\end{equation}
+
+\section{The policy gradient theorem}
+
+We can't differentiate through sampling, but we can differentiate the probability of what was sampled.
+
+\begin{derivation}[The log-derivative trick]
+  For a fixed prompt,
+  \begin{align*}
+    \nabla_\theta J &= \nabla_\theta\sum_y\pi_\theta(y)R(y) = \sum_y\pi_\theta(y)\,\nabla_\theta\log\pi_\theta(y)\,R(y)\\
+    &= \E_{y\sim\pi_\theta}\big[R(y)\nabla_\theta\log\pi_\theta(y)\big],
+  \end{align*}
+  using $\nabla\pi = \pi\nabla\log\pi$. Since $\log\pi_\theta(y) = \sum_t\log\pi_\theta(y_t\mid s_t)$,
+  \[
+    \nabla_\theta J = \E\Big[\sum_t R(y)\,\nabla_\theta\log\pi_\theta(y_t\mid s_t)\Big].
+  \]
+\end{derivation}
+
+This is \textbf{REINFORCE} (Williams, 1992): sample responses, and increase the log-probability of each response's tokens in proportion to its reward. It's unbiased but very high-variance: every token gets credit for the whole response's reward, and rewards fluctuate.
+
+\section{Baselines and advantages}
+
+Subtracting any baseline $b(s_t)$ that doesn't depend on the action leaves the gradient unbiased, because $\E_{a\sim\pi}[\nabla\log\pi(a\mid s)] = \sum_a\nabla\pi(a\mid s) = \nabla 1 = 0$. So
+\begin{equation}
+  \nabla_\theta J = \E\Big[\sum_t\big(Q(s_t,a_t) - b(s_t)\big)\nabla_\theta\log\pi_\theta(a_t\mid s_t)\Big],
+\end{equation}
+where $Q(s_t,a_t)$ is the expected return from taking $a_t$ in $s_t$. The best simple choice is the \term{value function} $V(s_t) = \E_{a\sim\pi}[Q(s_t,a)]$, giving the \term{advantage} $A(s_t,a_t) = Q(s_t,a_t)-V(s_t)$: how much better this action was than the policy's average. Positive advantage raises the token's probability; negative lowers it.
+
+\paragraph{Ways to estimate the advantage.}
+\begin{itemize}
+  \item \textbf{Learned critic}: train a value network $V_\phi$ (often initialised from the reward model) to predict returns; PPO's standard approach.
+  \item \textbf{Group baselines}: sample several responses per prompt and use their mean reward as the baseline: RLOO (leave-one-out, Ahmadian et al., 2024) and GRPO (\cref{ch:reasoningrl}). No critic needed.
+  \item \textbf{Batch-level baselines} (ReMax, REINFORCE++): use a greedy-decoded response's reward or batch statistics.
+\end{itemize}
+
+\paragraph{Generalised advantage estimation.} With a critic and per-step rewards, the temporal-difference error is $\delta_t = r_t + \gamma V(s_{t+1}) - V(s_t)$. GAE (Schulman et al., 2015) blends multi-step estimates:
+\begin{equation}
+  \hat A_t = \sum_{l\ge0}(\gamma\lambda)^l\delta_{t+l},
+\end{equation}
+trading bias ($\lambda\to0$: rely on the critic) against variance ($\lambda\to1$: rely on actual returns). For LLMs with terminal rewards, $\gamma=1$ and $\lambda$ near 1 are common.
+
+\section{Trust regions and PPO}
+
+Large policy updates are dangerous: the advantage estimates were computed under the old policy and become wrong if the policy moves far. Trust-region methods limit each update.
+
+\paragraph{The surrogate objective.} With samples from an old policy $\pi_{\text{old}}$, importance weighting gives an objective whose gradient at $\theta = \theta_{\text{old}}$ equals the policy gradient:
+\begin{equation}
+  L(\theta) = \E\Big[\rho_t(\theta)\hat A_t\Big],\qquad \rho_t(\theta) = \frac{\pi_\theta(a_t\mid s_t)}{\pi_{\text{old}}(a_t\mid s_t)} .
+\end{equation}
+
+\paragraph{PPO's clipping.} Proximal policy optimisation (Schulman et al., 2017) maximises
+\begin{equation}
+  L^{\text{CLIP}}(\theta) = \E\Big[\min\big(\rho_t\hat A_t,\ \mathrm{clip}(\rho_t, 1-\epsilon, 1+\epsilon)\hat A_t\big)\Big],
+\end{equation}
+with $\epsilon\approx0.2$. For a positive advantage, the objective stops rewarding increases of $\rho_t$ beyond $1+\epsilon$; for a negative advantage, it stops rewarding decreases below $1-\epsilon$. The $\min$ makes the objective a pessimistic bound, so the policy has no incentive to move far from $\pi_{\text{old}}$ in a single update, even over several epochs of minibatch optimisation on the same samples.
+
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[width=6.2cm, height=4.2cm, xmin=0, xmax=2, ymin=-0.2, ymax=1.6, axis lines=middle, xlabel={$\rho$}, ylabel={$L^{\text{CLIP}}$}, title={\small $\hat A>0$}, tick label style={font=\scriptsize}, xtick={0.8,1,1.2}, ytick=\empty, label style={font=\scriptsize}]
+      \addplot[thick, accent, domain=0:1.2] {x};
+      \addplot[thick, accent, domain=1.2:2] {1.2};
+      \addplot[dashed, ink!30, domain=1.2:2] {x};
+    \end{axis}
+  \end{tikzpicture}\hspace{0.3cm}
+  \begin{tikzpicture}
+    \begin{axis}[width=6.2cm, height=4.2cm, xmin=0, xmax=2, ymin=-1.6, ymax=0.2, axis lines=middle, xlabel={$\rho$}, title={\small $\hat A<0$}, tick label style={font=\scriptsize}, xtick={0.8,1,1.2}, ytick=\empty, label style={font=\scriptsize}]
+      \addplot[thick, accent2, domain=0:0.8] {-0.8};
+      \addplot[thick, accent2, domain=0.8:2] {-x};
+      \addplot[dashed, ink!30, domain=0:0.8] {-x};
+    \end{axis}
+  \end{tikzpicture}
+  \caption{PPO's clipped objective as a function of the probability ratio $\rho$ (with $\epsilon=0.2$). Beyond the clip point the objective is flat, so there is no incentive to move the policy further in that direction.}
+\end{figure}
+\begin{intuition}[Clipping as a speed limit]
+  Imagine adjusting a radio dial by ear. If a station sounds a bit better a little to the right, you turn right a little, not all the way, because the evidence was collected near your current position. PPO's clipping enforces exactly that: use each batch of experience to move only as far as it can be trusted.
+\end{intuition}
+
+\section{KL regularisation}
+
+RLHF adds a penalty keeping the policy near a reference $\pi_{\text{ref}}$:
+\begin{equation}
+  J_\beta(\theta) = \E_{y\sim\pi_\theta}\big[R(x,y)\big] - \beta\,\KL{\pi_\theta(\cdot\mid x)}{\pi_{\text{ref}}(\cdot\mid x)} .
+\end{equation}
+Because $\KL{\pi_\theta}{\pi_{\text{ref}}} = \E_{y\sim\pi_\theta}[\log\pi_\theta(y)-\log\pi_{\text{ref}}(y)]$, it can be folded into the reward as per-token penalties $-\beta(\log\pi_\theta(y_t\mid s_t)-\log\pi_{\text{ref}}(y_t\mid s_t))$, or added directly to the loss. In practice, the per-token KL is estimated from samples, and different estimators (the plain log-ratio, or the lower-variance $\frac{\pi_{\text{ref}}}{\pi_\theta}-1-\log\frac{\pi_{\text{ref}}}{\pi_\theta}$, known as ``k3'') have different bias and variance properties that matter in practice.
+
+\begin{derivation}[The optimal KL-regularised policy]
+  For a single prompt, maximise $\sum_y\pi(y)R(y) - \beta\sum_y\pi(y)\log\frac{\pi(y)}{\pi_{\text{ref}}(y)}$ subject to $\sum_y\pi(y) = 1$. Setting the derivative of the Lagrangian to zero:
+  \[
+    R(y) - \beta\Big(\log\frac{\pi(y)}{\pi_{\text{ref}}(y)} + 1\Big) - \lambda = 0
+    \ \Rightarrow\
+    \pi^\star(y) = \frac{1}{Z}\,\pi_{\text{ref}}(y)\exp\!\big(R(y)/\beta\big).
+  \]
+  The optimal policy re-weights the reference by exponentiated reward: a Boltzmann distribution with temperature $\beta$. This closed form is the starting point of DPO (\cref{ch:prefs}).
+\end{derivation}
+
+The KL term thus has a clean interpretation: the RL objective is equivalent to minimising $\KL{\pi_\theta}{\pi^\star}$, the reverse KL to this tilted distribution. That makes RL fine-tuning mode-seeking (\cref{ch:infostats}).
+
+\section{The RLHF system}
+
+A PPO-based RLHF loop holds four models: the policy (trained), the reference (frozen), the reward model (frozen), and the critic (trained). Each iteration generates responses (inference, the dominant cost), scores them, computes advantages, and performs a few epochs of PPO updates. Engineering challenges include fast generation inside the training loop (often with a separate inference engine and weight synchronisation), memory for four models, and \emph{off-policyness} when generation and training run asynchronously.
+
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[m/.style={blk, minimum width=2.2cm, font=\sffamily\scriptsize}]
+    \node[m, fill=greenbox] (pol) at (0,1.6) {policy $\pi_\theta$ (trained)};
+    \node[m, fill=white] (ref) at (0,0) {reference $\pi_{\text{ref}}$ (frozen)};
+    \node[m, fill=bluebox] (rm) at (4.6,1.6) {reward model (frozen)};
+    \node[m, fill=paperbox] (crit) at (4.6,0) {critic $V_\phi$ (trained)};
+    \node[blk, fill=accent!10, minimum width=2.4cm, font=\sffamily\scriptsize] (ppo) at (9.0,0.8) {advantages\\+ PPO update};
+    \draw[arr] (pol) -- node[above, font=\tiny]{rollouts $y$} (rm);
+    \draw[arr] (rm.east) -- (ppo);
+    \draw[arr] (crit.east) -- (ppo);
+    \draw[arr] (ref.south) .. controls (2,-1.1) and (8,-1.1) .. node[below, font=\tiny]{log-probs for KL penalty} (ppo.south);
+    \draw[arr, accent] (ppo.north) .. controls (8,2.8) and (1,2.9) .. node[above, font=\tiny]{update $\theta$} (pol.north);
+  \end{tikzpicture}
+  \caption{The four models of PPO-based RLHF. Generation of rollouts dominates the cost; GRPO-style methods drop the critic.}
+\end{figure}
+\section{Common practical issues}
+
+\begin{itemize}
+  \item \textbf{Reward hacking} and over-optimisation (\cref{ch:prefs}): true quality rises then falls as the proxy reward increases.
+  \item \textbf{Length bias}: reward models often prefer longer responses, so policies inflate length. Remedies include length penalties and length-controlled evaluation.
+  \item \textbf{Entropy collapse}: the policy becomes deterministic, which stops exploration. Remedies include entropy bonuses, a higher sampling temperature during rollouts, and asymmetric clipping (raising the upper clip bound so low-probability tokens can grow).
+  \item \textbf{Normalisation choices}: averaging the loss per token versus per sequence changes how long and short responses are weighted, a subtle source of bias analysed in several 2025 papers.
+\end{itemize}
+
+\begin{keyidea}
+  LLM post-training RL is policy-gradient optimisation in a deterministic, sparse-reward MDP with a strong initial policy. Its ingredients are the log-derivative trick, a baseline to reduce variance, a trust region (clipping) to keep updates safe, and a KL anchor whose optimum is the reference policy tilted by exponentiated reward.
+\end{keyidea}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item States are prefixes, actions are tokens, rewards are usually terminal.
+    \item $\nabla J = \E[\sum_t A_t\nabla\log\pi(a_t\mid s_t)]$; baselines reduce variance without bias.
+    \item Advantages come from critics (GAE), group baselines (RLOO/GRPO) or batch statistics.
+    \item PPO clips the importance ratio to limit each update.
+    \item The KL-regularised optimum is $\pi_{\text{ref}}e^{R/\beta}/Z$; RL fine-tuning is mode-seeking.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Prove that $\E_{a\sim\pi}[\nabla_\theta\log\pi_\theta(a)] = 0$.
+  \item For a three-token vocabulary with $\pi_{\text{ref}} = (0.5, 0.3, 0.2)$ and rewards $(0, 1, 2)$, compute $\pi^\star$ for $\beta = 1$ and $\beta = 0.25$.
+  \item Show that for $\hat A>0$, the gradient of $L^{\text{CLIP}}$ with respect to $\theta$ is zero once $\rho_t>1+\epsilon$.
+  \item $\star$ Show that the k3 estimator $\frac{q}{p}-1-\log\frac{q}{p}$ (with samples from $p$) is unbiased for $\KL{p}{q}$ and always non-negative.
+\end{exercises}
+
+\section*{Notes and references}
+Sutton and Barto, \emph{Reinforcement Learning: An Introduction} (2nd ed., 2018). Williams (1992); Schulman et al., ``High-Dimensional Continuous Control Using GAE'' (2015) and ``Proximal Policy Optimization Algorithms'' (2017); Ziegler et al. (2019); Ouyang et al. (2022); Ahmadian et al., ``Back to Basics: Revisiting REINFORCE Style Optimization for Learning from Human Feedback'' (2024); Huang et al., ``The N+ Implementation Details of RLHF with PPO'' (2024); J. Schulman's note ``Approximating KL Divergence'' (2020).

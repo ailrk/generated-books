@@ -1,0 +1,104 @@
+\chapter{Randomness and Pseudorandomness}
+\label{ch:randomness}
+
+\epigraph{Anyone who considers arithmetical methods of producing random digits is, of course, in a state of sin.}{John von Neumann, 1951}
+
+Randomness is a computational resource: it simplifies algorithms, makes protocols possible, and is indispensable for cryptography. Yet a central theme of modern complexity is that randomness may be \emph{simulable}: under plausible hardness assumptions, every efficient randomised algorithm can be derandomised. This chapter covers randomised classes, the hardness-versus-randomness paradigm, pseudorandom objects (expanders, extractors, codes) and their unity.
+
+\section{Randomised complexity classes}
+
+\begin{itemize}
+  \item $\cc{RP}$: one-sided error (accept yes-instances with probability $\ge1/2$, never accept no-instances). $\cc{coRP}$ symmetric. $\cc{ZPP}=\cc{RP}\cap\cc{coRP}$: zero error, expected polynomial time.
+  \item $\cc{BPP}$: two-sided error $\le1/3$; amplified to $2^{-k}$ by $\Oh(k)$ repetitions and majority vote (Chernoff bound).
+  \item $\cc{PP}$: unbounded error; very powerful ($\cc{NP}\subseteq\cc{PP}$, $\cc{PH}\subseteq\cc{P}^{\cc{PP}}$).
+\end{itemize}
+
+\begin{theorem}[Adleman 1978; Sipser--G\'acs--Lautemann 1983]
+  $\cc{BPP}\subseteq\cc{P/poly}$ and $\cc{BPP}\subseteq\Sigma_2^p\cap\Pi_2^p$.
+\end{theorem}
+Adleman: amplify error below $2^{-n}$; a union bound shows some random string works for all $2^n$ inputs of length $n$; hard-wire it as advice. Lautemann: for yes-instances, polynomially many shifts of the accepting random strings cover the whole space; for no-instances they can't.
+
+The canonical problem in $\cc{BPP}$ (indeed $\cc{coRP}$) not known to be in $\cc{P}$ is \term{polynomial identity testing} (PIT): given an arithmetic circuit, is the polynomial it computes identically zero? The Schwartz--Zippel lemma: a nonzero polynomial of degree $d$ over a field vanishes at a random point from $S^n$ with probability $\le d/|S|$. PIT underlies randomised algorithms for perfect matching (Lov\'asz 1979; parallel algorithms by Mulmuley, Vazirani and Vazirani, 1987, via the isolation lemma), and derandomising it implies circuit lower bounds (Kabanets and Impagliazzo, 2004).
+
+Primality was the most famous example of a problem in $\cc{BPP}$ before its derandomisation: AKS (2002) placed it in $\cc{P}$ by derandomising a polynomial identity test specific to primes, $(x+a)^n\equiv x^n+a \pmod{n, x^r-1}$.
+
+\section{Hardness versus randomness}
+
+\begin{definition}
+  A \term{pseudorandom generator} (PRG) $G:\bits^{s}\to\bits^{m}$ $\varepsilon$-fools a class $\mathcal{C}$ of tests if for every $C\in\mathcal{C}$, $|\Pr[C(G(U_s))=1]-\Pr[C(U_m)=1]|\le\varepsilon$.
+\end{definition}
+
+For complexity-theoretic derandomisation, $G$ may run in time exponential in its seed (it need only be faster than the brute-force enumeration over seeds). If $G$ stretches $\Oh(\log n)$ bits to $n$ bits and fools size-$n$ circuits, then $\cc{BPP}=\cc{P}$: enumerate all $\poly(n)$ seeds and take a majority.
+
+\begin{theorem}[Nisan--Wigderson 1994; Impagliazzo--Wigderson 1997]
+  If some language in $\mathrm{E}=\mathrm{DTIME}(2^{\Oh(n)})$ requires circuits of size $2^{\Omega(n)}$, then $\cc{BPP}=\cc{P}$.
+\end{theorem}
+
+The NW generator takes a hard function $f$ and evaluates it on many nearly disjoint subsets of the seed (a combinatorial design); a distinguisher for the output yields, via a hybrid argument and Yao's next-bit predictor lemma, a small circuit predicting $f$, contradicting hardness. Impagliazzo--Wigderson amplify worst-case hardness to average-case hardness via error-correcting codes (local list decoding of Reed--Muller codes, Sudan--Trevisan--Vadhan). Conversely, derandomising PIT or BPP implies (weaker) circuit lower bounds (Kabanets--Impagliazzo; Impagliazzo--Kabanets--Wigderson), so derandomisation and lower bounds are, in a precise sense, the same problem.
+
+\begin{intuition}
+  If there's a function that small circuits can't compute, its outputs look random to small circuits. Use it to stretch a few truly random bits into many bits that no efficient algorithm can tell from random. Then the algorithm can't tell it's being fed fake randomness, and we can try all the few seeds deterministically.
+\end{intuition}
+
+\begin{frontier}[Recent derandomisation]
+  Chen and Tell (2021) showed derandomisation with almost no time overhead under stronger (uniform) hardness assumptions, and ``instance-wise'' hardness-randomness tradeoffs. Unconditional PRGs for restricted classes keep improving: for AC$^0$ (Braverman's 2009 proof that polylog-wise independence fools AC$^0$), for read-once branching programs (towards $\cc{RL}=\cc{L}$; weighted PRGs by Braverman, Cohen, Garg, 2018), and for low-degree polynomials over $\F_2$ (Viola, 2009). Whether PIT for general arithmetic circuits can be derandomised unconditionally is open; it is known for many restricted circuit classes.
+\end{frontier}
+
+\section{Expanders}
+
+An $(n,d,\lambda)$-\term{expander} is a $d$-regular graph on $n$ vertices whose adjacency matrix has all non-trivial eigenvalues at most $\lambda$ in absolute value, with $\lambda$ bounded away from $d$. Small $\lambda$ means random walks mix fast and every set has many outgoing edges (Cheeger's inequality relates spectral gap and edge expansion). Random $d$-regular graphs are expanders; explicit constructions include Margulis (1973), Lubotzky--Phillips--Sarnak Ramanujan graphs (1988, optimal $\lambda=2\sqrt{d-1}$), and the combinatorial zig-zag product (Reingold, Vadhan, Wigderson, 2000). Marcus, Spielman and Srivastava (2013) proved bipartite Ramanujan graphs exist for every degree using interlacing polynomials, the same technique that resolved the Kadison--Singer problem.
+
+The \term{expander mixing lemma} and \term{expander walk Chernoff bound} make expanders randomness-efficient: a walk of length $t$ uses $\log n + t\log d$ random bits but samples nearly as well as $t$ independent samples. Uses: amplification with few random bits, error-correcting codes (Sipser--Spielman expander codes with linear-time decoding), Reingold's theorem, the combinatorial PCP proof (Dinur), robust network design, and lossless expanders for compressed sensing.
+
+\section{Extractors}
+
+Real randomness sources are imperfect. A source has \term{min-entropy} $k$ if no outcome has probability $>2^{-k}$. A \term{seeded extractor} $\mathrm{Ext}:\bits^n\times\bits^d\to\bits^m$ maps any $k$-source and a short uniform seed to output $\varepsilon$-close to uniform. The \emph{leftover hash lemma} (Impagliazzo, Levin, Luby, 1989) shows universal hash families are extractors with $m=k-2\log(1/\varepsilon)$, used for privacy amplification in quantum key distribution. Trevisan (1999) observed that the NW generator construction, with an error-correcting code, is an extractor, a deep unification: pseudorandom generators fool efficient tests; extractors fool all tests but need weak randomness. Guruswami, Umans and Vadhan (2007) gave near-optimal extractors from Parvaresh--Vardy codes. Two-source extractors (no seed, two independent weak sources) for low min-entropy were achieved by Chattopadhyay and Zuckerman (2016), giving explicit Ramsey graphs far better than prior constructions.
+
+\section{The pseudorandom unity}
+
+Vadhan's survey ``Pseudorandomness'' (2012) emphasises that expanders, extractors, list-decodable codes, samplers, hash functions and pseudorandom generators are closely related objects, each a different view of the same combinatorial phenomenon: a small set that ``looks like'' a large one from some class of observers. Constructions and proofs transfer between them.
+
+\begin{table}[H]
+  \centering\small
+  \begin{tabular}{p{3.0cm}p{4.0cm}p{4.0cm}}
+    \toprule
+    Object & Fools/approximates & Uses \\
+    \midrule
+    $k$-wise independence & low-degree tests & hashing, streaming, derandomising \\
+    $\varepsilon$-biased spaces & linear tests over $\F_2$ & PCPs, codes, property testing \\
+    Expanders & random walks, cuts & amplification, codes, networks \\
+    Extractors & all tests (weak sources) & key derivation, QKD, Ramsey graphs \\
+    Cryptographic PRGs & all efficient tests & encryption, stream ciphers \\
+    Complexity PRGs & circuits of fixed size & derandomisation \\
+    \bottomrule
+  \end{tabular}
+  \caption{Pseudorandom objects.}
+\end{table}
+
+\section{Randomness in practice}
+
+\begin{industry}[Hardware random number generators]
+  Practical systems need unpredictable bits for keys and nonces. Modern CPUs include hardware entropy sources (Intel's RDRAND/RDSEED from 2012, based on thermal noise in a metastable circuit, post-processed by AES-based conditioning, essentially an extractor followed by a cryptographic PRG). Failures are catastrophic: the 2008 Debian OpenSSL bug reduced key entropy to 15 bits; in 2012 researchers found that tens of thousands of RSA keys on the internet shared prime factors because embedded devices generated keys at boot before collecting entropy; the Dual\_EC\_DRBG standard was widely believed (and after the 2013 Snowden disclosures, effectively confirmed) to contain a back door. Randomness is where theory meets the messiest engineering.
+\end{industry}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item BPP is in P/poly and in the second level of PH; PIT is the key problem not known to be derandomised.
+    \item Hardness of E against exponential circuits implies $\cc{BPP}=\cc{P}$; derandomisation implies lower bounds.
+    \item Expanders give randomness-efficient sampling and underlie Reingold's theorem and codes.
+    \item Extractors purify weak randomness; Trevisan unified extractors and PRGs.
+    \item Hardware RNGs are extractor-plus-PRG pipelines; failures are frequent and serious.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Prove that $\cc{ZPP}=\cc{RP}\cap\cc{coRP}$.
+  \item Prove the Schwartz--Zippel lemma by induction on the number of variables.
+  \item Give a randomised algorithm to test whether a bipartite graph has a perfect matching using the Edmonds matrix.
+  \item Show that pairwise-independent hash functions $h:\bits^n\to\bits^m$ can be sampled with $\Oh(n)$ random bits.
+  \item Prove the expander mixing lemma.
+  \item $\star$ Prove the leftover hash lemma.
+\end{exercises}
+
+\section*{Notes}
+Vadhan, \emph{Pseudorandomness} (2012); Motwani and Raghavan, \emph{Randomized Algorithms} (1995); Hoory, Linial and Wigderson, ``Expander graphs and their applications'' (2006); Goldreich, \emph{A Primer on Pseudorandom Generators} (2010).

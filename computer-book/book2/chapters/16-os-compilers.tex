@@ -1,0 +1,96 @@
+\chapter{Operating Systems and Compilers}
+\label{ch:oscompilers}
+
+\epigraph{An operating system is a collection of things that don't fit into a language. There shouldn't be one.}{Dan Ingalls, 1981}
+
+Hardware offers a universal but primitive machine. Two kinds of software make it usable: \term{compilers}, which translate programs written for humans into instructions for machines, and \term{operating systems}, which share one machine safely among many programs. Both are deeply shaped by hardware, and both shape what hardware designers build. This chapter treats them together, from the hardware side. (The companion series on programming languages treats compilers from the language side.)
+
+\section{The operating system's jobs}
+
+\subsection{Processes and scheduling}
+A \term{process} is a running program with its own address space, registers and resources; \term{threads} are independent flows of execution sharing an address space. The kernel's \term{scheduler} decides which thread runs on each core. A timer interrupt fires every few milliseconds, the kernel saves the running thread's registers (a \term{context switch}, costing a few microseconds including cache effects), and picks another. Scheduling policies balance throughput, latency and fairness; Linux used the Completely Fair Scheduler from 2007 and moved to the EEVDF scheduler in 2023. Modern schedulers must also understand heterogeneous cores, caches shared among groups of cores, and the topology of multi-socket servers.
+
+\subsection{Memory management}
+The kernel manages page tables (\cref{ch:memory}), allocates physical pages, swaps rarely used pages to disk, maps files into memory, and implements copy-on-write: after \texttt{fork}, parent and child share pages until one writes. Memory allocators in user space (\texttt{malloc}) carve pages into objects; their design matters greatly for performance at scale.
+
+\subsection{System calls and protection}
+User programs request kernel services through \term{system calls}: a special instruction traps into the kernel at a defined entry point, which checks arguments and performs the operation. A system call costs on the order of 100~ns to a microsecond, so high-performance software batches them or bypasses the kernel altogether (io\_uring on Linux; kernel-bypass networking with DPDK or RDMA).
+
+\subsection{Files and I/O}
+File systems map names to data blocks on storage. Journaling file systems (ext4, NTFS) log metadata changes to survive crashes; copy-on-write file systems (ZFS 2005, Btrfs, Apple's APFS) never overwrite in place, enabling cheap snapshots and checksums against silent corruption. Device drivers, by far the largest part of a kernel's code and its most common source of bugs, translate generic requests to specific hardware.
+
+\section{Kernel architectures}
+
+\begin{itemize}
+  \item \textbf{Monolithic kernels} (Linux, traditional Unix, Windows NT mostly) run all core services in one privileged address space: fast, but a bug anywhere can crash everything.
+  \item \textbf{Microkernels} (Mach, L4, QNX, seL4) keep only minimal mechanisms in the kernel and run drivers and file systems as user processes: more robust, historically slower, though L4 (Jochen Liedtke, 1990s) showed IPC could be fast. QNX runs in many cars; seL4 (2009) is a microkernel with a machine-checked proof of functional correctness.
+  \item \textbf{Hybrids} (macOS's XNU, Windows) mix both.
+  \item \textbf{Unikernels} and \textbf{library OSes} compile an application with just the OS pieces it needs, for cloud efficiency.
+\end{itemize}
+
+\begin{history}[The Tanenbaum--Torvalds debate]
+  In January 1992, Andrew Tanenbaum, author of the teaching OS Minix, posted ``LINUX is obsolete'' to Usenet, arguing that monolithic kernels were a giant step back into the 1970s and that x86 would not last. Linus Torvalds replied vigorously. Three decades later, Linux runs on everything from watches to all 500 of the world's top supercomputers, while microkernels thrive in embedded and safety-critical niches, and Minix 3 ended up, unannounced, inside Intel's Management Engine firmware on hundreds of millions of PCs. Both were right about something.
+\end{history}
+
+\section{Virtualisation and containers}
+
+A \term{hypervisor} runs multiple guest operating systems on one machine. Popek and Goldberg (1974) stated the requirements for efficient virtualisation: all sensitive instructions must trap when run in user mode. The x86 ISA violated them, so VMware (1998) used binary translation to rewrite guest kernel code on the fly. Intel VT-x and AMD-V (2005--06) added hardware support, later nested page tables. Today's clouds run lightweight hypervisors (KVM in Linux; AWS's Nitro system offloads virtualisation, networking and storage to dedicated cards, leaving nearly all of the host CPU to customers; Firecracker microVMs start in about 125~ms for serverless functions). \term{Containers} isolate processes using kernel namespaces and control groups rather than separate kernels: lighter, faster to start, but sharing the host kernel's attack surface. Kubernetes (open-sourced by Google in 2014) orchestrates containers across clusters.
+
+\section{The compiler pipeline}
+
+A compiler for a language like C or Rust proceeds in stages:
+
+\begin{enumerate}
+  \item \textbf{Lexing and parsing} turn text into an abstract syntax tree (\cref{ch:automata}).
+  \item \textbf{Semantic analysis}: name resolution and type checking.
+  \item \textbf{Lowering} to an intermediate representation (IR), typically in \term{static single assignment} form (SSA, Cytron et al., 1991), where each variable is assigned exactly once, making dataflow explicit.
+  \item \textbf{Optimisation}: dozens of passes over the IR.
+  \item \textbf{Code generation}: instruction selection, register allocation, scheduling, emission of machine code.
+\end{enumerate}
+
+\subsection{Optimisations that matter}
+\sloppy Constant folding and propagation; dead-code elimination; common-subexpression elimination; inlining (often the most important, since it enables everything else); loop-invariant code motion; strength reduction (replace multiplication by addition in loops); loop unrolling; \term{vectorisation} (turn scalar loops into SIMD instructions); and alias analysis, which determines whether two pointers can refer to the same memory, and without which most other optimisations are unsafe.
+
+\subsection{Register allocation}
+Programs use unboundedly many variables; machines have 16--32 integer registers. Chaitin (1981) showed register allocation maps to graph colouring: variables are nodes, edges join variables live at the same time, colours are registers. Graph colouring is NP-hard, so compilers use heuristics; just-in-time compilers favour faster \emph{linear scan} allocation.
+
+\subsection{Instruction scheduling}
+The compiler reorders instructions to hide latencies, especially important for in-order processors, VLIW machines and GPUs, where hardware does less reordering itself.
+
+\begin{history}[VLIW and the compiler that couldn't]
+  Josh Fisher's \emph{very long instruction word} (VLIW) idea (1980s) was to let the compiler schedule many operations per cycle explicitly, eliminating complex out-of-order hardware. Intel and HP bet heavily on it with Itanium (2001), whose EPIC architecture relied on compilers to find parallelism statically. Compilers couldn't predict cache misses and branches well enough on general code; out-of-order x86 kept winning, and the industry nicknamed it ``Itanic''. VLIW thrived elsewhere: in digital signal processors (TI C6000, Qualcomm Hexagon), and in the design of some AI accelerators, where the workloads are regular enough for compilers to schedule.
+\end{history}
+
+\section{Runtimes, JITs and garbage collection}
+
+Many languages run on \term{managed runtimes}: Java's JVM, .NET's CLR, JavaScript engines (V8, SpiderMonkey, JavaScriptCore). These interpret or quickly compile code, profile it, and \term{just-in-time compile} hot paths with aggressive speculative optimisation (for example, assuming a variable's type based on observed behaviour and falling back if wrong). \term{Garbage collectors} reclaim unreachable memory automatically; modern concurrent collectors (Java's ZGC and Shenandoah) keep pauses below a millisecond on multi-terabyte heaps. WebAssembly (2017) is a portable, sandboxed bytecode for browsers and beyond.
+
+\section{Compilers for parallel hardware}
+
+GPUs and accelerators expose massive parallelism that general-purpose compilers struggle to exploit automatically. Instead, programmers use explicit models (CUDA, OpenCL, SYCL, OpenMP offload) or domain-specific compilers. For machine learning, graph compilers (XLA, TorchInductor, TVM) fuse operations, choose tensor layouts and tile loops for the memory hierarchy; \term{MLIR} (Lattner and others at Google, 2019) provides a multi-level IR framework for building such compilers. OpenAI's Triton (2021) lets programmers write GPU kernels in Python-like code at the level of tiles, with the compiler handling memory coalescing and scheduling. Polyhedral compilation represents loop nests as integer polyhedra and finds legal transformations with linear programming.
+
+\begin{industry}[Software is the moat]
+  For hardware vendors, compilers and runtimes have become decisive. Nvidia employs more software engineers than hardware engineers; its CUDA toolkit, cuDNN, cuBLAS, NCCL and TensorRT libraries represent decades of tuning. Rivals fund open alternatives (AMD's ROCm, Intel's oneAPI, the UXL Foundation, OpenXLA) and support frameworks like PyTorch directly. The fight for AI hardware share is in large part a fight over compilers.
+\end{industry}
+
+\begin{keyidea}
+  Operating systems multiplex hardware safely through processes, virtual memory, system calls and drivers; virtualisation and containers extend this to the cloud. Compilers translate through SSA-based IRs with optimisation passes, register allocation and scheduling; managed runtimes add JIT compilation and garbage collection. For parallel and AI hardware, compilers and libraries are often the bottleneck and the moat.
+\end{keyidea}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item The OS schedules threads, manages memory, mediates system calls and runs drivers.
+    \item Monolithic, micro- and hybrid kernels trade speed for robustness; seL4 is formally verified.
+    \item Hardware-assisted virtualisation and containers underpin cloud computing.
+    \item Compilers use SSA IRs, inlining, vectorisation, graph-colouring register allocation and scheduling.
+    \item VLIW showed the limits of static scheduling; AI compilers (XLA, MLIR, Triton) are central to accelerator success.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item A context switch costs 3~$\mu$s. With a 4~ms time slice, what fraction of time is lost to switching? With 100~$\mu$s?
+  \item Convert this code to SSA form: \texttt{x = 1; if (c) x = 2; y = x + 1;}. Where is a $\phi$-function needed?
+  \item Draw the interference graph for variables \texttt{a,b,c,d} where \texttt{a,b} are live together, \texttt{b,c} together, \texttt{c,d} together, and \texttt{a,d} together. How many registers are needed?
+  \item Why did the Popek--Goldberg requirements fail on x86, and how did binary translation get around it?
+  \item $\star$ Explain why alias analysis is necessary before vectorising the loop \texttt{for(i) a[i] = b[i] + c[i];} when \texttt{a}, \texttt{b}, \texttt{c} are pointers.
+\end{exercises}

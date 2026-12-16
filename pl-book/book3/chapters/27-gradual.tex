@@ -1,0 +1,53 @@
+\chapter{Gradual Typing, Contracts and Blame}
+\label{ch:gradual3}
+
+\epigraph{Well-typed programs can't be blamed.}{Philip Wadler and Robert Bruce Findler, 2009}
+
+Gradual typing integrates static and dynamic typing in one language. Its theory involves cast calculi, blame, criteria for what makes a system ``gradual'', the abstracting gradual typing methodology, space-efficient casts, and the performance problem. This chapter surveys these and the related theory of higher-order contracts.
+
+\section{Higher-order contracts}
+
+Findler and Felleisen (2002) introduced contracts for higher-order functions. A first-order contract is a predicate checked at a boundary; a function contract $C_1\mapsto C_2$ can't be checked immediately (one can't test all inputs), so the function is \term{wrapped}: arguments are checked against $C_1$ and results against $C_2$ each time it's called. \term{Blame} assigns responsibility: a violation of $C_2$ blames the function's provider; a violation of $C_1$ blames the caller (the polarity flips in argument position, as with contravariance). Correct blame assignment was formalised by Dimoulas, Findler, Flanagan and Felleisen (2011, ``Correct Blame for Contracts'') with \term{complete monitoring}.
+
+\section{Gradual typing}
+
+Siek and Taha (2006): add the unknown type $\star$; replace type equality with \term{consistency} $\sim$ (structural, with $\star\sim\tau$); compile to a \term{cast calculus} with explicit casts $\langle\tau\Leftarrow\sigma\rangle^\ell e$ labelled by blame labels $\ell$. Casts between function types wrap; casts to and from $\star$ inject and project with tags. Tobin-Hochstadt and Felleisen's Typed Scheme (2006, 2008) took a module-level approach (\term{migratory typing}), adding types to existing untyped code with contracts at module boundaries.
+
+\paragraph{Blame theorem} (Wadler and Findler, 2009). Using \term{subtyping} relations derived from casts: positive and negative subtyping $<:^+$, $<:^-$ and naive subtyping. If a cast $\langle\tau\Leftarrow\sigma\rangle^\ell$ satisfies $\sigma<:^+\tau$, it can't blame $\ell$; if $\sigma<:^-\tau$, it can't blame $\bar\ell$. Corollary: typed code (more precisely typed side) can't be blamed for failures at its boundary with less precisely typed code.
+
+\paragraph{The gradual guarantee} (Siek, Vitousek, Cimini and Boyland, 2015). Define \term{precision} $\sqsubseteq$ (less precise means more $\star$). Static gradual guarantee: if $e$ is well typed and $e'\sqsupseteq e$ (less precise), then $e'$ is well typed. Dynamic gradual guarantee: making annotations less precise does not change behaviour except possibly removing cast errors. These criteria distinguish ``gradual'' systems from merely optional ones, and they are violated by many natural designs (e.g.\ some treatments of polymorphism, mutable references).
+
+\paragraph{Semantic foundations.} New and Ahmed (2018) and New, Licata and Ahmed (2019) characterised casts semantically: given precision as a relation, upcasts and downcasts are uniquely determined as an embedding-projection pair, and the gradual guarantee is a consequence of their axioms (gradual type theory, built on CBPV). This shows that much of gradual typing's design space is forced.
+
+\section{Abstracting gradual typing}
+
+Garcia, Clark and Tanter's AGT (2016) derives gradual type systems systematically: interpret a gradual type as the set of static types it could stand for ($\gamma(\star) = $ all types), define consistent predicates by lifting static predicates through a Galois connection (abstract interpretation, \cref{ch:absint3}), and derive the runtime semantics from \term{evidence} for consistent judgements. AGT has been applied to gradual refinement types (Lehmann and Tanter, 2017), gradual security types (Toro, Garcia and Tanter, 2018), gradual effects, gradual session types, and gradual dependent types (Eremondi, Tanter and Garcia, 2019; Lennon-Bertrand, Maillard, Tabareau and Tanter's GCIC, 2022, which shows that graduality, normalisation and conservativity over CIC cannot all hold together).
+
+\section{Polymorphism and gradual typing}
+
+Combining parametric polymorphism with $\star$ is subtle: casting a polymorphic function to $\star$ and back must preserve parametricity. Ahmed, Findler, Siek and Wadler's ``Blame for All'' (2011) introduced dynamic sealing; later work (Ahmed, Jamner, Siek and Wadler, 2017; Toro, Labrada and Tanter, 2019; New, Jamner and Ahmed, 2020) clarified that full parametricity and the dynamic gradual guarantee conflict, and gave systems with one or the other.
+
+\section{Space efficiency and implementation}
+
+Naive casts can accumulate unboundedly (a function passed back and forth across a boundary gains a wrapper each time; tail calls through casts lose tail position). \term{Coercion calculi} (Henglein, 1994; Herman, Tomb and Flanagan, 2007/2010; Siek, Thiemann and Wadler's ``Blame and coercion: together again for the first time'', 2015) normalise sequences of casts into bounded-size coercions. \term{Threesomes} (Siek and Wadler, 2010) represent a cast chain by a source, a meet, and a target type.
+
+\paragraph{The performance problem.} Takikawa, Feltey, Greenman, New, Vitek and Felleisen's ``Is Sound Gradual Typing Dead?'' (2016) measured Typed Racket over all $2^n$ typed/untyped configurations of benchmark programs, finding typical slowdowns of 10--100$\times$ and worse. Responses:
+\begin{itemize}
+  \item \textbf{Better implementations}: Grift (Kuhlenschmidt, Almahallawi and Siek, 2019) with space-efficient coercions; Pycket's tracing JIT reduced overhead (Bauman et al., 2017); Nom and other nominal designs (Muehlboeck and Tate, 2017) showed sound gradual typing can be cheap with nominal types.
+  \item \textbf{Weaker semantics}: \term{transient} checks (Vitousek, Swords and Siek, 2017; Reticulated Python) check only the outermost type constructor at use sites; \term{concrete} types (Wrigstad et al.'s like types in Thorn, 2010; StrongScript; Dart 2's sound null safety) restrict which values can flow into typed code.
+  \item \textbf{Comparative semantics}: Greenman, Felleisen and Dimoulas's ``Complete monitors for gradual types'' (2019) and Greenman's thesis compare natural, transient and erasure semantics via properties (type soundness, complete monitoring, blame soundness and completeness).
+\end{itemize}
+
+\paragraph{Optional typing in industry.} TypeScript, Flow, Hack, mypy/Pyright and Sorbet use erasure semantics: types are checked statically and erased, with no runtime enforcement. They are unsound by design (TypeScript's \texttt{any}, bivariance, unchecked casts) but enormously successful, because migration ease and tooling outweigh soundness for their users. Bierman, Abadi and Torgersen's ``Understanding TypeScript'' (2014) formalised its core and identified unsound features. Python's typing ecosystem, with PEP 484 (2014) and successors, shows gradual typing's ideas shaping a large community.
+
+\begin{keyidea}
+  Gradual typing's theory answers: what does a mixed typed/untyped program mean, who is to blame when it fails, and what guarantees survive? Its practice shows a gap between sound designs, which cost performance, and the erased optional typing that industry adopted. Closing that gap is still an open problem.
+\end{keyidea}
+
+\begin{exercises}
+  \item Show that consistency is reflexive and symmetric but not transitive.
+  \item Translate a small gradually typed program into a cast calculus and trace blame for a failure.
+  \item Give an example where the naive cast semantics accumulates unboundedly many wrappers, and show the corresponding coercion normalisation.
+  \item Check whether a design that treats \texttt{any} as both top and bottom of subtyping satisfies the static gradual guarantee.
+  \item Explain why transient semantics fails the complete-monitoring property.
+\end{exercises}

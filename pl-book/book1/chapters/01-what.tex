@@ -1,0 +1,100 @@
+\chapter{What Is a Programming Language?}
+\label{ch:what}
+
+\epigraph{A language that doesn't affect the way you think about programming is not worth knowing.}{Alan Perlis, \emph{Epigrams on Programming}, 1982}
+
+A computer's processor understands one thing: a stream of numbers, each telling it to do something very small. Add these two registers. Copy this word of memory there. If the last result was zero, jump to instruction 4{,}096. Every program that has ever run, from a spreadsheet to a large language model, ends up as such a stream.
+
+Nobody wants to write programs that way. A \term{programming language} is a notation in which people write instructions that can be turned, mechanically and reliably, into that stream. This definition is short, but each part of it matters.
+
+\section{Notation for people, instructions for machines}
+
+Here is the same small computation (add up the numbers from 1 to 10) at three levels:
+
+\begin{lstlisting}[language={[x86masm]Assembler}]
+        mov  eax, 0        ; total := 0
+        mov  ecx, 1        ; i := 1
+loop:   add  eax, ecx      ; total := total + i
+        inc  ecx           ; i := i + 1
+        cmp  ecx, 11
+        jne  loop          ; repeat while i <> 11
+\end{lstlisting}
+
+\begin{lstlisting}[language=C]
+int total = 0;
+for (int i = 1; i <= 10; i++) total += i;
+\end{lstlisting}
+
+\begin{lstlisting}[language=Haskell]
+total = sum [1..10]
+\end{lstlisting}
+
+The first is assembly language, a readable spelling of machine instructions. The second is C, where the loop is visible as a loop. The third is Haskell, where we no longer describe \emph{how} to add the numbers, only \emph{what} we want. The three are equivalent in effect, yet they invite very different ways of thinking. That is Perlis's point in the epigraph.
+
+\begin{keyidea}
+  A programming language has two audiences. The machine needs it to be precise: every program must mean exactly one thing. People need it to be expressive: the program should say what the programmer had in mind, in a form others can read. Much of the history of the field is the search for notations that serve both.
+\end{keyidea}
+
+\section{What makes a language: syntax, semantics, pragmatics}
+
+Linguists distinguish three aspects of a language, and the terms carried over to programming:
+
+\begin{itemize}
+  \item \term{Syntax} is the form: which strings of characters are legal programs. \texttt{x = 3 + ;} is a syntax error in almost every language.
+  \item \term{Semantics} is the meaning: what a legal program does when it runs. Does \texttt{1/0} crash, return infinity, or produce an error value? Does \texttt{"2" + 2} give \texttt{4}, \texttt{"22"} or an error? (JavaScript says \texttt{"22"}. Python says error.)
+  \item \term{Pragmatics} is the use: idioms, libraries, tools, performance, the community's conventions. Two languages with similar semantics can feel completely different because of their pragmatics.
+\end{itemize}
+
+Syntax is the best understood of the three; it has been mostly a solved problem since the 1960s (\cref{ch:syntax}). Semantics is where most of the theory lives (\cref{ch:semantics}). Pragmatics is where most of the arguments happen (\cref{ch:people}).
+
+\section{What programming language theory studies}
+
+Programming language theory is the study of languages as mathematical and engineering objects. Its main questions are:
+
+\begin{description}[leftmargin=1.2em, style=nextline]
+  \item[Meaning] How can we define precisely what a program does, independently of any particular machine? (\Cref{ch:semantics,ch:lambda}.)
+  \item[Types and static guarantees] What can be known about a program \emph{without running it}? Can we rule out whole classes of bugs before the program ever runs? (\Cref{ch:types}.)
+  \item[Expressiveness and design] Which features should a language have? How do features interact? What is the right abstraction for state, concurrency, errors, modules? (\Cref{ch:paradigms}.)
+  \item[Implementation] How do we translate programs into efficient machine code, and manage memory, without changing what they mean? (\Cref{ch:implementation}.)
+  \item[Logic and proof] How do we \emph{prove} that a program is correct, and how do we check such proofs by machine? (\Cref{ch:logic,ch:formal}.)
+\end{description}
+
+These questions shade into neighbouring fields. Compiler engineering is practical PL. Formal methods and software verification apply PL ideas to real systems. Type theory sits between PL and the foundations of mathematics. Computability theory, which asks what can be computed at all, gave PL its first model of computation.
+
+\begin{intuition}
+  Think of PL theory as the physics of software. Engineers build bridges without solving equations for every rivet, but the equations tell them which designs can stand up at all. Most programmers never write an inference rule, yet the languages they use were shaped by people who did.
+\end{intuition}
+
+\section{Why so many languages?}
+
+There are thousands of programming languages and dozens in wide use. Why doesn't one win?
+
+Part of the answer is that languages make trade-offs. C gives you control over memory and hardware but lets you shoot yourself in the foot. Python is easy to read and write but runs slower. Haskell catches many errors at compile time but asks you to think in an unusual way. SQL is excellent for querying tables and useless for writing a video game. A language specialised for one domain, a \term{domain-specific language}, can be dramatically better at that domain than any general one.
+
+The other part of the answer is history and economics. Languages carry huge investments in code, libraries, tools and trained people. COBOL, designed in 1959, still processes a large share of the world's bank transactions because rewriting those systems is risky and expensive. Book~IV is about these forces.
+
+\begin{pitfall}[``All languages are the same because they're all Turing complete'']
+  Almost every general-purpose language can compute exactly the same functions (\cref{ch:lambda}). This is true and not very useful. What differs is how easily you can say things, what mistakes the language prevents, how fast the result runs, and what you can \emph{prove} about it. Two languages can compute the same functions yet differ greatly in how often their programs crash.
+\end{pitfall}
+
+\section{A taste of the theory}
+
+Here is a small example of the kind of reasoning this book is about. Suppose a language has numbers, booleans, addition and \texttt{if}. Consider:
+
+\begin{lstlisting}
+if 3 + 4 then 1 else 2
+\end{lstlisting}
+
+This program is syntactically fine but nonsensical: \texttt{3 + 4} is a number, not a true-or-false condition. A language can respond in several ways. It can crash at run time; it can quietly treat nonzero numbers as true (C does this); or it can reject the program before running it, because a \term{type checker} notices that \texttt{if} needs a boolean. The third choice is the theme of \cref{ch:types}, and the theory behind it gives a precise guarantee, often summarised in Robin Milner's slogan: \emph{well-typed programs cannot go wrong}.
+
+What makes this a \emph{theory} rather than a design opinion is that ``go wrong'' and ``well-typed'' can both be defined mathematically, and the slogan can then be \emph{proved} as a theorem about the language. Once proved, it holds for every program anyone will ever write in that language. Theory of this kind is what PL contributes to software engineering.
+
+\begin{summarybox}
+\begin{itemize}
+  \item A programming language is a precise notation that people use to write instructions a machine can carry out.
+  \item Languages have syntax (form), semantics (meaning) and pragmatics (use).
+  \item PL theory studies meaning, types, design, implementation and proof, and borrows heavily from logic and mathematics.
+  \item Many languages coexist because of real trade-offs and because of history and economics.
+  \item The goal of the theory is guarantees that hold for every program in a language, not only the ones we happened to test.
+\end{itemize}
+\end{summarybox}

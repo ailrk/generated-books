@@ -1,0 +1,104 @@
+\chapter{Domain-Specific Accelerators}
+\label{ch:accelerators}
+
+\epigraph{The only path left to improve energy-performance-cost is specialization.}{John Hennessy and David Patterson, 2019}
+
+A general-purpose processor spends most of its energy on overhead: fetching and decoding instructions, predicting branches, renaming registers, checking caches. For a single add, the actual arithmetic may be well under 1\% of the energy spent. A \term{domain-specific accelerator} strips away that overhead for one class of computation. This chapter explains the principles of specialisation, the major families of accelerators, and their economics.
+
+\section{Where the energy goes}
+
+Recall the energy figures from \cref{ch:what}: an 8-bit add costs about 0.03~pJ, a 32-bit floating multiply about 4~pJ, but fetching and executing one instruction on an out-of-order core costs on the order of 100~pJ or more, and a DRAM access around 1000~pJ. An accelerator saves energy in four ways:
+
+\begin{enumerate}
+  \item \textbf{Parallelism}: many simple units instead of a few complex ones.
+  \item \textbf{Reduced precision}: 8-bit integer multiply uses roughly 15--20$\times$ less energy and area than 32-bit floating point.
+  \item \textbf{Local memory and reuse}: keep data in small, close SRAM buffers and reuse each fetched operand many times, minimising DRAM access.
+  \item \textbf{Eliminated overhead}: replace instruction-by-instruction control with large, coarse-grained operations (one instruction triggers a whole matrix multiplication), or with fixed dataflow.
+\end{enumerate}
+
+Dally, Turakhia and Han (2020) estimated that for typical accelerators most of the gain over CPUs comes from these structural changes rather than from clever circuits.
+
+\section{Matrix engines and systolic arrays}
+
+Neural networks are dominated by matrix multiplication. A \term{systolic array}, proposed by H.~T.~Kung and Charles Leiserson in 1978, is a 2D grid of multiply--accumulate (MAC) cells. In a weight-stationary design, each cell holds one weight; activations flow in from the left, partial sums flow down, each cell multiplying, adding, and passing values to its neighbours every cycle. Every operand fetched from memory is used by many cells, and data moves only between neighbours over short wires.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[scale=0.85]
+    \foreach \i in {0,...,3} { \foreach \j in {0,...,3} {
+      \node[draw=accent2, fill=accent2!10, minimum size=0.75cm, font=\tiny\sffamily] (c\i\j) at (\j*1.1, -\i*1.1) {MAC};
+    }}
+    \foreach \i in {0,...,3} { \foreach \j in {0,...,2} {
+      \pgfmathtruncatemacro{\k}{\j+1}
+      \draw[arr, accent] (c\i\j) -- (c\i\k);
+    }}
+    \foreach \i in {0,...,2} { \foreach \j in {0,...,3} {
+      \pgfmathtruncatemacro{\k}{\i+1}
+      \draw[arr, accent3] (c\i\j) -- (c\k\j);
+    }}
+    \foreach \i in {0,...,3} \draw[arr, accent] (-1.0,-\i*1.1) -- (c\i0);
+    \node[font=\sffamily\scriptsize, accent, align=center] at (-1.8,-1.65) {activations\\in};
+    \foreach \j in {0,...,3} \draw[arr, accent3] (c3\j) -- (\j*1.1,-4.3);
+    \node[font=\sffamily\scriptsize, accent3] at (1.65,-4.6) {partial sums out};
+    \node[font=\sffamily\scriptsize, align=left, anchor=west] at (4.3,-1.65) {each cell holds a weight,\\multiplies the passing activation,\\adds to the passing partial sum};
+  \end{tikzpicture}
+  \caption{A weight-stationary systolic array.}
+\end{figure}
+
+\begin{history}[The TPU]
+  In 2013 Google projected that if users spoke to voice search for three minutes a day, running the speech models on CPUs would require doubling its data centres. It built the first Tensor Processing Unit in about 15 months: a 256$\times$256 systolic array of 8-bit MACs (65{,}536 units) at 700~MHz, with 28~MB of on-chip buffer, attached by PCIe as a coprocessor. Deployed in 2015 and described publicly in 2017, it was about 15--30$\times$ faster and 30--80$\times$ more energy-efficient than contemporary CPUs and GPUs for inference. Later TPUs added training (bfloat16, which Google introduced), HBM, liquid cooling, and pods of thousands of chips connected by a torus network with optical circuit switches. TPUs trained many of Google's largest models, and are rented to outside customers.
+\end{history}
+
+\section{The accelerator zoo}
+
+\begin{itemize}
+  \item \textbf{Hyperscaler AI chips}: Google TPU (v1 2015 through Ironwood, 2025), Amazon Trainium and Inferentia, Microsoft Maia, Meta MTIA. Each company designs for its own workloads, often with partners like Broadcom or Marvell handling physical design, reducing dependence on Nvidia.
+  \item \textbf{Wafer-scale}: Cerebras builds a single chip from an entire 300~mm wafer (about 46{,}000~mm$^2$, 900{,}000 cores, tens of GB of on-chip SRAM), routing around defects with redundancy and solving the packaging, power and cooling problems of a chip the size of a dinner plate.
+  \item \textbf{Deterministic dataflow}: Groq's LPU compiles the whole program into a static schedule with no caches, using on-chip SRAM across many chips; it achieved very fast token generation for inference. SambaNova and Graphcore (IPU, acquired by SoftBank in 2024) pursued other dataflow designs.
+  \item \textbf{Edge AI}: neural processing units (NPUs) in phones (Apple Neural Engine since 2017, Qualcomm Hexagon, Google Tensor), laptops (``AI PCs'' with NPUs from Intel, AMD, Qualcomm), cameras and cars.
+  \item \textbf{Beyond AI}: video encode/decode, cryptography (AES-NI instructions), compression, networking (SmartNICs and DPUs), databases, genomics (alignment accelerators), Bitcoin mining ASICs (SHA-256), and zero-knowledge proof acceleration.
+\end{itemize}
+
+\section{FPGAs as accelerators}
+
+Microsoft's Project Catapult (2014 onward) put an FPGA in every Azure and Bing server, initially to accelerate search ranking and then to offload networking (software-defined networking at line rate) and run neural-network inference (Project Brainwave). FPGAs offer reconfigurability and low latency, valuable when algorithms change faster than ASICs can be designed; their disadvantages are lower density and clock speed and difficult programming. Finance uses them for trading with sub-microsecond reaction times.
+
+\section{The economics of specialisation}
+
+An accelerator is worth building only if:
+\begin{enumerate}
+  \item the workload is large enough to amortise design costs (tens to hundreds of millions of dollars);
+  \item it's stable enough that the chip won't be obsolete when it arrives (two to three years after design starts);
+  \item software can target it: compilers, libraries and framework integration.
+\end{enumerate}
+Neural networks satisfied the first condition spectacularly, but the second has been tricky: architectures shifted from convolutional networks to Transformers, model sizes grew far faster than on-chip memory, and precision formats changed every couple of years. Early accelerators optimised for small CNNs with large on-chip SRAM were blindsided by billion-parameter models. Generality has repeatedly proved valuable, which partly explains why GPUs, flexible matrix engines with programmable cores, kept their lead.
+
+\begin{pitfall}[Peak TOPS isn't performance]
+  Startups often quoted peak tera-operations per second. Real performance depends on utilisation, which depends on memory bandwidth, interconnect, compiler quality and model fit. Many accelerators delivered a small fraction of peak on real models. The MLPerf benchmarks (from 2018) were created to compare systems on standard workloads, and the results showed how much software maturity matters.
+\end{pitfall}
+
+\begin{industry}[Custom silicon and the hyperscalers]
+  By the mid-2020s, custom AI chip programmes at Google, Amazon, Microsoft and Meta, plus OpenAI's announced chip effort with Broadcom, made ``custom ASIC'' a fast-growing business for design partners Broadcom, Marvell, Alchip and others. Analysts debated whether custom silicon would erode Nvidia's dominance or remain a complement used for well-understood internal workloads. Either way, the economics flipped: for companies spending tens of billions a year on accelerators, a few hundred million dollars of design cost is small.
+\end{industry}
+
+\begin{keyidea}
+  Accelerators win by parallelism, low precision, data reuse in local memory, and eliminating instruction overhead. Systolic arrays exemplify the approach. They pay off only for large, stable workloads with good software support; the instability of AI workloads has favoured flexible designs.
+\end{keyidea}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item General-purpose cores spend most energy on overhead; accelerators remove it.
+    \item Systolic arrays reuse operands across a grid of MACs; the TPU built a product around one.
+    \item Accelerators span hyperscaler AI chips, wafer-scale engines, dataflow designs, NPUs, FPGAs and many non-AI domains.
+    \item Specialisation needs volume, stability and software; peak numbers mislead.
+    \item Custom silicon is now a major strategy for the largest buyers of compute.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item A $256\times256$ systolic array runs at 940~MHz with each MAC counting as 2 ops. What's its peak throughput?
+  \item For a weight-stationary $N\times N$ array computing $Y=XW$ with $X$ of size $B\times N$, how many times is each weight reused? Each activation?
+  \item Estimate the energy saved per multiply by moving from FP32 to INT8 using the figures in this chapter.
+  \item Why did early CNN-focused accelerators with 100~MB of SRAM struggle with large language models?
+  \item $\star$ Argue for and against a hyperscaler designing its own AI accelerator rather than buying GPUs, considering design cost, time to market, software, and supply.
+\end{exercises}

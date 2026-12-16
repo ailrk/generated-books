@@ -1,0 +1,61 @@
+\chapter{Academia, Research and Funding}
+\label{ch:academia}
+
+\epigraph{The purpose of computing is insight, not numbers.}{Richard Hamming}
+
+Many of the ideas in modern languages came from universities and research labs: garbage collection, type inference, generics, closures, algebraic data types, ownership types, effect handlers, formal verification. This chapter looks at the institutions that produce PL research, who funds them, how research reaches practice, and the incentives that shape what gets studied.
+
+\section{Where PL research happens}
+
+\paragraph{Universities.} Strong PL groups exist at dozens of universities worldwide. Historically influential centres include Edinburgh (Milner, Plotkin; ML and LCF), Cambridge (Gordon's HOL, Paulson's Isabelle), Oxford (Strachey, Scott, Hoare), Carnegie Mellon (Reynolds, Harper, Pfenning), MIT, Stanford, Penn, Cornell, Indiana, Northeastern (Felleisen's Racket group), INRIA and French universities (Coq/Rocq, OCaml, abstract interpretation), Chalmers and Gothenburg (Agda, QuickCheck), Aarhus, Copenhagen (DIKU), Glasgow (Haskell), Saarbr\"ucken (MPI-SWS: Iris, RustBelt), Tokyo, Kyoto, Seoul National University, Tsinghua and Peking. The French institution INRIA is notable for producing languages and tools used worldwide (OCaml, Rocq, CompCert, Astr\'ee's origins at \'ENS).
+
+\paragraph{Industrial research labs.} Bell Labs (C, C++, Unix, AWK), Xerox PARC (Smalltalk, Mesa), IBM Research (FORTRAN, APL, PL/I, Watson analyses, LLVM's predecessors in compiler research), Microsoft Research (Haskell's GHC developers, F\#, Z3, Dafny, Lean's origins, SLAM, Boogie), Google, Meta (Infer), Amazon (automated reasoning), and smaller firms like Galois (formal methods, Cryptol), Jane Street and Tweag. Microsoft Research Cambridge and Redmond were the most important industrial PL labs of the 2000s--2010s.
+
+\section{Funding}
+
+\paragraph{Government agencies.} In the US, NSF funds most basic PL research; DARPA funds high-impact programmes with applied goals, often in formal methods and security: HACMS (2012--17, verified high-assurance software for vehicles, including seL4), CRASH, SafeDocs, V-SPELLS, and TRACTOR (2024, translating C to Rust). The NSA and other agencies fund formal methods and secure languages. The European Research Council funds many PL projects through individual grants; France funds INRIA and CNRS; the UK's EPSRC, Germany's DFG and Max Planck Society, Japan's JSPS, and national funders elsewhere do the same.
+
+\paragraph{Industry funding.} Companies fund PL research through gifts, fellowships, sponsored research and conference sponsorship, and by hiring researchers. Amazon, Google, Meta, Microsoft, Jane Street, Bloomberg and others run PhD fellowship programmes. Industry funding brings relevance and resources but can tilt research agendas toward the funders' problems.
+
+\section{Conferences and publishing}
+
+PL is a conference-driven field (Book~III lists the venues). SIGPLAN's flagship conferences publish in the open-access journal PACMPL. The community has pioneered practices that other fields borrowed: artifact evaluation (since 2011), double-blind review, and attention to reproducibility. Conference travel creates barriers for researchers from poorer countries and contributes to carbon emissions; hybrid and virtual participation, accelerated by the pandemic, are partial answers.
+
+\section{From research to practice}
+
+Ideas take decades to move from papers to mainstream languages (Book~II tabulates examples). The main channels are:
+\begin{itemize}
+  \item \textbf{People}: PhD graduates and researchers moving into industry. Rust's early team drew on academic literature; Swift's designers included former PL researchers; Microsoft Research's people built C\# generics and LINQ.
+  \item \textbf{Research languages that become real}: OCaml, Haskell, Racket, Scala, Lean, Coq/Rocq.
+  \item \textbf{Tools}: Z3, CompCert, Infer, CodeQL, Dafny, LLVM (which began as a research project at the University of Illinois in 2000) moved directly into industry.
+  \item \textbf{Startups}: Semmle (Oxford, acquired by GitHub 2019), Monoidics (Infer, acquired by Facebook 2013), Coverity (Stanford, 2002; acquired by Synopsys 2014), Certora (smart-contract verification), Tweag and Well-Typed (Haskell consulting).
+\end{itemize}
+
+Why so slow? Research prototypes lack the libraries, tools and ecosystems that adoption requires (\cref{ch:economics}); industrial languages must preserve compatibility; and ideas often need several rounds of simplification before they're usable by ordinary programmers. Rust's borrow checker, for example, distilled two decades of research on region and linear types into something learnable, though still notoriously demanding.
+
+\section{Incentives and their discontents}
+
+Academic incentives reward novelty and publication count. This creates known distortions:
+\begin{itemize}
+  \item \textbf{Prototype culture}: research tools are built to support a paper and then abandoned; maintaining software rarely counts toward tenure.
+  \item \textbf{Core calculus bias}: elegant results on small calculi are more publishable than messy engineering on real languages, although this has shifted as formalising real languages (C, JavaScript, Rust, WebAssembly) became prestigious.
+  \item \textbf{Weak empirical evidence}: user studies are expensive and harder to publish, so claims about usability often go untested.
+  \item \textbf{Brain drain}: industry salaries, especially for compiler, verification and AI expertise, draw researchers away from universities.
+\end{itemize}
+
+\section{Teaching PL}
+
+PL courses shape how future engineers think. Influential curricula include MIT's 6.001 with SICP (1980--2007), Brown's PLAI course (Krishnamurthi), Penn's and others' use of \emph{Software Foundations}, and the ``How to Design Programs'' curriculum. Compilers courses remain a rite of passage. The ACM curriculum recommendations include PL fundamentals, but many universities have reduced theory requirements over time. AI coding tools now raise new questions for teaching (\cref{ch:labour,ch:ai}).
+
+\begin{keyidea}
+  PL research is a long-horizon public investment. Its biggest payoffs (garbage collection, type inference, SSA, ownership types, SMT solvers) took decades to arrive, came largely through people and tools rather than papers, and were funded mostly by governments and a few industrial labs.
+\end{keyidea}
+
+\begin{summarybox}
+\begin{itemize}
+  \item PL research happens in universities and industrial labs; INRIA, Microsoft Research and a few universities have been especially influential.
+  \item Governments (NSF, DARPA, ERC, national agencies) fund most basic research; industry funds fellowships and applied work.
+  \item Ideas reach practice through people, research languages, tools and startups, slowly.
+  \item Academic incentives favour novelty over maintenance and evidence; this is changing slowly.
+\end{itemize}
+\end{summarybox}

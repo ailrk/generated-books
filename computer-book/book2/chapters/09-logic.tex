@@ -1,0 +1,99 @@
+\chapter{Digital Logic}
+\label{ch:logic}
+
+\epigraph{It is possible to perform complex mathematical operations by means of relay circuits.}{Claude Shannon, 1938}
+
+This chapter builds the vocabulary of digital hardware: Boolean algebra, gates, combinational circuits that compute functions, sequential circuits that remember, and the timing discipline that makes billions of gates cooperate. Along the way we meet the costs that shape real designs: gate delay, fan-out, area and power.
+
+\section{Boolean algebra}
+
+Boolean functions map $n$ input bits to an output bit; there are $2^{2^n}$ of them. Every one can be written as an OR of ANDs (\term{sum of products}): for each input combination where the function is 1, AND together the inputs (negated where 0), then OR those terms. This proves that \{AND, OR, NOT\} is \term{functionally complete}. So is NAND alone, since $\neg a = \mathrm{NAND}(a,a)$, $a\wedge b=\neg\mathrm{NAND}(a,b)$, and De Morgan's law $a\vee b = \neg(\neg a\wedge\neg b)$ gives OR.
+
+Simplifying Boolean expressions reduces hardware. Karnaugh maps (1953) do it by hand for a few variables; the Quine--McCluskey method and the Espresso heuristic (Berkeley, 1980s) do it by computer. Modern synthesis tools represent functions as \term{and-inverter graphs} and \term{binary decision diagrams} (BDDs, Bryant 1986), which also power formal verification.
+
+\begin{pitfall}[Most functions are expensive]
+  Claude Shannon showed in 1949 by a counting argument that almost every Boolean function of $n$ inputs needs circuits of size roughly $2^n/n$. There are $2^{2^n}$ functions but far fewer small circuits. Yet we can't prove that any \emph{explicit} function in \cc{NP} needs more than about $5n$ gates. Proving such lower bounds would separate \cc{P} from \cc{NP}; Book III explains the barriers.
+\end{pitfall}
+
+\section{Combinational building blocks}
+
+\begin{itemize}
+  \item \textbf{Multiplexer}: selects one of several inputs based on control bits; the hardware ``if''.
+  \item \textbf{Decoder}: turns an $n$-bit number into one of $2^n$ select lines; used to address memory rows.
+  \item \textbf{Comparator, shifter, priority encoder}: the furniture of datapaths.
+  \item \textbf{Adder}: the heart of arithmetic.
+\end{itemize}
+
+\subsection{Adders}
+A full adder computes sum $s=a\oplus b\oplus c_{in}$ and carry $c_{out}=ab + c_{in}(a\oplus b)$. A \term{ripple-carry adder} chains $n$ of them; delay grows linearly with $n$ because each carry waits for the previous one. \term{Carry-lookahead} adders compute for each bit whether it \emph{generates} a carry ($g_i=a_ib_i$) or \emph{propagates} one ($p_i=a_i\oplus b_i$), then combine these in a tree, so carries arrive in $\Oh(\log n)$ gate delays. The combining operator is associative, so any parallel prefix network works; Kogge--Stone (1973), Brent--Kung (1982) and Han--Carlson trade wiring, area and depth. A 64-bit adder in a modern CPU completes in a fraction of a clock cycle.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[x=1.1cm, y=0.75cm]
+    \foreach \i in {0,...,7} { \node[font=\scriptsize] at (\i,0.5) {$\i$}; \fill[ink!70] (\i,0) circle (1.6pt); }
+    \foreach \l/\d in {1/1,2/2,3/4} {
+      \foreach \i in {0,...,7} {
+        \pgfmathtruncatemacro{\j}{\i-\d}
+        \ifnum\j>-1 \draw[accent!70, thick] (\i,-\l+1) -- (\i,-\l); \draw[accent2!70] (\j,-\l+1) -- (\i,-\l); \fill[accent] (\i,-\l) circle (2pt);
+        \else \draw[ink!40] (\i,-\l+1) -- (\i,-\l); \fill[ink!40] (\i,-\l) circle (1.2pt); \fi
+      }
+    }
+    \node[font=\sffamily\scriptsize, anchor=west] at (8,-1.5) {$\log_2 n$ levels};
+  \end{tikzpicture}
+  \caption{A Kogge--Stone parallel prefix network for 8 bits: carry information from bit $i-2^k$ is combined into bit $i$ at level $k$.}
+\end{figure}
+
+Multipliers form all $n^2$ partial products and sum them with trees of carry-save adders (Wallace 1964, Dadda 1965), finishing with one fast adder. Booth recoding halves the number of partial products. Floating-point units add exponent handling, alignment shifters, normalisation and rounding. The \term{fused multiply--add} $a\times b+c$ with a single rounding, introduced in IBM's POWER1 (1990), is now the basic operation of numerical and AI hardware.
+
+\section{Sequential logic}
+
+A latch made of cross-coupled gates stores a bit. An edge-triggered \term{D flip-flop} samples its input $D$ at the rising clock edge and holds it until the next. Registers, counters and finite-state machines are built from flip-flops plus combinational logic for the next-state function.
+
+\subsection{The synchronous discipline}
+Nearly all digital design follows one rule: state lives in flip-flops, all clocked by the same clock; between clock edges, combinational logic computes the next state. The clock period must exceed
+\[
+  t_{\text{clk}} \ge t_{\text{clk}\to q} + t_{\text{logic,max}} + t_{\text{setup}} + t_{\text{skew}},
+\]
+the time for a value to leave a flip-flop, traverse the slowest (\term{critical}) path, and arrive early enough before the next edge, allowing for clock skew. There is also a \emph{hold} constraint: the shortest path must not be so fast that new data races through before the receiving flip-flop has captured the old. \term{Static timing analysis} tools check these constraints on every path of a chip.
+
+\begin{intuition}[Traffic lights]
+  The synchronous discipline is like a city where every traffic light turns green at the same instant. Cars (signals) drive through one block of logic per cycle and must arrive at the next light before it turns green again. The slowest block sets the light timing for the whole city.
+\end{intuition}
+
+\subsection{Metastability and clock domains}
+If an input changes right at the clock edge, a flip-flop can hang between 0 and 1 for an unpredictable time: \term{metastability}. It can't be eliminated, only made exponentially unlikely by waiting (chains of synchronising flip-flops). Modern chips have dozens of \term{clock domains} running at different frequencies; every crossing between them needs careful synchronisation, and crossing bugs are notoriously hard to find.
+
+\section{Programmable logic}
+
+\term{FPGAs} implement logic in look-up tables (LUTs): a 6-input LUT is a tiny 64-bit memory that can compute any 6-input function. Thousands to millions of LUTs, flip-flops, hard multipliers (``DSP blocks'') and memory blocks are connected by a programmable routing fabric; the configuration is loaded at power-up. Xilinx (founded 1984, acquired by AMD in 2022) and Altera (founded 1983, acquired by Intel in 2015 and spun back out as an independent company in 2025) dominate. FPGAs are typically 10--30$\times$ less area- and power-efficient than custom chips but can be reprogrammed in seconds.
+
+\section{The costs that matter}
+
+Real gates aren't ideal. Each has a \term{delay} that depends on its \term{fan-out} (how many inputs it drives) and on wire capacitance; large fan-outs need buffer trees. Wires themselves, once nearly free, now dominate: a long wire across a chip takes many clock cycles, and much of a chip's power goes to driving wire capacitance. The \term{dynamic power} of CMOS logic is
+\[
+  P_{\text{dyn}} = \alpha\, C\, V^2 f,
+\]
+where $\alpha$ is the fraction of gates switching per cycle, $C$ the switched capacitance, $V$ the supply voltage and $f$ the clock frequency. The $V^2$ term is why lowering voltage was so valuable, and why its end (\cref{ch:devices}) was so painful. Designers cut $\alpha$ with \term{clock gating} (stop the clock to idle blocks) and cut leakage with \term{power gating} (disconnect idle blocks entirely).
+
+\begin{keyidea}
+  Any Boolean function can be built from NAND gates; fast arithmetic uses parallel prefix and tree structures to reduce depth to $\Oh(\log n)$; synchronous design confines state to clocked flip-flops and sets the clock by the critical path. Power scales as $CV^2f$, and wires, not gates, increasingly dominate delay and energy.
+\end{keyidea}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Sum-of-products shows completeness; NAND alone suffices; most functions need exponential circuits.
+    \item Carry-lookahead and parallel-prefix adders achieve logarithmic delay; multipliers use carry-save trees.
+    \item Flip-flops and the synchronous discipline make large designs tractable; static timing analysis checks them.
+    \item Metastability makes clock-domain crossings dangerous.
+    \item FPGAs implement logic in LUTs; dynamic power is $\alpha CV^2f$.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Write XOR using only NAND gates. How many do you need?
+  \item Design a 4-to-1 multiplexer from AND, OR and NOT gates.
+  \item A ripple-carry adder's full adder has carry delay 50~ps. What's the worst-case delay for 64 bits? Estimate a Kogge--Stone adder's delay with 6 levels of 60~ps each.
+  \item A path has clock-to-q 40~ps, logic 220~ps, setup 30~ps, skew 10~ps. What's the maximum clock frequency?
+  \item If a chip's voltage drops from 1.0~V to 0.8~V at the same frequency, by how much does dynamic power fall?
+  \item $\star$ Show that the carry-combination operator $(g,p)\circ(g',p') = (g\vee p g',\; p p')$ is associative.
+\end{exercises}

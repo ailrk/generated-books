@@ -1,0 +1,66 @@
+\chapter{Legacy Code and Languages That Won't Die}
+\label{ch:legacy}
+
+\epigraph{I don't know what the language of the year 2000 will look like, but I know it will be called Fortran.}{Attributed to Tony Hoare and others, c.\ 1982}
+
+Programming languages are born often but die rarely. COBOL, designed in 1959, still processes a large share of the world's financial transactions. Fortran, from 1957, still runs weather forecasts and climate models. This chapter looks at legacy code: why it persists, what it costs, how migrations succeed and fail, and how AI is changing the calculation.
+
+\section{COBOL}
+
+COBOL (Common Business-Oriented Language) was designed in 1959 by the CODASYL committee, drawing on Grace Hopper's FLOW-MATIC, with US Department of Defense backing. Its English-like syntax aimed to make programs readable by managers. The DoD's requirement that computer vendors supply COBOL compilers made it ubiquitous in business and government. COBOL programs run on IBM mainframes in banks, insurers, airlines, retailers and governments, often handling batch processing and high-volume transactions with extreme reliability.
+
+How much COBOL is there? A widely cited 2017 Reuters estimate put it at 220 billion lines in use, running 43\% of banking systems and handling 95\% of ATM card swipes. These figures come from industry sources and are hard to verify, but no one doubts that COBOL remains central to finance and government.
+
+\paragraph{The 2020 crisis.} In April 2020, as COVID-19 lockdowns drove unemployment claims to record levels, several US states' unemployment insurance systems (many running COBOL on mainframes) struggled. New Jersey's governor publicly appealed for volunteers who knew COBOL. Analysis afterwards suggested the bottlenecks were as much in web front ends, capacity and outdated business processes as in COBOL itself, but the episode dramatised the risk of systems that few people understand.
+
+\section{Y2K}
+
+The Year 2000 problem arose because many programs (in COBOL and other languages) stored years as two digits to save memory, so the year 2000 would be read as 1900. Worldwide remediation cost estimates ranged from about \$300 billion to \$600 billion. The rollover passed with few serious failures, which some took as evidence the problem was exaggerated and others as evidence that remediation worked. Y2K was the largest software maintenance project in history and showed both the scale of legacy dependence and the feasibility of coordinated remediation when deadlines are fixed. A similar problem looms for systems that store time as a signed 32-bit count of seconds since 1970, which overflows in January 2038.
+
+\section{Fortran, Ada and others}
+
+\begin{itemize}
+  \item \textbf{Fortran} remains important in high-performance scientific computing: climate models, computational fluid dynamics, nuclear simulation and numerical libraries (LAPACK). Modern Fortran (2003, 2008, 2018, 2023) added object orientation, parallelism (coarrays) and modules. Its persistence reflects decades of validated numerical code and highly optimised compilers.
+  \item \textbf{Ada} persists in defence, aerospace and rail, and its subset SPARK has had a renaissance in security-critical firmware.
+  \item \textbf{RPG}, \textbf{PL/I}, \textbf{MUMPS} (in healthcare records systems, including large US hospital systems), \textbf{Delphi} and \textbf{Visual Basic 6} all have significant legacy bases.
+  \item \textbf{Perl} and \textbf{PHP} power large amounts of web infrastructure; PHP still runs a large share of websites through WordPress.
+\end{itemize}
+
+\section{Why legacy persists}
+
+Legacy code persists not because organisations are irrational but because:
+\begin{itemize}
+  \item \textbf{It works}: decades of bug fixes encode business rules, regulatory requirements and edge cases nobody has documented elsewhere.
+  \item \textbf{Replacement is risky}: rewrites must reproduce undocumented behaviour exactly, and failures are visible and costly.
+  \item \textbf{The platform is good at what it does}: mainframes offer high throughput, reliability and backward compatibility. IBM has maintained compatibility for System/360 programs since 1964.
+  \item \textbf{Costs are spread over time}: maintaining legacy is a steady operating cost; replacing it is a large, uncertain capital cost.
+\end{itemize}
+The cost of legacy is often in people: the workforce that understands COBOL and mainframe environments is ageing, and fewer universities teach it.
+
+\section{Migration: successes and failures}
+
+Large migrations have a mixed record. The Commonwealth Bank of Australia replaced its core banking system in a multi-year programme completed around 2012--13 at a reported cost of roughly A\$1 billion, often cited as a success. Many other modernisation projects have overrun or been cancelled; government IT failures are a recurring theme of audit reports in many countries. Strategies include:
+\begin{itemize}
+  \item \textbf{Rehosting} (``lift and shift''): run COBOL on cheaper or cloud platforms without changing it.
+  \item \textbf{Automated translation}: convert COBOL to Java or C\# mechanically. The output often looks like ``COBOL written in Java'' and remains hard to maintain.
+  \item \textbf{Strangler fig pattern} (Martin Fowler, 2004): incrementally replace pieces behind an interface until the old system can be switched off.
+  \item \textbf{Wrap and extend}: expose legacy functions as APIs and build new systems around them.
+\end{itemize}
+
+\section{AI and legacy}
+
+Large language models have changed the economics of legacy code in two ways. They can explain unfamiliar code, generate documentation, and help programmers new to COBOL understand it, reducing the people bottleneck. And they can draft translations to modern languages, which, combined with testing and equivalence checking, may make migration cheaper. IBM launched watsonx Code Assistant for Z (2023) for COBOL-to-Java translation; cloud providers and startups offer similar services; and DARPA's TRACTOR programme targets C-to-Rust translation. Whether AI-assisted translations preserve behaviour well enough for core banking is an open question, and formal equivalence checking and differential testing are likely to be essential (\cref{ch:ai}).
+
+\begin{keyidea}
+  Legacy code is not a failure of foresight but a consequence of success: systems that work become load-bearing and outlive the languages' fashions. The question is not whether legacy languages will die (they mostly won't) but how to manage the risk, cost and expertise they require.
+\end{keyidea}
+
+\begin{summarybox}
+\begin{itemize}
+  \item COBOL remains central to banking and government; the 2020 unemployment crisis dramatised the people risk.
+  \item Y2K cost hundreds of billions of dollars and showed both the scale of legacy dependence and the feasibility of remediation.
+  \item Fortran, Ada, MUMPS, PHP and others have large, persistent bases for good reasons.
+  \item Migrations range from rehosting to translation to incremental replacement; many fail.
+  \item AI is lowering the cost of understanding and translating legacy code, but correctness checking remains crucial.
+\end{itemize}
+\end{summarybox}

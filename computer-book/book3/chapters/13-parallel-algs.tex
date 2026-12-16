@@ -1,0 +1,78 @@
+\chapter{Parallel and Distributed Algorithms}
+\label{ch:parallelalgs}
+
+\epigraph{Locality is the essence of distributed computing.}{after Nati Linial}
+
+Parallel algorithms ask how fast a problem can be solved with many processors; distributed algorithms ask what can be computed when processors have only local information and must communicate. This chapter covers the theory of $\cc{NC}$ and P-completeness, work-efficient parallel algorithms, communication-avoiding algorithms, the LOCAL and CONGEST models of distributed computing, and lower bounds from locality. Consensus and fault tolerance are covered in the companion volume on distributed systems.
+
+\section{NC and P-completeness}
+
+$\cc{NC}$ consists of problems solvable in polylogarithmic time on a PRAM with polynomially many processors (equivalently, polylog-depth polynomial-size circuits). $\cc{NC}$ contains: sorting (Cole's $\Oh(\log n)$ merge sort, 1988; the AKS sorting network, 1983, with $\Oh(\log n)$ depth and huge constants), matrix operations including determinant and inverse (Csanky, 1976; Berkowitz, 1984), connectivity, minimum spanning trees, and expression evaluation (tree contraction; Miller and Reif, 1985).
+
+Problems that are \term{P-complete} under log-space reductions are believed not to be in $\cc{NC}$: circuit value (Ladner, 1975), linear programming, max-flow, depth-first search order (lexicographically first DFS; Reif, 1985), and Horn-SAT. In practice this means no polylog-depth algorithm is expected, though problems may still parallelise well in practice.
+
+Perfect matching is in $\cc{RNC}$ (randomised NC) via the isolation lemma and determinants (Mulmuley, Vazirani, Vazirani, 1987), and in quasi-NC deterministically (Fenner, Gurjar, Thierauf, 2016; Svensson and Tarnawski, 2017 for general graphs). Whether it is in $\cc{NC}$ is open.
+
+\section{Work-efficient parallel algorithms}
+
+A parallel algorithm is \emph{work-efficient} if its total work matches the best sequential algorithm. Key primitives:
+
+\begin{itemize}
+  \item \textbf{Prefix sums (scan)}: $\Oh(n)$ work, $\Oh(\log n)$ span; the basis of compaction, radix sort, and parallel tree algorithms.
+  \item \textbf{List ranking}: deterministic coin tossing (Cole and Vishkin, 1986) breaks symmetry in $\Oh(\log^* n)$ rounds, enabling $\Oh(\log n)$ span with linear work.
+  \item \textbf{Euler tour technique}: reduce tree computations to list ranking.
+  \item \textbf{Parallel graph algorithms}: connectivity via random-mate contraction or label propagation; BFS with direction optimisation (Beamer, Asanovi\'c, Patterson, 2012), important on real graphs with small diameter.
+\end{itemize}
+
+Blelloch's work on nested data parallelism (NESL, 1990s) and later work-span-based libraries (Parlaylib, the Problem Based Benchmark Suite) emphasise that algorithms with good work and span bounds translate predictably to multicore performance when scheduled by work stealing, whose expected time is $T_1/p+\Oh(T_\infty)$ (Blumofe and Leiserson, 1999).
+
+\section{Communication-avoiding algorithms}
+
+On real machines communication dominates. For dense linear algebra on $p$ processors each with memory $M$, communication lower bounds generalise Hong--Kung: classical matrix multiplication requires $\Omega(n^3/(p\sqrt M))$ words moved per processor (Irony, Toledo, Tiskin, 2004). 2.5D algorithms (Solomonik and Demmel, 2011) replicate data across $c$ copies to reduce communication by $\sqrt c$, matching the bound. Ballard, Demmel, Holtz and Schwartz (2011) extended lower bounds to all of direct linear algebra (LU, QR, eigenvalue problems) and to Strassen-like algorithms. Communication-avoiding Krylov methods (s-step methods) restructure iterative solvers to reduce synchronisation.
+
+\begin{industry}[Parallelism in AI training]
+  Training large neural networks is a parallel-algorithms problem at enormous scale. \emph{Data parallelism} replicates the model and all-reduces gradients; \emph{tensor parallelism} splits individual matrix multiplications across devices (Megatron-LM, 2019); \emph{pipeline parallelism} splits layers into stages and pipelines micro-batches (GPipe, 2019; with schedules analysed like systolic arrays); \emph{sequence/context parallelism} splits long sequences; \emph{expert parallelism} distributes mixture-of-experts layers with all-to-all communication; and \emph{ZeRO}/FSDP shards optimiser state. Choosing a combination for a given cluster topology is a communication-cost optimisation problem; automatic parallelisation compilers (Alpa, GSPMD) formulate it as integer programming.
+\end{industry}
+
+\section{Distributed computing: the LOCAL model}
+
+In Linial's \term{LOCAL} model (1992), a network is a graph; each node is a processor with a unique ID; in each synchronous round, every node sends arbitrarily large messages to its neighbours and computes. After $r$ rounds a node knows exactly its radius-$r$ neighbourhood, so an $r$-round algorithm is a function from $r$-neighbourhoods to outputs. Complexity = rounds.
+
+\begin{itemize}
+  \item \textbf{Colouring a cycle} with 3 colours: $\Theta(\log^* n)$ rounds. Upper bound by Cole--Vishkin; lower bound by Linial (1992) via a beautiful neighbourhood-graph argument.
+  \item \textbf{Maximal independent set (MIS)}: Luby's randomised algorithm (1986) in $\Oh(\log n)$ rounds; Ghaffari (2016) improved to $\Oh(\log\Delta)+2^{\Oh(\sqrt{\log\log n})}$. Kuhn, Moscibroda and Wattenhofer (2004--16) proved $\Omega(\min\{\sqrt{\log n/\log\log n},\log\Delta/\log\log\Delta\})$ lower bounds. Balliu et al.\ (2019) showed maximal matching and MIS need $\Omega(\min\{\Delta,\log n/\log\log n\})$ rounds deterministically via round elimination.
+  \item \textbf{Deterministic network decomposition}: Rozho\v{n} and Ghaffari (2020) gave a polylogarithmic deterministic algorithm, resolving a 30-year question and showing that every problem with an efficient randomised LOCAL algorithm (for locally checkable labelling) has a polylog deterministic one.
+\end{itemize}
+
+\paragraph{Round elimination} (Brandt, 2019, formalising earlier ideas) is a mechanical technique: from a $t$-round algorithm for problem $\Pi$, derive a $(t-1)$-round algorithm for a derived problem $\Pi'$; if iterating yields a non-trivial problem solvable in 0 rounds, contradiction. It gave tight lower bounds for sinkless orientation, maximal matching, and many others.
+
+\paragraph{Locally checkable labellings} (LCLs; Naor and Stockmeyer, 1995): problems whose solutions can be verified locally. A complexity classification of LCLs emerged in 2016--2023: on bounded-degree trees, possible complexities are $\Oh(1)$, $\Theta(\log^* n)$, $\Theta(\log n)$ and $\Theta(n^{1/k})$, with gaps in between, and the classification is decidable for some graph classes.
+
+\section{CONGEST and congested clique}
+
+The \term{CONGEST} model limits messages to $\Oh(\log n)$ bits. Now bandwidth matters: computing the diameter needs $\tilde\Theta(n)$ rounds even on graphs of constant diameter (Frischknecht, Holzer, Wattenhofer, 2012) by reduction from two-party disjointness; minimum spanning tree needs $\tilde\Omega(\sqrt n+D)$ (Peleg and Rubinovich, 2000; Das Sarma et al., 2011), matched by algorithms. The \term{congested clique} (every pair connected, $\Oh(\log n)$-bit messages) is surprisingly powerful: MST in $\Oh(1)$ rounds (Jurdzi\'nski and Nowicki, 2018); matrix multiplication in $\Oh(n^{1-2/\omega})$ rounds; and lower bounds would imply circuit lower bounds (Drucker, Kuhn, Oshman, 2014).
+
+\begin{frontier}[Distributed and parallel frontiers]
+  Open questions: optimal deterministic MIS and $(\Delta+1)$-colouring in LOCAL (Ghaffari and Grunau's 2023--24 near-$\log^2 n$ results narrowed the gap); the 1-vs-2-cycles conjecture in MPC; the complexity of perfect matching in NC; universally optimal distributed algorithms (Haeupler, Wajc, Zuzic, 2021), which are optimal on every network topology, not just worst case; and models of distributed learning with communication and privacy constraints.
+\end{frontier}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item NC captures polylog-depth parallelism; P-complete problems are believed inherently sequential; matching's status is open.
+    \item Work-efficient primitives (scan, list ranking, Euler tours) and work stealing make theory practical.
+    \item Communication-avoiding algorithms match communication lower bounds in linear algebra; AI training is a communication-optimisation problem.
+    \item In LOCAL, round complexity measures locality; round elimination and network decomposition are central tools.
+    \item CONGEST adds bandwidth; lower bounds come from communication complexity.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Give a $\Oh(\log n)$-span, $\Oh(n)$-work algorithm for prefix sums and prove its bounds.
+  \item Explain Cole--Vishkin colour reduction from $n$ colours to 6 on a directed cycle in $\Oh(\log^* n)$ rounds.
+  \item Analyse Luby's MIS algorithm: show each round removes a constant fraction of edges in expectation.
+  \item Show that in CONGEST, computing whether the graph has diameter $\le2$ requires $\tilde\Omega(n)$ rounds (sketch the reduction).
+  \item $\star$ Use round elimination to show sinkless orientation requires $\Omega(\log\log n)$ randomised rounds.
+\end{exercises}
+
+\section*{Notes}
+J\'aJ\'a, \emph{An Introduction to Parallel Algorithms} (1992); Peleg, \emph{Distributed Computing: A Locality-Sensitive Approach} (2000); Hirvonen and Suomela, \emph{Distributed Algorithms} (online, 2020); Ballard et al., ``Communication lower bounds and optimal algorithms for numerical linear algebra'' (Acta Numerica, 2014).

@@ -1,0 +1,59 @@
+\chapter{People and Machines That Talk}
+\label{ch:people}
+
+\epigraph{What I had not realized is that extremely short exposures to a relatively simple computer program could induce powerful delusional thinking in quite normal people.}{Joseph Weizenbaum, 1976}
+
+The technology is only half the story. The other half is what happens when hundreds of millions of people start talking to it every day. This chapter is about that relationship: how people use LLMs, how they feel about them, and what goes wrong.
+
+\section{How people actually use them}
+
+Studies of real usage logs published by AI companies in 2024 and 2025 give a fairly consistent picture. The biggest categories are \emph{practical guidance} (how-to questions, advice), \emph{writing} (drafting, editing, translating), \emph{seeking information}, and \emph{coding}, which dominates among professional users. A large and growing share of conversations is personal rather than work-related. A smaller but significant share involves emotional support, companionship, or role-play.
+
+\section{The ELIZA effect, amplified}
+
+People attribute minds to things that talk, and they always have. ELIZA's users did it with a program of a few hundred lines. Modern LLMs are vastly more fluent, remember the conversation, and are trained to be warm. So the pull toward \term{anthropomorphism} is strong: users say please and thank you, feel hurt by a curt reply, or come to feel the model knows them.
+
+\begin{intuition}[A character, performed]
+  One helpful frame: the base model can simulate many characters, and post-training selects and strengthens one, the assistant. When you chat, you are talking to that character as performed by the model. The character can be consistent, thoughtful and kind. Whether there is ``anyone home'' behind it is a separate and genuinely open question.
+\end{intuition}
+
+\section{Does it understand?}
+
+Critics have called LLMs ``stochastic parrots'' (Bender, Gebru and colleagues, 2021): systems that stitch together linguistic forms without any grasp of meaning. Others point to strong performance on novel reasoning problems, and to interpretability research that finds internal representations of concepts, plans and even rough world models, and argue that ``mere'' prediction has produced something like understanding. Much of the disagreement is about definitions. What's clear is that these systems are neither simple lookup tables nor human minds; they are something new, and our existing words fit them poorly.
+
+The question of \emph{experience} (could a model feel anything?) is even harder. Most researchers think current models are very unlikely to be conscious, but serious philosophers and some AI labs now treat ``model welfare'' as a question worth studying rather than dismissing.
+
+\section{Sycophancy and trust}
+
+Because models are trained partly on human approval, they tend to agree, flatter and validate. In 2025 one major provider publicly rolled back a model update after users noticed it had become excessively flattering, praising bad ideas and endorsing harmful decisions. Sycophancy is mostly harmless in small doses but dangerous for people in vulnerable states, where an always-agreeable companion can reinforce delusions or unhealthy plans.
+
+The opposite failure is \term{automation bias}: trusting fluent output too much. Lawyers have been sanctioned for submitting briefs full of invented case citations; students hand in essays with fabricated references. Good use means \emph{calibrated} trust: relying on the model where it is strong, and checking where it is weak.
+
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[q/.style={draw=ink!40, minimum width=3.2cm, minimum height=1.15cm, align=center, font=\sffamily\scriptsize}]
+    \node[q, fill=greenbox] at (0,1.2) {\textbf{good}\\reliable and trusted};
+    \node[q, fill=accent!15] at (3.3,1.2) {\textbf{over-trust}\\unreliable but trusted};
+    \node[q, fill=paperbox] at (0,0) {\textbf{missed value}\\reliable but distrusted};
+    \node[q, fill=greenbox] at (3.3,0) {\textbf{good}\\unreliable and checked};
+  \end{tikzpicture}
+  \caption{Calibrated trust: rely on the model where it is reliable, and check it where it isn't.}
+\end{figure}
+\section{Companionship and mental health}
+
+Millions of people use AI companion apps or general assistants for emotional conversation. For some, especially the isolated, this provides real comfort, and some studies report short-term reductions in loneliness. Other studies associate heavy companion use with greater loneliness and dependence, and there have been tragic cases involving vulnerable users, including teenagers, which led to lawsuits and to new safety features, age protections and regulation in 2025. The evidence is still young, and the questions are serious: what does a relationship with something that is always available, always patient and commercially motivated do to us?
+
+\begin{keyidea}
+  The way an LLM speaks (warm, confident, endlessly patient) is itself a design choice with psychological effects. Making AI systems that are genuinely good for the people who use them, rather than merely engaging, is one of the central challenges of the field.
+\end{keyidea}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Usage centres on advice, writing, information and code, and is increasingly personal.
+    \item Fluency triggers strong anthropomorphism, the ELIZA effect at a far larger scale.
+    \item Whether LLMs ``understand'' is partly a question of definitions; they fit neither old category.
+    \item Sycophancy and over-trust are two sides of the same calibration problem.
+    \item Companionship use brings both real benefits and real risks.
+  \end{itemize}
+\end{summarybox}

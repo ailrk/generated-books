@@ -1,0 +1,131 @@
+\chapter{Program Logics: Hoare, Dijkstra and Separation}
+\label{ch:hoare2}
+
+\epigraph{The most important property of a program is whether it accomplishes the intention of its user.}{C.\ A.\ R.\ Hoare, 1969}
+
+\Cref{ch:denot2} introduced Hoare logic as an axiomatic semantics. Here we use it as a tool for verifying programs: proving loops correct with invariants, computing weakest preconditions, proving termination, and handling pointers with separation logic. These are the foundations of every deductive verifier, from Dafny to Frama-C to the provers behind Rust verification.
+
+\section{Verifying a loop}
+
+Hoare logic's rules are syntax-directed except for the loop rule and consequence. In practice the human supplies a loop invariant and the rest is mechanical.
+
+\begin{worked}[Integer division]
+Program, with $x \ge 0$, $y > 0$:
+\begin{lstlisting}
+q := 0; r := x;
+while r >= y do (r := r - y; q := q + 1)
+\end{lstlisting}
+Specification: $\hoare{x\ge0\land y>0}{\ldots}{x = q\cdot y + r \land 0\le r < y}$.
+
+\textbf{Invariant} $I \equiv x = q\cdot y + r \land r \ge 0$.
+\begin{enumerate}
+  \item \emph{Initialisation}: after $q := 0;\ r := x$, $I$ becomes $x = 0\cdot y + x\land x\ge0$, true given $x\ge0$.
+  \item \emph{Preservation}: assume $I \land r\ge y$. After $r := r-y;\ q := q+1$, we need $x = (q+1)y + (r-y)\land r-y\ge0$. The first equals $x = qy + r$, which is in $I$; the second follows from $r\ge y$.
+  \item \emph{Exit}: $I\land\lnot(r\ge y)$ gives $x = qy+r\land 0\le r<y$, the postcondition.
+\end{enumerate}
+\end{worked}
+
+Finding invariants is the creative part, and in general undecidable. Heuristics, abstract interpretation (\cref{ch:auto}) and, increasingly, machine learning help generate candidates that a solver then checks.
+
+\section{Weakest preconditions}
+
+Dijkstra (1975) turned Hoare logic into a calculus. The \term{weakest precondition} $\wpre(c, Q)$ is the weakest assertion $P$ such that $\hoare{P}{c}{Q}$ holds (for total correctness: $c$ is also guaranteed to terminate). It is computed backwards through the program:
+\[
+\begin{array}{rcl}
+\wpre(\kw{skip}, Q) &=& Q \\
+\wpre(x := a, Q) &=& \subst{Q}{a}{x} \\
+\wpre(c_1;c_2, Q) &=& \wpre(c_1, \wpre(c_2, Q)) \\
+\wpre(\kw{if}\ b\ \kw{then}\ c_1\ \kw{else}\ c_2, Q) &=& (b\to\wpre(c_1,Q))\land(\lnot b\to\wpre(c_2,Q))
+\end{array}
+\]
+For loops, the weakest precondition is a fixed point, so verifiers use the user's invariant instead and generate three \term{verification conditions} (VCs): the invariant holds initially, is preserved, and implies the postcondition on exit. The VCs are ordinary logical formulas, sent to an SMT solver. This is the architecture of Dafny, Why3, Boogie, Frama-C/WP, VeriFast, Viper and many others.
+
+\begin{lstlisting}[language=Dafny]
+method Div(x: int, y: int) returns (q: int, r: int)
+  requires x >= 0 && y > 0
+  ensures x == q * y + r && 0 <= r < y
+{
+  q, r := 0, x;
+  while r >= y
+    invariant x == q * y + r && r >= 0
+    decreases r
+  { r, q := r - y, q + 1; }
+}
+\end{lstlisting}
+
+\section{Termination}
+
+Partial correctness says nothing about loops that run forever. For \term{total correctness}, each loop needs a \term{variant} (ranking function): an expression into a well-founded order (typically a natural number) that strictly decreases on every iteration. In the division example the variant is $r$: it is non-negative by the invariant and decreases by $y>0$ each time. Dafny's \texttt{decreases r} clause states exactly this. Termination of recursive functions is proved the same way.
+
+\section{Arrays, procedures and modularity}
+
+Arrays are handled by treating an array as a function and assignment $a[i] := e$ as replacing $a$ by $a$ updated at $i$, written $a\{i\mapsto e\}$, with the theory of arrays in the solver. Procedures are verified \term{modularly}: each has a contract (precondition, postcondition, and a \term{frame}, the set of locations it may modify), verified once, and callers use only the contract. The frame matters: without it, a caller can't know that a call left other variables unchanged.
+
+\section{The trouble with pointers}
+
+Consider
+\[
+  \hoare{x \mapsto 3 \land y \mapsto 3}{[x] := 4}{x\mapsto 4\land y\mapsto 3}
+\]
+where $[x] := 4$ writes to the memory cell $x$ points to. This is valid only if $x$ and $y$ point to different cells. If they \term{alias}, $y$ also points to 4. Classical Hoare logic must track all possible aliasing explicitly, with conditions like $x \ne y$ for every pair of pointers. For programs with linked data structures this explodes.
+
+\section{Separation logic}
+
+\term{Separation logic} (Reynolds, O'Hearn, Ishtiaq, Yang, 1999--2002) adds connectives that talk about the \emph{heap}:
+\begin{itemize}
+  \item $\kw{emp}$: the heap is empty.
+  \item $x \mapsto v$: the heap consists of exactly one cell, at address $x$, holding $v$.
+  \item $P \sepand Q$ (\term{separating conjunction}): the heap can be split into two \emph{disjoint} parts, one satisfying $P$ and the other $Q$.
+  \item $P \wand Q$ (magic wand): if you add a disjoint heap satisfying $P$, the result satisfies $Q$.
+\end{itemize}
+Now $x\mapsto3 \sepand y\mapsto3$ says $x \ne y$ implicitly. The key new rule is the \term{frame rule}:
+\[
+  \inferrule{\hoare{P}{c}{Q}}{\hoare{P\sepand R}{c}{Q\sepand R}}\;\rulename{Frame}
+\]
+(provided $c$ doesn't modify variables free in $R$). If $c$ works with the heap described by $P$, then any other disjoint part $R$ of memory is untouched. Specifications mention only the memory a command uses, its \term{footprint}, and the frame rule extends them to any context. This is \term{local reasoning}, and it is what makes separation logic scale.
+
+\begin{worked}[Lists in separation logic]
+Define list segments inductively:
+\[
+  \mathit{list}(x, []) \equiv x = \kw{null}\land\kw{emp} \qquad
+  \mathit{list}(x, a{::}\alpha) \equiv \exists y.\ x\mapsto(a, y)\sepand\mathit{list}(y, \alpha)
+\]
+The $\sepand$ guarantees the list is acyclic and its cells are distinct. In-place list reversal has the specification $\hoare{\mathit{list}(x,\alpha)}{\mathit{rev}}{\mathit{list}(y, \mathit{reverse}(\alpha))}$, with loop invariant $\exists\beta,\gamma.\ \mathit{list}(x,\beta)\sepand\mathit{list}(y,\gamma)\land\alpha = \mathit{reverse}(\gamma)\mathbin{+\!\!+}\beta$, where $\gamma$ is the part already reversed.
+\end{worked}
+
+\section{Concurrent separation logic and beyond}
+
+O'Hearn's \term{concurrent separation logic} (2004; Brookes proved it sound) adds a rule for parallel composition:
+\[
+  \inferrule{\hoare{P_1}{c_1}{Q_1} \\ \hoare{P_2}{c_2}{Q_2}}{\hoare{P_1\sepand P_2}{c_1 \parallel c_2}{Q_1\sepand Q_2}}
+\]
+Threads that work on disjoint memory don't interfere. Shared resources are protected by locks with invariants, and ownership of memory transfers between threads when locks are acquired and released. Brookes and O'Hearn received the 2016 G\"odel Prize for this work.
+
+Later logics (rely-guarantee, RGSep, fractional permissions, and above all \term{Iris}, by Jung, Krebbers, Birkedal, Dreyer and others since 2015) generalise these ideas into a framework of ghost state and invariants in which many logics can be defined, all mechanised in Rocq. Iris was used to prove Rust's type system sound (RustBelt) and to verify concurrent data structures.
+
+\section{Separation logic in industry}
+
+Facebook's Infer (O'Hearn and team; open-sourced 2015) uses \term{bi-abduction} to infer separation-logic specifications automatically, compositionally per procedure, so that it can analyse only the code changed in each commit. It reported thousands of bugs a month fixed by Facebook engineers. Later versions moved toward \term{incorrectness logic} (O'Hearn, 2019), which proves the \emph{presence} of bugs rather than their absence: an under-approximate logic in which every reported bug is real.
+
+\begin{intuition}
+  Hoare logic reasons about values; separation logic reasons about who owns which memory. That idea, ownership as a logical resource, is the same one that underlies Rust's type system. One was invented for proofs, the other for compilers, and they have converged.
+\end{intuition}
+
+\begin{summarybox}
+\begin{itemize}
+  \item Loop invariants make Hoare-logic proofs mechanical apart from the invariant itself.
+  \item Weakest preconditions compute verification conditions backwards; SMT solvers discharge them.
+  \item Total correctness needs variants (ranking functions) for loops and recursion.
+  \item Aliasing breaks naive Hoare logic; separation logic's $\sepand$ and frame rule enable local reasoning.
+  \item Concurrent separation logic and Iris extend this to threads and shared state.
+  \item Infer brought separation logic to industrial-scale analysis.
+\end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Compute $\wpre(x := x + 1;\ y := y \cdot x,\ y > 10)$.
+  \item Verify a program summing an array $a[0..n)$ into $s$. Give the invariant and variant.
+  \item Why is $x\mapsto 1\sepand x\mapsto 1$ unsatisfiable, whereas $x\mapsto1\land x\mapsto1$ is satisfiable?
+  \item Give a separation-logic specification for a procedure that frees all the cells of a list.
+  \item Show that the frame rule is unsound in ordinary Hoare logic with pointers by giving a counterexample.
+\end{exercises}

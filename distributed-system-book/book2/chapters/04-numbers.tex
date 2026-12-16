@@ -1,0 +1,141 @@
+\chapter{Numbers, Probability and Queues}
+\label{ch:numbers}
+
+\epigraph{When you can measure what you are speaking about, and express it in numbers, you know something about it.}{Lord Kelvin}
+
+Good distributed-systems engineers carry a set of numbers in their heads and a few simple models for combining them. This chapter collects the numbers, then introduces three pieces of mathematics that pay for themselves many times over: the probability of independent and correlated failures, percentiles and tail latency, and basic queueing theory.
+
+\section{Latency numbers}
+
+Jeff Dean popularised a list of ``latency numbers every programmer should know.'' The exact values change with hardware, but the orders of magnitude are what matter.
+
+\begin{table}[H]
+  \centering\small
+  \begin{tabular}{lr}
+    \toprule
+    Operation & Approximate time \\
+    \midrule
+    CPU cycle & 0.3\,ns \\
+    Main memory reference & 100\,ns \\
+    Read 1\,MB sequentially from memory & 10--50\,$\mu$s \\
+    Round trip within a data centre (kernel TCP) & 50--500\,$\mu$s \\
+    Round trip with kernel bypass / RDMA & 2--5\,$\mu$s \\
+    NVMe SSD random read & 20--100\,$\mu$s \\
+    Read 1\,MB sequentially from SSD & 200\,$\mu$s--1\,ms \\
+    Disk (HDD) seek & 5--10\,ms \\
+    Round trip between availability zones & 0.5--2\,ms \\
+    Round trip US East -- US West & 60--70\,ms \\
+    Round trip US East -- Europe & 70--90\,ms \\
+    Round trip Europe -- Australia & 250--300\,ms \\
+    \bottomrule
+  \end{tabular}
+  \caption{Orders of magnitude, mid-2020s hardware.}
+\end{table}
+
+Three lessons stand out. First, the network inside a data centre is now faster than a disk seek and comparable to a fast SSD, so a remote memory can be faster than a local disk. Second, cross-region round trips cost tens to hundreds of milliseconds, which dominates anything that waits for them; a protocol needing two cross-continent round trips per write cannot respond in less than 150\,ms. Third, everything at the bottom of the table is set by the speed of light and won't get faster.
+
+\section{Failure probabilities}
+
+Suppose each of $n$ machines is independently up with probability $p$ (its availability).
+
+\paragraph{Series.} If a request needs \emph{all} of them (say, a chain of services), the system's availability is $p^n$. With 99.9\% per service and 10 services in a chain, availability is $0.999^{10} \approx 99.0\%$: ten times the downtime.
+
+\paragraph{Parallel.} If a request needs \emph{any one} of $n$ replicas, the system is down only when all are: availability is $1 - (1-p)^n$. Two replicas each at 99\% give 99.99\%.
+
+\paragraph{Quorums.} If a request needs a majority of $n = 2f+1$ replicas, the system is up when at most $f$ are down:
+\begin{equation}
+  A_{\text{maj}} = \sum_{k=0}^{f} \binom{n}{k} (1-p)^k\, p^{\,n-k}.
+\end{equation}
+
+\begin{worked}[Availability of a three-node quorum]
+  Each node is up 99\% of the time ($1-p = 0.01$). For $n=3$, $f=1$:
+  \begin{align*}
+    A &= p^3 + 3(1-p)p^2 = 0.970299 + 3(0.01)(0.9801)\\
+      &= 0.970299 + 0.029403 = 0.999702.
+  \end{align*}
+  About 99.97\%: roughly 2.6 hours of downtime per year, versus 88 hours for a single node. With five nodes, the same calculation gives about 99.9990\%.
+\end{worked}
+
+\begin{pitfall}[Independence is the big assumption]
+  These formulas assume failures are independent. In reality, failures correlate: replicas in the same rack share a power supply and switch; replicas running the same software share the same bugs; a bad configuration push hits every replica at once. Correlated failures, not random hardware faults, cause most large outages. That's why systems spread replicas across failure domains (racks, zones, regions) and roll out changes gradually.
+\end{pitfall}
+
+\paragraph{Mean time to failure.} If a component fails on average once every MTTF hours and takes MTTR hours to repair, its availability is $\text{MTTF}/(\text{MTTF}+\text{MTTR})$. In a fleet of $N$ components, failures arrive at rate $N/\text{MTTF}$. A fleet of 100{,}000 disks with an MTTF of a million hours sees about 2.4 disk failures per day.
+
+\section{Percentiles and the tail}
+
+Latency is a distribution, not a number. The \term{median} (p50) is the value half of requests beat; the \term{p99} is the value 99\% of requests beat. Averages hide the tail and should rarely be reported alone.
+
+\paragraph{Fan-out amplifies the tail.} If a request fans out to $n$ servers in parallel and must wait for all of them, and each server independently exceeds latency $t$ with probability $q$, then the request exceeds $t$ with probability
+\begin{equation}
+  1-(1-q)^n \approx nq \quad \text{for small } nq.
+\end{equation}
+With $q = 0.01$ (each server's p99) and $n=100$, the request exceeds each server's p99 63\% of the time. The p99 of a single server becomes roughly the \emph{median} of the fan-out request.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[width=9cm, height=4.6cm, axis lines=left, xlabel={fan-out $n$}, ylabel={\small P(request slow)},
+      xmin=1, xmax=200, ymin=0, ymax=1, label style={font=\small}, tick label style={font=\scriptsize},
+      legend style={font=\scriptsize, draw=none, at={(0.97,0.3)}, anchor=east}]
+      \addplot[thick, accent, domain=1:200, samples=100] {1-(0.99)^x};
+      \addplot[thick, accent2, domain=1:200, samples=100] {1-(0.999)^x};
+      \legend{$q=1\%$, $q=0.1\%$}
+    \end{axis}
+  \end{tikzpicture}
+  \caption{Probability that a fan-out request hits at least one slow server.}
+\end{figure}
+
+\paragraph{Hedging.} Send a request to one replica; if it hasn't answered by the p95 latency, send a duplicate to another and take the first answer. If slowness is independent, the probability that both are slow is about $q^2$. Dean and Barroso reported that hedging after 10\,ms reduced a Bigtable benchmark's p99.9 latency from 1{,}800\,ms to 74\,ms while sending only 2\% more requests.
+
+\section{Queueing}
+
+Most latency problems are queueing problems. When requests arrive faster than they can be served, they wait. Two results explain most of what you'll see.
+
+\paragraph{Little's law.} In any stable system, the average number of items inside, $L$, equals the average arrival rate $\lambda$ times the average time each item spends inside, $W$:
+\begin{equation}
+  L = \lambda W.
+\end{equation}
+It holds regardless of the arrival pattern or service discipline. If a service handles 2{,}000 requests per second with an average latency of 50\,ms, there are on average 100 requests in flight, which tells you how many threads or connections it needs.
+
+\paragraph{Utilisation and waiting.} For the simplest queue model (M/M/1: random arrivals, random service times, one server), with utilisation $\rho = \lambda/\mu$ (arrival rate over service rate), the average time in the system is
+\begin{equation}
+  W = \frac{1}{\mu - \lambda} = \frac{1/\mu}{1-\rho}.
+\end{equation}
+At 50\% utilisation, requests take twice the bare service time; at 90\%, ten times; at 99\%, a hundred times.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[width=9cm, height=4.6cm, axis lines=left, xlabel={utilisation $\rho$}, ylabel={\small latency / service time},
+      xmin=0, xmax=1, ymin=0, ymax=20, label style={font=\small}, tick label style={font=\scriptsize}]
+      \addplot[thick, accent, domain=0:0.95, samples=100] {1/(1-x)};
+    \end{axis}
+  \end{tikzpicture}
+  \caption{The hockey stick: latency explodes as utilisation approaches 100\%.}
+\end{figure}
+
+\begin{keyidea}[Never run hot]
+  Latency grows like $1/(1-\rho)$. Systems that run near full utilisation have huge, unstable latencies, and a small increase in load or a small loss of capacity tips them over. Production services keep headroom, typically aiming for 50--70\% peak utilisation.
+\end{keyidea}
+
+\section{Overload and metastability}
+
+What happens when load exceeds capacity? Requests queue, latency rises, clients time out and retry, and the retries add more load. The system can enter a state where it stays overloaded even after the original trigger disappears, because the retries alone keep it saturated. Researchers call this a \term{metastable failure}. Defences include limiting queue lengths, rejecting work early (\term{load shedding}), capping retries with \term{retry budgets}, exponential backoff with jitter, and serving queued requests in last-in-first-out order under overload, so that at least fresh requests succeed.
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Know the orders of magnitude: in-data-centre round trips are microseconds, cross-continent ones tens to hundreds of milliseconds.
+    \item Series composition multiplies availability down; parallel and quorum replication multiply unavailability down, if failures are independent, which they often aren't.
+    \item Fan-out turns rare slowness into common slowness; hedged requests are a cheap cure.
+    \item Little's law ($L=\lambda W$) and the $1/(1-\rho)$ curve explain most capacity and latency problems.
+    \item Overload plus retries can cause metastable failures; shed load and budget retries.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item A request passes through 6 services in series, each 99.95\% available. What is the end-to-end availability, and how many minutes of downtime per 30-day month does that imply?
+  \item Compute the availability of a five-node majority quorum where each node is 99\% available.
+  \item A service has a mean service time of 4\,ms. Using the M/M/1 formula, what is the mean latency at 100, 200 and 240 requests per second? What happens at 260?
+  \item A database handles 5{,}000 queries per second with mean latency 8\,ms. How many queries are in progress on average?
+\end{exercises}

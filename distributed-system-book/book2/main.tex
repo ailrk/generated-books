@@ -1,0 +1,88 @@
+\documentclass[11pt,twoside,openright]{book}
+\input{../preamble}
+
+\title{Agreeing at a Distance, Book II: The Working Picture}
+\begin{document}
+
+\frontmatter
+\begin{titlepage}
+  \centering
+  \vspace*{2.2cm}
+  {\sffamily\color{accent}\large\scshape A Reader's Guide to Distributed Systems\par}
+  \vspace{0.8cm}
+  {\sffamily\bfseries\fontsize{38}{44}\selectfont Agreeing\\[4pt] at a Distance\par}
+  \vspace{0.8cm}
+  {\color{accent}\rule{0.35\textwidth}{1.2pt}\par}
+  \vspace{0.8cm}
+  {\large\itshape How distributed systems work, how they are built and run,\\ and why they fail the way they do\par}
+  \vfill
+  \begin{tikzpicture}[yscale=0.7]
+    \foreach \y in {0,1,2,3} { \draw[ink!40, thick] (0,-\y) -- (8,-\y); }
+    \foreach \a/\b/\c/\d in {0.6/0/1.6/1, 1.9/1/2.9/2, 3.2/2/4.2/3, 4.4/3/5.6/0, 5.9/0/6.9/2, 6.2/1/7.4/3, 2.3/3/3.4/0} {
+      \draw[msg, accent!80] (\a,-\b) -- (\c,-\d);
+      \fill[ink] (\a,-\b) circle (1.5pt); \fill[ink] (\c,-\d) circle (1.5pt);
+    }
+  \end{tikzpicture}
+  \vfill
+  {\sffamily\large\color{accent}Book II \quad\textbullet\quad The Working Picture\par}\vspace{4pt}
+  {\sffamily\small December 2026\par}
+\end{titlepage}
+
+\cleardoublepage
+\tableofcontents
+
+\input{chapters/00-preface}
+
+\mainmatter
+
+\part{Foundations}
+\input{chapters/01-what}
+\input{chapters/02-history}
+
+\part{The Toolkit}
+\input{chapters/03-models}
+\input{chapters/04-numbers}
+\input{chapters/05-network}
+
+\part{Time and Order}
+\input{chapters/06-clocks}
+\input{chapters/07-logical-time}
+\input{chapters/08-global-state}
+
+\part{Replication and Consistency}
+\input{chapters/09-replication}
+\input{chapters/10-consistency}
+\input{chapters/11-quorums}
+\input{chapters/12-crdts}
+
+\part{Agreement}
+\input{chapters/13-consensus}
+\input{chapters/14-paxos}
+\input{chapters/15-raft}
+\input{chapters/16-byzantine}
+
+\part{Transactions}
+\input{chapters/17-transactions}
+\input{chapters/18-distributed-transactions}
+
+\part{Building Systems}
+\input{chapters/19-partitioning}
+\input{chapters/20-storage}
+\input{chapters/21-processing}
+\input{chapters/22-services}
+\input{chapters/23-reliability}
+
+\part{Distributed Systems and the World}
+\input{chapters/24-security}
+\input{chapters/25-people}
+\input{chapters/26-trends}
+
+\appendix
+\input{chapters/A1-tiny-raft}
+\input{chapters/A2-answers}
+\input{chapters/A3-glossary}
+
+\backmatter
+\input{chapters/99-reading}
+
+\end{document}

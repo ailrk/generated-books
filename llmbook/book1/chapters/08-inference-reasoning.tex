@@ -1,0 +1,94 @@
+\chapter{Inference, Hallucination and Reasoning}
+\label{ch:inference}
+
+\epigraph{Let's think step by step.}{Kojima et al., 2022}
+
+Training happens once. \term{Inference}, actually running the model to generate text, happens billions of times a day. This chapter covers how a model picks its words, why it sometimes makes things up, and how ``thinking longer'' became one of the most important ideas of the mid-2020s.
+
+\section{Choosing the next token}
+
+The model gives us a probability distribution. How do we choose from it?
+
+\begin{itemize}
+  \item \textbf{Greedy decoding:} always pick the most probable token. Deterministic, but often repetitive and dull.
+  \item \textbf{Sampling:} pick randomly according to the probabilities. More varied and natural.
+  \item \textbf{Temperature} $T$ rescales the logits before softmax: $p_i \propto e^{z_i/T}$. Low $T$ ($<1$) sharpens the distribution toward safe, predictable choices; high $T$ ($>1$) flattens it toward surprising, creative and eventually incoherent ones.
+  \item \textbf{Top-$p$ (nucleus) sampling:} sample only from the smallest set of tokens whose probabilities add up to $p$ (say 0.95), cutting off the long tail of nonsense.
+\end{itemize}
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}
+    \foreach \T/\pos/\lbl in {0.5/0/{$T=0.5$}, 1/5.0/{$T=1$}, 2/10.0/{$T=2$}} {
+      \begin{scope}[xshift=\pos cm]
+        \pgfmathsetmacro{\a}{exp(3.0/\T)}
+        \pgfmathsetmacro{\b}{exp(2.2/\T)}
+        \pgfmathsetmacro{\c}{exp(1.5/\T)}
+        \pgfmathsetmacro{\d}{exp(0.6/\T)}
+        \pgfmathsetmacro{\e}{exp(-0.5/\T)}
+        \pgfmathsetmacro{\s}{\a+\b+\c+\d+\e}
+        \foreach \v [count=\k] in {\a,\b,\c,\d,\e} {
+          \pgfmathsetmacro{\h}{2.5*\v/\s}
+          \fill[accent!70] (\k*0.6-0.22, 0) rectangle (\k*0.6+0.22, \h);
+        }
+        \draw[ink!50] (0.2,0) -- (3.4,0);
+        \node[font=\small] at (1.8,-0.35) {\lbl};
+      \end{scope}
+    }
+  \end{tikzpicture}
+  \caption{The same logits at three temperatures. Low temperature concentrates probability; high temperature spreads it out.}
+\end{figure}
+
+\section{Making it fast and cheap}
+
+Generating each token requires running the entire model once. A few tricks make this affordable:
+
+\begin{itemize}
+  \item \textbf{KV cache.} The keys and values of earlier tokens don't change, so they're stored and reused instead of recomputed at every step. This is why the first token of a reply can take a moment (processing the whole prompt) and the rest stream quickly.
+  \item \textbf{Quantisation.} Store weights with fewer bits: 8 or 4 instead of 16. A 70B model shrinks from about 140\,GB to about 35\,GB, small enough for high-end consumer hardware, usually with modest quality loss.
+  \item \textbf{Mixture of experts (MoE).} Replace each MLP with many ``expert'' MLPs and a router that sends each token to just a few. The model can have a trillion parameters while using only a fraction for any given token. Many frontier and open models now work this way.
+  \item \textbf{Speculative decoding.} A small, fast model drafts several tokens; the big model checks them all in one pass and keeps the ones it agrees with.
+\end{itemize}
+
+\section{Hallucination}
+
+LLMs sometimes produce fluent, confident, completely false statements: fake citations, invented court cases, nonexistent historical events. This is called \term{hallucination} (some prefer ``confabulation'').
+
+\begin{intuition}[Why models make things up]
+  The model was trained to produce \emph{plausible} continuations, not \emph{true} ones. When it knows a fact, the plausible answer and the true one coincide. When it doesn't, plausibility still produces \emph{something}: a citation with a realistic author, a real-sounding journal and the right format. Nothing in plain next-token training rewards saying ``I don't know,'' and benchmark scoring that gives no credit for abstaining makes it worse.
+\end{intuition}
+
+Hallucination rates have fallen a lot with better post-training (rewarding honest uncertainty), retrieval (\cref{ch:apps}), and models that check their own work, but they haven't gone away. The practical rule still holds: \emph{verify anything that matters.}
+
+\section{Chain of thought}
+
+In 2022, researchers found that simply asking a model to ``think step by step'' before answering greatly improved its performance on maths and logic problems. Why? Remember that the model does a fixed amount of computation per token. A hard problem may need more computation than one token's worth. Writing out intermediate steps gives the model more tokens, and so more computation, and lets it use its own earlier output as working memory.
+
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[q/.style={draw=ink!40, rounded corners=2pt, font=\scriptsize, align=left, inner sep=5pt}]
+    \node[q, fill=paperbox, text width=3.6cm] (q) at (0,0) {\textbf{Q:} A shop sells pens at 3 for \$2. How much do 12 pens cost?};
+    \node[q, fill=accent!12, text width=2.6cm] (d) at (4.4,0.9) {\textbf{Direct:} \$6 \hfill $\times$};
+    \node[q, fill=greenbox, text width=4.2cm] (c) at (4.9,-0.8) {\textbf{Step by step:} 12 pens is 4 groups of 3. Each group costs \$2, so $4\times\$2 = \$8$. \hfill \checkmark};
+    \draw[arr] (q.east) -- (d.west); \draw[arr] (q.east) -- (c.west);
+  \end{tikzpicture}
+  \caption{Writing out intermediate steps gives the model more computation and a scratchpad, which often turns a wrong snap answer into a right one.}
+\end{figure}
+\section{Reasoning models and test-time compute}
+
+From late 2024, labs began training models specifically to reason, starting with OpenAI's o1 and DeepSeek's openly published R1. The method is reinforcement learning with verifiable rewards (\cref{ch:posttraining}): give the model hard problems with checkable answers, let it produce long chains of thought, and reward the chains that reach correct answers. Without anyone demonstrating these behaviours, the models learned to backtrack (``wait, that's wrong\ldots''), try alternative approaches, and check their work.
+
+\begin{keyidea}[A second scaling law]
+  Reasoning models showed that performance improves not only with training compute but also with \term{test-time compute}: letting the model think longer on a problem. A model that thinks for a minute can beat a much larger model that answers instantly. This opened a new axis of progress, and since 2025 it has driven large gains in mathematics, competitive programming and science benchmarks.
+\end{keyidea}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Decoding strategies (temperature, top-$p$) trade predictability against diversity.
+    \item KV caching, quantisation, MoE and speculative decoding make inference affordable.
+    \item Hallucination comes from optimising for plausibility; it is reduced but not solved.
+    \item Chain of thought gives the model more computation per answer.
+    \item Reasoning models, trained by RL on checkable problems, scale with thinking time.
+  \end{itemize}
+\end{summarybox}

@@ -1,0 +1,164 @@
+\chapter{Annotated Bibliography}
+\begin{sloppypar}\raggedright
+\small
+
+A curated list of the papers and books cited in this volume, grouped by topic, with a one-line note on why each matters. Entries marked $\star$ are recommended first reads.
+
+\newcommand{\bib}[3]{\item #1, \emph{#2}. #3}
+
+\subsection*{Textbooks and surveys}
+\begin{itemize}[leftmargin=1.2em, itemsep=1pt]
+  \bib{T. Cover, J. Thomas}{Elements of Information Theory}{Standard reference for entropy, coding and divergences.}
+  \bib{S. Shalev-Shwartz, S. Ben-David}{Understanding Machine Learning (2014)}{Classical learning theory.}
+  \bib{R. Vershynin}{High-Dimensional Probability (2018)}{Concentration, JL, random matrices.}
+  \bib{R. Sutton, A. Barto}{Reinforcement Learning: An Introduction, 2nd ed. (2018)}{The RL textbook.}
+  \bib{S. Prince}{Understanding Deep Learning (2023)}{Modern, clear deep-learning text.}
+  \bib{D. Jurafsky, J. Martin}{Speech and Language Processing, 3rd ed. draft}{NLP foundations including n-grams.}
+\end{itemize}
+
+\subsection*{Foundations and history}
+\begin{itemize}[leftmargin=1.2em, itemsep=1pt]
+  \bib{C. Shannon $\star$}{A Mathematical Theory of Communication (1948); Prediction and Entropy of Printed English (1951)}{Language as prediction; entropy of English.}
+  \bib{S. Chen, J. Goodman}{An Empirical Study of Smoothing Techniques for Language Modeling (1998)}{The pre-neural state of the art.}
+  \bib{Y. Bengio et al. $\star$}{A Neural Probabilistic Language Model (2003)}{First neural LM with learned embeddings.}
+  \bib{T. Brants et al.}{Large Language Models in Machine Translation (2007)}{Data beats smoothing at trillion-word scale.}
+  \bib{T. Mikolov et al.}{Recurrent Neural Network Based Language Model (2010); Efficient Estimation of Word Representations (2013)}{RNN LMs; word2vec.}
+  \bib{O. Levy, Y. Goldberg}{Neural Word Embedding as Implicit Matrix Factorization (2014)}{Connects skip-gram to PMI.}
+  \bib{I. Sutskever et al.; D. Bahdanau et al.}{Sequence to Sequence Learning (2014); Neural MT by Jointly Learning to Align and Translate (2014)}{Seq2seq and attention.}
+  \bib{A. Vaswani et al. $\star$}{Attention Is All You Need (2017)}{The Transformer.}
+  \bib{J. Howard, S. Ruder; M. Peters et al.}{ULMFiT (2018); ELMo (2018)}{Transfer learning for NLP.}
+  \bib{A. Radford et al.; J. Devlin et al.}{GPT (2018), GPT-2 (2019); BERT (2018)}{Pre-training paradigms.}
+  \bib{C. Raffel et al.}{Exploring the Limits of Transfer Learning (T5, 2019)}{Systematic study of objectives; C4.}
+  \bib{T. Brown et al. $\star$}{Language Models are Few-Shot Learners (2020)}{GPT-3 and in-context learning.}
+  \bib{G. Delétang et al.}{Language Modeling Is Compression (2023)}{LLMs as general compressors.}
+  \bib{A. Holtzman et al.}{The Curious Case of Neural Text Degeneration (2019)}{Why maximisation fails; nucleus sampling.}
+\end{itemize}
+
+\subsection*{Optimisation, initialisation and generalisation}
+\begin{itemize}[leftmargin=1.2em, itemsep=1pt]
+  \bib{D. Kingma, J. Ba; I. Loshchilov, F. Hutter}{Adam (2014); Decoupled Weight Decay (2017)}{The standard optimisers.}
+  \bib{S. McCandlish et al.}{An Empirical Model of Large-Batch Training (2018)}{Gradient noise scale, critical batch size.}
+  \bib{J. Cohen et al.}{Gradient Descent Typically Occurs at the Edge of Stability (2021)}{Sharpness self-stabilises at $2/\eta$.}
+  \bib{V. Gupta et al.; K. Jordan et al.}{Shampoo (2018); Muon (2024)}{Matrix-aware preconditioning.}
+  \bib{X. Glorot, Y. Bengio; K. He et al.}{Initialisation (2010, 2015)}{Variance-preserving initialisation.}
+  \bib{A. Jacot et al.}{Neural Tangent Kernel (2018)}{The lazy infinite-width limit.}
+  \bib{G. Yang et al. $\star$}{Feature Learning in Infinite-Width Networks (2021); Tensor Programs V (2022)}{$\mu$P and hyperparameter transfer.}
+  \bib{C. Zhang et al.}{Understanding Deep Learning Requires Rethinking Generalization (2017)}{Random-label memorisation.}
+  \bib{M. Belkin et al.; P. Nakkiran et al.}{Double descent (2019)}{Beyond the bias--variance U-curve.}
+  \bib{S. Lotfi et al.}{Non-Vacuous Generalization Bounds for LLMs (2023)}{Compression-based bounds.}
+\end{itemize}
+
+\subsection*{Architecture}
+\begin{itemize}[leftmargin=1.2em, itemsep=1pt]
+  \bib{R. Sennrich et al.; T. Kudo}{BPE for NMT (2016); Subword Regularization / Unigram (2018)}{Tokenisation algorithms.}
+  \bib{A. Petrov et al.}{Tokenizers Introduce Unfairness Between Languages (2023)}{Cross-lingual parity.}
+  \bib{A. Pagnoni et al.}{Byte Latent Transformer (2024)}{Tokeniser-free modelling with dynamic patches.}
+  \bib{N. Elhage et al. $\star$}{A Mathematical Framework for Transformer Circuits (2021)}{QK/OV circuits and path expansion.}
+  \bib{A. Katharopoulos et al.}{Transformers are RNNs (2020)}{Linear attention.}
+  \bib{H. Ramsauer et al.}{Hopfield Networks is All You Need (2020)}{Attention as associative memory.}
+  \bib{T. Dao et al. $\star$}{FlashAttention 1--3 (2022--2024)}{IO-aware exact attention.}
+  \bib{G. Xiao et al.; M. Sun et al.}{Attention Sinks (2023); Massive Activations (2024)}{Where attention goes when it has nowhere to go.}
+  \bib{N. Shazeer}{GLU Variants Improve Transformer (2020)}{SwiGLU.}
+  \bib{J. Su et al.; O. Press et al.; B. Peng et al.}{RoPE (2021); ALiBi (2021); YaRN (2023)}{Positional schemes and context extension.}
+  \bib{N. Shazeer et al.; W. Fedus et al.}{Sparsely-Gated MoE (2017); Switch Transformers (2021)}{Mixture of experts.}
+  \bib{DeepSeek-AI}{DeepSeek-V2, V3 technical reports (2024)}{MLA, fine-grained MoE, FP8, aux-loss-free balancing.}
+  \bib{A. Gu et al.; A. Gu, T. Dao $\star$}{S4 (2021); Mamba (2023); Mamba-2 (2024)}{State-space models.}
+  \bib{S. Arora et al.}{Zoology (2023)}{Recall limits of fixed-state models.}
+  \bib{W. Merrill, A. Sabharwal}{The Parallelism Tradeoff (2023); Expressive Power of Transformers with CoT (2024)}{Circuit complexity of Transformers.}
+  \bib{G. Weiss et al.}{Thinking Like Transformers (RASP, 2021)}{A programming language for Transformers.}
+  \bib{S. Garg et al.; J. von Oswald et al.}{What Can Transformers Learn In-Context? (2022); Transformers Learn In-Context by Gradient Descent (2023)}{ICL as learned algorithms.}
+  \bib{S. Xie et al.}{ICL as Implicit Bayesian Inference (2021)}{Bayesian view of ICL.}
+\end{itemize}
+
+\subsection*{Training at scale}
+\begin{itemize}[leftmargin=1.2em, itemsep=1pt]
+  \bib{G. Penedo et al.; J. Li et al.}{RefinedWeb (2023), FineWeb (2024); DataComp-LM (2024)}{Open web-data pipelines and benchmarks.}
+  \bib{K. Lee et al.}{Deduplicating Training Data Makes LMs Better (2021)}{Deduplication's benefits.}
+  \bib{S. Xie et al.}{DoReMi (2023)}{Mixture optimisation with proxies.}
+  \bib{N. Muennighoff et al.}{Scaling Data-Constrained Language Models (2023)}{The value of repeated data.}
+  \bib{I. Shumailov et al.}{AI Models Collapse When Trained on Recursively Generated Data (2024)}{Model collapse.}
+  \bib{M. Shoeybi et al.; S. Rajbhandari et al.}{Megatron-LM (2019); ZeRO (2019)}{Tensor parallelism; sharded data parallelism.}
+  \bib{D. Narayanan et al.}{Efficient Large-Scale LM Training on GPU Clusters (2021)}{Combining parallelisms.}
+  \bib{J. Kaplan et al. $\star$}{Scaling Laws for Neural Language Models (2020)}{The original scaling laws.}
+  \bib{J. Hoffmann et al. $\star$}{Training Compute-Optimal LLMs (2022)}{Chinchilla.}
+  \bib{T. Besiroglu et al.; T. Porian et al.}{Chinchilla replication (2024); Resolving Discrepancies (2024)}{Methodology of scaling fits.}
+  \bib{E. Michaud et al.}{The Quantization Model of Neural Scaling (2023)}{A theory of scaling laws.}
+  \bib{M. Wortsman et al.}{Small-scale Proxies for Large-scale Instabilities (2023)}{Reproducing spikes cheaply.}
+  \bib{C. Olsson et al. $\star$}{In-context Learning and Induction Heads (2022)}{A training phase transition and a mechanism.}
+  \bib{A. Power et al.; N. Nanda et al.}{Grokking (2022); Progress Measures for Grokking (2023)}{Delayed generalisation explained.}
+  \bib{N. Carlini et al.}{Quantifying Memorization Across Neural LMs (2022)}{Memorisation scaling.}
+\end{itemize}
+
+\subsection*{Post-training}
+\begin{itemize}[leftmargin=1.2em, itemsep=1pt]
+  \bib{C. Zhou et al.}{LIMA (2023)}{Superficial alignment hypothesis.}
+  \bib{E. Hu et al.; T. Dettmers et al.}{LoRA (2021); QLoRA (2023)}{Parameter-efficient fine-tuning.}
+  \bib{A. Aghajanyan et al.}{Intrinsic Dimensionality of Fine-Tuning (2020)}{Why low-rank updates suffice.}
+  \bib{G. Ilharco et al.}{Editing Models with Task Arithmetic (2022)}{Task vectors and merging.}
+  \bib{R. Williams; J. Schulman et al.}{REINFORCE (1992); GAE (2015); PPO (2017)}{Policy-gradient foundations.}
+  \bib{P. Christiano et al. $\star$}{Deep RL from Human Preferences (2017)}{Preference-based reward learning.}
+  \bib{N. Stiennon et al.; L. Ouyang et al. $\star$}{Learning to Summarize from Human Feedback (2020); InstructGPT (2022)}{RLHF for language models.}
+  \bib{Y. Bai et al.}{Constitutional AI (2022)}{AI feedback from principles.}
+  \bib{R. Rafailov et al. $\star$}{Direct Preference Optimization (2023)}{RLHF without a reward model.}
+  \bib{L. Gao, J. Schulman, J. Hilton}{Scaling Laws for Reward Model Overoptimization (2022)}{Goodhart, quantified.}
+  \bib{Z. Shao et al.; DeepSeek-AI $\star$}{DeepSeekMath (2024); DeepSeek-R1 (2025)}{GRPO; open RL-trained reasoning.}
+  \bib{H. Lightman et al.}{Let's Verify Step by Step (2023)}{Process supervision.}
+  \bib{C. Snell et al.}{Scaling LLM Test-Time Compute Optimally (2024)}{Test-time compute allocation.}
+  \bib{Y. Yue et al.}{Does RL Really Incentivize Reasoning Beyond the Base Model? (2025)}{Pass@$k$ evidence on sharpening.}
+\end{itemize}
+
+\subsection*{Inference}
+\begin{itemize}[leftmargin=1.2em, itemsep=1pt]
+  \bib{Y. Leviathan et al.; C. Chen et al.}{Speculative Decoding (2023)}{Exact acceleration with drafts.}
+  \bib{J. Kirchenbauer et al.}{A Watermark for LLMs (2023)}{Green-list watermarking.}
+  \bib{R. Pope et al.}{Efficiently Scaling Transformer Inference (2022)}{Inference roofline analysis.}
+  \bib{W. Kwon et al.}{PagedAttention / vLLM (2023)}{Memory-efficient serving.}
+  \bib{T. Dettmers et al.; E. Frantar et al.; J. Lin et al.}{LLM.int8() (2022); GPTQ (2022); AWQ (2023)}{Quantisation for LLMs.}
+  \bib{G. Hinton et al.}{Distilling the Knowledge in a Neural Network (2015)}{Knowledge distillation.}
+  \bib{N. Liu et al.; C.-P. Hsieh et al.}{Lost in the Middle (2023); RULER (2024)}{Measuring long-context use.}
+  \bib{A. Kalai, S. Vempala; A. Kalai et al.}{Calibrated LMs Must Hallucinate (2023); Why LMs Hallucinate (2025)}{Theory of hallucination.}
+  \bib{S. Kadavath et al.}{Language Models (Mostly) Know What They Know (2022)}{Self-knowledge and calibration.}
+  \bib{S. Farquhar et al.}{Semantic Entropy (2024)}{Detecting confabulation.}
+\end{itemize}
+
+\subsection*{Using models}
+\begin{itemize}[leftmargin=1.2em, itemsep=1pt]
+  \bib{V. Karpukhin et al.; P. Lewis et al.}{Dense Passage Retrieval (2020); Retrieval-Augmented Generation (2020)}{Dense retrieval and RAG.}
+  \bib{A. van den Oord et al.}{Contrastive Predictive Coding (2018)}{InfoNCE.}
+  \bib{S. Yao et al.; T. Schick et al.}{ReAct (2022); Toolformer (2023)}{Reasoning with tools.}
+  \bib{C. Jimenez et al.}{SWE-bench (2023)}{Real-world software engineering evaluation.}
+  \bib{T. Kwa et al. (METR) $\star$}{Measuring AI Ability to Complete Long Tasks (2025)}{The time-horizon metric.}
+  \bib{A. Wei et al.; A. Zou et al.}{Jailbroken (2023); Universal Adversarial Attacks (GCG, 2023)}{Jailbreak causes and automated attacks.}
+  \bib{K. Greshake et al.}{Indirect Prompt Injection (2023)}{Attacks via untrusted content.}
+  \bib{E. Hubinger et al.}{Sleeper Agents (2024)}{Persistent backdoors.}
+  \bib{A. Radford et al.}{CLIP (2021); Whisper (2022)}{Contrastive vision--language; robust speech recognition.}
+  \bib{J. Ho et al.; Y. Lipman et al.}{DDPM (2020); Flow Matching (2022)}{Generative modelling foundations.}
+  \bib{K. Li et al.}{Emergent World Representations (Othello-GPT, 2022)}{World models in sequence models.}
+  \bib{A. Brohan et al.}{RT-2 (2023)}{Vision--language--action models.}
+  \bib{Y. Li et al.; B. Romera-Paredes et al.}{AlphaCode (2022); FunSearch (2023)}{AI for code and discovery.}
+  \bib{L. Zheng et al.; W.-L. Chiang et al.}{Judging LLM-as-a-Judge (2023); Chatbot Arena (2024)}{Judges and arenas.}
+\end{itemize}
+
+\subsection*{Understanding and safety}
+\begin{itemize}[leftmargin=1.2em, itemsep=1pt]
+  \bib{N. Elhage et al. $\star$}{Toy Models of Superposition (2022)}{Why neurons are polysemantic.}
+  \bib{T. Bricken et al.; A. Templeton et al. $\star$}{Towards Monosemanticity (2023); Scaling Monosemanticity (2024)}{Sparse autoencoders at scale.}
+  \bib{K. Wang et al.; K. Meng et al.}{IOI circuit (2022); ROME (2022)}{Circuit analysis; locating and editing facts.}
+  \bib{E. Ameisen et al.; J. Lindsey et al.}{Circuit Tracing; On the Biology of a LLM (2025)}{Attribution graphs in production models.}
+  \bib{Z. Allen-Zhu, Y. Li}{Physics of Language Models, Part 3 (2023--2024)}{Knowledge storage and extraction.}
+  \bib{L. Berglund et al.}{The Reversal Curse (2023)}{Directional knowledge.}
+  \bib{E. Hubinger et al.}{Risks from Learned Optimization (2019)}{Mesa-optimisation and deceptive alignment.}
+  \bib{R. Greenblatt et al.}{Alignment Faking in LLMs (2024); AI Control (2023)}{Model organisms; control protocols.}
+  \bib{C. Burns et al.}{Weak-to-Strong Generalization (2023)}{An analogy for superhuman supervision.}
+  \bib{G. Irving et al.}{AI Safety via Debate (2018)}{Scalable oversight.}
+  \bib{T. Eloundou et al.; E. Brynjolfsson et al.}{GPTs are GPTs (2023); Generative AI at Work (2023)}{Labour exposure and productivity.}
+  \bib{F. Dell'Acqua et al.}{The Jagged Technological Frontier (2023)}{Uneven gains from AI assistance.}
+\end{itemize}
+
+\subsection*{Methodology}
+\begin{itemize}[leftmargin=1.2em, itemsep=1pt]
+  \bib{S. Narang et al.}{Do Transformer Modifications Transfer? (2021)}{Most claimed improvements don't.}
+  \bib{S. Biderman et al.; D. Groeneveld et al.}{Pythia (2023); OLMo (2024)}{Open model suites for science.}
+  \bib{E. Miller}{Adding Error Bars to Evals (2024)}{Statistics for evaluation.}
+\end{itemize}
+\end{sloppypar}

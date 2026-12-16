@@ -1,0 +1,84 @@
+\chapter{Distributed Storage}
+\label{ch:storage}
+
+\epigraph{The log is the database.}{Pat Helland}
+
+This chapter looks inside the storage systems that hold the world's data: the storage engines on each node, distributed file systems, object stores with erasure coding, wide-column and key-value stores, and the cloud-native database architectures that separate computing from storage.
+
+\section{Storage engines}
+
+Every distributed database rests on single-node storage engines. Two families dominate.
+
+\paragraph{B-trees.} The classic structure since 1970: a balanced tree of fixed-size pages, updated in place, with a write-ahead log for crash safety. Reads are fast and predictable (a handful of page reads); writes cost random I/O. Used by PostgreSQL, MySQL InnoDB, and most relational databases.
+
+\paragraph{Log-structured merge trees (LSM-trees).} O'Neil et al.\ (1996), popularised by Bigtable. Writes go to an in-memory sorted table (memtable) and the log. When the memtable fills, it's written to disk as an immutable sorted file (an SSTable). Background \term{compaction} merges SSTables, discarding overwritten and deleted entries. Reads check the memtable and then SSTables from newest to oldest, using \term{Bloom filters} to skip files that can't contain the key. Writes are sequential and fast; reads may touch several files; compaction consumes I/O in the background. Used by LevelDB, RocksDB (inside CockroachDB, TiKV, Kafka Streams, and many others), Cassandra and ScyllaDB.
+
+\begin{intuition}[Amplification]
+  Storage engines trade three kinds of amplification: \emph{write amplification} (bytes written to disk per byte of user data), \emph{read amplification} (disk reads per query), and \emph{space amplification} (disk used per byte of live data). B-trees have low read amplification; LSM-trees have low write amplification on random workloads. No design minimises all three.
+\end{intuition}
+
+\section{Distributed file systems}
+
+GFS (2003) and HDFS split files into large chunks or blocks (64--128\,MB), each replicated three times, with a single metadata server (master or NameNode). Clients get chunk locations from the master and stream data directly to and from chunk servers. Writes are pipelined along a chain of replicas. The master's state is kept in memory and logged; a shadow master or standby takes over on failure.
+
+The single master eventually became a scaling bottleneck: GFS's successor at Google, Colossus, distributes metadata across a scalable database (Bigtable, and later Spanner-based systems). Facebook's Tectonic (2021) similarly puts file system metadata in a sharded key-value store, consolidating many separate storage clusters into one multi-tenant system.
+
+\section{Object stores and erasure coding}
+
+Object stores like Amazon S3 (2006), Azure Blob Storage, Google Cloud Storage and the open-source Ceph and MinIO store immutable objects addressed by key, accessed over HTTP. They trade POSIX semantics (no in-place updates or renames of directories) for enormous scale and durability. S3 stores hundreds of trillions of objects and was designed for 99.999999999\% (eleven nines) annual durability. Since December 2020, S3 has provided strong read-after-write consistency for all operations, after years of offering only eventual consistency for some.
+
+At that scale, triple replication is expensive: 200\% storage overhead. \term{Erasure coding} reduces it. A \term{Reed--Solomon} code with parameters $(k, m)$ splits data into $k$ fragments and computes $m$ parity fragments; any $k$ of the $k+m$ fragments suffice to reconstruct the data.
+
+\begin{worked}[Replication versus erasure coding]
+  Store 1\,PB.
+  \begin{itemize}[leftmargin=1.2em]
+    \item 3-way replication: 3\,PB raw, tolerates loss of any 2 copies.
+    \item RS(6,3): 1.5\,PB raw (50\% overhead), tolerates loss of any 3 of 9 fragments.
+    \item RS(10,4): 1.4\,PB raw, tolerates any 4 of 14.
+  \end{itemize}
+  The catch is repair cost: reconstructing one lost fragment in RS(10,4) requires reading 10 fragments, ten times more network traffic than copying one replica. Codes such as Azure's Local Reconstruction Codes (2012) add local parities so common single failures can be repaired from fewer fragments.
+\end{worked}
+
+Large systems spread fragments across racks, rooms and availability zones, so that losing a whole zone loses no data. Many keep recently written, frequently read data replicated and move cold data to erasure coding in the background.
+
+\section{Wide-column and key-value stores}
+
+\paragraph{Bigtable} (2006): a sparse, sorted, multi-dimensional map indexed by (row, column, timestamp). Rows are range-partitioned into \term{tablets} served by tablet servers; data lives in SSTables on GFS, so tablet servers are stateless and a failed one's tablets can be reassigned in seconds. Chubby holds the master lock and tablet locations. HBase is the open-source equivalent.
+
+\paragraph{Dynamo and Cassandra.} Leaderless, consistent hashing, tunable quorums, hinted handoff, read repair and Merkle-tree anti-entropy (\cref{ch:replication,ch:quorums}). Cassandra combined Dynamo's distribution with Bigtable's data model and LSM storage. Amazon's own DynamoDB service (2012), despite the name, uses a different design: partitions replicated with Multi-Paxos, a leader per partition, and optionally strongly consistent reads.
+
+\paragraph{FoundationDB.} An ordered key-value store with strictly serializable transactions, open-sourced by Apple in 2018. It separates transaction processing (a sequencer issuing versions, resolvers checking conflicts optimistically, and log servers) from storage servers, and is famous for its deterministic simulation testing (\cref{ch:reliability}). Apple and Snowflake built major systems on it.
+
+\section{Separating compute and storage}
+
+Traditional databases bundle query processing with local storage. Cloud-native databases split them.
+
+\paragraph{Amazon Aurora} (2014 launch; SIGMOD paper 2017): the database engine (MySQL or PostgreSQL compatible) sends only redo log records over the network to a distributed storage layer, which replicates each 10\,GB segment six ways across three availability zones and applies log records to materialise pages itself. Writes need 4 of 6 acknowledgements, reads 3 of 6, so Aurora survives the loss of a whole zone plus one more node without losing data. The slogan: ``the log is the database.'' Because only log records cross the network, Aurora reported substantially less network I/O than a conventionally replicated MySQL.
+
+\paragraph{Snowflake} (2016 paper): a cloud data warehouse that stores data in columnar files on object storage and runs queries on separately scalable, ephemeral compute clusters, which cache hot data on local SSDs. Multiple independent compute clusters can query the same data without interfering.
+
+\paragraph{Neon, AlloyDB, Socrates} and others apply similar ideas. Disaggregation lets compute scale to zero when idle and storage scale independently, and makes replicas and backups cheap, at the cost of more network round trips on cache misses.
+
+\begin{keyidea}[Storage is the stateful core]
+  In modern architectures, as much as possible is made stateless and disposable (query engines, application servers, even database front ends), and state is concentrated in a few carefully engineered, replicated storage services. Making those few services robust is where most of the hard distributed-systems work goes.
+\end{keyidea}
+
+\section{Backups and disasters}
+
+Replication is not backup. A replicated system faithfully replicates mistakes: a bad migration that drops a table drops it on every replica within milliseconds. Real protection needs point-in-time recovery (snapshots plus archived logs), copies in separate accounts and regions, and regularly tested restores. Two measures express the requirements: the \term{recovery point objective} (RPO), how much recent data you can afford to lose, and the \term{recovery time objective} (RTO), how long restoration may take.
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item B-trees and LSM-trees trade read, write and space amplification.
+    \item Distributed file systems split files into replicated chunks with central metadata, later sharded for scale.
+    \item Object stores use erasure coding to get high durability at low overhead, at the cost of expensive repairs.
+    \item Bigtable, Cassandra, DynamoDB and FoundationDB illustrate different distribution and consistency choices.
+    \item Cloud-native databases separate compute from replicated storage; replication still isn't backup.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item For RS(8,3), what is the storage overhead and how many fragment losses can be tolerated? How many fragments must be read to repair one?
+  \item Aurora uses 6 replicas with write quorum 4 and read quorum 3. Verify that these quorums intersect correctly, and explain how many failures each survives.
+  \item Why do LSM-trees use Bloom filters? Estimate read amplification for a key that doesn't exist with and without them, if there are 10 SSTables.
+\end{exercises}

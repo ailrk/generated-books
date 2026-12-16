@@ -1,0 +1,103 @@
+\chapter{A Short History of Programming Languages}
+\label{ch:history}
+
+\epigraph{The analytical engine weaves algebraic patterns just as the Jacquard loom weaves flowers and leaves.}{Ada Lovelace, 1843}
+
+Programming languages are younger than computers in one sense and older in another. The first electronic machines of the 1940s were programmed by rewiring them or by entering raw numbers. But the ideas underneath programming languages, such as formal rules, symbols and mechanical calculation, go back to logicians of the 1930s and earlier. This chapter is a fast tour; Book~II gives each era its own section.
+
+\section{Before computers (1840s--1940s)}
+
+In 1843 Ada Lovelace published notes on Charles Babbage's never-built Analytical Engine. They include a step-by-step method for computing Bernoulli numbers, often called the first published program, and the remarkable observation that the machine could manipulate any symbols, not just numbers.
+
+The real foundations were laid by logicians. In the 1930s, trying to answer David Hilbert's question of whether mathematics could be decided mechanically, three people independently defined what ``mechanical computation'' means. Alonzo Church invented the \term{lambda calculus} (1932--36), a notation built from functions alone. Alan Turing described his abstract machines (1936). Kurt G\"odel and Jacques Herbrand worked with recursive functions. All three models turned out to compute exactly the same things. That result is the \term{Church--Turing thesis}, and it showed that computation is a natural concept. Each model later became the ancestor of a style of programming: Turing machines of imperative programming, the lambda calculus of functional programming.
+
+\begin{history}[Plankalk\"ul]
+  Konrad Zuse designed a high-level language called Plankalk\"ul (``plan calculus'') in Germany between 1942 and 1945, complete with data structures and assertions. Wartime isolation meant it was not published until 1972 and not implemented until 1975. It was arguably the first high-level programming language, and it had no influence at all.
+\end{history}
+
+\section{Escaping the machine (1949--1959)}
+
+The first programmers wrote numeric machine code. Assemblers, which let people write \texttt{ADD} instead of \texttt{0x01}, came quickly. Grace Hopper's team at Remington Rand built the A-0 system (1952), an early compiler, and later FLOW-MATIC, which used English-like commands for business data.
+
+The decisive step was \term{FORTRAN} (``formula translation''), released by John Backus's team at IBM in 1957. Many experts doubted that a compiler could produce code as fast as a skilled human. The FORTRAN team spent most of their effort on optimisation, and they succeeded: the code was good enough that programmers switched. The economics of computing changed. Programs could now be written in a fraction of the time, and moved between machines.
+
+Two more languages from that decade are still with us in spirit or in fact:
+
+\begin{itemize}
+  \item \term{Lisp} (John McCarthy, 1958), based loosely on the lambda calculus, introduced recursion as a normal way of programming, programs that manipulate programs, and \term{garbage collection}, the automatic reclaiming of memory.
+  \item \term{COBOL} (1959), designed by a committee drawing on Hopper's work, aimed at business data processing with English-like syntax. Hundreds of billions of lines of it were written, and much of it still runs.
+\end{itemize}
+
+\section{The age of theory (1960s)}
+
+\term{ALGOL 60} was designed by an international committee and published in a report that is a landmark of the field. It introduced block structure, lexically scoped variables and recursive procedures, and its syntax was defined with a precise grammar notation, \term{Backus--Naur Form} (BNF). ALGOL was never commercially big, but almost every later mainstream language descends from it; computer scientists say a language is ``ALGOL-like'' as others say a building is Gothic.
+
+The 1960s also produced the questions the rest of this book is about. Peter Landin showed how to explain ALGOL in terms of the lambda calculus (1964--66) and designed a language, ISWIM, that anticipated functional programming. Christopher Strachey and Dana Scott began building a mathematical theory of meaning (\cref{ch:semantics}). Robert Floyd (1967) and Tony Hoare (1969) showed how to prove programs correct. In 1968 Edsger Dijkstra's letter ``Go To Statement Considered Harmful'' started the structured programming movement. Simula 67, from Ole-Johan Dahl and Kristen Nygaard in Norway, introduced classes and objects.
+
+\section{Systems, objects and functions (1970s--1980s)}
+
+The 1970s split into strands that are still recognisable:
+
+\begin{itemize}
+  \item \term{C} (Dennis Ritchie, 1972) was designed to write the Unix operating system. It is small, close to the machine and portable. Its descendants (C++, Java, C\#, JavaScript, Go) dominate industry.
+  \item \term{Smalltalk} (Alan Kay and colleagues at Xerox PARC, 1972--80) made everything an object, communicating by messages, inside a graphical environment.
+  \item \term{Prolog} (Alain Colmerauer and Philippe Roussel, 1972) showed that logic itself could be a programming language.
+  \item \term{ML} (Robin Milner, 1973) began as the scripting language of a theorem prover and introduced \term{type inference}: the compiler works out the types of your program itself.
+  \item \term{Scheme} (Guy Steele and Gerald Sussman, 1975) was a minimal, elegant Lisp, and the language of the influential textbook \emph{Structure and Interpretation of Computer Programs}.
+\end{itemize}
+
+The 1980s brought C++ (Bjarne Stroustrup, 1985), which added Simula's classes to C; Ada (1983), commissioned by the US Department of Defense for safety-critical systems; and Miranda and then Haskell (1990), a committee-designed ``lazy'' functional language. Meanwhile type theory flourished: Per Martin-L\"of's type theory and Thierry Coquand and G\'erard Huet's Calculus of Constructions became the bases of proof assistants.
+
+\section{The web and the managed runtime (1990s--2000s)}
+
+The 1990s were the decade of languages that ran on a \term{virtual machine} and managed memory automatically. Python (Guido van Rossum, 1991), Java (James Gosling at Sun, 1995), JavaScript (Brendan Eich at Netscape, written in about ten days in 1995), Ruby and PHP all appeared within a few years. Java's slogan ``write once, run anywhere'' and its garbage collector brought ideas once seen as academic into the mainstream. C\# (2000) followed from Microsoft. Java's later addition of generics (2004) came from academic work by Philip Wadler and Martin Odersky.
+
+\section{Safety, concurrency and types everywhere (2010--today)}
+
+Since about 2010, three trends have reshaped the field.
+
+First, \term{static types came back}. TypeScript (2012) added types to JavaScript and became one of the most used languages. Python gained type hints. Kotlin, Swift and Scala brought ideas from ML and Haskell (type inference, algebraic data types, pattern matching) into industry.
+
+Second, \term{memory safety became a policy issue}. Mozilla's Rust (1.0 in 2015) achieved memory safety without a garbage collector, using an ownership type system rooted in decades of research (\cref{ch:types}). Microsoft and Google reported that around 70\% of their serious security bugs were memory-safety errors, and from 2022 governments began recommending memory-safe languages.
+
+Third, \term{formal verification became practical}. The CompCert verified C compiler and the seL4 verified operating-system kernel (both around 2009) showed that real systems could be proved correct. Amazon, Microsoft and others began using formal methods at scale. Mathematicians took up the Lean proof assistant, and by the mid-2020s AI systems were learning to write machine-checked proofs.
+
+And from 2021, large language models began writing code. Book~IV discusses what this means for languages and for the people who use them.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[x=0.95cm, y=0.55cm]
+    \draw[thick, ink!60] (0,0) -- (11.4,0);
+    \foreach \x/\yr/\lbl/\h in {
+      0/1936/{$\lambda$-calculus,\\Turing machines}/0.6,
+      1.2/1957/FORTRAN/2.6,
+      2.4/1958/Lisp/0.6,
+      3.6/1960/ALGOL 60/2.6,
+      4.8/1972/{C, Smalltalk,\\Prolog}/0.6,
+      6.0/1973/ML/2.6,
+      7.2/1990/Haskell/0.6,
+      8.4/1995/{Java,\\JavaScript}/2.6,
+      9.6/2012/TypeScript/0.6,
+      10.8/2015/Rust/2.6}{
+      \draw[ink!30] (\x,0) -- (\x,\h);
+      \fill[accent] (\x,0) circle (2.5pt);
+      \node[font=\scriptsize\sffamily\bfseries, anchor=north] at (\x,-0.15) {\yr};
+      \node[font=\scriptsize\sffamily, align=center, anchor=south, fill=white, inner sep=1.5pt] at (\x,\h) {\lbl};
+    }
+  \end{tikzpicture}
+  \caption{A compressed timeline of programming languages.}
+\end{figure}
+
+\begin{keyidea}
+  Ideas in programming languages often take twenty to forty years to travel from a research paper to mainstream use. Garbage collection (Lisp, 1959) went mainstream with Java (1995). Type inference (ML, 1973) arrived in C++ (\texttt{auto}, 2011) and Java (\texttt{var}, 2018). Ownership types (research in the 1990s) went mainstream with Rust (2015). When you read about a strange idea in this book, it may be in your favourite language in 2045.
+\end{keyidea}
+
+\begin{summarybox}
+\begin{itemize}
+  \item The theory of computation (Church, Turing, 1936) predates electronic computers and gave PL its foundations.
+  \item FORTRAN (1957) proved compilers could be practical; Lisp, COBOL and ALGOL followed within three years.
+  \item The 1960s--70s produced the core theory (semantics, program proofs) and the main paradigms.
+  \item The 1990s brought managed runtimes; the 2010s brought types, memory safety and verification into the mainstream.
+  \item Research ideas take decades to reach practice.
+\end{itemize}
+\end{summarybox}

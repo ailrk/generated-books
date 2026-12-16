@@ -1,0 +1,112 @@
+\chapter{Modules, Abstraction and Generic Programming}
+\label{ch:modules}
+
+\epigraph{The connections between modules are the assumptions which the modules make about each other.}{David Parnas, 1972}
+
+Programs with millions of lines can only be built if they are divided into parts that can be understood, written and changed independently. This chapter covers the language mechanisms for that: abstract data types, information hiding, module systems, and the theory of abstraction behind them.
+
+\section{Information hiding}
+
+Parnas's ``On the Criteria to Be Used in Decomposing Systems into Modules'' (1972) argued that each module should hide a \emph{design decision} likely to change, typically a data representation, behind an interface. Clients depend only on the interface, so the hidden decision can change without breaking them. This is the principle behind every module system, class and package.
+
+\section{Abstract data types}
+
+Liskov and Zilles (1974) introduced \term{abstract data types} (ADTs): a type with a hidden representation and a set of operations. Their language CLU enforced the abstraction. Here is a stack in OCaml's module language:
+\begin{lstlisting}[language=ML]
+module type STACK = sig
+  type 'a t                             (* abstract *)
+  val empty : 'a t
+  val push  : 'a -> 'a t -> 'a t
+  val pop   : 'a t -> ('a * 'a t) option
+end
+
+module ListStack : STACK = struct
+  type 'a t = 'a list
+  let empty = []
+  let push x s = x :: s
+  let pop = function [] -> None | x :: s -> Some (x, s)
+end
+\end{lstlisting}
+Outside the module, \texttt{'a ListStack.t} is opaque: clients can't see that it's a list, so they can't depend on it, and the implementation could switch to an array without breaking them.
+
+\section{Existential types}
+
+Mitchell and Plotkin's ``Abstract Types Have Existential Type'' (1985) gave ADTs a type-theoretic explanation. An implementation of stacks of integers is a package
+\[
+  \kw{pack}\ \langle\ty{List}\ \Int,\ (\mathit{empty}, \mathit{push}, \mathit{pop})\rangle\ \kw{as}\ \exists\alpha.\,\alpha\times(\Int\to\alpha\to\alpha)\times(\alpha\to\ty{Option}(\Int\times\alpha))
+\]
+The type says: there exists some representation type $\alpha$, with these operations. A client opens the package and gets a fresh, unknown type $\alpha$:
+\[
+  \inferrule{\hast{\Gamma}{e_1}{\exists\alpha.\,\tau} \\ \hast{\Gamma, \alpha, x{:}\tau}{e_2}{\sigma} \\ \alpha\notin\fv(\sigma)}{\hast{\Gamma}{\kw{open}\ e_1\ \kw{as}\ \langle\alpha, x\rangle\ \kw{in}\ e_2}{\sigma}}
+\]
+The side condition $\alpha\notin\fv(\sigma)$ stops the abstract type from escaping. Existentials can be encoded in System F as $\exists\alpha.\,\tau \equiv \forall\beta.\,(\forall\alpha.\,\tau\to\beta)\to\beta$.
+
+\paragraph{Representation independence.} Parametricity (\cref{ch:poly}) gives a powerful result: if two implementations of an ADT are related by a relation preserved by all operations, then no client can distinguish them (Reynolds 1983; Mitchell 1986). You can replace a list-based stack by an array-based one and \emph{prove} that no client notices.
+
+\section{ML modules}
+
+The ML module system (MacQueen, 1984; formalised by Harper, Lillibridge, Leroy and others in the 1990s) is the most sophisticated module system in wide use:
+\begin{itemize}
+  \item \term{Structures} are modules: collections of types, values and submodules.
+  \item \term{Signatures} are module types: interfaces.
+  \item \term{Functors} are functions from modules to modules:
+\begin{lstlisting}[language=ML]
+module type ORDERED = sig type t val compare : t -> t -> int end
+module MakeSet (O : ORDERED) : sig
+  type elt = O.t
+  type t
+  val empty : t   val add : elt -> t -> t   val mem : elt -> t -> bool
+end = struct ... end
+module IntSet = MakeSet (struct type t = int let compare = compare end)
+\end{lstlisting}
+  \item \term{Sharing constraints} (\texttt{with type elt = O.t}) control which type identities are visible, so that, for instance, two sets built from the same ordering are recognised as compatible.
+\end{itemize}
+The theory involves \term{translucent sums} and \term{manifest types} (Harper and Lillibridge 1994; Leroy 1994): signatures that reveal some type equalities and hide others. A long-standing question was whether ML modules are ``really'' just System F with existentials. Rossberg, Russo and Dreyer's F-ing modules (2010) showed they can be elaborated into System F$\omega$.
+
+\paragraph{First-class and recursive modules.} Packaging modules as values (OCaml's first-class modules, 2010) and allowing mutually recursive modules (Russo 2001; Dreyer 2007) are long-studied extensions.
+
+\section{Type classes versus modules}
+
+Haskell's type classes (\cref{ch:poly}) and ML's modules overlap: both provide interfaces and implementations. Modules are explicit and allow several implementations of the same interface for one type (two different orderings on integers); type classes are implicit and resolve a unique instance per type (``coherence''), which is convenient but forbids that. Dreyer, Harper, Chakravarty and Keller's ``Modular Type Classes'' (2007) and Scala's implicits explore the space between. Rust's traits are type classes with coherence enforced by the \term{orphan rule}: you may implement a trait for a type only in the crate defining one of them.
+
+\section{Packages, namespaces and linking}
+
+In mainstream languages, modules are often weaker:
+\begin{itemize}
+  \item \textbf{Namespaces} (C++, C\#) only organise names.
+  \item \textbf{Packages} (Java, Go) add visibility control (\texttt{public}, package-private, Go's capitalised exports).
+  \item \textbf{Header files} (C) separate interface from implementation only by convention; the preprocessor textually includes them. C++20 modules finally address this.
+  \item \textbf{Java's module system} (JPMS, Java 9, 2017) added explicit exports and dependencies to tame the classpath.
+\end{itemize}
+\term{Separate compilation} (compile each module once, link later) needs interfaces precise enough to type-check clients without the implementation. Cardelli's ``Program Fragments, Linking, and Modularization'' (1997) formalised this.
+
+\section{Generic programming}
+
+Generic programming means writing algorithms once for many data types. Approaches include:
+\begin{itemize}
+  \item \textbf{Parametric polymorphism with interfaces}: Java/C\# generics with bounds, Rust traits, Haskell type classes.
+  \item \textbf{C++ templates and the STL} (Stepanov and Lee, 1994): algorithms parameterised by iterator \emph{concepts}, compiled by monomorphisation. Concepts became a language feature in C++20 after a twenty-year effort.
+  \item \textbf{Datatype-generic programming}: write functions like equality, serialisation or traversal once for all algebraic data types, by viewing every type as built from sums and products (\cref{ch:data}). Haskell's \texttt{GHC.Generics}, Scrap Your Boilerplate (L\"ammel and Peyton Jones, 2003), Rust's \texttt{derive} macros and Scala's Mirror are examples.
+\end{itemize}
+
+\section{Abstraction and its leaks}
+
+Joel Spolsky's ``Law of Leaky Abstractions'' (2002) observes that all non-trivial abstractions leak: performance, failure modes or resource use reveal the implementation. A language can enforce \emph{type} abstraction, but timing, memory consumption and exceptions remain observable. Language-based security researchers study \term{full abstraction} of compilation (\cref{ch:compilers}): whether abstractions in the source language remain abstractions in compiled code, where an attacker can write arbitrary machine code.
+
+\begin{summarybox}
+\begin{itemize}
+  \item Information hiding (Parnas) and ADTs (Liskov) are the basis of modularity.
+  \item Abstract types are existential types; parametricity proves representation independence.
+  \item ML modules have structures, signatures, functors and sharing constraints; they elaborate into F$\omega$.
+  \item Type classes and modules overlap; coherence is the key difference.
+  \item Mainstream packages and namespaces are weaker; separate compilation needs precise interfaces.
+  \item Generic programming ranges from bounded generics to datatype-generic programming.
+\end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Write the stack ADT as an existential type in System F notation and encode it with universal quantifiers.
+  \item Give two implementations of a counter ADT (increment, read): one using an integer, one using a list of units. Define a relation between them and argue no client can tell them apart.
+  \item Why must an abstract type not escape the scope of $\kw{open}$? Give a program that would break abstraction otherwise.
+  \item Write a functor that takes a module with a monoid (a type, an identity and an associative operation) and produces a function that folds a list with it.
+\end{exercises}

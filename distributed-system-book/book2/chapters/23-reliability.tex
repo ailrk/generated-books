@@ -1,0 +1,91 @@
+\chapter{Reliability Engineering, Observability and Testing}
+\label{ch:reliability}
+
+\epigraph{Hope is not a strategy.}{Traditional SRE saying}
+
+Designing a correct protocol is only the beginning. A real system must be deployed, observed, changed safely thousands of times a year, and tested against failures that are rare individually but certain collectively. This chapter covers the practices that make that possible: service level objectives and error budgets, observability, safe deployment, and the testing techniques, from chaos engineering to formal verification, that find bugs before users do.
+
+\section{Service level objectives}
+
+\begin{description}[leftmargin=1.2em, style=nextline]
+  \item[SLI (indicator)] A measured quantity: the fraction of requests served successfully in under 300\,ms, measured at the load balancer.
+  \item[SLO (objective)] A target for an SLI over a window: 99.9\% over 28 days.
+  \item[SLA (agreement)] A contract with customers specifying consequences (usually service credits) if a promised level is missed. SLAs are typically looser than internal SLOs.
+\end{description}
+
+The \term{error budget} is $1 - \text{SLO}$. At 99.9\% over 28 days, the budget is 0.1\% of requests, or about 40 minutes of total outage. Google's SRE practice ties release velocity to the budget: while budget remains, teams ship freely; when it's exhausted, they freeze risky changes and invest in reliability. This turns an argument about values (``move fast'' versus ``be careful'') into a shared, measurable quantity.
+
+\begin{worked}[Burn-rate alerting]
+  Alerting on every error wakes people needlessly; alerting on monthly SLO violation is too late. \term{Burn rate} is how fast the budget is consumed relative to plan: a burn rate of 1 uses exactly the budget over the window. For a 99.9\% SLO, an error rate of 1.44\% means a burn rate of 14.4, which would exhaust a 30-day budget in about 2 days. A common policy: page if the burn rate exceeds 14.4 over both the last hour and the last 5 minutes (2\% of the budget spent in an hour, and still happening); open a ticket if it exceeds 1 over three days.
+\end{worked}
+
+\section{Observability}
+
+\paragraph{Metrics} are numeric time series: request rate, error rate, latency histograms, saturation (queue lengths, CPU). Two popular checklists: Brendan Gregg's \term{USE} method for resources (utilisation, saturation, errors) and Tom Wilkie's \term{RED} method for services (rate, errors, duration). Latency should be recorded as histograms, so percentiles can be computed across many servers; averaging per-server percentiles is mathematically meaningless.
+
+\paragraph{Logs} record discrete events. Structured logs (key--value or JSON) can be queried; free text mostly can't. Every log line about a request should carry its trace ID.
+
+\paragraph{Traces} follow one request across services. Each service records a \term{span} (operation name, start, duration, parent span), and propagates trace context in request headers. Google's Dapper (2010) showed tracing could run in production with low overhead by sampling; Zipkin, Jaeger and the vendor-neutral \textbf{OpenTelemetry} standard followed. Traces answer questions metrics can't: why was \emph{this} request slow?
+
+\begin{pitfall}[Monitoring from the inside only]
+  If the monitoring system runs on the same infrastructure as the service, an outage can blind both. Effective monitoring includes \term{black-box probes} from outside (synthetic requests from other regions or providers) and dependencies kept deliberately independent of what they monitor. AWS's status page famously depended on S3 during the 2017 S3 outage.
+\end{pitfall}
+
+\section{Safe change}
+
+Most outages are triggered by changes: code deploys, configuration pushes, infrastructure maintenance. Practices that reduce the risk:
+\begin{itemize}
+  \item \textbf{Progressive rollout}: deploy to one machine, then a small percentage (a \term{canary}), then one zone, then one region, then everywhere, with automated checks between stages and automatic rollback on regression.
+  \item \textbf{Configuration as code}, with review and the same staged rollout as binaries. Many major outages (the 2024 CrowdStrike incident, several Cloudflare outages) came from configuration or data files pushed globally at once, bypassing the caution applied to code.
+  \item \textbf{Feature flags} to decouple deployment from activation, so a change can be turned off in seconds.
+  \item \textbf{Cell-based architecture}: divide a service into independent, identical \term{cells}, each serving a subset of customers, so a bad change or a poison request affects only one cell. AWS uses this widely, combined with \term{shuffle sharding}, assigning each customer to a random small subset of resources, so two customers rarely share the same full set and one noisy customer can't take down others.
+\end{itemize}
+
+\section{Incident response and postmortems}
+
+During an incident, a clear structure helps: an \term{incident commander} coordinates, separate people investigate and communicate, and the first priority is mitigation (roll back, fail over, shed load), not root-causing. Afterwards, a blameless postmortem documents the timeline, impact, contributing factors and action items (\cref{ch:people}).
+
+\section{Testing distributed systems}
+
+Ordinary unit tests rarely exercise the interleavings of messages, crashes and timeouts that cause distributed bugs. A 2014 study by Ding Yuan and colleagues of 198 user-reported failures in Cassandra, HBase, HDFS, MapReduce and Redis found that most catastrophic failures could be reproduced with three or fewer nodes, and that 92\% of catastrophic failures resulted from incorrect handling of errors that the software had explicitly signalled, often in error-handling code that was trivially wrong (empty catch blocks, ``TODO'' comments). Simple testing of error-handling paths would have caught many of them.
+
+\paragraph{Fault injection and chaos engineering.} Netflix's Chaos Monkey (built in 2010, open-sourced in 2012) randomly terminated production instances; later tools injected latency, failed whole regions (Chaos Kong), and targeted specific requests. Chaos engineering, as a discipline, runs controlled experiments in production: define steady state, hypothesise it continues under a fault, inject the fault in a limited blast radius, and look for differences.
+
+\paragraph{Jepsen.} Kyle Kingsbury's Jepsen framework runs a database on a cluster, has clients perform operations while a \emph{nemesis} injects partitions, clock skew, crashes and pauses, records the history, and checks it against a consistency model (\cref{ch:consistency}). Since 2013 Jepsen analyses have found safety violations in dozens of widely used systems, including MongoDB, Elasticsearch, Cassandra, Redis, etcd, CockroachDB, PostgreSQL's serializable mode, and more; many led to fixes and clearer documentation.
+
+\paragraph{Deterministic simulation testing.} FoundationDB's team built their database so that the entire cluster, including network, disks and clocks, could run in a single-threaded simulator driven by a seeded random number generator. The simulator injects failures far more aggressively than reality, and any failure can be reproduced exactly from its seed. Will Wilson's 2014 talk on this approach was hugely influential; companies such as TigerBeetle, Antithesis (which offers deterministic simulation as a service for arbitrary software) and others have built on it.
+
+\paragraph{Model checking and formal specification.} TLA+, created by Lamport, lets engineers specify a system's design as a state machine and check, with the TLC model checker, that every reachable state satisfies invariants. In ``How Amazon Web Services Uses Formal Methods'' (2015), Chris Newcombe and colleagues described finding subtle bugs in DynamoDB, S3 and other designs, including one requiring 35 steps to reproduce, which testing would almost certainly have missed. P (from Microsoft, used at AWS), lightweight model checking of real implementations, and fully verified systems (IronFleet, Verdi; see Book~III) extend the spectrum.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}
+    \draw[-{Stealth}, thick, ink!60] (0,0) -- (10,0);
+    \node[font=\scriptsize\sffamily, anchor=north west, ink!70] at (0,-0.15) {cheap, shallow};
+    \node[font=\scriptsize\sffamily, anchor=north east, ink!70] at (10,-0.15) {expensive, deep};
+    \foreach \x/\l in {0.6/unit tests, 2.3/integration, 3.9/chaos, 5.4/Jepsen, 7.0/simulation, 8.4/model checking, 9.6/proof} {
+      \fill[accent] (\x,0) circle (2pt); \node[font=\scriptsize\sffamily, anchor=south, rotate=30] at (\x,0.15) {\l};
+    }
+  \end{tikzpicture}
+  \caption{A spectrum of assurance techniques for distributed systems.}
+\end{figure}
+
+\begin{keyidea}[Test the design and the implementation]
+  Model checking finds bugs in designs; simulation, Jepsen and chaos testing find bugs in implementations and deployments. Serious systems use several of these, because each sees failures the others miss.
+\end{keyidea}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item SLIs, SLOs and error budgets make reliability measurable and tie it to release velocity; burn-rate alerts page on fast budget consumption.
+    \item Observability combines metrics (USE/RED, histograms), structured logs and distributed traces; monitor from outside too.
+    \item Progressive rollouts, configuration discipline, feature flags, cells and shuffle sharding limit the blast radius of changes.
+    \item Most catastrophic failures come from mishandled errors and are reproducible on a few nodes.
+    \item Chaos engineering, Jepsen, deterministic simulation and formal methods each find different classes of bugs.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item A service has a 99.95\% SLO over 30 days and receives 100 million requests in that period. How many failed requests does the error budget allow? What burn rate corresponds to a 2\% error rate?
+  \item Why can't you average p99 latencies from 50 servers to get the fleet's p99? Construct a small counterexample.
+  \item With shuffle sharding, 100 workers, and each customer assigned 5 random workers, what is the probability that two specific customers share all 5 workers?
+\end{exercises}

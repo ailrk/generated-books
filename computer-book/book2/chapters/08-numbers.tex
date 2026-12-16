@@ -1,0 +1,125 @@
+\chapter{Representing Numbers}
+\label{ch:numbers}
+
+\epigraph{Floating-point arithmetic is considered an esoteric subject by many people.}{David Goldberg, 1991}
+
+Computers compute with bit patterns, and how a number is mapped to bits decides what arithmetic costs, what can go wrong, and what hardware looks like. Choices made here in the 1960s and 1980s still cause bugs today, and the AI boom has reopened the question, with new formats only four or even fewer bits wide. This chapter covers integers, floating point, and the low-precision revolution.
+
+\section{Unsigned and signed integers}
+
+An $n$-bit unsigned integer represents $\sum_{i=0}^{n-1} b_i 2^i$, values $0$ to $2^n-1$. Arithmetic is modulo $2^n$: adding 1 to the largest value wraps to 0. For signed integers, early machines tried \emph{sign-magnitude} (one bit for the sign) and \emph{ones' complement} (negate by flipping all bits); both have two zeros and need special adder logic. Nearly all modern machines use \term{two's complement}: the top bit has weight $-2^{n-1}$ instead of $+2^{n-1}$. So in 8 bits, \texttt{11111111} is $-128+127=-1$, and the range is $-128$ to $127$.
+
+Two's complement's virtue is that addition, subtraction and multiplication (low half) are \emph{identical} bit operations for signed and unsigned numbers. Negation is ``flip the bits and add 1''. The hardware needs one adder.
+
+\begin{pitfall}[Overflow is real]
+  On 4 June 1996, Ariane 5 flight 501 veered off course and self-destructed 37 seconds after launch. Inertial reference software, reused from Ariane 4, converted a 64-bit floating-point horizontal velocity into a 16-bit signed integer; Ariane 5's greater velocity overflowed it, the exception shut down both (identical) reference units, and the flight computer interpreted diagnostic data as flight data. The Year 2038 problem is similar: Unix time counted in signed 32-bit seconds since 1970 overflows on 19 January 2038.
+\end{pitfall}
+
+\section{Fixed point}
+
+To represent fractions, a fixed-point format assigns some bits to the fraction: a Q8.8 number is a 16-bit integer divided by 256. Fixed point is simple and fast and remains standard in digital signal processing and cheap microcontrollers without floating-point hardware. Its weakness is range: you must know in advance how big numbers get.
+
+\section{Floating point}
+
+Floating point is binary scientific notation: a number is $(-1)^s\times 1.f \times 2^{e-\text{bias}}$, with sign bit $s$, exponent field $e$, and fraction (mantissa) $f$. The leading 1 is implicit, saving a bit.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[x=0.26cm]
+    \draw[fill=accent!25] (0,0) rectangle (1,0.6); \node[font=\scriptsize] at (0.5,0.3) {s};
+    \draw[fill=accent2!20] (1,0) rectangle (9,0.6); \node[font=\scriptsize] at (5,0.3) {exponent (8)};
+    \draw[fill=accent3!15] (9,0) rectangle (32,0.6); \node[font=\scriptsize] at (20.5,0.3) {fraction (23)};
+    \node[font=\sffamily\small, anchor=east] at (-0.5,0.3) {FP32};
+    \begin{scope}[yshift=-0.9cm]
+    \draw[fill=accent!25] (0,0) rectangle (1,0.6);
+    \draw[fill=accent2!20] (1,0) rectangle (9,0.6); \node[font=\scriptsize] at (5,0.3) {exp (8)};
+    \draw[fill=accent3!15] (9,0) rectangle (16,0.6); \node[font=\scriptsize] at (12.5,0.3) {frac (7)};
+    \node[font=\sffamily\small, anchor=east] at (-0.5,0.3) {BF16};
+    \end{scope}
+    \begin{scope}[yshift=-1.8cm]
+    \draw[fill=accent!25] (0,0) rectangle (1,0.6);
+    \draw[fill=accent2!20] (1,0) rectangle (6,0.6); \node[font=\scriptsize] at (3.5,0.3) {exp (5)};
+    \draw[fill=accent3!15] (6,0) rectangle (16,0.6); \node[font=\scriptsize] at (11,0.3) {frac (10)};
+    \node[font=\sffamily\small, anchor=east] at (-0.5,0.3) {FP16};
+    \end{scope}
+    \begin{scope}[yshift=-2.7cm]
+    \draw[fill=accent!25] (0,0) rectangle (1,0.6);
+    \draw[fill=accent2!20] (1,0) rectangle (5,0.6); \node[font=\scriptsize] at (3,0.3) {e (4)};
+    \draw[fill=accent3!15] (5,0) rectangle (8,0.6); \node[font=\scriptsize] at (6.5,0.3) {f (3)};
+    \node[font=\sffamily\small, anchor=east] at (-0.5,0.3) {FP8 E4M3};
+    \end{scope}
+  \end{tikzpicture}
+  \caption{Floating-point formats. More exponent bits give range; more fraction bits give precision.}
+\end{figure}
+
+\subsection{IEEE 754}
+Before 1985, every manufacturer had its own floating point, with different rounding, ranges and quirks; numerical programs behaved differently on IBM, DEC and Cray machines, and some machines' arithmetic violated basic identities. William Kahan of Berkeley, working with Intel on its 8087 coprocessor, led the effort that produced IEEE~754 (1985). Its key features:
+
+\begin{itemize}
+  \item \textbf{Correct rounding}: each basic operation ($+,-,\times,\div,\sqrt{}$) gives the exactly rounded result of the true value. Results are reproducible across conforming machines.
+  \item \textbf{Special values}: $\pm\infty$ for overflow, NaN (``not a number'') for invalid operations like $0/0$, signed zeros.
+  \item \textbf{Subnormal numbers} that fill the gap near zero, so that $x-y=0$ only if $x=y$ (``gradual underflow'', the most controversial feature).
+\end{itemize}
+
+Kahan received the 1989 Turing Award for this work. Double precision (FP64: 11 exponent bits, 52 fraction bits) gives about 16 significant decimal digits and range up to $10^{308}$; single precision (FP32) about 7 digits.
+
+\begin{worked}[Machine epsilon and catastrophic cancellation]
+  In FP32, the spacing between 1 and the next number is $2^{-23}\approx1.2\times10^{-7}$. Compute $(1+10^{-8})-1$: the sum rounds to exactly 1, so the answer is 0, an error of 100\%. More subtly, the quadratic formula $(-b+\sqrt{b^2-4ac})/2a$ loses almost all precision when $b^2\gg4ac$, because two nearly equal numbers are subtracted. Rewriting it as $2c/(-b-\sqrt{b^2-4ac})$ avoids the cancellation. Numerical analysts spend careers on such rewrites.
+\end{worked}
+
+\begin{pitfall}[Floating-point addition is not associative]
+  $(a+b)+c$ and $a+(b+c)$ can differ, because each addition rounds. Summing a list in a different order, for instance across a different number of parallel threads, can change the result. This makes parallel numerical code subtly non-reproducible, a recurring headache in scientific computing and in training neural networks.
+\end{pitfall}
+
+\begin{history}[The Pentium FDIV bug]
+  In 1994 Thomas Nicely, a mathematics professor computing sums of reciprocals of twin primes, noticed Intel's new Pentium got some divisions wrong in the fourth significant digit. Five entries missing from a lookup table in the SRT division unit caused it. Intel initially offered replacements only to users who could prove they needed accurate division; the public outcry forced a full recall costing \$475 million. The episode pushed Intel and others to invest heavily in formal verification of arithmetic units.
+\end{history}
+
+\section{The low-precision revolution}
+
+Neural networks tolerate noise. Training needs enough range for gradients that span many orders of magnitude, but not much precision; inference needs even less. Since multiplier area grows roughly with the square of the mantissa width, and memory traffic grows linearly with bits per number, shrinking formats pays twice.
+
+\begin{itemize}
+  \item \textbf{FP16} (IEEE half precision) has limited range, so training needs ``loss scaling'' to keep small gradients from underflowing.
+  \item \textbf{BF16} (``brain floating point'', Google, introduced with TPUv2 around 2017) keeps FP32's 8-bit exponent and chops the fraction to 7 bits; it's a drop-in replacement for FP32 in training and is now ubiquitous.
+  \item \textbf{FP8} (E4M3 and E5M2 variants, standardised by Nvidia, Arm and Intel in 2022) for training and inference on Hopper-generation and later hardware.
+  \item \textbf{INT8 and INT4} with per-channel or per-group scale factors, for inference.
+  \item \textbf{Microscaling formats} (MX, an Open Compute Project standard of 2023): blocks of, say, 32 values share one 8-bit exponent while each value has only 4--8 bits (MXFP4, MXFP6). Nvidia's Blackwell generation added FP4 tensor cores with a similar block-scaled format (NVFP4).
+\end{itemize}
+
+\begin{industry}[Marketing flops]
+  Accelerator spec sheets quote peak throughput at the lowest precision supported, often with ``sparsity'' (skipping zeros) included. The same chip may advertise roughly 2 to 4 times more FP8 operations per second than BF16, and twice again at FP4. When comparing chips, or a chip with a supercomputer's FP64 rating, check the precision; an AI ``exaflop'' at FP4 is a very different thing from the FP64 exaflop that the Frontier supercomputer achieved in 2022.
+\end{industry}
+
+\section{Other representations}
+
+\begin{itemize}
+  \item \textbf{Decimal floating point} (IEEE 754-2008) for finance, where $0.1$ must be exact; IBM mainframes implement it in hardware.
+  \item \textbf{Arbitrary precision} integers and rationals in software (GMP, Python's integers), essential for cryptography and computer algebra.
+  \item \textbf{Posits} (John Gustafson, 2017) use a variable-length exponent field to allocate more precision near 1; proposed as a replacement for IEEE floats, with some research hardware.
+  \item \textbf{Logarithmic number systems} represent numbers by their logarithms, making multiplication an addition.
+  \item \textbf{Interval arithmetic} computes guaranteed bounds, used in verified numerics.
+\end{itemize}
+
+\begin{keyidea}
+  Two's complement makes signed integer arithmetic free; IEEE 754 made floating point reproducible and well-behaved; and the needs of AI have driven a rapid march to 16-, 8- and 4-bit formats with shared scale factors, trading precision for throughput and memory bandwidth.
+\end{keyidea}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Two's complement lets one adder handle signed and unsigned arithmetic; overflow wraps silently.
+    \item Fixed point is simple but has limited range.
+    \item IEEE 754 floating point provides correct rounding, infinities, NaNs and subnormals.
+    \item Rounding causes cancellation and non-associativity; numerical analysis manages them.
+    \item AI uses BF16, FP8, INT8, FP4 and block-scaled formats; spec-sheet flops depend on precision.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Write $-37$ in 8-bit two's complement. Add it to $50$ and check the result.
+  \item What is the largest finite FP16 value? The smallest positive normal value?
+  \item Give an example of three FP32 numbers where $(a+b)+c\neq a+(b+c)$.
+  \item A model has 70 billion parameters. How much memory do its weights take in FP32, BF16, FP8 and 4-bit formats?
+  \item Why does BF16 need no loss scaling while FP16 often does?
+  \item $\star$ Kahan summation keeps a running compensation term to reduce rounding error. Look up the algorithm and explain why it works.
+\end{exercises}

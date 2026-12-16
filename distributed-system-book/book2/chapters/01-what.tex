@@ -1,0 +1,101 @@
+\chapter{What Is a Distributed System?}
+\label{ch:what}
+
+\epigraph{A distributed system is one in which the failure of a computer you didn't even know existed can render your own computer unusable.}{Leslie Lamport, 1987}
+
+This chapter sets up the vocabulary for the rest of the book. We define distributed systems carefully, look at the reasons for building them and the properties we want from them, and meet the three facts that make the subject hard: partial failure, unbounded delay, and the absence of shared state or a shared clock.
+
+\section{Definition}
+
+A \term{distributed system} is a set of \term{processes} (also called nodes) that run concurrently, do not share memory, communicate only by passing messages over a network, and fail independently. Taken together, they provide a service that should appear to its clients as a single, coherent system.
+
+The definition is deliberately abstract. A process might be a server in a data centre, a phone, a virtual machine, a container, or a thread in a program that talks to other threads only through queues. A ``network'' might be a fibre between continents, a rack switch, or a bus between chips on the same board. What makes something a distributed system is not geography but the combination of \emph{no shared memory} and \emph{independent failure}.
+
+\begin{intuition}[Concurrency versus distribution]
+  A multithreaded program on one machine is concurrent but not, usually, distributed. Its threads share memory, so one thread can directly see what another wrote, and if the machine dies, all threads die together. In a distributed system, each process sees others only through messages that may be delayed or lost, and some processes may die while others carry on. Those two differences change everything.
+\end{intuition}
+
+\section{Why distribute?}
+
+Book~I listed four motivations. They are worth restating more carefully, because they pull a design in different directions.
+
+\paragraph{Scalability.} A system is \term{scalable} if adding resources lets it handle proportionally more load. We distinguish load in several dimensions: data volume, request rate, and the computational cost per request. Distribution helps with all three, but only if work can be divided so that machines don't spend most of their time coordinating.
+
+\paragraph{Fault tolerance.} A system is \term{fault tolerant} if it continues to provide correct service despite the failure of some components. The usual technique is \term{redundancy}: replicas of data, spare capacity, alternative routes.
+
+\paragraph{Low latency.} Latency is bounded below by physics. The speed of light in fibre is about two-thirds of its speed in vacuum, roughly 200{,}000\,km/s, or 5\,$\mu$s per kilometre. A transatlantic round trip of 11{,}000\,km takes at least 55\,ms, and real routes are longer. Serving users quickly worldwide means putting replicas near them.
+
+\paragraph{Geography and administration.} Some systems span organisations or jurisdictions: payment networks, the domain name system, email. No single party controls the whole, and the parts must cooperate under different administrators, policies and trust assumptions.
+
+\begin{worked}[Why one machine is not enough]
+  Suppose a service stores 2 billion user profiles of 10\,KB each: 20\,TB. A large server might hold that on local NVMe drives. Now suppose it must serve 2 million reads per second at peak, and each read touches 3 random 4\,KB pages. That's 6 million random I/Os per second. A fast NVMe drive can sustain perhaps 1 million random reads per second, so we already need several drives, and the network card must carry $2\times10^6 \times 10\,\text{KB} = 20$\,GB/s, which is 160\,Gb/s, at the edge of what one server's network interface can do. Add the requirement to survive a machine failure without downtime, and we need at least two copies on two machines anyway. Distribution isn't a luxury here; it's arithmetic.
+\end{worked}
+
+\section{What we want: properties}
+
+We describe what a system should do in terms of properties.
+
+\begin{description}[leftmargin=1.2em, style=nextline]
+  \item[Safety] ``Nothing bad ever happens.'' Two clients never both hold the same lock; a committed transaction is never lost; replicas never decide different values. A safety property, if violated, is violated at some specific moment, and you can point to the step where it went wrong.
+  \item[Liveness] ``Something good eventually happens.'' Every request eventually gets a response; a leader is eventually elected. A liveness violation can never be pinned to a single moment, because ``eventually'' might still come.
+  \item[Availability] The fraction of time, or of requests, for which the system responds correctly. Usually expressed in ``nines'' (\cref{ch:reliability}).
+  \item[Performance] Throughput (operations per second) and latency (time per operation), especially the \emph{distribution} of latency, not just its average (\cref{ch:numbers}).
+\end{description}
+
+The distinction between safety and liveness is due to Leslie Lamport (1977), and was made mathematically precise by Bowen Alpern and Fred Schneider in 1985: every property of executions is the intersection of a safety property and a liveness property. In practice the distinction tells you where to spend effort. Safety must hold in every execution, however unlucky; we usually accept that liveness holds only when the network behaves reasonably.
+
+\section{Transparency, and its limits}
+
+Early distributed-systems research aimed for \term{transparency}: hiding the fact that the system is distributed. Location transparency means you don't know where a resource lives; replication transparency means you don't know there are copies; failure transparency means you don't notice failures.
+
+Full transparency turns out to be impossible, and trying for it can be harmful. In 1994 Jim Waldo and colleagues at Sun published ``A Note on Distributed Computing,'' arguing that remote calls are fundamentally different from local ones in latency, memory access, partial failure, and concurrency, and that systems which try to make them look identical (as some object-oriented RPC frameworks did) produce programs that break badly under real conditions. Modern practice keeps distribution visible in interfaces: calls that may fail return errors, carry timeouts, and are designed to be retried safely.
+
+\begin{pitfall}[``It's just a function call'']
+  Remote procedure calls look like function calls in code, but a function call never takes a second to return because a switch in another building is overloaded, and never half-succeeds. Code that treats remote calls like local ones (no timeout, no retry policy, no handling of ambiguous failure) is the single most common source of cascading outages.
+\end{pitfall}
+
+\section{The three hard facts}
+
+Almost every difficulty in the rest of this book traces back to three facts.
+
+\begin{enumerate}
+  \item \textbf{Partial failure.} Some components fail while others continue. A process cannot reliably tell whether another process has failed or is merely slow.
+  \item \textbf{Unbounded delay.} Messages may be delayed by an amount we cannot bound in advance, or lost. Processes may pause (for garbage collection, virtual machine migration, or swapping) for arbitrary periods.
+  \item \textbf{No global state, no global clock.} Each process knows only its own state and the messages it has received. Clocks on different machines disagree, so physical timestamps can't reliably order events.
+\end{enumerate}
+
+\Cref{ch:models} turns these facts into precise \emph{system models} that let us say exactly what an algorithm assumes. Much of the theory of distributed computing consists of results of the form: ``under model $M$, problem $P$ can be solved with cost $C$'' or ``under model $M$, problem $P$ cannot be solved at all.''
+
+\section{A map of the book}
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[node distance=0.6cm and 0.5cm, every node/.style={font=\sffamily\scriptsize}]
+    \node[blk, minimum width=2.4cm, fill=paperbox] (m) {System models\\(Part II)};
+    \node[blk, minimum width=2.4cm, right=of m, fill=bluebox] (t) {Time \& order\\(Part III)};
+    \node[blk, minimum width=2.4cm, right=of t, fill=greenbox] (r) {Replication \&\\consistency (IV)};
+    \node[blk, minimum width=2.4cm, below=of r, fill=accent!12] (a) {Consensus\\(Part V)};
+    \node[blk, minimum width=2.4cm, left=of a, fill=accent!12] (x) {Transactions\\(Part VI)};
+    \node[blk, minimum width=2.4cm, left=of x, fill=ink!8] (s) {Real systems\\(Part VII)};
+    \draw[arr] (m) -- (t); \draw[arr] (t) -- (r); \draw[arr] (r) -- (a);
+    \draw[arr] (a) -- (x); \draw[arr] (x) -- (s);
+    \draw[arr, ink!35] (m) -- (s);
+  \end{tikzpicture}
+  \caption{How the parts of this book build on one another.}
+\end{figure}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item A distributed system is a set of processes with no shared memory, communicating by messages and failing independently.
+    \item We distribute for scalability, fault tolerance, latency and administrative reasons; often the arithmetic leaves no choice.
+    \item Properties divide into safety (nothing bad happens) and liveness (something good eventually happens).
+    \item Full transparency is unattainable; good designs keep distribution visible in interfaces.
+    \item Partial failure, unbounded delay, and the absence of global state and time are the three hard facts.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Classify each property as safety or liveness: (a) ``at most one process is leader in any term''; (b) ``every request eventually receives a response''; (c) ``a read never returns a value that was never written''; (d) ``if the network stops losing messages, a leader is eventually elected.''
+  \item Light in fibre travels about 200\,km per millisecond. What is the minimum round-trip time between New York and Singapore (about 15{,}300\,km great-circle distance)? Why will the real figure be higher?
+  \item Give an example of a system that is concurrent but not distributed, and one that is distributed but runs entirely on one physical machine.
+\end{exercises}

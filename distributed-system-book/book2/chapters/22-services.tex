@@ -1,0 +1,83 @@
+\chapter{Services, Coordination and Orchestration}
+\label{ch:services}
+
+\epigraph{Any organization that designs a system will produce a design whose structure is a copy of the organization's communication structure.}{Melvin Conway, 1968}
+
+Most software today is built as a set of networked services running on a shared cluster. This chapter covers the architecture of service-based systems, the coordination services they depend on, cluster managers such as Borg and Kubernetes, service meshes, and the resilience patterns that keep services from dragging each other down.
+
+\section{Service-oriented architecture and microservices}
+
+A \term{service} owns a piece of functionality and its data, and exposes it only through a network API. Amazon moved to this model in the early 2000s; Netflix, Uber and others popularised the term \term{microservices} in the 2010s for fine-grained services, each owned by a small team and deployed independently.
+
+Conway's law, quoted above, explains much of the appeal: service boundaries follow team boundaries, letting teams work and release independently. The costs are the subject of this whole book: every cross-service call can fail or be slow, data is spread across many stores without cross-service transactions, and understanding the system requires distributed tracing. A common heuristic is to start with a well-structured monolith and extract services where team or scaling boundaries demand them.
+
+\begin{pitfall}[Synchronous call chains]
+  If service A synchronously calls B, which calls C, which calls D, then A's availability is at most the product of all four, and its latency the sum. Deep synchronous chains are a major source of fragility. Alternatives: cache or replicate the data A needs, call in parallel rather than in series, or move work to asynchronous events.
+\end{pitfall}
+
+\section{Coordination services}
+
+Distributed applications need a few primitives that require consensus: leader election, distributed locks, configuration that everyone sees consistently, service discovery, and membership. Rather than every application implementing Paxos, they use a shared \term{coordination service}.
+
+\paragraph{Chubby} (Burrows, 2006) is Google's lock service: a small Paxos-replicated file system with advisory locks, used by GFS and Bigtable to elect masters and store bootstrap metadata. Its paper's lessons: developers want a lock service rather than a consensus library because it's easier to integrate; coarse-grained locks held for hours or days work best; and clients cache aggressively, with the server invalidating caches before modifying data.
+
+\paragraph{ZooKeeper} (Hunt, Konar, Junqueira and Reed, 2010), from Yahoo, provides a hierarchical namespace of small data nodes (\texttt{znodes}) with \term{ephemeral} nodes that vanish when the client's session ends, \term{sequential} nodes with auto-incrementing suffixes, and \term{watches} that notify clients of changes. From these, clients build recipes: a leader election is ``create an ephemeral sequential node; the lowest number is leader; watch the next-lowest.'' ZooKeeper uses its own atomic broadcast protocol, Zab, and guarantees linearizable writes and FIFO client order, but reads from followers may be stale unless preceded by a \texttt{sync}.
+
+\paragraph{etcd} (CoreOS, 2013) is a Raft-replicated key-value store with leases, watches and multi-key transactions; it stores all Kubernetes cluster state. \textbf{Consul} adds service discovery and health checking.
+
+\begin{worked}[A distributed lock done right]
+  A worker acquires a lock in etcd by creating key \texttt{/locks/job42} with a 10-second lease, only if it doesn't exist (a transaction comparing the key's creation revision to 0). It keeps the lease alive with heartbeats. The etcd revision number of the key, which increases monotonically across the whole store, serves as a fencing token (\cref{ch:clocks}): the worker passes it to the storage system it writes to, which rejects writes with older tokens. If the worker pauses longer than 10 seconds, the lease expires, another worker acquires the lock with a higher revision, and the first worker's late writes are rejected.
+\end{worked}
+
+\section{Cluster management: Borg and Kubernetes}
+
+Google's \term{Borg} (paper 2015, in use since the mid-2000s) runs hundreds of thousands of jobs across clusters of tens of thousands of machines. Users submit jobs specifying resource requests and constraints; a replicated master (Paxos) and a scheduler place tasks on machines, packing them densely and mixing latency-sensitive services with batch jobs that can be preempted. The paper reported that this mixing saved a significant fraction of machines compared with segregated clusters.
+
+\term{Kubernetes} (2014), designed by Borg veterans, brought these ideas to everyone. Its architecture:
+\begin{itemize}
+  \item \textbf{API server and etcd}: all cluster state (desired and observed) is stored as objects in etcd, accessed through the API server.
+  \item \textbf{Controllers}: independent control loops, each watching some object types and acting to reconcile observed with desired state. A Deployment controller ensures the right number of replica pods exist; a node controller notices dead nodes; and so on.
+  \item \textbf{Scheduler}: assigns pending pods to nodes.
+  \item \textbf{Kubelet}: an agent on each node that starts and monitors containers.
+\end{itemize}
+
+\begin{keyidea}[Level-triggered reconciliation]
+  Kubernetes controllers are \emph{level-triggered}: they act on the current difference between desired and observed state, not on events (``edge-triggered''). If a controller crashes and misses events, it simply looks at the current state when it restarts and does what's needed. This makes the system self-healing and robust to lost messages, a deep lesson for distributed control planes.
+\end{keyidea}
+
+\section{Service discovery and the service mesh}
+
+Services need to find each other's current instances. Options: DNS (simple, but caching delays updates); a registry such as Consul or etcd that clients query; or a platform-provided virtual address, as with Kubernetes Services.
+
+A \term{service mesh} (Linkerd, 2016; Istio, 2017) moves networking concerns out of application code into a \term{sidecar} proxy (often Envoy) running next to each service instance. The proxies handle load balancing, retries, timeouts, mutual TLS encryption and authentication, and emit uniform metrics and traces; a control plane configures them. The benefit is consistent behaviour across services written in many languages; the costs are extra latency per hop, resource usage, and a complex new piece of infrastructure that can itself fail. Newer designs reduce overhead by running proxies per node rather than per instance, or using kernel features (eBPF).
+
+\section{Resilience patterns}
+
+\begin{description}[leftmargin=1.2em, style=nextline]
+  \item[Timeouts and deadlines] Every call has one; deadlines propagate (\cref{ch:network}).
+  \item[Retries with budgets] Retry only idempotent calls, with backoff and jitter, and cap retries to a fraction (say 10\%) of normal traffic, so retries can't multiply load during an outage. Retry at one layer only: if each of four layers retries three times, a failing backend sees $3^4 = 81$ attempts per user request.
+  \item[Circuit breakers] Popularised by Michael Nygard's \emph{Release It!} (2007) and Netflix's Hystrix. After a threshold of failures, the breaker ``opens'' and calls fail immediately for a cooling-off period, then a few trial calls test recovery.
+  \item[Bulkheads] Isolate resources (thread pools, connection pools) per dependency, so one slow dependency can't exhaust resources needed for others.
+  \item[Load shedding and admission control] Reject excess work early, ideally by priority, rather than letting queues grow until everything times out.
+  \item[Graceful degradation] Serve a reduced experience (cached results, no personalisation) rather than an error when a non-critical dependency fails.
+\end{description}
+
+\section{Control planes and data planes}
+
+Infrastructure systems are often split into a \term{data plane}, which handles each request (a load balancer forwarding packets, a storage node serving reads), and a \term{control plane}, which configures the data plane (deciding routes, placing replicas, issuing certificates). A crucial design principle: the data plane should keep working, with its last known configuration, if the control plane fails. AWS calls this \term{static stability}. Many major outages, including the October 2025 AWS incident, have involved control-plane failures spreading into data-plane impact, or recovery being slowed because the tools needed to fix things depended on the thing that was broken.
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Microservices align services with teams, at the cost of distributed-systems complexity; avoid deep synchronous chains.
+    \item Coordination services (Chubby, ZooKeeper, etcd) provide consensus-backed locks, leader election and configuration; use leases with fencing tokens.
+    \item Borg and Kubernetes manage clusters with replicated state and level-triggered controllers that reconcile desired and actual state.
+    \item Service meshes move networking concerns into sidecar proxies.
+    \item Timeouts, retry budgets, circuit breakers, bulkheads and load shedding contain failures; data planes should be statically stable.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Describe the ZooKeeper leader-election recipe. Why does each candidate watch only the next-lowest node rather than the lowest? (Hint: think about what happens when the leader dies with 1{,}000 candidates.)
+  \item A request path has three layers, each retrying failed calls up to 2 extra times. If the bottom service is completely down, how many calls does it receive per user request?
+  \item Explain the difference between level-triggered and edge-triggered control with an example where an edge-triggered controller gets stuck after a crash.
+\end{exercises}

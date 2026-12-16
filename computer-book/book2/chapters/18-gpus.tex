@@ -1,0 +1,129 @@
+\chapter{GPUs}
+\label{ch:gpus}
+
+\epigraph{The GPU is the most important computing device of our era.}{common refrain of the 2020s}
+
+Graphics processing units began as fixed-function hardware for drawing triangles and became the engines of scientific computing and artificial intelligence. This chapter explains how a GPU is organised, how it is programmed, why its design suits neural networks so well, and how it evolved.
+
+\section{From graphics pipeline to general-purpose processor}
+
+Rendering a 3D scene means transforming millions of vertices and colouring millions of pixels every frame, each independently. Early graphics chips (1990s: 3dfx Voodoo, Nvidia RIVA, ATI Rage) implemented this pipeline in fixed hardware. Nvidia's GeForce 256 (1999), marketed as the first ``GPU'', added hardware transform and lighting. Programmable vertex and pixel \emph{shaders} arrived around 2001 (DirectX 8). Researchers began encoding scientific problems as textures and shaders (``GPGPU''). In 2006 Nvidia's G80 architecture (GeForce 8800) unified vertex and pixel processing into one array of general-purpose cores, and CUDA (2007) exposed it with a C-like language. AMD (which bought ATI in 2006) followed with its own stacks.
+
+\section{The SIMT execution model}
+
+A GPU runs a \term{kernel}, one function executed by a huge number of threads, often millions. Threads are grouped into \term{blocks} (up to 1024 threads), and blocks into a \term{grid}.
+
+\begin{lstlisting}[language=CUDA, caption={A CUDA kernel computing $y \leftarrow a x + y$, one element per thread.}]
+__global__ void saxpy(int n, float a, const float *x, float *y) {
+    int i = blockIdx.x * blockDim.x + threadIdx.x;
+    if (i < n) y[i] = a * x[i] + y[i];
+}
+// launch with enough 256-thread blocks to cover n elements:
+// saxpy<<<(n + 255) / 256, 256>>>(n, 2.0f, d_x, d_y);
+\end{lstlisting}
+
+The hardware groups 32 consecutive threads into a \term{warp} (AMD: a 32- or 64-wide \emph{wavefront}) that executes one instruction at a time in lockstep across 32 lanes: \term{single instruction, multiple threads} (SIMT). If threads in a warp take different branches, the warp executes both paths with lanes masked off (\term{divergence}), wasting throughput.
+
+\section{Hardware organisation}
+
+A GPU contains dozens to well over a hundred \term{streaming multiprocessors} (SMs; AMD: compute units). Each SM has:
+\begin{itemize}
+  \item a large register file (256~KB on recent Nvidia SMs), shared among all resident threads;
+  \item warp schedulers that each cycle pick a ready warp to issue;
+  \item integer, FP32 and FP64 units, special-function units, load/store units;
+  \item \term{tensor cores} for small matrix multiply--accumulate operations;
+  \item an L1 cache / \term{shared memory} scratchpad (up to a couple of hundred KB), explicitly managed by programmers for data reuse.
+\end{itemize}
+SMs share a large L2 cache (tens of MB) and connect to HBM or GDDR memory.
+
+\begin{intuition}[Latency hiding by multitasking]
+  A CPU core hides memory latency with big caches and out-of-order execution: it tries never to wait. A GPU SM keeps dozens of warps resident and, when one stalls waiting for memory, simply issues from another, at zero switching cost because every warp's registers are already on chip. It's like a chef with forty pots: rather than staring at one pot waiting for water to boil, she stirs whichever pot needs attention. The price is a huge register file and the need for massive parallelism in the program.
+\end{intuition}
+
+\section{Performance: the roofline}
+
+A kernel's performance is limited either by arithmetic throughput or by memory bandwidth. Its \term{arithmetic intensity} $I$ is the number of operations per byte moved from memory. The \term{roofline model} (Williams, Waterman and Patterson, 2009) gives attainable performance
+\[
+  P = \min(P_{\text{peak}},\; I\times B_{\text{mem}}).
+\]
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[width=9cm, height=5.2cm, xmode=log, ymode=log, xmin=0.1, xmax=10000, ymin=1, ymax=5000,
+      xlabel={arithmetic intensity (flop/byte)}, ylabel={TFLOP/s}, axis lines=left,
+      label style={font=\small}, tick label style={font=\scriptsize}]
+      \addplot[very thick, accent, domain=0.1:300] {3.3*x};
+      \addplot[very thick, accent, domain=300:10000] {1000};
+      \addplot[only marks, mark=*, accent2] coordinates {(0.25,0.82) (2,6.6) (600,850)};
+      \node[font=\scriptsize, anchor=west] at (axis cs:0.27,0.6) {vector add};
+      \node[font=\scriptsize, anchor=west] at (axis cs:2.2,5) {batch-1 inference};
+      \node[font=\scriptsize, anchor=north] at (axis cs:600,700) {large matmul};
+      \node[font=\scriptsize, rotate=33] at (axis cs:3,20) {memory-bound};
+      \node[font=\scriptsize] at (axis cs:2000,1500) {compute-bound};
+    \end{axis}
+  \end{tikzpicture}
+  \caption{A roofline for a hypothetical accelerator with 1~PFLOP/s peak (dense BF16) and 3.3~TB/s memory bandwidth. The ridge point is about 300 flop/byte.}
+\end{figure}
+
+Element-wise operations have intensity well below 1 and are hopelessly memory-bound. Large matrix multiplications have intensity proportional to matrix dimension and can be compute-bound. Generating text one token at a time with a batch of one is a matrix--\emph{vector} product: about 1--2 flops per byte of weights, deeply memory-bound. Batching many users together raises intensity, which is why inference servers batch aggressively.
+
+\section{Optimising GPU code}
+
+The craft of GPU programming is mostly the craft of data movement:
+\begin{itemize}
+  \item \textbf{Coalescing}: threads in a warp should access consecutive addresses, so the hardware combines them into a few wide transactions.
+  \item \textbf{Tiling}: load blocks of data into shared memory and reuse them many times (the GPU version of cache blocking, \cref{ch:algorithms}).
+  \item \textbf{Occupancy}: keep enough warps resident to hide latency, balancing registers and shared memory per thread.
+  \item \textbf{Kernel fusion}: combine several operations into one kernel so intermediates stay on chip.
+  \item \textbf{Asynchronous copies}: overlap data movement with computation (Hopper's Tensor Memory Accelerator moves tiles between memory levels without occupying threads).
+\end{itemize}
+
+\begin{worked}[FlashAttention]
+  The attention operation in Transformers computes $\mathrm{softmax}(QK^\top)V$ for sequence length $n$. Naively, the $n\times n$ score matrix is written to and read from HBM, costing $\Oh(n^2)$ memory traffic. FlashAttention (Tri Dao et al., 2022) tiles $Q$, $K$ and $V$ into blocks that fit in shared memory and computes softmax incrementally (keeping running maxima and sums), never materialising the full matrix in HBM. Same arithmetic, far less memory traffic: 2--4$\times$ faster and linear memory in $n$. It's a pure data-movement optimisation, and it changed what sequence lengths were practical.
+\end{worked}
+
+\section{Tensor cores and the AI turn}
+
+Nvidia's Volta V100 (2017) introduced tensor cores performing $4\times4$ FP16 matrix multiply--accumulates per cycle. Each generation since has widened them and added lower precisions: TF32 and BF16 (Ampere A100, 2020), FP8 and the Transformer Engine (Hopper H100, 2022), FP4 (Blackwell, 2024--25). On these chips the vast majority of peak FLOPs come from tensor cores; ordinary FP32 cores are a small fraction. The GPU has quietly become a matrix-multiplication accelerator with a programmable processor attached.
+
+\begin{table}[H]
+  \centering\footnotesize
+  \begin{tabular}{lllll}
+    \toprule
+    Chip (year) & Process & Dense BF16/FP16 & Memory & Bandwidth \\
+    \midrule
+    V100 (2017) & 12 nm & $\sim$125 TFLOP/s & 16--32 GB HBM2 & 0.9 TB/s \\
+    A100 (2020) & 7 nm & $\sim$312 TFLOP/s & 40--80 GB HBM2e & 1.6--2.0 TB/s \\
+    H100 SXM (2022) & 4 nm & $\sim$990 TFLOP/s & 80 GB HBM3 & 3.35 TB/s \\
+    B200 (2024--25) & 4 nm, 2 dies & $\sim$2.2 PFLOP/s & 180--192 GB HBM3e & $\sim$8 TB/s \\
+    \bottomrule
+  \end{tabular}
+  \caption{Nvidia data-centre GPUs, approximate dense tensor throughput (without sparsity).}
+\end{table}
+
+\begin{industry}[Competition]
+  AMD's Instinct MI300X (2023) combined chiplets in a 3D-stacked package with 192~GB of HBM3, more than the H100, winning deployments at Microsoft, Meta and Oracle; the MI350 series followed in 2025. Intel's Gaudi accelerators found limited traction. GPU-like accelerators from Chinese firms (Huawei's Ascend, Cambricon, others) grew under export controls. Nvidia's share of AI accelerator revenue nevertheless stayed dominant, sustained by CUDA, NVLink, networking and an annual release cadence.
+\end{industry}
+
+\begin{keyidea}
+  GPUs run massive numbers of threads in SIMT warps, hide latency by switching warps rather than by caching, and devote most area to arithmetic, now mostly tensor cores. Performance is governed by the roofline: arithmetic intensity determines whether a kernel is compute- or memory-bound, and most optimisation is about moving less data.
+\end{keyidea}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item GPUs evolved from fixed graphics pipelines to unified programmable cores (G80, CUDA).
+    \item Kernels run as grids of blocks of threads; warps execute in SIMT lockstep; divergence costs throughput.
+    \item SMs hold many warps, big register files, shared memory and tensor cores.
+    \item The roofline model links arithmetic intensity to attainable performance.
+    \item Coalescing, tiling, fusion and asynchronous copies (e.g.\ FlashAttention) are the core optimisations.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item What's the arithmetic intensity of SAXPY in FP32? On a GPU with 3~TB/s, what's its maximum FLOP rate?
+  \item For multiplying two $n\times n$ BF16 matrices, compute flops and minimum bytes moved; find $n$ at which intensity exceeds 300.
+  \item A warp executes \texttt{if (threadIdx.x \% 2) A(); else B();}. What's the efficiency loss if A and B take equal time?
+  \item A 70-billion-parameter model in FP8 runs on a GPU with 8~TB/s. Estimate maximum tokens per second at batch 1. How large must the batch be to become compute-bound at 4~PFLOP/s FP8?
+  \item $\star$ Explain why the online softmax in FlashAttention needs to rescale previous partial sums when a new block has a larger maximum.
+\end{exercises}

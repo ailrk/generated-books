@@ -1,0 +1,174 @@
+\chapter{Mechanistic Interpretability}
+\label{ch:interp}
+
+\epigraph{We can only see a short distance ahead, but we can see plenty there that needs to be done.}{Alan Turing}
+
+Mechanistic interpretability aims to reverse-engineer neural networks into human-understandable algorithms. This chapter develops its main tools and results: the residual-stream framework and circuits, induction heads, the toy model of superposition, sparse dictionary learning, causal interventions, attribution graphs, and the methodological pitfalls that make the field hard.
+
+\section{The framework}
+
+The residual stream is a shared communication channel (\cref{ch:transformer3}). Each attention head reads with its QK circuit, moves information with its OV circuit, and writes back; each MLP reads, computes and writes. Because writes are additive, the output decomposes into contributions from components and paths. Three kinds of question follow:
+\begin{itemize}
+  \item \textbf{Features}: what variables are represented, and in which directions?
+  \item \textbf{Circuits}: how are features computed from other features?
+  \item \textbf{Universality}: do similar features and circuits appear across models?
+\end{itemize}
+
+\section{Induction heads: a worked circuit}
+
+The induction mechanism completes $[A][B]\ldots[A]\to[B]$. It needs two heads in different layers:
+\begin{enumerate}
+  \item A \textbf{previous-token head} in an early layer: at each position $j$, attend to $j-1$ and write ``the previous token was $x_{j-1}$'' into position $j$'s residual stream. So the position holding $[B]$ now also carries ``preceded by $[A]$.''
+  \item An \textbf{induction head} in a later layer: at the current position (token $[A]$), its query asks for ``a position preceded by $[A]$''; keys carry ``preceded by $x_{j-1}$'' thanks to step 1. This is \emph{K-composition}: the key of the second head reads the output of the first. The head attends to the position after the earlier $[A]$, which holds $[B]$, and its OV circuit copies $[B]$ to the output.
+\end{enumerate}
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}
+    \foreach \w [count=\i] in {A,B,\ldots,A} \node[tok] (t\i) at (\i*1.6,0) {\w};
+    \node[tok, fill=accent!20] (t5) at (8,0) {B?};
+    \draw[arr, accent2] (t2.north) to[out=120,in=60] node[above, font=\tiny\sffamily, align=center]{previous-token head:\\``preceded by A''} (t1.north);
+    \draw[arr, accent] (t4.south) to[out=-130,in=-50] node[below, font=\tiny\sffamily]{induction head: query ``A'' matches key ``preceded by A''} (t2.south);
+    \draw[arr, accent3, thick] (t2) to[out=25,in=155] node[above, font=\tiny\sffamily]{OV copies B} (t5);
+  \end{tikzpicture}
+  \caption{The induction circuit: a previous-token head marks each position with its predecessor; a later head at the second ``A'' attends to the position preceded by ``A'' and copies its token ``B''.}
+\end{figure}
+Evidence that this is the mechanism in real models: the heads' attention patterns on repeated random sequences, the eigenvalue structure of OV circuits (positive eigenvalues indicate copying), ablations that remove in-context learning gains, and the coincidence of their formation with a phase change in training (\cref{ch:stability}). More abstract ``fuzzy'' induction heads complete patterns over meaning and translation rather than exact tokens.
+
+\section{Superposition}
+
+Elhage et al. (2022) studied a toy model: $n$ sparse features $\vect x\in\R^n$ (each non-zero with small probability $S$ and importance $I_i$) are compressed into $m<n$ dimensions by $\vect h = W\vect x$ and reconstructed as $\hat{\vect x} = \mathrm{ReLU}(W^\top\vect h + \vect b)$, minimising importance-weighted reconstruction error.
+
+\paragraph{Findings.}
+\begin{itemize}
+  \item With dense features, the model represents only the $m$ most important features (like PCA) and ignores the rest.
+  \item As features become sparse, the model packs \emph{more than $m$} features into $m$ dimensions in superposition, accepting interference because two sparse features rarely co-occur, and the ReLU filters small interference.
+  \item Features arrange into geometric structures (antipodal pairs, triangles, pentagons, tetrahedra), with phase transitions between regimes as sparsity and importance vary.
+\end{itemize}
+
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[scale=1.0]
+    \begin{scope}
+      \draw[ink!20] (-1.6,0)--(1.6,0) (0,-1.6)--(0,1.6);
+      \draw[arr, accent, thick] (0,0) -- (1.4,0); \draw[arr, accent2, thick] (0,0) -- (0,1.4);
+      \node[font=\scriptsize, align=center] at (0,-2.1) {dense features:\\2 features in 2 dims};
+    \end{scope}
+    \begin{scope}[xshift=4.2cm]
+      \draw[ink!20] (-1.6,0)--(1.6,0) (0,-1.6)--(0,1.6);
+      \foreach \a/\c in {90/accent, 162/accent2, 234/accent3, 306/ink!70, 18/accent!60} \draw[arr, \c, thick] (0,0) -- (\a:1.4);
+      \draw[ink!30, dashed] (90:1.4) -- (162:1.4) -- (234:1.4) -- (306:1.4) -- (18:1.4) -- cycle;
+      \node[font=\scriptsize, align=center] at (0,-2.1) {sparse features:\\5 features in 2 dims (pentagon)};
+    \end{scope}
+    \begin{scope}[xshift=8.4cm]
+      \draw[ink!20] (-1.6,0)--(1.6,0) (0,-1.6)--(0,1.6);
+      \foreach \a/\c in {30/accent, 210/accent, 120/accent2, 300/accent2} \draw[arr, \c, thick] (0,0) -- (\a:1.4);
+      \node[font=\scriptsize, align=center] at (0,-2.1) {antipodal pairs:\\4 features in 2 dims};
+    \end{scope}
+  \end{tikzpicture}
+  \caption{Geometry in the toy model of superposition. When features are rarely active together, the network packs more feature directions than dimensions, arranged in regular polytopes.}
+\end{figure}
+\begin{intuition}[Why superposition pays]
+  Imagine $m=2$ dimensions and $n=5$ features, each active 1\% of the time. Representing only two features wastes the other three. Placing all five as directions of a pentagon means that when one feature is active, the readout of the others picks up small negative or positive interference, which the ReLU and bias mostly suppress. Since two features rarely fire together, the expected cost of interference is small compared with the gain of representing all five.
+\end{intuition}
+
+Superposition explains \term{polysemanticity} (neurons responding to unrelated concepts): neurons aren't the natural units; features are directions spread across many neurons.
+
+\section{Sparse dictionary learning}
+
+To recover features from superposition, learn an overcomplete dictionary with sparse codes. A \term{sparse autoencoder} (SAE) on activations $\vect a\in\R^d$:
+\begin{equation}
+  \vect f = \mathrm{ReLU}(W_e(\vect a - \vect b_d) + \vect b_e),\qquad \hat{\vect a} = W_d\vect f + \vect b_d,
+\end{equation}
+\begin{equation}
+  \mathcal L = \|\vect a - \hat{\vect a}\|^2 + \lambda\sum_i f_i\|W_{d,:,i}\| ,
+\end{equation}
+with dictionary size $F\gg d$ (from tens of thousands to tens of millions). Each column of $W_d$ is a feature direction; $f_i$ its activation.
+
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[x=1cm]
+    \foreach \i in {0,...,5} \node[circle, draw=ink!50, fill=bluebox, minimum size=0.35cm, inner sep=0] (a\i) at (0,\i*0.45-1.1) {};
+    \foreach \i in {0,...,15} {
+      \pgfmathparse{(\i==3 || \i==9 || \i==12) ? 1 : 0}
+      \ifnum\pgfmathresult=1 \node[circle, draw=accent, fill=accent!60, minimum size=0.25cm, inner sep=0] (f\i) at (3,\i*0.28-2.1) {};
+      \else \node[circle, draw=ink!30, fill=white, minimum size=0.25cm, inner sep=0] (f\i) at (3,\i*0.28-2.1) {}; \fi
+    }
+    \foreach \i in {0,...,5} \node[circle, draw=ink!50, fill=bluebox, minimum size=0.35cm, inner sep=0] (b\i) at (6,\i*0.45-1.1) {};
+    \foreach \i in {0,...,5} \foreach \j in {3,9,12} { \draw[ink!20] (a\i) -- (f\j); \draw[ink!20] (f\j) -- (b\i); }
+    \node[font=\scriptsize, align=center] at (0,-2.6) {activation $\vect a$\\($d$ dims)};
+    \node[font=\scriptsize, align=center] at (3,-2.8) {sparse features $\vect f$\\($F\gg d$, few active)};
+    \node[font=\scriptsize, align=center] at (6,-2.6) {reconstruction $\hat{\vect a}$};
+    \node[font=\scriptsize\sffamily, ink!60] at (1.5,1.6) {encode};
+    \node[font=\scriptsize\sffamily, ink!60] at (4.5,1.6) {decode};
+  \end{tikzpicture}
+  \caption{A sparse autoencoder expands activations into a much wider, sparsely active feature layer and reconstructs them; each decoder column is a candidate interpretable feature direction.}
+\end{figure}
+\paragraph{Variants.} TopK SAEs keep only the $k$ largest activations (directly controlling sparsity and avoiding L1 shrinkage); JumpReLU SAEs use learned thresholds; \emph{transcoders} learn to map an MLP's input to its output sparsely, replacing the MLP with an interpretable approximation; \emph{crosscoders} learn features shared across layers or across models.
+
+\paragraph{Results and limitations.} SAEs on production models found millions of interpretable features, some abstract, multilingual and multimodal, and steering with features changes behaviour predictably (Templeton et al., 2024). Limitations: reconstruction error is substantial (the unexplained ``dark matter''), with performance dropping noticeably when activations are replaced by reconstructions; feature splitting depends on dictionary size; and some features are artefacts of the method. Studies in 2025 found SAE features gave mixed results on downstream tasks such as probing compared with simple linear probes, prompting debate about their practical value.
+
+\section{Causal interventions}
+
+Correlation (a feature fires on certain inputs) isn't mechanism. Interventions test causal roles:
+\begin{itemize}
+  \item \textbf{Ablation}: zero out or mean-replace a component's output and measure the effect on the task.
+  \item \textbf{Activation patching} (causal tracing): run the model on a clean input and a corrupted one; copy a component's activation from the clean run into the corrupted run; if the correct output is restored, the component carries the relevant information. Meng et al. (2022) used this to locate factual recall in mid-layer MLPs at the subject's last token.
+  \item \textbf{Path patching}: patch only along specific paths between components to identify circuits. The IOI circuit (Wang et al., 2022) for ``When Mary and John went to the store, John gave a drink to $\to$ Mary'' involves name-mover heads, S-inhibition heads, duplicate-token heads and induction heads.
+  \item \textbf{Attribution patching}: approximate patching effects with gradients (a first-order Taylor expansion) to scale to all components at once.
+\end{itemize}
+
+\section{Attribution graphs}
+
+Ameisen, Lindsey et al. (2025) built \emph{replacement models}: each MLP replaced by a cross-layer transcoder, attention patterns frozen for a given prompt, so the computation becomes linear in feature activations. Tracing how features influence one another yields an \term{attribution graph} for that prompt. Findings in a production model included two-hop factual reasoning, planning of rhyme words before the line is written, parallel arithmetic pathways (a rough magnitude path and a precise last-digit path), language-independent concept features, the entity-recognition mechanism behind some hallucinations (\cref{ch:factuality}), and cases where chain-of-thought explanations didn't reflect the computation.
+
+\section{Probing, and its pitfalls}
+
+A linear probe trained on hidden states shows that information is \emph{decodable}, not that the model \emph{uses} it. High-capacity probes can learn the task themselves. Controls include selectivity (compare with probes on control tasks), interventions (does editing the probed direction change behaviour?), and minimum-description-length probing.
+
+\section{Representation engineering and steering}
+
+Top-down approaches find directions for high-level concepts (honesty, harmfulness, sentiment) by contrasting activations on paired prompts, then read or steer them: adding a steering vector during generation changes behaviour; measuring projection onto a direction serves as a monitor (Zou et al., 2023). Refusal in chat models is mediated largely by a single direction: ablating it disables refusals, and adding it induces refusals (Arditi et al., 2024).
+
+\section{Methodological challenges}
+
+\begin{itemize}
+  \item \textbf{Illusions}: interpretations can be compelling yet wrong; patching can activate dormant pathways that aren't used normally.
+  \item \textbf{Completeness}: explaining a behaviour on a few prompts doesn't explain it in general.
+  \item \textbf{Scale}: manual circuit analysis doesn't scale; automated methods trade fidelity for coverage.
+  \item \textbf{Evaluation}: ground truth is rare. Compiled models with known algorithms (Tracr) and model organisms with planted behaviours provide test beds.
+\end{itemize}
+
+\begin{keyidea}
+  Networks represent many more features than neurons via superposition; sparse dictionaries recover interpretable features; causal interventions and attribution graphs reveal circuits. The field has moved from toy models to production systems, but explanations remain partial, and turning interpretability into reliable safety guarantees is the central open goal.
+\end{keyidea}
+
+\section{Research frontier}
+
+\begin{itemize}
+  \item Reducing SAE ``dark matter'' and validating features against ground truth.
+  \item Automated circuit discovery at scale; interpretability of attention as well as MLPs.
+  \item Using interpretability for auditing: detecting hidden objectives, deception and backdoors (``auditing games'' where teams try to find planted behaviours).
+\end{itemize}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Residual-stream decomposition supports features, circuits and universality questions.
+    \item Induction heads arise from K-composition of a previous-token head and a copying head.
+    \item The toy model shows sparse features are stored in superposition with geometric structure.
+    \item SAEs, transcoders and crosscoders extract features; reconstruction error and validation remain issues.
+    \item Ablation, patching and attribution graphs test causal roles; probes show decodability only; steering vectors control behaviour.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Explain why an induction head can't exist in a one-layer attention-only Transformer.
+  \item In the toy model with $m=2$, why are antipodal pairs (features $\vect w$ and $-\vect w$) a cheap way to store two features?
+  \item Design an activation-patching experiment to find where a model stores ``the Eiffel Tower is in Paris.''
+  \item $\star$ Show that an L1 penalty on SAE activations systematically shrinks reconstructed feature magnitudes, and explain how TopK SAEs avoid this.
+\end{exercises}
+
+\section*{Notes and references}
+Olah et al., ``Zoom In'' (2020); Elhage et al., ``A Mathematical Framework for Transformer Circuits'' (2021) and ``Toy Models of Superposition'' (2022); Olsson et al., ``In-context Learning and Induction Heads'' (2022); Wang et al., ``Interpretability in the Wild'' (IOI, 2022); Meng et al., ``Locating and Editing Factual Associations in GPT'' (2022); Bricken et al., ``Towards Monosemanticity'' (2023); Cunningham et al. (2023); Templeton et al., ``Scaling Monosemanticity'' (2024); Gao et al., ``Scaling and Evaluating Sparse Autoencoders'' (2024); Ameisen et al., ``Circuit Tracing'' and Lindsey et al., ``On the Biology of a Large Language Model'' (2025); Belinkov, ``Probing Classifiers'' (2022); Zou et al., ``Representation Engineering'' (2023); Arditi et al., ``Refusal in Language Models Is Mediated by a Single Direction'' (2024); Marks et al., ``Auditing Language Models for Hidden Objectives'' (2025).

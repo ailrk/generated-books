@@ -1,0 +1,67 @@
+\chapter{Formal Methods in Industry}
+\label{ch:formalindustry}
+
+\epigraph{Formal methods will never have a significant impact until they can be used by people that don't understand them.}{Tom Melham (attributed)}
+
+Formal methods (mathematical techniques for specifying and verifying software and hardware, introduced in Book~I) spent decades with a reputation as academic and impractical. That reputation is now outdated in several industries. This chapter tells the story of industrial formal methods: where they're used, what they cost, what they've prevented, and why adoption has been uneven.
+
+\section{Hardware: the first adopter}
+
+In 1994, a flaw in the floating-point division unit of Intel's Pentium processor (the FDIV bug, caused by missing entries in a lookup table) produced wrong results for rare inputs. After public outcry, Intel replaced the chips at a cost of about \$475 million. Intel and other chipmakers invested heavily in formal verification: theorem proving for floating-point units (John Harrison at Intel, using HOL Light; AMD's floating-point proofs with ACL2 from 1996), model checking and equivalence checking for control logic. Today formal verification is a standard part of chip design, supported by a commercial tool industry, because hardware bugs are extraordinarily expensive to fix after manufacture.
+
+\section{Transport and aerospace}
+
+\begin{itemize}
+  \item \textbf{Rail}: the driverless Paris M\'etro Line 14 (opened 1998) used the B method (Jean-Raymond Abrial) to develop its safety-critical software by stepwise refinement with machine-checked proofs; no bugs were reported in the proved components after deployment. The B method was used for many subsequent rail systems (Siemens, Alstom) worldwide.
+  \item \textbf{Avionics}: Airbus used the abstract interpreter Astr\'ee (Books~I and~II explain the technique) to prove the absence of run-time errors in fly-by-wire control software for the A340 and A380, and uses SCADE/Lustre to generate flight-control code. DO-178C (2011) and its formal methods supplement DO-333 allow formal proof to replace some testing for certification.
+  \item \textbf{Space}: NASA used model checkers (SPIN, Java PathFinder) on spacecraft software; Mars Climate Orbiter's 1999 loss (a units mismatch between pound-force seconds and newton-seconds) is a classic argument for unit-aware types.
+  \item \textbf{Automotive}: model-based design and static analysis are common under ISO 26262; Toyota's 2013 unintended-acceleration litigation, in which expert witnesses severely criticised the engine-control software's code quality, increased scrutiny.
+\end{itemize}
+
+\section{Verified systems}
+
+\paragraph{seL4.} The seL4 microkernel (NICTA/Data61, 2009) was the first general-purpose OS kernel with a machine-checked proof of functional correctness, later extended to the binary level and to security properties. In DARPA's HACMS programme (2012--17), seL4-based software on a Boeing Unmanned Little Bird helicopter withstood a professional red team that had full access to some of the vehicle's software. The seL4 Foundation (2020) supports its use in defence, aerospace and automotive systems.
+
+\paragraph{CompCert.} The formally verified C compiler (\cref{ch:academia}) is sold by AbsInt and used where compiler-introduced bugs are unacceptable, such as in nuclear power-plant emergency generators and avionics.
+
+\paragraph{Verified cryptography.} Project Everest's HACL* and EverCrypt (in F*) and Fiat Cryptography (in Rocq) produce proved-correct cryptographic code deployed in Firefox, the Linux kernel, Chrome (Fiat's elliptic-curve code in BoringSSL), Windows and other systems, so that billions of users run formally verified cryptography daily without knowing it.
+
+\section{Cloud infrastructure: AWS and others}
+
+Amazon Web Services has become the largest industrial user of formal methods:
+\begin{itemize}
+  \item \textbf{TLA+}: engineers used it from 2011 to find subtle design bugs in DynamoDB, S3 and other systems (Newcombe et al., ``How Amazon Web Services Uses Formal Methods'', 2015).
+  \item \textbf{Zelkova and IAM Access Analyzer}: translate access-control policies into SMT formulas to answer questions like ``is this S3 bucket publicly accessible?''; AWS reported its automated reasoning services issuing on the order of a billion SMT queries a day.
+  \item \textbf{Proofs of core components}: the s2n TLS library, the Firecracker hypervisor's components, storage systems (ShardStore in S3, verified with lightweight formal methods), and the Cedar authorisation language, designed with Dafny and Lean proofs.
+\end{itemize}
+Microsoft verifies Hyper-V components, its cryptographic libraries and drivers (Static Driver Verifier); Meta's Infer runs on every code change; Google uses formal methods in its cryptographic libraries and in security-critical components. Byron Cook's term \term{automated reasoning} captures the industrial framing: proofs as an automated service, not a research project.
+
+\section{Blockchains and smart contracts}
+
+Smart contracts are programs that control money directly, cannot easily be patched, and run in an adversarial environment. In June 2016, an attacker exploited a re-entrancy bug in The DAO, an Ethereum contract, to drain about 3.6 million ether (then worth around \$50--60 million), leading to a contentious hard fork of Ethereum. Losses from smart-contract exploits have since run to billions of dollars. The industry responded with formal verification firms (Certora, Runtime Verification, and others), new languages designed for safety (Move, with linear resource types; Scilla), and audits combining fuzzing and proofs. This is one of the few markets where formal verification is bought directly by developers for economic reasons.
+
+\section{Costs and benefits}
+
+Formal methods are expensive at the top end: seL4's original proof took about 20 person-years for 8,700 lines of C. But the cost curve has shifted:
+\begin{itemize}
+  \item \textbf{Lightweight formal methods} (TLA+, Alloy, property-based testing, bounded model checking) give much of the benefit at a fraction of the cost by checking designs or bounded behaviours.
+  \item \textbf{Automation} (SMT solvers, static analysers) brings proofs into routine engineering.
+  \item \textbf{Reuse}: verified components (kernels, compilers, crypto) amortise cost across many users.
+  \item \textbf{AI}: language models increasingly write proof annotations and invariants, and proof assistants check them (\cref{ch:ai}).
+\end{itemize}
+The main barriers remain expertise, the effort of writing specifications, maintenance of proofs as code evolves, and the difficulty of quantifying prevented failures. Hillel Wayne's and others' accounts of introducing TLA+ into companies emphasise cultural factors: formal methods spread when engineers see them find a real bug.
+
+\begin{keyidea}
+  Formal methods are adopted where failures are catastrophic, expensive to fix, or exploited by adversaries: chips, trains, aircraft, cryptography, cloud access control and smart contracts. Automation and reuse are pushing the boundary of ``worth it'' steadily outward.
+\end{keyidea}
+
+\begin{summarybox}
+\begin{itemize}
+  \item Hardware adopted formal verification first, after the 1994 Pentium FDIV bug.
+  \item Rail (B method), avionics (Astr\'ee, SCADE, DO-333) and space use formal methods for certification and safety.
+  \item seL4, CompCert and verified cryptography are deployed verified systems.
+  \item AWS uses TLA+, SMT-based policy analysis and proofs at scale; others follow.
+  \item Smart-contract losses created a direct market for verification.
+  \item Costs are falling through lightweight methods, automation, reuse and AI.
+\end{itemize}
+\end{summarybox}

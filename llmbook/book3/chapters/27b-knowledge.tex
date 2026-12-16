@@ -1,0 +1,90 @@
+\chapter{Knowledge in Language Models}
+\label{ch:knowledge}
+
+\epigraph{Knowledge is power.}{Francis Bacon}
+
+LLMs answer factual questions from their weights. How is this knowledge stored, acquired and retrieved? Can it be edited or removed? This chapter covers the science of parametric knowledge: storage capacity, acquisition during training, the mechanisms of recall, the reversal curse, knowledge editing, and machine unlearning.
+
+\section{How much can a model store?}
+
+Allen-Zhu and Li (2024, ``Physics of Language Models'') trained models on synthetic biographies with controlled facts and measured storage precisely. Their headline result: language models can store about \textbf{2 bits of knowledge per parameter}, across architectures and quantisation down to 8 bits, provided each fact is seen sufficiently often (on the order of a thousand exposures; with only around a hundred exposures, capacity dropped to about 1 bit per parameter). Junk data mixed into training reduced capacity sharply unless useful data was marked (for example, by a domain tag). By this estimate, a 7B model could store roughly $1.4\times10^{10}$ bits, more than the factual content of English Wikipedia.
+
+\section{Acquiring knowledge}
+
+\begin{itemize}
+  \item \textbf{Exposure frequency}: accuracy on a fact rises with how often it appears in pre-training data; Kandpal et al. (2022) found question-answering accuracy strongly correlated with the number of relevant documents in the training data, with poor accuracy on long-tail facts.
+  \item \textbf{Diversity of presentation}: Allen-Zhu and Li found that facts seen in a single format are stored but can't be \emph{extracted} flexibly (asked in a different way), whereas seeing the same fact in varied phrasings (``knowledge augmentation'') makes it extractable. Pre-training data diversity, not just volume, determines usable knowledge.
+  \item \textbf{Forgetting}: facts seen once early can be forgotten; acquisition and forgetting dynamics follow power laws in training steps (Chang et al., 2024).
+\end{itemize}
+
+\section{The mechanics of recall}
+
+Interpretability studies of factual recall (``The Eiffel Tower is located in the city of $\to$ Paris'') converge on a three-stage picture:
+\begin{enumerate}
+  \item \textbf{Subject enrichment}: early-to-middle MLP layers at the last subject token write attributes of the subject into the residual stream.
+  \item \textbf{Relation propagation}: attention carries the relation (``located in the city of'') to the final position.
+  \item \textbf{Attribute extraction}: attention heads at the final position read the relevant attribute from the subject's enriched representation, guided by the relation.
+\end{enumerate}
+Geva et al. (2021) framed MLP layers as key--value memories: the first matrix's rows detect input patterns (keys); the second matrix's columns, unembedded, promote related output tokens (values). Hernandez et al. (2023) found that, for many relations, the map from subject representation to object is well approximated by a \emph{linear} function (a ``linear relational embedding''), suggesting a simple geometric structure to some knowledge.
+
+\section{The reversal curse}
+
+Berglund et al. (2023) found that models trained on ``A is B'' often fail to infer ``B is A.'' Fine-tuned on ``Daphne Barrington is the director of \emph{A Journey Through Time},'' a model could answer who Daphne Barrington is, but not who directed the film. With real knowledge: GPT-4 answered ``Who is Tom Cruise's mother?'' (Mary Lee Pfeiffer) far more reliably than ``Who is Mary Lee Pfeiffer's son?'' Autoregressive training stores associations directionally: the subject's representation is enriched with attributes, but the attribute's representation isn't enriched with the subject. Data augmentation with reversed statements mitigates it; retrieval and reasoning can bridge it at inference.
+
+\section{Two-hop reasoning and knowledge composition}
+
+Combining two stored facts (``the spouse of the performer of \emph{Imagine}'') in a single forward pass is unreliable: models often know both facts but fail to compose them latently, while succeeding with chain of thought. Studies find latent multi-hop reasoning occurs for some fact types and some models, especially when the bridge entity is resolved early in the network, but it's far weaker than explicit reasoning. This mirrors the serial-computation limits of \cref{ch:theory}.
+
+\section{Knowledge editing}
+
+Can we change a single fact without retraining?
+\begin{itemize}
+  \item \textbf{ROME} (Meng et al., 2022): locate the MLP layer mediating a fact via causal tracing, and apply a rank-one update to its output matrix so the subject's key maps to a new value, solved in closed form as a constrained least-squares problem.
+  \item \textbf{MEMIT}: spread updates for thousands of facts across several layers.
+  \item \textbf{Hypernetwork editors} (MEND) and memory-based editors (keeping edits in an external store consulted at inference).
+\end{itemize}
+
+\begin{derivation}[ROME's rank-one update]
+  Treat an MLP output matrix $W$ as an associative memory mapping keys $\vect k$ (subject representations) to values $\vect v$. Given the covariance of keys $C = \E[\vect k\vect k^\top]$ (estimated from text), we want $\hat W$ such that $\hat W\vect k_\star = \vect v_\star$ (the new fact) while minimally disturbing other associations. Minimising $\|\hat WK - WK\|^2$ subject to $\hat W\vect k_\star = \vect v_\star$ gives
+  \[
+    \hat W = W + \frac{(\vect v_\star - W\vect k_\star)\,(C^{-1}\vect k_\star)^\top}{(C^{-1}\vect k_\star)^\top\vect k_\star},
+  \]
+  a rank-one update in the direction that least affects typical keys.
+\end{derivation}
+
+\paragraph{Evaluation and limits.} Editing is judged by \emph{efficacy} (the edited fact is recalled), \emph{generalisation} (paraphrases work) and \emph{specificity} (unrelated facts are unchanged). A harder test is \emph{ripple effects}: after editing ``the Eiffel Tower is in Rome,'' does the model also update ``the Eiffel Tower is in the country of\ldots''? Benchmarks such as MQuAKE and RippleEdits show editing methods fail to propagate consequences, and sequential edits degrade models over time. Knowledge appears less localised and more distributed than early editing results suggested (Hase et al., 2023, found that causal tracing localisation didn't predict which layer was best to edit).
+
+\section{Unlearning}
+
+\term{Machine unlearning} aims to remove specific knowledge or data, for privacy (right to be forgotten), copyright, or safety (hazardous knowledge). Approaches include gradient ascent on the forget set (with regularisation to preserve other abilities), preference-style objectives that prefer refusals on forget topics, and representation-level methods that scramble internal representations of hazardous topics (RMU on the WMDP benchmark, Li et al., 2024). The central problem is verifying removal: many methods \emph{suppress} rather than erase, and knowledge can be recovered by fine-tuning on a small amount of related data, by jailbreaks, or by probing internal representations. Robust unlearning remains an open problem.
+
+\begin{keyidea}
+  LLMs store about two bits per parameter of extractable knowledge, provided facts are seen often and in varied forms. Recall works by enriching subject representations in MLPs and extracting attributes with attention; storage is directional (the reversal curse) and composition is weak without explicit reasoning. Editing and unlearning work locally but struggle with consequences and verification.
+\end{keyidea}
+
+\section{Research frontier}
+
+\begin{itemize}
+  \item Continual knowledge updating at scale without forgetting or degradation.
+  \item Verifiable unlearning for hazardous knowledge.
+  \item The division of labour between parametric knowledge and retrieval in future systems.
+\end{itemize}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Capacity $\approx2$ bits/parameter with enough exposures; diversity of phrasing makes knowledge extractable.
+    \item Recall: subject enrichment in MLPs, relation propagation, attribute extraction by attention.
+    \item The reversal curse shows directional storage; latent two-hop composition is weak.
+    \item ROME/MEMIT edit facts with low-rank updates but fail on ripple effects and sequential edits.
+    \item Unlearning often suppresses rather than removes; verification is the core difficulty.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item At 2 bits per parameter, how many parameters would be needed to store 1 billion facts of 30 bits each?
+  \item Derive the ROME update using a Lagrange multiplier for the constraint $\hat W\vect k_\star = \vect v_\star$.
+  \item $\star$ Propose an experiment to distinguish ``knowledge removed'' from ``knowledge suppressed'' after unlearning.
+\end{exercises}
+
+\section*{Notes and references}
+Petroni et al., ``Language Models as Knowledge Bases?'' (2019); Allen-Zhu and Li, ``Physics of Language Models: Part 3.1--3.3'' (2023--2024); Kandpal et al., ``Large Language Models Struggle to Learn Long-Tail Knowledge'' (2022); Geva et al., ``Transformer Feed-Forward Layers Are Key-Value Memories'' (2021) and ``Dissecting Recall of Factual Associations'' (2023); Hernandez et al., ``Linearity of Relation Decoding'' (2023); Berglund et al., ``The Reversal Curse'' (2023); Meng et al., ``ROME'' (2022) and ``MEMIT'' (2022); Hase et al., ``Does Localization Inform Editing?'' (2023); Zhong et al., ``MQuAKE'' (2023); Li et al., ``The WMDP Benchmark'' (2024); Lynch et al., ``Eight Methods to Evaluate Robust Unlearning'' (2024).

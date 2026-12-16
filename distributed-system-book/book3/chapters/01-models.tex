@@ -1,0 +1,113 @@
+\chapter{Models of Distributed Computation}
+\label{ch:models}
+
+\epigraph{The art of doing mathematics consists in finding that special case which contains all the germs of generality.}{David Hilbert}
+
+To prove that an algorithm is correct, or that no algorithm can exist, we need a precise mathematical model of what a distributed system is. This chapter introduces the standard formalisms: processes as state machines, executions, the message-passing and shared-memory models, timing and failure assumptions, and the central proof technique of the field, \emph{indistinguishability}.
+
+\section{Processes and executions}
+
+\begin{definition}[Process]
+  A \term{process} $p$ is a (possibly infinite) state machine with a set of states $S_p$, a set of initial states $I_p \subseteq S_p$, and a transition function that, given the current state and an input event (a received message, a timer, an external invocation), produces a new state and a finite set of output events (messages to send, responses).
+\end{definition}
+
+\begin{definition}[Message-passing system]
+  A system consists of $n$ processes $\Pi = \{p_1, \ldots, p_n\}$ and a set of channels. A \term{configuration} $C$ consists of the state of every process and the multiset of messages in transit on each channel. An \term{event} $e$ is the delivery of a message $m$ (or a null message, modelling a local step) to a process $p$, which then applies its transition function.
+\end{definition}
+
+\begin{definition}[Execution]
+  An \term{execution} is an alternating sequence $C_0$, $e_1$, $C_1$, $e_2$, $C_2$, \ldots{} where $C_0$ is initial and each $C_{i}$ results from applying $e_{i}$ to $C_{i-1}$. A \term{schedule} is the sequence of events alone. An execution is \term{admissible} under a model if it satisfies the model's fairness, timing and failure assumptions.
+\end{definition}
+
+Typical admissibility conditions in the asynchronous crash-failure model: every process that doesn't crash takes infinitely many steps; every message sent to a non-crashed process is eventually delivered; at most $f$ processes crash (stop taking steps).
+
+\begin{intuition}[The adversary]
+  It is helpful to view the scheduler as an \emph{adversary} that chooses which event happens next, subject to admissibility. Correctness proofs show that the algorithm works against every adversary; impossibility proofs construct an adversary that defeats every algorithm.
+\end{intuition}
+
+\section{The local view}
+
+\begin{definition}[View]
+  The \term{view} of process $p$ in an execution $\alpha$, written $\alpha|_p$, is the sequence of $p$'s states and the events it received. Two executions $\alpha$ and $\beta$ are \term{indistinguishable} to $p$, written $\alpha \sim_p \beta$, if $\alpha|_p = \beta|_p$.
+\end{definition}
+
+A process's behaviour depends only on its view. Hence:
+
+\begin{lemma}[Indistinguishability]
+  If $\alpha \sim_p \beta$ and $p$ decides $v$ in $\alpha$, then $p$ decides $v$ in $\beta$.
+\end{lemma}
+
+Almost every impossibility result in distributed computing is an elaborate application of this lemma: construct two executions that some process can't tell apart, but in which correctness demands different behaviour.
+
+\section{Message-passing versus shared memory}
+
+In the \term{shared-memory} model, processes communicate by reading and writing shared objects (registers, or stronger objects like compare-and-swap) rather than sending messages. Each step is an operation on one object.
+
+\begin{theorem}[ABD simulation, informal]
+  In an asynchronous system with $n > 2f$ crash failures, a linearizable single-writer multi-reader register can be implemented on top of message passing, and vice versa.
+\end{theorem}
+
+Attiya, Bar-Noy and Dolev's construction (\cref{ch:shared}) means that, for crash failures with a correct majority, results transfer between the models: an algorithm using registers can be run over a network, and impossibility results for registers apply to message passing. With $n \le 2f$, message passing is strictly weaker: a partition can make each half believe the other has crashed.
+
+\section{Timing models, formally}
+
+\begin{description}[leftmargin=1.2em, style=nextline]
+  \item[Synchronous (lock-step rounds)] Computation proceeds in rounds. In each round every non-crashed process sends messages, then receives all messages sent to it in that round, then updates its state. Equivalent to known bounds on delay and relative speed.
+  \item[Asynchronous] No bounds. Only the fairness conditions above.
+  \item[Partially synchronous] Dwork, Lynch and Stockmeyer (1988) defined two variants: (a) bounds $\Delta$ on message delay and $\Phi$ on relative speed exist but are unknown; (b) bounds are known but hold only after an unknown \term{global stabilisation time} GST. Algorithms for (b) can be adapted to (a) by guessing bounds and doubling.
+\end{description}
+
+A useful way to present protocols for partial synchrony is the \term{basic round model}: processes proceed in rounds; in each round some messages may be lost, but there is an unknown round after which all messages between correct processes are delivered within the round. Gafni's \term{round-by-round fault detectors} (1998) and Charron-Bost and Schiper's \term{Heard-Of model} (2009) generalise this, describing in each round which processes each process ``heard of,'' and expressing failure and timing assumptions as predicates on these sets. This uniform treatment makes proofs much easier to compare.
+
+\section{Failure models, formally}
+
+\begin{description}[leftmargin=1.2em, style=nextline]
+  \item[Crash] A faulty process stops taking steps at some point.
+  \item[Crash-recovery] A process may crash and recover, retaining stable storage. A process is \emph{correct} if it eventually stays up. Aguilera, Chen and Toueg (2000) showed that consensus in this model requires stable storage unless the number of always-up processes exceeds the number of processes that ever crash or are unstable.
+  \item[Send/receive omission] A faulty process may omit sending or receiving some messages.
+  \item[Byzantine] A faulty process may behave arbitrarily, including colluding with others; possibly restricted by cryptographic assumptions (it can't forge signatures of correct processes).
+\end{description}
+
+Failure assumptions are often expressed as a \term{threshold}: at most $f$ of $n$ processes are faulty. Richer \term{adversary structures} specify which \emph{sets} of processes may fail together (Junqueira and Marzullo, 2003, studied correlated crash failures this way; Malkhi and Reiter's Byzantine quorum systems, 1998, generalise thresholds to arbitrary fail-prone systems). Recent blockchain research uses heterogeneous and asymmetric trust assumptions, in which each participant declares whom it trusts (Stellar's federated Byzantine agreement, Cachin and Tackmann's asymmetric quorums).
+
+\section{Complexity measures}
+
+\begin{itemize}
+  \item \textbf{Round complexity} (synchronous) or \textbf{latency} measured in message delays (asynchronous or partially synchronous, after GST). For example, Multi-Paxos commits in two message delays from the leader's perspective (accept, accepted) and three or four from the client's.
+  \item \textbf{Message complexity}: total messages sent; and \textbf{communication complexity}: total bits. PBFT is $\Oh(n^2)$ messages per decision; HotStuff $\Oh(n)$ per view with threshold signatures.
+  \item \textbf{Step complexity} (shared memory): operations per process.
+  \item \textbf{Resilience}: the largest $f$ tolerated as a function of $n$.
+\end{itemize}
+
+\section{Simulations and reductions}
+
+A great deal of theory consists of showing that one model can \term{simulate} another. Examples:
+\begin{itemize}
+  \item \textbf{Synchronisers} (Awerbuch, 1985) simulate a synchronous network on a failure-free asynchronous one, at some cost in messages.
+  \item \textbf{BG simulation} (Borowsky and Gafni, 1993) lets $t+1$ processes simulate an $n$-process algorithm tolerating $t$ crashes, showing that wait-free solvability for $t+1$ processes is equivalent to $t$-resilient solvability for any number.
+  \item \textbf{Authenticated broadcast} (Srikanth and Toueg, 1987) simulates signatures with message echoes when $n > 3f$, letting signature-based Byzantine algorithms run without cryptography.
+\end{itemize}
+Reductions transfer both algorithms and impossibility results: if $A$ simulates $B$, an algorithm in $B$ yields one in $A$, and an impossibility in $A$ yields one in $B$.
+
+\section{Topology}
+
+A deep connection, discovered independently by Herlihy and Shavit, by Saks and Zaharoglou, and by Borowsky and Gafni in 1993, links distributed computability to algebraic topology. The set of possible input configurations of a task forms a \term{simplicial complex}; so does the set of outputs; and a wait-free protocol corresponds to a continuous map between subdivisions of these complexes. Impossibility results follow from topological obstructions: for example, $k$-set agreement (each process decides one of at most $k$ distinct proposed values) is impossible wait-free for $n > k$ processes, because of Sperner's lemma. Herlihy, Kozlov and Rajsbaum's book \emph{Distributed Computing Through Combinatorial Topology} (2013) is the standard reference. The topological approach explains \emph{why} certain impossibility results hold: an algorithm can't ``disconnect'' a connected space of possibilities.
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Processes are state machines; executions alternate configurations and events; admissibility encodes timing, fairness and failure assumptions.
+    \item Indistinguishability of views is the basic proof tool for impossibility.
+    \item Shared memory and message passing are equivalent for crash failures with a correct majority (ABD).
+    \item Partial synchrony (unknown bounds, or bounds after GST) is the standard model for practical consensus; round-based abstractions simplify proofs.
+    \item Complexity is measured in rounds, message delays, messages, bits and resilience; simulations and topology relate models and transfer results.
+  \end{itemize}
+\end{summarybox}
+
+\section*{Research directions}
+Heterogeneous and asymmetric trust models for open blockchains; unifying round-based frameworks to mechanise proofs across protocols; extending topological methods beyond wait-free shared memory to message passing with Byzantine faults and to dynamic membership.
+
+\begin{exercises}
+  \item Show that in the synchronous model with crash failures, any algorithm in which each process decides after $f$ rounds can be defeated. (Hint: chain of executions in which one crash per round hides information.)
+  \item Prove that if $n \le 2f$, no message-passing algorithm implements a linearizable register in the asynchronous crash model.
+  \item Express ``eventually, all messages between correct processes are delivered within the round in which they are sent'' as a predicate in the Heard-Of model.
+\end{exercises}

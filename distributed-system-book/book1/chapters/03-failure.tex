@@ -1,0 +1,115 @@
+\chapter{Networks, Failures and Fallacies}
+\label{ch:failure}
+
+\epigraph{Everything fails, all the time.}{Werner Vogels, CTO of Amazon}
+
+A program on a single computer lives in a fairly predictable world. Memory holds what you put in it, instructions run in order, and if something goes badly wrong the whole machine stops. A distributed system lives in a much rougher world. This chapter describes that world: what can go wrong, how often, and the mistaken assumptions that have caught out generations of engineers.
+
+\section{The eight fallacies}
+
+In the 1990s, engineers at Sun Microsystems, starting with L.~Peter Deutsch, collected a list of false assumptions that programmers new to networked systems tend to make. The list became known as the \term{fallacies of distributed computing}:
+
+\begin{enumerate}
+  \item The network is reliable.
+  \item Latency is zero.
+  \item Bandwidth is infinite.
+  \item The network is secure.
+  \item Topology doesn't change.
+  \item There is one administrator.
+  \item Transport cost is zero.
+  \item The network is homogeneous.
+\end{enumerate}
+
+Each item on the list has caused real outages. Programs that assume a remote call always succeeds hang forever when it doesn't. Programs that make hundreds of small network calls, each fast on a developer's laptop, crawl when the server is on another continent. Systems that assume a stable network map break when a router is replaced. Thirty years later, the list is still a good checklist.
+
+\section{What can go wrong with a message}
+
+Suppose node A sends a request to node B and waits for a reply. Here is what can happen:
+
+\begin{enumerate}
+  \item The request is lost in the network.
+  \item The request is delayed, perhaps for seconds, because a link is congested.
+  \item B has crashed and isn't there to receive it.
+  \item B is alive but paused, perhaps for garbage collection, and will process the request later.
+  \item B processes the request, but the reply is lost.
+  \item B processes the request, but the reply is delayed.
+\end{enumerate}
+
+From A's point of view, all six look exactly the same: silence. A cannot tell them apart. This single fact explains a great deal of the complexity in distributed systems.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[yscale=0.9]
+    \node[font=\sffamily\small] at (0,0.5) {A}; \node[font=\sffamily\small] at (4,0.5) {B};
+    \draw[timeline] (0,0) -- (0,-4.4); \draw[timeline] (4,0) -- (4,-4.4);
+    \draw[msg] (0,-0.4) -- node[above, font=\scriptsize\sffamily, sloped]{request} (4,-1.2);
+    \fill[ink] (4,-1.4) circle (1.6pt) node[right, font=\scriptsize\sffamily]{acts on it};
+    \draw[lostmsg] (4,-1.6) -- (2.2,-2.3) node[font=\large, accent]{$\times$};
+    \node[font=\scriptsize\sffamily, accent, anchor=east] at (2.0,-2.3) {reply lost};
+    \draw[decorate, decoration={brace, amplitude=4pt}, thick, ink!60] (-0.2,-4.2) -- (-0.2,-0.5);
+    \node[font=\scriptsize\sffamily, anchor=east, align=right] at (-0.4,-2.4) {A waits\ldots\\and times out};
+  \end{tikzpicture}
+  \caption{B did the work, but A can't know that. Should A retry?}
+\end{figure}
+
+\section{Timeouts: the only tool}
+
+Since A can't distinguish a dead node from a slow one, it has to pick a time limit, a \term{timeout}, and declare B failed if no reply arrives by then. Choosing the timeout is a genuine dilemma:
+
+\begin{itemize}
+  \item \textbf{Too short}, and A will declare healthy but slow nodes dead. If the system then moves B's work elsewhere, it adds load at exactly the moment the system is already struggling, which can make things worse.
+  \item \textbf{Too long}, and users wait a long time before the system notices a real failure and recovers.
+\end{itemize}
+
+Real networks make this harder because delays are not stable. Most messages inside a data centre arrive in well under a millisecond, but occasionally one takes a hundred times longer because a switch buffer filled up or a machine paused. Engineers measure the distribution of delays and set timeouts somewhere far out in the tail.
+
+\section{Retries and the danger of doing things twice}
+
+When a request times out, the natural response is to try again. But remember the figure above: B may have already done the work. If the request was ``read my balance,'' doing it twice is harmless. If it was ``transfer \$100,'' doing it twice is a disaster.
+
+Operations that have the same effect whether you do them once or many times are called \term{idempotent}. ``Set the balance to \$500'' is idempotent. ``Add \$100 to the balance'' is not. A standard trick is to give each request a unique identifier, so that B can recognise a retry and avoid doing the work a second time.
+
+\begin{keyidea}[Exactly once is hard]
+  Networks can deliver a message zero times or one time; with retries, they can deliver it one or more times. True ``exactly-once'' delivery doesn't exist at the network level. What systems achieve instead is \emph{exactly-once effect}: retries plus idempotence or de-duplication.
+\end{keyidea}
+
+\section{Kinds of failure}
+
+It helps to name the different ways a node can fail, from the gentlest to the worst.
+
+\begin{description}[leftmargin=1.2em, style=nextline]
+  \item[Crash-stop] The node stops and never comes back. Simple to reason about, but rare in pure form.
+  \item[Crash-recovery] The node stops, then restarts later, possibly having lost whatever was in memory but not what it saved to disk. This is the normal case in practice.
+  \item[Omission] The node, or the network, silently drops some messages.
+  \item[Byzantine] The node behaves arbitrarily: it may send wrong or contradictory messages, because of a bug, corrupted memory, or deliberate malice. Named after the Byzantine Generals Problem of \cref{ch:history}.
+\end{description}
+
+Most systems inside a single company assume crash-recovery failures and trust that nodes don't lie. Systems spread across mutually distrustful parties, such as cryptocurrencies, must assume Byzantine failures, which is much more expensive to handle.
+
+\section{Network partitions}
+
+A particularly nasty failure is the \term{network partition}: the network splits into groups of nodes that can talk among themselves but not to each other. Each side sees the other as dead. If both sides carry on accepting writes, they will drift apart and disagree; if one side stops, part of the system becomes unavailable. This dilemma is at the heart of the CAP theorem (\cref{ch:consistency}).
+
+Partitions are not rare. A 2014 study of real network failures by Peter Bailis and Kyle Kingsbury collected dozens of public incidents, in data centres and between them, caused by failed switches, misconfigured routers, overloaded links and software bugs. Engineers who assume ``our network doesn't partition'' tend to learn otherwise at three in the morning.
+
+\section{Gray failure}
+
+The failures that cause the worst outages are often not clean crashes at all. A disk that is slowly failing may answer some requests in a millisecond and others in ten seconds. A machine with a bad network card may drop one packet in a hundred. A process may keep answering health checks while failing every real request. These partial, ambiguous conditions are called \term{gray failures}. They are hard to detect precisely because the system's monitoring sees something that looks mostly healthy.
+
+\begin{intuition}[A colleague who doesn't quite answer]
+  A colleague who has left the company is easy to deal with: you reassign their work. A colleague who still replies to emails, but slowly, sometimes wrongly, and only on certain topics, can paralyse a team for weeks before anyone realises what's going on. Gray failures are the second kind.
+\end{intuition}
+
+\section{How often do things fail?}
+
+At large scale, failure is a daily event. Google engineers described the first year of a new cluster of a few thousand machines as including, roughly: one power distribution failure taking down hundreds of machines, a few rack failures, dozens of network maintenance events, and thousands of individual machine and disk failures. If each of 10{,}000 disks fails on average once every 30 years, about one disk fails every day. At that scale, failure isn't an exception to be handled; it's the normal operating condition.
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item The eight fallacies (reliable network, zero latency, and so on) remain a useful checklist of false assumptions.
+    \item A sender can't distinguish a lost message, a crashed receiver and a slow one; timeouts are the only tool, and choosing them is a trade-off.
+    \item Retries can cause duplicate effects; idempotence and request identifiers make retries safe.
+    \item Failures range from clean crashes to arbitrary (Byzantine) behaviour; partitions and gray failures are common and dangerous.
+    \item At scale, something is always broken, so systems must treat failure as normal.
+  \end{itemize}
+\end{summarybox}

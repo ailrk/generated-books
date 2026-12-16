@@ -1,0 +1,86 @@
+\chapter{Proof Assistants: Architecture and Practice}
+\label{ch:assistants}
+
+\epigraph{A proof is a proof. What kind of a proof? It's a proof. A proof is a proof, and when you have a good proof, it's because it's proven.}{Jean Chr\'etien (a reminder that ``proof'' needs a definition)}
+
+Proof assistants turn the theory of this book into working tools. This chapter covers their architectures (LCF, proof terms, the de Bruijn criterion), the components of a modern system (kernel, elaborator, tactic engine, automation), the practice of mechanised metatheory and verification, landmark developments, and the impact of machine learning.
+
+\section{Architectures of trust}
+
+\paragraph{LCF style.} Milner's LCF (1972--79) introduced an abstract type $\mathit{thm}$ in ML whose only constructors are the inference rules. Any ML program may manipulate theorems, but can only produce them by rule applications. HOL4, HOL Light and Isabelle follow this design. HOL Light's kernel is around 400 lines of OCaml, and Harrison verified a version of it (Harrison 2006; then Kumar, Arthan, Myreen and Owens's verified HOL implementation on CakeML, 2014--16).
+
+\paragraph{Proof terms and the de Bruijn criterion.} Type-theoretic systems (Rocq, Lean, Agda) produce explicit proof terms checked by a kernel type checker. De Bruijn's criterion (from AUTOMATH, 1968) asks that proofs be checkable by a small, simple, independent program. Lean 4 has independent external checkers (e.g.\ in Rust and in Lean itself); MetaRocq has a verified checker for Rocq's kernel; Dedukti translates proofs from many systems into a common logical framework.
+
+\paragraph{Trusted computing base.} The TCB includes the kernel, the logic's consistency, the compiler and runtime of the implementation language, hardware, and the faithfulness of definitions and statements: if a theorem's statement is wrong, the proof proves the wrong thing. Pollack's ``How to believe a machine-checked proof'' (1998) remains a good discussion.
+
+\section{Components of a modern proof assistant}
+
+\begin{enumerate}
+  \item \textbf{Kernel}: checks core terms or rule applications.
+  \item \textbf{Elaborator}: turns surface syntax (implicit arguments, notations, coercions, type classes, pattern matching, \texttt{do} notation) into core terms using bidirectional typing, unification and constraint postponement (\cref{ch:inference3,ch:dtt}).
+  \item \textbf{Tactic language}: Ltac and Ltac2 (Rocq), the Lean 4 tactic framework (tactics written in Lean itself as metaprograms), Isabelle's Isar structured proof language and Eisbach, SSReflect (Gonthier's small-scale reflection, used for the Four Colour Theorem). Tactics are untrusted programs generating kernel-checkable proofs.
+  \item \textbf{Automation}: decision procedures (\texttt{lia}, \texttt{omega}, \texttt{ring}, \texttt{linarith}, \texttt{norm\_num}), rewriting (\texttt{simp}), first-order and higher-order automated provers via ``hammers'' (Isabelle's Sledgehammer, 2007--; CoqHammer; Lean's emerging hammers), SMT integration with proof reconstruction.
+  \item \textbf{Proof by reflection}: write a decision procedure as a function inside the logic, prove it correct once, then prove goals by computation (Boutin, 1997; Gonthier's methodology). Requires efficient kernel evaluation (Rocq's \texttt{vm\_compute} and \texttt{native\_compute}; Lean's compiled reduction with trust trade-offs).
+  \item \textbf{Libraries}: Mathlib (Lean), the Mathematical Components library (Rocq), Isabelle's Archive of Formal Proofs (over 900 entries), std++ and Iris (Rocq).
+  \item \textbf{IDE and language server}: interactive goal display; Lean 4's infoview and widgets; Isabelle/jEdit and VS Code integration.
+\end{enumerate}
+
+\section{Mechanised metatheory}
+
+Formalising programming language metatheory is one of the main uses of proof assistants. Key issues:
+\begin{itemize}
+  \item \textbf{Binding}: de Bruijn indices (with autosubst-style libraries, Sch\"afer, Tebbi and Smolka 2015; Stark 2019), locally nameless (Aydemir et al., ``Engineering formal metatheory'', 2008), nominal Isabelle (Urban), HOAS in logical frameworks (Twelf, Pfenning and Sch\"urmann; Beluga, Pientka; Abella, Gacek and Miller).
+  \item \textbf{Logical relations}: step-indexed and Kripke relations in Iris (\cref{ch:logics3}), with the later modality handling well-foundedness.
+  \item \textbf{Executable semantics}: Ott and Lem (Sewell et al.) generate prover definitions and \LaTeX\ from one source; K and PLT Redex give executable semantics with testing.
+  \item \textbf{Testing before proving}: QuickChick (Rocq), Nitpick and Nunchaku (Isabelle), and property-based testing of semantics (Klein et al.'s ``Run your research'', 2012, found errors in nine published ICFP papers by running their Redex models).
+\end{itemize}
+\emph{Software Foundations} (Pierce et al.), \emph{Programming Language Foundations in Agda} (Wadler, Kokke and Siek), and \emph{Concrete Semantics} (Nipkow and Klein) are the standard introductions.
+
+\section{Landmark developments}
+
+\begin{center}
+\small
+\begin{tabular}{@{}p{4.1cm}p{2.4cm}p{3.6cm}@{}}
+\toprule
+\textbf{Development} & \textbf{System} & \textbf{Notes} \\
+\midrule
+Four Colour Theorem (2005) & Coq & Gonthier; proof by reflection \\
+CompCert (2006--) & Coq & verified optimising C compiler \\
+seL4 (2009--) & Isabelle & kernel functional correctness, then security \\
+Feit--Thompson (2012) & Coq & odd order theorem; MathComp \\
+Flyspeck / Kepler (2014) & HOL Light, Isabelle & Hales et al. \\
+CakeML (2014--) & HOL4 & verified ML compiler, bootstrapped \\
+CertiKOS (2016) & Coq & concurrent OS kernel \\
+RustBelt (2018) & Coq/Iris & Rust soundness \\
+Liquid Tensor Experiment (2022) & Lean & Scholze's challenge \\
+Mathlib (ongoing) & Lean & $>$200k theorems, $>$500 contributors \\
+FLT project (2024--) & Lean & Buzzard; Fermat's Last Theorem \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\paragraph{Costs.} seL4's initial verification took about 20 person-years for 8{,}700 lines of C, roughly 200{,}000 lines of proof; Klein et al.\ estimated full verification costs comparable to high-assurance certification but with much stronger guarantees. Proof maintenance (proofs breaking as definitions and libraries evolve) is a dominant long-term cost; ``proof engineering'' (Ringer, Palmskog, Sergey, Gligoric and Tatlock's survey, 2019) studies tools for repair, refactoring and reuse.
+
+\section{Machine learning and proof assistants}
+
+Proof assistants give machine learning a rare thing: a perfect verifier. Since around 2019 the combination has advanced quickly:
+\begin{itemize}
+  \item \textbf{Premise selection and tactic prediction}: early learning for hammers (Kaliszyk and Urban), TacticToe, Tactician, GPT-f (Polu and Sutskever, 2020).
+  \item \textbf{LLM-guided proof search}: language models proposing tactics with tree search, verified by the kernel; benchmarks miniF2F, ProofNet, PutnamBench; LeanDojo for retrieval-augmented proving (Yang et al., 2023).
+  \item \textbf{Olympiad results}: in 2024--25, systems combining language models and Lean (AlphaProof and successors) produced formal proofs of International Mathematical Olympiad problems at medal level.
+  \item \textbf{Autoformalisation}: translating informal mathematics and specifications into formal statements, where the hard problem is checking that the formal statement means what was intended.
+  \item \textbf{Verified code generation}: models writing Dafny, Verus or Lean code with proofs, so generated software comes with checkable guarantees.
+\end{itemize}
+These developments reinforce the value of small trusted kernels: however proofs are found, the kernel decides.
+
+\begin{keyidea}
+  A proof assistant is a programming language whose type checker is a proof checker. Its trustworthiness comes from a small kernel; its usability comes from everything else: elaboration, tactics, automation, libraries, and increasingly learned search.
+\end{keyidea}
+
+\begin{exercises}
+  \item Implement a tiny LCF-style kernel for propositional natural deduction in OCaml, with an abstract type of theorems.
+  \item In a proof assistant, prove type safety for STLC with booleans using de Bruijn indices. Then redo it in locally nameless style and compare.
+  \item Write a reflective decision procedure for equality in commutative monoids and prove it correct.
+  \item Pick a published small-calculus soundness proof and formalise it. Did you find any errors or gaps?
+  \item Discuss what could go wrong if an autoformalised theorem statement differs subtly from the informal one. How might this be checked?
+\end{exercises}

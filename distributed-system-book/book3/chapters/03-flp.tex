@@ -1,0 +1,143 @@
+\chapter{The FLP Impossibility and Its Relatives}
+\label{ch:flp}
+
+\epigraph{In this paper, we show the surprising result that no completely asynchronous consensus protocol can tolerate even a single unannounced process death.}{Fischer, Lynch and Paterson, 1985}
+
+The FLP theorem is the most important impossibility result in distributed computing. It won the Dijkstra Prize in 2001, and its proof technique, valency arguments, is used throughout the field. This chapter gives a complete proof, then derives related results: impossibility in shared memory, Herlihy's consensus hierarchy, and the randomised and topological perspectives.
+
+\section{Setting}
+
+We use the asynchronous message-passing model of \cref{ch:models} with $n \ge 2$ processes, at most one of which may crash. Messages are held in a \emph{message buffer}; an event $(p, m)$ delivers message $m$ (or the null message $\varnothing$) to $p$, which may then send finitely many messages. The null message can always be delivered, so a process can always take a step. Each process has a write-once output register $y_p \in \{\bot, 0, 1\}$; it \term{decides} $v$ by writing $v$.
+
+A protocol is \term{partially correct} if (1) no reachable configuration has two different decision values, and (2) for each $v \in \{0,1\}$ some reachable configuration decides $v$ (non-triviality, weaker than validity). A protocol is \term{totally correct despite one fault} if it is partially correct and in every admissible run with at most one crash, every correct process decides.
+
+\begin{theorem}[FLP]
+  No consensus protocol is totally correct despite one fault.
+\end{theorem}
+
+\section{Valency}
+
+For a configuration $C$, let $V(C)$ be the set of decision values of configurations reachable from $C$. $C$ is \term{bivalent} if $V(C) = \{0,1\}$, \term{0-valent} if $V(C) = \{0\}$, \term{1-valent} if $V(C) = \{1\}$. By partial correctness $V(C) \ne \emptyset$ for any reachable $C$ in a totally correct protocol (since some admissible run from $C$ decides).
+
+\begin{lemma}[Commutativity]
+  Let $\sigma_1, \sigma_2$ be schedules applicable to $C$ whose sets of processes taking steps are disjoint. Then $\sigma_2$ is applicable to $\sigma_1(C)$, $\sigma_1$ to $\sigma_2(C)$, and $\sigma_1(\sigma_2(C)) = \sigma_2(\sigma_1(C))$.
+\end{lemma}
+\begin{proof}
+  Each process's state transitions depend only on its own state and the messages delivered to it, and steps by different processes don't interfere with each other's states; the message buffer ends up with the same contents in either order.
+\end{proof}
+
+\section{Lemma 1: a bivalent initial configuration}
+
+\begin{lemma}
+  Every totally correct protocol has a bivalent initial configuration.
+\end{lemma}
+\begin{proof}
+  Suppose not: every initial configuration is univalent. By non-triviality both 0-valent and 1-valent initial configurations exist. Call two initial configurations \emph{adjacent} if they differ only in the initial value of a single process. Any two initial configurations are joined by a chain of adjacent ones (change inputs one at a time), so there exist adjacent $C_0$ (0-valent) and $C_1$ (1-valent), differing only at process $p$.
+
+  Consider an admissible run from $C_0$ in which $p$ takes no steps (it crashed at the start); by total correctness, the others decide, say value $v$, via schedule $\sigma$. The same schedule $\sigma$ is applicable to $C_1$: the configurations differ only in $p$'s state, and $p$ takes no steps. Every process except $p$ has the same view in both runs, so they decide $v$ in both. But $C_0$ is 0-valent and $C_1$ is 1-valent, so $v = 0$ and $v = 1$: contradiction.
+\end{proof}
+
+\section{Lemma 2: staying bivalent}
+
+\begin{lemma}
+  Let $C$ be a bivalent configuration and $e = (p, m)$ an event applicable to $C$. Let $\mathcal{C}$ be the set of configurations reachable from $C$ without applying $e$, and $\mathcal{D} = e(\mathcal{C}) = \{e(E) : E \in \mathcal{C}\}$. Then $\mathcal{D}$ contains a bivalent configuration.
+\end{lemma}
+\begin{proof}
+  Since $e$ is applicable to $C$ and can be delayed arbitrarily, $e$ is applicable to every $E \in \mathcal{C}$. Suppose for contradiction that $\mathcal{D}$ contains no bivalent configuration.
+
+  \emph{Step (a): $\mathcal{D}$ contains both 0-valent and 1-valent configurations.} Since $C$ is bivalent, for each $i \in \{0,1\}$ there's an $i$-valent configuration $E_i$ reachable from $C$. If $E_i \in \mathcal{C}$, let $F_i = e(E_i) \in \mathcal{D}$; $F_i$ is reachable from $E_i$, so it's $i$-valent (it's univalent by assumption, and its value must be in $V(E_i) = \{i\}$). If $E_i \notin \mathcal{C}$, then $e$ was applied on the way to $E_i$, so some $F_i \in \mathcal{D}$ precedes $E_i$; $F_i$ is univalent with $E_i$ reachable from it, so $F_i$ is $i$-valent.
+
+  \emph{Step (b): neighbours.} Call $C', C'' \in \mathcal{C}$ neighbours if one results from the other by a single step. Since $\mathcal{D}$ contains both valences, and $\mathcal{C}$ is connected by steps from $C$, there exist neighbours $C', C'' \in \mathcal{C}$ with $D_0 = e(C')$ 0-valent and $D_1 = e(C'')$ 1-valent. Without loss of generality $C'' = e'(C')$ for some event $e' = (p', m')$.
+
+  \emph{Case 1: $p' \ne p$.} By commutativity, $D_1 = e(e'(C')) = e'(e(C')) = e'(D_0)$. So $D_1$ is reachable from the 0-valent $D_0$, contradicting that $D_1$ is 1-valent.
+
+  \emph{Case 2: $p' = p$.} Consider a finite deciding run from $C'$ in which $p$ takes no steps (possible by total correctness, since $p$ might have crashed); let $\sigma$ be its schedule and $A = \sigma(C')$, a configuration in which some decision has been reached, so $A$ is univalent. By commutativity (since $\sigma$ doesn't involve $p$), $\sigma$ is applicable to $D_0$ and to $e(e'(C')) = D_1$:
+  \begin{align*}
+    e(A) &= \sigma(e(C')) = \sigma(D_0) && \text{(0-valent)},\\
+    e(e'(A)) &= \sigma(e(e'(C'))) = \sigma(D_1) && \text{(1-valent)}.
+  \end{align*}
+  Both are reachable from $A$, so $A$ is bivalent, contradicting that $A$ is a deciding configuration.
+
+  Both cases are contradictory; hence $\mathcal{D}$ contains a bivalent configuration.
+\end{proof}
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[node distance=1.2cm, every node/.style={font=\sffamily\scriptsize}]
+    \node[draw, circle, inner sep=1.5pt] (c1) {$C'$};
+    \node[draw, circle, inner sep=1.5pt, right=1.8cm of c1] (c2) {$C''$};
+    \node[draw, circle, fill=accent!15, inner sep=1.5pt, below=of c1] (d0) {$D_0$};
+    \node[draw, circle, fill=accent2!15, inner sep=1.5pt, below=of c2] (d1) {$D_1$};
+    \node[draw, circle, inner sep=1.5pt, above left=0.8cm and 0.3cm of c1] (a) {$A$};
+    \draw[arr] (c1) -- node[above]{$e'$ ($p$)} (c2);
+    \draw[arr] (c1) -- node[left]{$e$} (d0);
+    \draw[arr] (c2) -- node[right]{$e$} (d1);
+    \draw[arr, dashed] (c1) -- node[left]{$\sigma$ (no $p$)} (a);
+    \node[align=left, anchor=west] at (4.2,-0.6) {Case 2: from $A$, applying $e$\\reaches 0-valent; applying $e',e$\\reaches 1-valent; $A$ bivalent.};
+  \end{tikzpicture}
+  \caption{The crux of Lemma 2, case 2: a run without $p$ can't tell which of $p$'s steps happened.}
+\end{figure}
+
+\section{Completing the proof}
+
+Construct an admissible run that never decides. Maintain a queue of processes, and start from a bivalent initial configuration $C_0$ (Lemma~1). At each stage, take the process $p$ at the head of the queue, and let $m$ be the oldest message for $p$ in the buffer (or $\varnothing$). Let $e = (p, m)$. By Lemma~2, there's a bivalent configuration reachable from the current one by a schedule ending with $e$. Move there, and put $p$ at the back of the queue.
+
+In the resulting infinite run every process takes infinitely many steps and every message is eventually delivered (since we deliver the oldest message each time a process comes up), so the run is admissible with zero crashes. Every configuration is bivalent, so nobody ever decides. This contradicts total correctness. \qed
+
+\begin{keyidea}[The adversary never even crashes anyone]
+  The non-terminating run has no failures at all. The mere \emph{possibility} of one crash forces the protocol to keep options open, and a malicious scheduler exploits that forever. This is why randomisation and partial synchrony, which limit the scheduler's power, circumvent the result.
+\end{keyidea}
+
+\section{Shared memory: the consensus hierarchy}
+
+Loui and Abu-Amara (1987) proved the analogous result for shared memory with read/write registers. Herlihy (1991) generalised it dramatically.
+
+\begin{definition}[Consensus number]
+  The \term{consensus number} of an object type $T$ is the largest $n$ such that consensus among $n$ processes can be solved wait-free (each process decides in a finite number of its own steps, regardless of others' speed or crashes) using objects of type $T$ and read/write registers. If no such largest $n$ exists, it is $\infty$.
+\end{definition}
+
+\begin{theorem}[Herlihy 1991]
+  Read/write registers have consensus number 1. Test-and-set, fetch-and-add, swap, queues and stacks have consensus number 2. $n$-register assignment has consensus number $2n-2$. Compare-and-swap, load-linked/store-conditional, and sticky bits have consensus number $\infty$.
+\end{theorem}
+
+The proofs use valency arguments similar to FLP: in a bivalent configuration where every next step is univalent (a \emph{critical} configuration), the pending operations must all be on the same object, and the type of that object must allow the next step to be distinguished by others. For registers, a read is invisible to others and a write can be overwritten, so a solo run by another process can't tell the difference: no two-process consensus.
+
+\begin{theorem}[Universality; Herlihy 1991]
+  An object with consensus number $n$ can, together with registers, implement a wait-free linearizable version of \emph{any} sequential object for $n$ processes.
+\end{theorem}
+
+This is the shared-memory version of state machine replication: consensus is universal. It explains why compare-and-swap is the foundation of lock-free data structures in practice.
+
+\section{Randomisation}
+
+Ben-Or (1983) gave a randomised consensus protocol for asynchronous message passing with $n > 2f$ crash faults (and $n > 5f$ Byzantine). Each round: processes broadcast their preference; if a process sees a large majority for $v$, it proposes $v$ strongly; if enough strong proposals for $v$ arrive, decide $v$; otherwise adopt $v$ if any strong proposal was seen, else flip a local coin. With independent local coins, expected rounds can be exponential in $n$; with a \term{common coin} (all processes see the same random bit each round), expected rounds are constant. Rabin (1983) introduced the common coin using a trusted dealer; modern protocols generate it with threshold cryptography (Cachin, Kursawe and Shoup, 2000).
+
+The lower bound for randomised consensus against a strong adaptive adversary in shared memory is $\Omega(n^2)$ total steps (Attiya and Censor-Hillel, 2008), matched by algorithms of Aspnes and others.
+
+\section{Beyond binary consensus}
+
+\paragraph{$k$-set agreement.} Chaudhuri (1990) asked whether processes can agree on at most $k$ values when $f$ may crash. The topological results of 1993 showed: impossible in the asynchronous model when $f \ge k$. Consensus is $1$-set agreement; FLP is the case $f = k = 1$.
+
+\paragraph{Approximate agreement.} Processes with real inputs must output values within $\varepsilon$ of each other, inside the range of inputs. This \emph{is} solvable asynchronously (Dolev, Lynch, Pinter, Stark and Weihl, 1986), by iterated averaging; connectivity, not exactness, is what asynchrony destroys.
+
+\paragraph{Renaming.} Processes with large identifiers must choose distinct names from a small range. Asynchronously, $2n-1$ names suffice wait-free and fewer are impossible for most $n$ (Castañeda and Rajsbaum, 2008--2010, settled subtle exceptions via topology).
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item FLP: no deterministic asynchronous consensus with one crash; the proof uses a bivalent initial configuration and an adversary that preserves bivalence.
+    \item The crux is that steps by different processes commute, and a run without $p$ can't detect $p$'s step.
+    \item Herlihy's consensus hierarchy ranks objects by consensus number; registers 1, test-and-set 2, CAS $\infty$; consensus is universal.
+    \item Randomisation (Ben-Or, common coins) circumvents FLP with probability-1 termination.
+    \item $k$-set agreement is impossible for $f \ge k$; approximate agreement is possible: asynchrony prevents exactness, not closeness.
+  \end{itemize}
+\end{summarybox}
+
+\section*{Research directions}
+Tight complexity of randomised consensus under weaker adversaries; consensus numbers of combinations of objects (the hierarchy is not ``robust'' for some combinations); impossibility results for dynamic systems where processes join and leave; topological characterisations of solvability with Byzantine failures.
+
+\begin{exercises}
+  \item Where exactly does the FLP proof use the assumption that at most \emph{one} process may crash? Could the same proof show impossibility for $n=2$ with no crashes?
+  \item Prove that test-and-set can solve consensus for two processes, using one test-and-set object and two registers.
+  \item Prove that registers cannot solve two-process wait-free consensus, using a critical configuration argument.
+  \item Show that approximate agreement can be solved asynchronously with $n > 2f$ crash failures, and bound the number of rounds needed to reach precision $\varepsilon$ from an initial range of width $D$.
+\end{exercises}

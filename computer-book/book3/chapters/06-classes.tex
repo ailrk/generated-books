@@ -1,0 +1,95 @@
+\chapter{Complexity Classes and Hierarchies}
+\label{ch:classes}
+
+\epigraph{The art of proving lower bounds is the art of finding structure that every algorithm must respect.}{after Avi Wigderson}
+
+This chapter develops structural complexity: hierarchy theorems, space complexity and its surprises, the polynomial hierarchy, counting classes and Toda's theorem, and the role of oracles. It sets up the vocabulary for the chapters on randomness, proofs and lower bounds.
+
+\section{Hierarchy theorems}
+
+A function $t$ is \emph{time-constructible} if $t(n)$ can be computed in time $\Oh(t(n))$.
+
+\begin{theorem}[Time hierarchy; Hartmanis--Stearns 1965, Hennie--Stearns 1966]
+  If $t$ is time-constructible and $t_1(n)\log t_1(n)=o(t(n))$ then $\mathrm{DTIME}(t_1)\subsetneq\mathrm{DTIME}(t)$.
+\end{theorem}
+
+\begin{proof}[Proof sketch]
+  Diagonalise: on input $\langle M\rangle 01^k$, simulate $M$ on its own input for $t(n)$ steps (the $\log$ factor pays for efficient universal simulation on two tapes) and do the opposite. Any machine running in $t_1$ is eventually simulated to completion and contradicted.
+\end{proof}
+
+Space hierarchy is tighter: $s_1=o(s)$ suffices. Nondeterministic time hierarchy (Cook 1972; \v{Z}\'ak 1983) uses a lazy diagonalisation since complementing nondeterministic computation is not straightforward. Consequences: $\cc{P}\subsetneq\cc{EXP}$, $\cc{NP}\subsetneq\cc{NEXP}$, $\cc{L}\subsetneq\cc{PSPACE}$. For randomised time, no hierarchy theorem is known for $\cc{BPTIME}$ without advice: a notorious gap.
+
+\section{Space complexity}
+
+\begin{theorem}[Savitch, 1970]
+  $\mathrm{NSPACE}(s)\subseteq\mathrm{DSPACE}(s^2)$ for $s\ge\log n$.
+\end{theorem}
+Proof: reachability in the configuration graph ($2^{\Oh(s)}$ nodes) by recursive midpoint search with depth $\Oh(s)$, each level storing $\Oh(s)$ bits. Hence $\cc{PSPACE}=\cc{NPSPACE}$.
+
+\begin{theorem}[Immerman 1988, Szelepcs\'enyi 1987]
+  $\mathrm{NSPACE}(s)=\mathrm{coNSPACE}(s)$ for $s\ge\log n$. In particular $\cc{NL}=\cc{coNL}$.
+\end{theorem}
+Proof idea: \emph{inductive counting}. Nondeterministically compute the exact number $c_i$ of configurations reachable in $\le i$ steps from $c_{i-1}$, re-verifying each count by guessing paths; with the final count, certify non-reachability of the accept state by enumerating all reachable configurations and checking none accepts.
+
+\begin{theorem}[Reingold, 2005]
+  Undirected $s$-$t$ connectivity is in $\cc{L}$.
+\end{theorem}
+Reingold derandomised random walks using the zig-zag product of expander graphs (Reingold, Vadhan, Wigderson, 2000), turning any connected component into an expander of constant degree with logarithmic diameter, explorable in log space. Whether $\cc{RL}=\cc{L}$ (randomised log space is deterministic log space) is open; Nisan's generator gives $\cc{RL}\subseteq\mathrm{DSPACE}(\log^{3/2}n)$ (Saks and Zhou, 1999), with incremental improvements since (Hoza, 2021).
+
+Completeness: QBF (TQBF) is PSPACE-complete; generalised geography, Go (with Japanese ko rules, EXPTIME-complete), and many puzzles (Sokoban, Rush Hour) are PSPACE-hard. Directed reachability is NL-complete; circuit value is P-complete under log-space reductions.
+
+\begin{frontier}[Tree evaluation and space]
+  Cook, McKenzie, Wehr, Braverman and Santhanam (2012) proposed the tree evaluation problem as a route to $\cc{L}\ne\cc{P}$. Cook and Mertz (2020--23) showed it can be solved in $\Oh(\log n\log\log n)$ space using ``catalytic'' techniques that reuse full memory, undermining that route. Building on this, Williams (2025) proved that any multitape Turing machine running in time $t$ can be simulated in space $\Oh(\sqrt{t\log t})$, a dramatic improvement on the 1977 Hopcroft--Paul--Valiant bound of $\Oh(t/\log t)$, and a striking illustration that time--space relationships are far from settled.
+\end{frontier}
+
+\section{The polynomial hierarchy}
+
+Define $\Sigma_0^p=\Pi_0^p=\cc{P}$, $\Sigma_{k+1}^p=\cc{NP}^{\Sigma_k^p}$, $\Pi_k^p=\mathrm{co}\Sigma_k^p$, and $\cc{PH}=\bigcup_k\Sigma_k^p$. Equivalently, $L\in\Sigma_k^p$ iff $x\in L\Leftrightarrow\exists y_1\forall y_2\cdots Q y_k\; R(x,\vec y)$ with polynomially bounded $y_i$ and polynomial-time $R$. Examples: minimum circuit/formula equivalence (``is there a smaller equivalent formula?'') is $\Sigma_2^p$-complete (Umans, 2001, for a DNF variant). If $\Sigma_k^p=\Pi_k^p$ for some $k$ the hierarchy collapses to that level. Many conditional results take the form ``unless PH collapses''.
+
+\section{Counting}
+
+$\cc{\#P}$ (Valiant, 1979) is the class of functions counting accepting paths of NP machines. Computing the permanent of a 0/1 matrix is $\#$P-complete, though deciding whether it's nonzero (perfect matching) is in P: counting can be much harder than deciding. Counting satisfying assignments, perfect matchings, and graph colourings are $\#$P-complete. $\cc{PP}$ (majority acceptance) and $\oplus\cc{P}$ (parity of the number of accepting paths) are decision versions.
+
+\begin{theorem}[Toda, 1991]
+  $\cc{PH}\subseteq\cc{P}^{\cc{\#P}}$.
+\end{theorem}
+Proof outline: by Valiant--Vazirani isolation, randomised reductions turn $\exists$ into ``unique existence'' and hence into parity; iterating shows $\cc{PH}\subseteq\cc{BP}\cdot\oplus\cc{P}$; then a counting trick converts this into a single $\#$P query. So one counting oracle subsumes the whole hierarchy.
+
+Approximate counting is often easier: Stockmeyer (1983) showed approximate counting is in $\cc{BPP}^{\cc{NP}}$; Jerrum, Sinclair and Vigoda (2004) gave a fully polynomial randomised approximation scheme for the permanent of nonnegative matrices via Markov chain Monte Carlo. Dichotomy theorems (Cai, Chen and others) classify counting problems like graph homomorphisms and constraint satisfaction into polynomial-time or $\#$P-hard, with no intermediate cases.
+
+\section{Oracles and relativisation}
+
+\begin{theorem}[Baker--Gill--Solovay, 1975]
+  There are oracles $A$, $B$ with $\cc{P}^A=\cc{NP}^A$ and $\cc{P}^B\ne\cc{NP}^B$.
+\end{theorem}
+Take $A$ any PSPACE-complete set; build $B$ by diagonalisation so that the unary language $\{1^n:\exists x\in B,|x|=n\}$ escapes every polynomial-time oracle machine. Since diagonalisation and simulation arguments relativise (remain valid relative to any oracle), they cannot resolve $\cc{P}$ vs $\cc{NP}$. Relative to a random oracle, $\cc{P}\ne\cc{NP}\ne\cc{coNP}$ with probability 1 (Bennett and Gill, 1981), but the ``random oracle hypothesis'' (that random-oracle results reflect reality) is false: $\cc{IP}=\cc{PSPACE}$ while $\cc{IP}^R\ne\cc{PSPACE}^R$ for random $R$. Raz and Tal (2018) built an oracle separating $\cc{BQP}$ from $\cc{PH}$, using Fourier analysis of the Forrelation problem and AC$^0$ lower bounds.
+
+\section{Ladner, sparse sets and structure}
+
+Ladner (1975): if $\cc{P}\ne\cc{NP}$ there are NP-intermediate languages (constructed by ``blowing holes'' in SAT). Mahaney (1982): if a sparse set is NP-complete then $\cc{P}=\cc{NP}$. The Berman--Hartmanis isomorphism conjecture remains open and is false relative to some oracles. Schaefer's dichotomy (1978): every Boolean constraint satisfaction problem is in P or NP-complete; the full CSP dichotomy conjecture of Feder and Vardi (1993) for arbitrary finite domains was proved independently by Bulatov and Zhuk (2017), via universal algebra (polymorphisms): a CSP is tractable iff its template admits a weak near-unanimity polymorphism.
+
+\section{Beyond worst case: average-case complexity}
+
+Levin (1986) defined distributional problems and average-case completeness. Impagliazzo's ``five worlds'' (1995) frame the possibilities: \emph{Algorithmica} ($\cc{P}=\cc{NP}$), \emph{Heuristica} (NP hard in worst case but easy on average), \emph{Pessiland} (hard on average but no one-way functions), \emph{Minicrypt} (one-way functions but no public-key cryptography), \emph{Cryptomania} (public-key cryptography exists). We don't know which world we live in, though most believe Cryptomania. Recent meta-complexity results (Liu and Pass, 2020) show one-way functions exist iff a time-bounded Kolmogorov complexity problem is mildly hard on average, tying cryptography to the complexity of complexity.
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Hierarchy theorems separate time and space classes by diagonalisation.
+    \item Savitch, Immerman--Szelepcs\'enyi and Reingold reveal space's structure; time--space simulations improved dramatically in 2025.
+    \item PH generalises NP by alternation; Toda places it inside $\cc{P}^{\#\cc{P}}$.
+    \item Counting is often harder than decision; approximate counting can be easier.
+    \item Relativisation limits techniques; dichotomy theorems classify CSPs; Impagliazzo's worlds frame average-case questions.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Prove the space hierarchy theorem.
+  \item Show that 2-SAT is NL-complete.
+  \item Show that if $\Sigma_2^p=\Pi_2^p$ then $\cc{PH}=\Sigma_2^p$.
+  \item Show that counting perfect matchings in bipartite graphs equals computing a 0/1 permanent.
+  \item Construct an oracle $A$ with $\cc{P}^A=\cc{NP}^A$.
+  \item $\star$ Prove the Valiant--Vazirani isolation lemma: with random pairwise-independent hash constraints, a satisfiable formula has a unique solution with probability $\Omega(1/n)$.
+\end{exercises}
+
+\section*{Notes}
+Arora and Barak (2009), chapters 3--9 and 17; Goldreich, \emph{Computational Complexity: A Conceptual Perspective} (2008); Impagliazzo, ``A personal view of average-case complexity'' (1995).

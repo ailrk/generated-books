@@ -1,0 +1,126 @@
+\chapter{A Tour of Advanced Type Systems}
+\label{ch:advtypes}
+
+\epigraph{The type of a program is a theorem about it.}{The guiding idea of this chapter}
+
+So far types have described the \emph{shape} of values. Research has pushed them much further: types that mention values, types that track how often something is used, types that record side effects, types that can be partially omitted, types refined by logical predicates. This chapter tours these systems, with enough detail to see how each works and where it is used. Book~III treats each in depth.
+
+\section{Dependent types}
+
+In a \term{dependent type system}, types may depend on values. The canonical example is vectors with their length in the type:
+\begin{lstlisting}[language=Lean]
+inductive Vec (a : Type) : Nat -> Type where
+  | nil  : Vec a 0
+  | cons : a -> Vec a n -> Vec a (n + 1)
+
+def head : Vec a (n + 1) -> a
+  | .cons x _ => x
+\end{lstlisting}
+\texttt{head} can only be applied to non-empty vectors; the compiler checks this, so there's no run-time failure and no need for an \texttt{Option}.
+
+Two new type formers make this possible:
+\begin{itemize}
+  \item \term{Dependent functions} $\Pi x{:}A.\,B(x)$: the result \emph{type} depends on the argument \emph{value}. $\mathit{replicate} : \Pi n{:}\ty{Nat}.\,a \to \ty{Vec}\ a\ n$. When $B$ doesn't depend on $x$ this is the ordinary $A \to B$.
+  \item \term{Dependent pairs} $\Sigma x{:}A.\,B(x)$: a value $x$ together with something whose type depends on it. ``A natural number $n$ together with a vector of length $n$''.
+\end{itemize}
+Under Curry--Howard (\cref{ch:ch2}), $\Pi$ is ``for all'' and $\Sigma$ is ``there exists''. So dependent types can express any mathematical statement, and programs of those types are proofs.
+
+The price is that type checking requires evaluating terms: to check that a \texttt{Vec a (2+1)} is a \texttt{Vec a 3}, the checker computes $2+1$. Since evaluation must terminate for type checking to terminate, dependently typed languages used for proofs (Rocq, Agda, Lean) require all functions to be total, which means checking termination. Languages aimed at programming (Idris, and Haskell's growing dependent features) relax this.
+
+\paragraph{Where they're used.} Proof assistants; verified software (CompCert); Idris and Agda for programming; F* for verified cryptography; increasingly, lightweight versions in mainstream languages (TypeScript's literal and template-literal types, Haskell's \texttt{DataKinds}, Scala 3's match types).
+
+\section{Linear, affine and ownership types}
+
+\term{Substructural} type systems restrict how many times a variable may be used. They take their name from the \emph{structural rules} of logic that they drop: \term{weakening} (you may ignore an assumption) and \term{contraction} (you may use an assumption twice).
+
+\begin{center}
+\small\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{System} & \textbf{Rule} & \textbf{Use} \\
+\midrule
+linear & exactly once & resources that must be consumed \\
+affine & at most once & resources that may be dropped (Rust's moves) \\
+relevant & at least once & (rare in practice) \\
+ordered & exactly once, in order & stack-like resources \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Girard's linear logic (1987) is the logical foundation; Wadler's ``Linear types can change the world!'' (1990) brought it to programming. A linear file handle must be closed exactly once; a linear array can be updated in place because no one else holds a reference.
+
+\paragraph{Rust's ownership.} Rust combines affine types with \term{borrowing}. Every value has one owner; assignment or passing by value \emph{moves} ownership, and the old variable can no longer be used. To use a value without taking it, you borrow a reference: many shared references \texttt{\&T} \emph{or} one mutable reference \texttt{\&mut T}, never both at once. The compiler's \term{borrow checker} tracks the \term{lifetime} of each reference and ensures it doesn't outlive the owner.
+\begin{lstlisting}[language=Rust]
+let v = vec![1, 2, 3];
+let w = v;                // ownership moves to w
+// println!("{:?}", v);   // error: v was moved
+let r = &w;               // shared borrow
+let m = &mut w;           // error: cannot borrow mutably while shared borrow r is live
+\end{lstlisting}
+``Aliasing XOR mutability'' rules out use-after-free, double free, iterator invalidation and data races, all at compile time and without a garbage collector. The ideas come from region-based memory management (Tofte and Talpin, 1994), Cyclone (Jim, Morrisett, Grossman et al., 2002), uniqueness types (Clean) and fractional permissions. RustBelt (Jung et al., 2018) proved the soundness of Rust's core type system and of key standard-library types that use \texttt{unsafe} internally, using the Iris separation logic (\cref{ch:hoare2}).
+
+\paragraph{Others.} Haskell gained linear types in GHC 9.0 (2021). Linear types underlie \term{session types} (\cref{ch:conc2}), Clean's uniqueness types, and Swift's newer non-copyable types. Quantum programming languages use linearity because quantum states cannot be copied.
+
+\section{Effect systems}
+
+A type like $\Int \to \Int$ hides whether the function prints, throws, allocates or loops. An \term{effect system} (Gifford and Lucassen, 1986) annotates function types with the effects they may perform: $\Int \xrightarrow{\{\kw{IO}, \kw{Exn}\}} \Int$. Java's checked exceptions are a simple effect system: \texttt{throws IOException} is part of the method's type.
+
+Modern effect systems are tied to \term{algebraic effects and handlers} (\cref{ch:effects2}): programs \emph{perform} abstract operations, and \emph{handlers} give them meaning. Koka (Daan Leijen, Microsoft Research) infers effect types with row polymorphism:
+\begin{lstlisting}
+fun divide(x : int, y : int) : exn int
+  if y == 0 then throw("div by zero") else x / y
+\end{lstlisting}
+Effects make purity checkable, allow safe optimisation, and describe async, generators, exceptions and state uniformly. Monads in Haskell (\cref{ch:effects2}) serve a similar role, encoding effects in the result type.
+
+\section{Gradual typing}
+
+Dynamic and static typing need not be all-or-nothing. \term{Gradual typing} (Siek and Taha, 2006) adds a dynamic type $\star$ (often written \texttt{any} or \texttt{?}) that is \emph{consistent} with every type. Unannotated code is typed $\star$; annotated code is checked statically; at the boundary, \term{casts} are inserted and checked at run time.
+\[
+  \star \sim \tau \qquad \tau \sim \star \qquad \inferrule{\tau_1 \sim \sigma_1 \\ \tau_2 \sim \sigma_2}{\tau_1\to\tau_2 \sim \sigma_1\to\sigma_2}
+\]
+Consistency $\sim$ is not transitive, since otherwise every type would be consistent with every other via $\star$.
+
+When a cast fails, \term{blame} (Findler and Felleisen, 2002; Wadler and Findler, 2009) identifies which side of the boundary violated its contract. The \term{blame theorem} says: well-typed code can't be blamed. Siek et al.'s ``gradual guarantee'' (2015) says that removing annotations shouldn't change a program's behaviour.
+
+\paragraph{In practice.} TypeScript, mypy and Pyright for Python, Hack, Flow, Sorbet for Ruby and Dart 1 are \emph{optionally} typed: they check statically but, for performance and compatibility, mostly don't insert run-time casts (\term{type erasure}), so types can lie at run time. Typed Racket and Reticulated Python insert sound casts but pay a performance cost; Takikawa et al.'s ``Is Sound Gradual Typing Dead?'' (2016) measured slowdowns of over 100$\times$ in mixed programs, prompting much research into cheaper implementations.
+
+\section{Refinement types}
+
+A \term{refinement type} $\{x{:}\tau \mid \phi(x)\}$ is a base type restricted by a logical predicate: $\{n{:}\Int \mid n > 0\}$, $\{a{:}\ty{Array} \mid \mathit{len}(a) = 10\}$. Refinement types sit between simple types and full dependent types: predicates come from a decidable logic, and an SMT solver (\cref{ch:auto}) discharges proof obligations automatically. Liquid Haskell (Rondon, Kawaguchi and Jhala, 2008; Vazou et al., 2014) infers many refinements:
+\begin{lstlisting}[language=Haskell]
+{-@ div :: Int -> {v:Int | v /= 0} -> Int @-}
+\end{lstlisting}
+Every call to \texttt{div} is then checked to pass a nonzero divisor. Similar ideas appear in F*, Dafny, Flux and Thrust for Rust, and in TypeScript's narrowing.
+
+\section{Other systems worth knowing}
+
+\begin{itemize}
+  \item \textbf{Higher-kinded types}: types parameterised by type constructors, e.g.\ \texttt{Functor f} where \texttt{f} is \texttt{List} or \texttt{Option}. Haskell and Scala have them; Rust and Java don't (yet).
+  \item \textbf{Row polymorphism} (Wand 1987; R\'emy 1989): polymorphism over the ``rest'' of a record or variant, as in OCaml's objects and polymorphic variants, PureScript and Koka's effect rows.
+  \item \textbf{Information-flow types} (Volpano, Smith and Irvine, 1996): label data as secret or public; the type system ensures \term{noninterference}: secrets never influence public outputs. Jif and FlowCaml implement them.
+  \item \textbf{Typestate} (Strom and Yemini, 1986): types that change as operations occur (a file goes from \texttt{Closed} to \texttt{Open}).
+  \item \textbf{Intersection and union types}: $A \cap B$ and $A \cup B$, central to TypeScript, Ceylon, Scala 3 and the theory of filter models.
+  \item \textbf{Units of measure}: F\# checks that metres aren't added to seconds (Andrew Kennedy).
+\end{itemize}
+
+\begin{intuition}
+  Think of type systems as a dial between ``easy to satisfy'' and ``says a lot''. At one end, dynamic types say almost nothing and accept everything. Simple static types say a little. Refinement, linear and effect types say much more. Full dependent types can say anything at all, but you may have to prove it.
+\end{intuition}
+
+\begin{summarybox}
+\begin{itemize}
+  \item Dependent types ($\Pi$, $\Sigma$) let types mention values and express any mathematical statement.
+  \item Linear and affine types control duplication and discarding; Rust's ownership and borrowing build on them.
+  \item Effect systems record what computations do; algebraic effects give them structure.
+  \item Gradual typing mixes static and dynamic code with casts and blame.
+  \item Refinement types add predicates checked by SMT solvers.
+  \item Higher-kinded, row, information-flow, typestate, intersection and unit types extend expressiveness further.
+\end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Write the type of a function \texttt{append} on length-indexed vectors.
+  \item In Rust, why does \texttt{let r = \&v[0]; v.push(4); println!("\{\}", r);} fail to compile? What bug does this prevent?
+  \item Show that if consistency $\sim$ were transitive, $\Int \sim \Bool$.
+  \item Give a refinement type for a function that returns the index of an element in an array.
+  \item Design a simple information-flow type system with two labels, \texttt{Low} and \texttt{High}. What should the rule for $\kw{if}$ be, to prevent implicit flows?
+\end{exercises}

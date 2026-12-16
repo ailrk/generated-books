@@ -1,0 +1,129 @@
+\chapter{The Mathematical Toolkit}
+\label{ch:math}
+
+\epigraph{The purpose of computing is insight, not numbers.}{Richard Hamming}
+
+You need surprisingly little mathematics to understand LLMs: vectors and matrices, a bit of probability, and the idea of rolling downhill. This chapter covers each one, aiming for intuition rather than proofs.
+
+\section{Vectors: lists of numbers as points in space}
+
+A \term{vector} is a list of numbers, such as $\vect{v} = (0.2, -1.3, 0.7)$. You can think of it as a point, or an arrow, in a space with as many dimensions as the list has entries. LLMs represent everything (words, sentence meanings, intermediate thoughts) as vectors with thousands of dimensions.
+
+The most important operation is the \term{dot product}:
+\begin{equation}
+  \vect{a}\cdot\vect{b} = \sum_{i=1}^{d} a_i b_i = \|\vect{a}\|\,\|\vect{b}\|\cos\theta .
+\end{equation}
+The right-hand side is the key part: the dot product is large when two vectors point in the same direction ($\theta$ small), zero when they're perpendicular, and negative when they point in opposite directions. So it works as a \emph{similarity score}. Attention, the heart of the Transformer, is mostly dot products.
+
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[scale=1.1]
+    \draw[ink!20] (-0.2,0) -- (3.4,0) (0,-0.2) -- (0,2.6);
+    \draw[arr, accent2, thick] (0,0) -- (2.8,1.9) node[right, font=\small]{cat};
+    \draw[arr, accent2!70, thick] (0,0) -- (2.0,2.4) node[above, font=\small]{dog};
+    \draw[arr, accent, thick] (0,0) -- (3.0,0.35) node[right, font=\small]{democracy};
+    \node[font=\scriptsize, accent2, anchor=east] at (-0.15,1.6) {small angle: similar};
+    \node[font=\scriptsize, accent, anchor=west] at (1.2,-0.35) {large angle: unrelated};
+  \end{tikzpicture}
+  \caption{Words as arrows. Related words point in similar directions, so their dot product is large.}
+\end{figure}
+\begin{intuition}[Meaning as direction]
+  If ``cat'' and ``dog'' are represented by vectors pointing in similar directions, and ``cat'' and ``democracy'' by nearly perpendicular ones, then the dot product tells you which words are related without anyone writing a dictionary.
+\end{intuition}
+
+\section{Matrices: machines that move vectors}
+
+A \term{matrix} is a grid of numbers. Multiplying a vector by a matrix produces a new vector:
+\begin{equation}
+  \vect{y} = W\vect{x}, \qquad y_i = \sum_j W_{ij} x_j .
+\end{equation}
+Geometrically, a matrix rotates, stretches, squashes and projects space. Each output number $y_i$ is a dot product between one row of $W$ and the input, so each row acts as a ``detector'' asking how much the input looks like that row.
+
+Almost all the parameters in an LLM sit in matrices like $W$. When we say a model has 70 billion parameters, we mostly mean it has a large collection of these grids, and running the model means multiplying vectors by them, layer after layer. That's why GPUs, which are built for fast matrix multiplication, power the whole field.
+
+\section{Probability: distributions over what comes next}
+
+A language model outputs a \term{probability distribution}: a list of non-negative numbers, one per possible next token, that add up to 1. The rule that turns arbitrary scores into such a list is the \term{softmax}:
+\begin{equation}
+  \softmax(\vect{z})_i = \frac{e^{z_i}}{\sum_j e^{z_j}} .
+  \label{eq:softmax}
+\end{equation}
+The exponential makes everything positive and exaggerates differences; dividing by the sum makes the values add to 1. The raw scores $z_i$ are called \term{logits}.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[ybar, width=5.6cm, height=4cm, bar width=9pt,
+      symbolic x coords={mat,floor,sofa,roof,moon}, xtick=data,
+      ymin=-1, ymax=4, title={\small logits $z$}, tick label style={font=\scriptsize},
+      axis lines*=left, enlarge x limits=0.15]
+      \addplot[fill=accent2!60, draw=accent2] coordinates {(mat,3.0) (floor,2.2) (sofa,1.5) (roof,0.6) (moon,-0.5)};
+    \end{axis}
+  \end{tikzpicture}\hspace{0.4cm}
+  \begin{tikzpicture}
+    \begin{axis}[ybar, width=5.6cm, height=4cm, bar width=9pt,
+      symbolic x coords={mat,floor,sofa,roof,moon}, xtick=data,
+      ymin=0, ymax=0.6, title={\small $\softmax(z)$}, tick label style={font=\scriptsize},
+      axis lines*=left, enlarge x limits=0.15]
+      \addplot[fill=accent!60, draw=accent] coordinates {(mat,0.53) (floor,0.24) (sofa,0.12) (roof,0.05) (moon,0.02)};
+    \end{axis}
+  \end{tikzpicture}
+  \caption{Softmax turns arbitrary scores into probabilities.}
+\end{figure}
+
+A language model applies the \term{chain rule of probability} to a whole sentence:
+\begin{equation}
+  P(w_1, w_2, \ldots, w_n) = \prod_{t=1}^{n} P(w_t \mid w_1, \ldots, w_{t-1}) .
+\end{equation}
+In words, the probability of a whole text is the product of the probabilities of each word given everything before it. Predicting the next word well, repeatedly, is the same as modelling language as a whole.
+
+\section{Measuring surprise: cross-entropy}
+
+How do we score a model? If the true next word was ``mat'' and the model gave it probability $p$, we charge a penalty of $-\log p$. A confident correct guess ($p\approx 1$) costs nearly nothing; a confident wrong one ($p\approx 0$) costs a lot. Averaged over a dataset, this is the \term{cross-entropy loss}:
+\begin{equation}
+  \mathcal{L} = -\frac{1}{N}\sum_{t=1}^{N} \log P_\theta(w_t \mid w_{<t}) .
+\end{equation}
+Here $\theta$ stands for all the parameters. The exponential of the loss is the \term{perplexity}: roughly, ``how many words the model is choosing between, on average.'' Perplexity 10 means the model is about as unsure as if it were picking uniformly among 10 options.
+
+\begin{keyidea}
+  Training an LLM means one thing: adjust $\theta$ to make $\mathcal{L}$ smaller, so the model is less surprised by real text.
+\end{keyidea}
+
+\section{Calculus: rolling downhill}
+
+Picture the loss as a landscape: every possible setting of the parameters is a location, and the loss is the altitude. We want to find a valley. The \term{gradient} $\nabla_\theta \mathcal{L}$ is a vector pointing uphill, the direction in which the loss increases fastest. So we step the other way:
+\begin{equation}
+  \theta \leftarrow \theta - \eta\, \nabla_\theta \mathcal{L} .
+\end{equation}
+This is \term{gradient descent}; $\eta$ is the \term{learning rate}, the step size. In practice we estimate the gradient from a small random batch of text at a time (\term{stochastic} gradient descent) and use smarter update rules such as \textbf{Adam}, which give each parameter its own adaptive step size.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[width=8cm, height=4.4cm, axis lines=left, xlabel={parameter $\theta$}, ylabel={loss}, ticks=none,
+                 ymin=0, ymax=4.6, xmin=-3, xmax=3, label style={font=\small}]
+      \addplot[thick, ink, domain=-3:3, samples=80] {0.35*x^2 + 0.5*sin(deg(2*x)) + 1.1};
+      \foreach \x in {-2.6,-1.9,-1.35,-0.95} {
+        \edef\temp{\noexpand\addplot[only marks, mark=*, mark size=2pt, accent] coordinates {(\x, {0.35*(\x)^2 + 0.5*sin(deg(2*\x)) + 1.1})};}
+        \temp
+      }
+    \end{axis}
+  \end{tikzpicture}
+  \caption{Gradient descent: repeatedly step downhill on the loss surface.}
+\end{figure}
+
+How do we compute the gradient for billions of parameters at once? With \term{backpropagation}, which is the chain rule from calculus applied efficiently, backwards through the network. Modern software does this automatically.
+
+\begin{intuition}[A blindfolded hiker]
+  Training is a blindfolded hiker in a mountain range with billions of dimensions. They can't see the valley, but they can feel which way the ground slopes under their feet. Take a small step downhill, feel again, repeat a few hundred thousand times. It's remarkable that this works in such a high-dimensional space, and part of the reason is that high dimensions give you many ways out of every dead end.
+\end{intuition}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Vectors represent meaning; dot products measure similarity.
+    \item Matrices transform vectors; they hold nearly all of a model's parameters.
+    \item Softmax turns scores into probabilities; the chain rule turns next-word prediction into a model of whole texts.
+    \item Cross-entropy measures surprise; training lowers it by gradient descent, using backpropagation.
+  \end{itemize}
+\end{summarybox}

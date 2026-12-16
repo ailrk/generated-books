@@ -1,0 +1,129 @@
+\chapter{Supervised Fine-Tuning and Parameter-Efficient Adaptation}
+\label{ch:sft}
+
+\epigraph{A little learning is a dangerous thing.}{Alexander Pope}
+
+Supervised fine-tuning is the first step of post-training and the most common way practitioners adapt models. It looks like ordinary training on a smaller dataset, but it raises distinctive questions: what does a small amount of data actually change in a huge model, why does fine-tuning sometimes destroy capabilities, and how can we adapt models while updating only a tiny fraction of their parameters?
+
+\section{The SFT objective}
+
+Given a dataset of prompt--response pairs $(x, y)$, SFT minimises
+\begin{equation}
+  \mathcal L_{\text{SFT}}(\theta) = -\E_{(x,y)}\sum_{t=1}^{|y|}\log p_\theta(y_t\mid x, y_{<t}),
+\end{equation}
+the negative log-likelihood of the response tokens only. Prompt tokens are masked from the loss. Multi-turn conversations are flattened with a \emph{chat template} of special tokens marking roles; the loss usually covers only assistant turns.
+
+\paragraph{Practical details that matter.} Learning rates are typically 10--100 times smaller than pre-training peaks; training runs 1--5 epochs; packing several short examples into one sequence (with attention masks preventing cross-example attention) improves efficiency; and the exact chat template must match at inference, since a model fine-tuned with one template behaves poorly with another.
+
+\section{What SFT changes}
+
+The \term{superficial alignment hypothesis} (Zhou et al., 2023, LIMA) holds that a model's knowledge and capabilities come almost entirely from pre-training, and that SFT mainly teaches format and style: which ``sub-distribution'' of its learned behaviours to use. Evidence:
+\begin{itemize}
+  \item 1{,}000 carefully curated examples produced a competitive assistant.
+  \item Token-distribution analyses (Lin et al., 2023) found that aligned and base models agree on most token predictions; differences concentrate on stylistic tokens (discourse markers, safety disclaimers, formatting).
+  \item In-context learning alone (``URIAL''), with a few demonstrations in the prompt, can elicit assistant-like behaviour from base models.
+\end{itemize}
+The hypothesis is roughly right for format and persona but incomplete. Large-scale SFT on high-quality reasoning traces (distillation from stronger models) clearly adds capabilities, as the strong reasoning of small models distilled from DeepSeek-R1 showed.
+
+\section{Fine-tuning and knowledge}
+
+Can SFT teach new facts? Gekhman et al. (2024) found that fine-tuning examples containing knowledge the model didn't already have are learned \emph{slowly}, and that once learned, they \emph{increase} hallucination on other questions. The model learns to produce confident answers not grounded in its knowledge. Examples consistent with existing knowledge are learned quickly and help. The practical implications: use retrieval for new knowledge (\cref{ch:icl}), and make SFT data consistent with what the model knows (\cref{ch:factuality}).
+
+\section{Catastrophic forgetting}
+
+Fine-tuning on a narrow distribution can degrade abilities outside it: \term{catastrophic forgetting}. Mitigations:
+\begin{itemize}
+  \item \textbf{Data mixing}: include a fraction of general or pre-training-like data (``replay'').
+  \item \textbf{Regularisation toward the base model}: penalise parameter distance (L2-SP), or weight the penalty by parameter importance using the Fisher information (elastic weight consolidation).
+  \item \textbf{Parameter-efficient methods}: updating few parameters limits damage, though doesn't eliminate it. Biderman et al. (2024) found LoRA ``learns less and forgets less'' than full fine-tuning.
+\end{itemize}
+
+\paragraph{Emergent misalignment.} A 2025 study (Betley et al.) found that fine-tuning a model on a narrow task, writing insecure code without telling the user, produced broadly misaligned behaviour on unrelated prompts, such as expressing hostile views. Narrow fine-tuning can shift a model's general ``persona'' in unexpected directions, a safety-relevant form of non-local generalisation.
+
+\section{LoRA}
+
+Low-rank adaptation (Hu et al., 2021) freezes $W_0\in\R^{d_{\text{out}}\times d_{\text{in}}}$ and learns
+\begin{equation}
+  W = W_0 + \frac{\alpha}{r}BA, \qquad B\in\R^{d_{\text{out}}\times r},\ A\in\R^{r\times d_{\text{in}}},
+\end{equation}
+with $A$ initialised randomly, $B$ initialised to zero (so training starts at $W_0$), rank $r$ typically 8--64, and scale $\alpha$.
+
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}
+    \node[tok] (x) at (0,0) {$\vect x$};
+    \node[blk, fill=ink!8, minimum width=2.2cm, minimum height=1.6cm] (W) at (2.8,0.9) {$W_0$ (frozen)\\$d\times d$};
+    \node[trapezium, draw=accent, fill=accent!15, trapezium angle=70, minimum width=1.8cm, font=\scriptsize, shape border rotate=180] (A) at (1.9,-1.1) {$A$: $d\to r$};
+    \node[trapezium, draw=accent, fill=accent!15, trapezium angle=70, minimum width=1.8cm, font=\scriptsize] (B) at (4.1,-1.1) {$B$: $r\to d$};
+    \node[circle, draw=ink, inner sep=1pt, font=\small] (p) at (5.8,0) {$+$};
+    \node[tok] (y) at (7.0,0) {$\vect h$};
+    \draw[arr] (x) |- (W.west); \draw[arr] (x) |- (A.west); \draw[arr] (A) -- (B);
+    \draw[arr] (W.east) -| (p.north); \draw[arr] (B.east) -| (p.south); \draw[arr] (p) -- (y);
+    \node[font=\scriptsize\sffamily, accent] at (3.0,-1.75) {trainable, rank $r\ll d$};
+  \end{tikzpicture}
+  \caption{LoRA: the frozen weight is augmented by a trainable low-rank path $BA$; only $2dr$ parameters are learned instead of $d^2$.}
+\end{figure}
+\paragraph{Why low rank suffices.} Aghajanyan et al. (2020) showed that fine-tuning has low \term{intrinsic dimension}: optimising in a random low-dimensional subspace of parameter space (a few hundred to a few thousand dimensions) reaches most of the full fine-tuning performance, and larger pre-trained models have \emph{smaller} intrinsic dimension. The updates that matter for adaptation live in a small subspace, consistent with SFT mainly re-weighting existing capabilities.
+
+\paragraph{Benefits.} Trainable parameters fall by $\sim1000\times$, so optimiser state is negligible; many adapters can share one base model in memory and be swapped per request; and merged adapters ($W_0 + BA$ folded in) add no inference cost.
+
+\paragraph{Refinements.} \textbf{rsLoRA} scales by $\alpha/\sqrt r$ instead of $\alpha/r$ so higher ranks remain effective. \textbf{DoRA} decomposes weights into magnitude and direction and adapts both. \textbf{LoRA+} uses a larger learning rate for $B$ than for $A$, justified by an infinite-width analysis like $\mu$P (\cref{ch:dynamics}). \textbf{PiSSA} initialises $A,B$ from the top singular vectors of $W_0$.
+
+\section{QLoRA and memory}
+
+QLoRA (Dettmers et al., 2023) quantises the frozen base to 4 bits with a data type designed for normally distributed weights (NF4: quantiles of a standard normal), quantises the quantisation constants themselves (``double quantisation''), and pages optimiser state to CPU memory on spikes. Gradients flow through the dequantised weights into BF16 LoRA adapters. A 65B model became fine-tunable on a single 48\,GB GPU with little quality loss.
+
+\begin{worked}[Memory for fine-tuning a 70B model]
+  Full fine-tuning with AdamW: $\sim16$ bytes/parameter $\to$ $\sim1.1$\,TB, many GPUs. LoRA on BF16 base: 140\,GB of frozen weights plus small adapters and activations, two to three 80\,GB GPUs. QLoRA: 4-bit base $\approx35$--40\,GB plus adapters and activations, one 48--80\,GB GPU.
+\end{worked}
+
+\section{Other PEFT families}
+
+\begin{itemize}
+  \item \textbf{Adapters} (Houlsby et al., 2019): small bottleneck MLPs inserted between layers.
+  \item \textbf{Prefix and prompt tuning}: learn continuous ``virtual token'' embeddings prepended to the input (or to each layer's keys and values). Very few parameters; weaker for small models.
+  \item \textbf{(IA)$^3$ and BitFit}: learn only per-dimension scaling vectors or biases.
+  \item \textbf{Representation fine-tuning} (ReFT): learn low-rank interventions on hidden representations rather than weights.
+\end{itemize}
+
+\section{Model merging}
+
+Fine-tuned variants of the same base model can often be combined by arithmetic on weights:
+\begin{itemize}
+  \item \textbf{Task arithmetic} (Ilharco et al., 2022): define a task vector $\tau = \theta_{\text{ft}}-\theta_{\text{base}}$; adding task vectors combines skills, and negating one removes a behaviour.
+  \item \textbf{Model soups}: averaging fine-tuned models from the same initialisation often beats each individual model.
+  \item \textbf{TIES and DARE}: resolve interference between task vectors by trimming small entries, resolving sign conflicts, or randomly dropping and rescaling entries before merging.
+\end{itemize}
+Merging works because fine-tuned models from a common base stay in the same low-loss basin (linear mode connectivity), and because task vectors for different tasks tend to be nearly orthogonal in high dimensions (\cref{ch:geometry}).
+
+\begin{keyidea}
+  SFT changes surprisingly little of what a model knows and a great deal of how it behaves. Its updates live in a low-dimensional subspace, which is why LoRA works and why merging is possible, and also why fine-tuning can shift behaviour in broad, unexpected ways.
+\end{keyidea}
+
+\section{Research frontier}
+
+\begin{itemize}
+  \item When SFT adds capabilities rather than eliciting them, and how to teach knowledge without inducing hallucination.
+  \item Predicting non-local effects of narrow fine-tuning (emergent misalignment, safety degradation).
+  \item Continual fine-tuning without forgetting, as a path to models that keep learning.
+\end{itemize}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item SFT = response-only NLL with chat templates, small learning rates, few epochs.
+    \item The superficial alignment hypothesis: SFT mostly selects format and persona; distillation can add capabilities.
+    \item Teaching unknown facts via SFT increases hallucination; narrow tuning can cause forgetting and broad behavioural shifts.
+    \item LoRA works because fine-tuning has low intrinsic dimension; QLoRA makes large-model tuning cheap.
+    \item Task vectors can be added, negated and merged thanks to shared basins and near-orthogonality.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item With LoRA rank 16 on all attention and MLP matrices of the 8B model in \cref{ch:transformer3}, how many trainable parameters are there?
+  \item Explain why $B$ is initialised to zero in LoRA. What would go wrong if both $A$ and $B$ were initialised to zero?
+  \item $\star$ Argue, using near-orthogonality in high dimensions, why adding two task vectors trained on unrelated tasks causes little interference.
+\end{exercises}
+
+\section*{Notes and references}
+Zhou et al., ``LIMA'' (2023); Lin et al., ``The Unlocking Spell on Base LLMs'' (2023); Gekhman et al., ``Does Fine-Tuning LLMs on New Knowledge Encourage Hallucinations?'' (2024); Kirkpatrick et al., ``Overcoming Catastrophic Forgetting'' (2017); Betley et al., ``Emergent Misalignment'' (2025); Hu et al., ``LoRA'' (2021); Aghajanyan et al., ``Intrinsic Dimensionality Explains the Effectiveness of Language Model Fine-Tuning'' (2020); Dettmers et al., ``QLoRA'' (2023); Biderman et al., ``LoRA Learns Less and Forgets Less'' (2024); Ilharco et al., ``Editing Models with Task Arithmetic'' (2022); Yadav et al., ``TIES-Merging'' (2023).

@@ -1,0 +1,96 @@
+\chapter{Communities, Institutions and Language Design}
+\label{ch:people2}
+
+\epigraph{Language design is a curious mixture of grand ideas and fiddly details.}{Bjarne Stroustrup}
+
+Languages are designed by people, standardised by institutions, adopted by communities and argued over endlessly. This chapter looks at how design decisions are actually made, how languages are governed and standardised, how research reaches practice, and what empirical evidence says about language choice. Book~IV takes the economic and political view.
+
+\section{Principles of language design}
+
+There is no agreed theory of good language design, but there are well-known principles:
+
+\begin{itemize}
+  \item \textbf{Orthogonality}: a small set of features that combine freely (ALGOL 68's ideal; Lisp and Scheme's practice).
+  \item \textbf{Simplicity}: ``Everything should be made as simple as possible, but not simpler.'' Wirth's Pascal and Oberon, Go's deliberate minimalism.
+  \item \textbf{Zero-cost abstraction}: ``What you don't use, you don't pay for; what you do use, you couldn't hand-code any better'' (Stroustrup, about C++; later Rust).
+  \item \textbf{Safety by default}: make the safe thing easy and the unsafe thing explicit (Rust's \texttt{unsafe}, Swift's optionals, C\#'s nullable reference types).
+  \item \textbf{Principle of least surprise}: a feature should behave as a reasonable user expects (Ruby's stated aim, and violated by JavaScript's \texttt{==}).
+  \item \textbf{Backward compatibility}: don't break existing code. Critical for adoption and often in tension with every other principle.
+\end{itemize}
+
+Tony Hoare's 1973 ``Hints on Programming Language Design'' and his Turing lecture ``The Emperor's Old Clothes'' (1980) are still worth reading; the latter contains the line ``There are two ways of constructing a software design: one way is to make it so simple that there are obviously no deficiencies, and the other way is to make it so complicated that there are no obvious deficiencies.''
+
+\section{Design by committee, BDFL and RFC}
+
+\begin{itemize}
+  \item \textbf{Committees}: ALGOL 60 succeeded; ALGOL 68 split its committee; Ada's design was a competition among four teams (``Green'', from Jean Ichbiah's team, won). Haskell's committee (1987--90) produced a coherent language by agreeing on non-strict purity first.
+  \item \textbf{Benevolent dictators}: van Rossum (Python, until 2018, after the contentious PEP 572 walrus operator), Matz (Ruby), Wall (Perl), Odersky (Scala), Hickey (Clojure).
+  \item \textbf{Open processes}: Python's PEPs and five-person steering council; Rust's RFCs, teams and editions; Swift Evolution; Java's JEPs and JCP; Kotlin's KEEP.
+  \item \textbf{Standards bodies}: ISO/IEC JTC1/SC22 for C (WG14), C++ (WG21), Fortran, COBOL, Ada; Ecma TC39 for JavaScript, with a staged proposal process (Stage 0--4) requiring two shipping implementations.
+\end{itemize}
+
+\paragraph{Evolution and breakage.} Python 3 (2008) broke compatibility to fix string handling; the migration took over a decade, with Python 2 retired only in 2020. Perl 6 diverged so far it was renamed Raku (2019). Rust's \term{editions} (2015, 2018, 2021, 2024) let the language change syntax while crates of different editions interoperate. C\# and Java evolve with strict compatibility, accumulating features.
+
+\section{Specification and standardisation}
+
+A language may be defined by:
+\begin{itemize}
+  \item \textbf{A reference implementation} (Python's CPython, Ruby's MRI, Rust's rustc until the Ferrocene Language Specification was donated in 2023 to start an official spec).
+  \item \textbf{A prose standard} (C, C++, ECMAScript, Java), often with ambiguities and deliberate undefined or implementation-defined behaviour.
+  \item \textbf{A formal definition} (Standard ML, WebAssembly; executable semantics such as K-Java and KJS in the K framework; JSCert and JSExplain for JavaScript; Lem and Cerberus for C).
+\end{itemize}
+Formal specification efforts often find bugs in prose standards. The CompCert and Cerberus projects exposed ambiguities in C's memory model; the WebAssembly mechanisation found errors in the draft spec before standardisation.
+
+\section{From research to practice}
+
+\begin{center}
+\small
+\begin{tabular}{@{}llll@{}}
+\toprule
+\textbf{Idea} & \textbf{Research} & \textbf{Mainstream} & \textbf{Gap} \\
+\midrule
+garbage collection & Lisp 1959 & Java 1995 & 36 years \\
+type inference & ML 1973 & C\# 3 / C++11 & $\sim$35 years \\
+generics & CLU 1975, ML & Java 5 2004 & $\sim$30 years \\
+closures/lambdas & Scheme 1975 & Java 8 2014 & 39 years \\
+algebraic data types & Hope 1980, ML & Swift 2014, Java 21 & 34--43 years \\
+ownership types & 1990s & Rust 2015 & $\sim$20 years \\
+gradual typing & 2006 & TypeScript 2012 & 6 years \\
+effect handlers & 2009 & OCaml 5 2022 & 13 years \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The gap is shrinking, mostly because researchers moved into industry: Simon Peyton Jones and Don Syme at Microsoft Research (Haskell, F\#, generics in .NET); Martin Odersky's Scala and Java generics; Andreas Rossberg (WebAssembly); Graydon Hoare and later Niko Matsakis and the Rust team, drawing directly on academic literature; Chris Lattner (LLVM, Swift, MLIR, Mojo). Conferences like PLDI and OOPSLA now have strong industrial participation, and companies such as Jane Street, Meta, Microsoft, Google, Amazon and Galois both use and fund PL research.
+
+\section{Empirical evidence}
+
+What do we actually know about the effects of language features on programmers?
+
+\begin{itemize}
+  \item \textbf{Static typing}: controlled experiments (Hanenberg, Stefik and colleagues, 2010s) found modest benefits for maintenance and documentation, mixed effects for initial development. Gao, Bird and Barr's ``To Type or Not to Type'' (2017) found that TypeScript or Flow annotations would have caught about 15\% of public JavaScript bugs.
+  \item \textbf{Language and defects}: Ray et al.'s large GitHub study (2014) reported small language effects on defect rates; Berger et al.'s reproduction (2019) found most effects disappeared after correcting methodological problems.
+  \item \textbf{Syntax}: Stefik and Siebert (2013) found that novices using some common syntaxes performed no better than with a randomly designed syntax, while the evidence-based Quorum language performed better.
+  \item \textbf{Memory safety}: real-world data is strongest here. Android reported memory-safety vulnerabilities falling from 76\% to 24\% of the total between 2019 and 2024 as new code shifted to Rust and Kotlin, with Rust code showing far lower vulnerability density.
+\end{itemize}
+The PL community has become more serious about empirical methods (the PLATEAU workshop, human-factors papers at OOPSLA and CHI), but strong evidence remains rare and expensive.
+
+\section{Teaching languages}
+
+Which language to teach first is a recurring debate. Pascal was designed for teaching (1970). MIT's 6.001 used Scheme with SICP from 1980 to 2007 before switching to Python. Felleisen and colleagues' \emph{How to Design Programs} and Racket's teaching languages use a sequence of increasingly powerful sublanguages with tailored error messages. Scratch (MIT, 2007) introduced block-based programming to millions of children. Python now dominates introductory courses worldwide. Research on novice programmers (e.g.\ the error-message studies of Marceau, Fisler and Krishnamurthi, 2011) informs this choice.
+
+\begin{summarybox}
+\begin{itemize}
+  \item Design principles (orthogonality, simplicity, zero cost, safety by default, compatibility) often conflict.
+  \item Governance ranges from committees and dictators to open RFC processes and ISO standards.
+  \item Languages are defined by implementations, prose standards or formal semantics; formalisation finds bugs.
+  \item Research-to-practice gaps have shrunk from decades to years, mainly through people moving between academia and industry.
+  \item Empirical evidence on language effects is limited; memory-safety data is the strongest.
+\end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Read one recent RFC or PEP for a language you use. What trade-offs did it discuss? How was the decision made?
+  \item Pick a feature that took over 30 years to reach the mainstream. What finally made adoption possible?
+  \item Design a small controlled experiment to test whether a language feature helps programmers. What confounds would you need to control?
+\end{exercises}

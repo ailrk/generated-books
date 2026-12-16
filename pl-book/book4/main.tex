@@ -1,0 +1,64 @@
+\documentclass[11pt,twoside,openright]{book}
+\input{../preamble}
+
+\title{The Meaning of Programs, Book IV: Languages in the World}
+\begin{document}
+
+\frontmatter
+\begin{titlepage}
+  \centering
+  \vspace*{2.2cm}
+  {\sffamily\color{accent}\large\scshape A Reader's Guide to Programming Languages\par}
+  \vspace{0.8cm}
+  {\sffamily\bfseries\fontsize{38}{44}\selectfont The Meaning\\[4pt] of Programs\par}
+  \vspace{0.8cm}
+  {\color{accent}\rule{0.35\textwidth}{1.2pt}\par}
+  \vspace{0.8cm}
+  {\large\itshape Who makes programming languages, who pays for them, who depends on them,\\ and what happens when they fail\par}
+  \vfill
+  \begin{tikzpicture}
+    \begin{axis}[width=7.5cm, height=4.2cm, axis lines=left, xmin=0, xmax=40, ymin=0, ymax=1.05,
+      xtick=\empty, ytick=\empty, xlabel={\sffamily\scriptsize years}, ylabel={\sffamily\scriptsize adoption}]
+      \addplot[very thick, accent, domain=0:40, samples=80] {1/(1+exp(-0.35*(x-18)))};
+      \addplot[thick, accent2, dashed, domain=0:40, samples=80] {0.55/(1+exp(-0.4*(x-26)))};
+    \end{axis}
+  \end{tikzpicture}
+  \vfill
+  {\sffamily\large\color{accent}Book IV \quad\textbullet\quad Languages in the World\par}\vspace{4pt}
+  {\sffamily\small December 2026\par}
+\end{titlepage}
+
+\cleardoublepage
+\tableofcontents
+
+\input{chapters/00-preface}
+
+\mainmatter
+
+\part{The Shape of the Field}
+\input{chapters/01-who-cares}
+\input{chapters/02-economics}
+
+\part{The Players}
+\input{chapters/03-corporate}
+\input{chapters/04-governance}
+\input{chapters/05-academia}
+\input{chapters/06-tooling}
+
+\part{The Stakes}
+\input{chapters/07-security}
+\input{chapters/08-formal-industry}
+\input{chapters/09-legacy}
+\input{chapters/10-labour}
+
+\part{Law, Culture and Change}
+\input{chapters/11-law}
+\input{chapters/12-ai}
+\input{chapters/13-culture}
+\input{chapters/14-global}
+\input{chapters/15-outlook}
+
+\backmatter
+\input{chapters/99-sources}
+
+\end{document}

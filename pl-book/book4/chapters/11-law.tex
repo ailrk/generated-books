@@ -1,0 +1,63 @@
+\chapter{Law, Liability and Regulation}
+\label{ch:law}
+
+\epigraph{Code is law.}{Lawrence Lessig, 1999}
+
+Programming languages intersect with law in surprising ways: copyright over APIs and languages, trademarks on language names, licences on compilers and runtimes, export controls on code, liability for defective software, and regulation that is starting to shape which languages are used. This chapter surveys the main legal questions and cases.
+
+\section{Can a language be copyrighted?}
+
+In most jurisdictions, copyright protects the expression of ideas, not ideas or functionality themselves. A programming language, as a set of rules, is generally considered unprotectable, while particular implementations (compilers, interpreters, libraries) and their documentation are protected.
+
+\paragraph{SAS Institute v.\ World Programming (EU, 2012).} WPL built software that could run programs written in the SAS language, replicating its functionality without copying SAS's code. The Court of Justice of the European Union held that neither the functionality of a computer program nor the programming language and data file formats used in it constitute a form of expression protected by copyright under the Software Directive. A user licensed to study a program may observe its behaviour to determine its underlying ideas.
+
+\section{Oracle v.\ Google}
+
+The most important case for programming languages was \emph{Oracle America v.\ Google}. When building Android, Google wrote its own implementation of Java's core libraries but reused the \emph{declarations} (names, organisation and signatures) of about 37 Java API packages, some 11{,}500 lines, so that Java programmers could use familiar interfaces. Oracle, having acquired Sun in 2010, sued for copyright and patent infringement, eventually seeking around \$9 billion.
+
+The case went back and forth for a decade: a district court found the APIs uncopyrightable (2012); the Federal Circuit reversed (2014); a jury found Google's use was fair use (2016); the Federal Circuit reversed again (2018). In April 2021 the US Supreme Court ruled 6--2 for Google. It assumed, without deciding, that the declarations were copyrightable, and held that Google's reuse was fair use: the declarations were ``inherently bound together with uncopyrightable ideas'', Google reused only what was needed for programmers to carry over their skills, and its use was transformative in creating a new platform.
+
+The decision was a relief for the software industry, where reimplementing interfaces is routine: compatible implementations of languages, libraries, file formats and protocols (from Unix clones to Wine to cloud APIs compatible with Amazon S3) depend on it. But because the Court avoided the copyrightability question, some legal uncertainty remains.
+
+\section{Trademarks}
+
+Language names are trademarks. ``Java'' and ``JavaScript'' are trademarks of Oracle (the latter inherited from Sun, which had licensed it to Netscape); this is why the language standard is officially called ECMAScript. In 2024 Deno Land petitioned the US Patent and Trademark Office to cancel Oracle's JavaScript trademark on grounds that it had become generic and that Oracle did not use it in commerce, a case still pending at the time of writing. Rust's trademark policy, managed by the Rust Foundation, drew community controversy over a draft in 2023. Trademark control lets an owner police compatibility claims, but can also create friction for communities.
+
+\section{Licences}
+
+Compilers and runtimes raise licensing questions: if a compiler is under the GPL, are programs compiled with it, which may include runtime library code, also under the GPL? GCC's Runtime Library Exception says no. Java's licensing of its class library under the GPL with the Classpath Exception serves the same purpose. LLVM's permissive Apache 2.0 licence with LLVM exceptions was one reason companies adopted it. Oracle's changes to licensing of its own JDK binaries (2019, 2023) caused many organisations to switch to free OpenJDK builds.
+
+\section{Code as speech: export controls}
+
+In the 1990s the US classified strong cryptography as a munition, restricting export of encryption source code. Daniel Bernstein challenged this; in \emph{Bernstein v.\ US Department of Justice} (Ninth Circuit, 1999) the court held that source code is expression protected by the First Amendment. Export rules were relaxed in 2000. Earlier, Phil Zimmermann published PGP's source code as a printed book to exploit the distinction between exporting software and exporting books. Export controls continue to affect software, including AI models and some development tools, and sanctions have affected access to code-hosting platforms and developer tools (\cref{ch:global}).
+
+\section{Liability and regulation}
+
+Historically, software has been largely shielded from product liability. End-user licences disclaim warranties, courts have often treated software as a service rather than a product, and harms are hard to trace to a defect. This is changing:
+\begin{itemize}
+  \item \textbf{EU Cyber Resilience Act} (in force December 2024; most obligations apply from December 2027): manufacturers of products with digital elements must meet essential cybersecurity requirements, handle vulnerabilities throughout the product's life, and report actively exploited vulnerabilities. It has special provisions for open-source ``stewards'' after concerns that it would burden volunteer maintainers.
+  \item \textbf{EU Product Liability Directive} (revised 2024): explicitly covers software as a product, so that defective software causing damage can create liability.
+  \item \textbf{US}: the 2023 National Cybersecurity Strategy proposed shifting liability onto software makers who fail to take reasonable precautions; the 2024 ONCD report and CISA's Secure by Design campaign pointed to memory-safe languages as one such precaution (\cref{ch:security}). Legislative follow-through has been limited.
+  \item \textbf{Sectoral regulation}: aviation (DO-178C), medical devices (FDA guidance, IEC 62304), automotive (ISO 26262 and UN regulations on software updates and cybersecurity) and finance impose process requirements that shape language and tool choices.
+\end{itemize}
+
+If vendors become liable for preventable vulnerabilities, the economics of language choice change: memory-safe languages, verified components and static analysis become ways to demonstrate due care.
+
+\section{Procurement}
+
+Governments influence languages through purchasing. The DoD's COBOL requirement in the 1960s and its Ada mandate (1987--97) are the classic examples. The Ada mandate is generally regarded as having failed to establish Ada outside defence (the mandate was widely waived, and commercial tools and talent went elsewhere), a cautionary tale about mandating specific languages. More recent guidance favours outcome-based requirements (memory safety, secure-by-design practices) over naming languages.
+
+\begin{keyidea}
+  The law treats languages as ideas (free to reimplement) and implementations as property. Oracle v.\ Google confirmed in practice that reimplementing interfaces is fair use. The bigger legal change now underway is liability: as software makers become responsible for preventable defects, language choice becomes a legal and economic risk decision.
+\end{keyidea}
+
+\begin{summarybox}
+\begin{itemize}
+  \item Languages themselves are generally not copyrightable; implementations are (SAS v.\ WPL, 2012).
+  \item Oracle v.\ Google ended in 2021 with a Supreme Court fair-use ruling for Google's reuse of Java API declarations.
+  \item Trademarks (Java, JavaScript, Rust) and licences (GPL exceptions, Apache/LLVM) shape ecosystems.
+  \item Source code is protected speech in the US (Bernstein, 1999); export controls still matter.
+  \item Software liability is growing in the EU (CRA, PLD) and debated in the US, raising the stakes of language choice.
+  \item Language mandates (Ada) have a poor track record; outcome-based requirements are preferred.
+\end{itemize}
+\end{summarybox}

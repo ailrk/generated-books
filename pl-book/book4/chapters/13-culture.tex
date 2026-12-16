@@ -1,0 +1,67 @@
+\chapter{Communities and Culture}
+\label{ch:culture}
+
+\epigraph{Come for the language, stay for the community.}{A motto of the Python community}
+
+Programming languages are social as well as technical. They have communities with norms, heroes, rituals, conflicts and folklore. This chapter looks at language cultures, the volunteers and maintainers who sustain them, the conflicts that divide them, and the vulnerabilities that arise when critical infrastructure depends on unpaid labour.
+
+\section{Language cultures}
+
+Each language community has a recognisable culture, shaped by its origins and early adopters:
+\begin{itemize}
+  \item \textbf{Python}: ``There should be one obvious way to do it'' (the Zen of Python, Tim Peters, 1999); emphasis on readability and teaching; a large, diverse community spanning science, education and web development; the annual PyCon and its tradition of community-run events.
+  \item \textbf{Perl}: ``There's more than one way to do it''; linguistic playfulness; Larry Wall's virtues of laziness, impatience and hubris.
+  \item \textbf{Ruby}: ``Optimised for programmer happiness'' (Matz); ``MINASWAN'' (Matz is nice and so we are nice); Rails's convention over configuration.
+  \item \textbf{Lisp}: the culture of the MIT AI Lab and hacker ethic; programs that write programs; Paul Graham's essays.
+  \item \textbf{Haskell}: ``Avoid success at all costs'' (a joke with the emphasis on ``at all costs''); mathematical aesthetics; a close research--practice community.
+  \item \textbf{Rust}: emphasis on inclusivity and empathy, ``fearless concurrency'', a self-description as a language ``empowering everyone''; a reputation for enthusiastic evangelism (the ``Rewrite It In Rust'' meme).
+  \item \textbf{Go}: deliberate simplicity, conservative evolution, ``gofmt'' enforcing one style.
+  \item \textbf{C and C++}: performance and control; long institutional memory; the standards committee's culture of consensus.
+\end{itemize}
+
+\section{Language wars}
+
+Programmers argue about languages with unusual passion: static versus dynamic typing, object-oriented versus functional, garbage collection versus manual memory, curly braces versus significant whitespace, tabs versus spaces. Fred Brooks wrote of the ``religious'' attachment programmers have to their tools. Several factors drive this:
+\begin{itemize}
+  \item \textbf{Identity and investment}: years spent mastering a language become part of who a programmer is and what they can earn.
+  \item \textbf{Weak evidence}: empirical evidence on language effects is limited (Book~II), so debates are settled by anecdote and rhetoric.
+  \item \textbf{Real trade-offs}: different contexts favour different choices, so people with different experiences reach different conclusions honestly.
+\end{itemize}
+Recent conflicts include debates over Rust in the Linux kernel, where in 2024--25 disagreements between Rust-for-Linux contributors and some C maintainers led to public disputes and resignations, illustrating how language transitions are social negotiations as much as technical projects.
+
+\section{Volunteers and maintainers}
+
+Much critical language infrastructure is maintained by volunteers or small, underfunded teams. Nadia Eghbal's report \emph{Roads and Bridges} (2016) and book \emph{Working in Public} (2020) documented the pattern: a few maintainers carry enormous projects used by millions, facing burnout, entitlement from users, and little compensation. Heartbleed (2014) revealed that OpenSSL, protecting much of the web's traffic, had about one full-time developer funded by donations; the Linux Foundation's Core Infrastructure Initiative (2014), later the Open Source Security Foundation (2020), and Germany's Sovereign Tech Agency (from 2022) responded by funding critical projects.
+
+\section{Supply-chain fragility}
+
+Modern software depends on thousands of packages from language registries, maintained by strangers. This creates new vulnerabilities:
+\begin{itemize}
+  \item \textbf{left-pad} (2016): an unpublished eleven-line npm package broke builds across the industry (\cref{ch:governance}).
+  \item \textbf{event-stream} (2018): a maintainer handed an npm package to a stranger, who added code to steal cryptocurrency wallets.
+  \item \textbf{xz utils} (2024): over about two years, an attacker using the name ``Jia Tan'' gained the trust of the overworked maintainer of the xz compression library and became a co-maintainer, then inserted a sophisticated backdoor targeting SSH servers on Linux distributions. Andres Freund, a Microsoft engineer, discovered it in March 2024 after noticing a half-second slowdown in SSH logins, shortly before it would have reached stable releases of major distributions. The attack exploited social trust and maintainer burnout more than any technical weakness.
+  \item \textbf{Typosquatting and malicious packages} on npm, PyPI and other registries are now routine, as is dependency confusion between public and private package names (Alex Birsan, 2021).
+\end{itemize}
+Responses include software bills of materials (SBOMs), the SLSA framework for build provenance, Sigstore for signing, reproducible builds, mandatory two-factor authentication on registries, and capability-based approaches that limit what dependencies can do.
+
+\section{Inclusion and community health}
+
+Programming communities have struggled with harassment, exclusion and toxic behaviour, documented in many first-person accounts. Responses include codes of conduct (\cref{ch:governance}), mentorship programmes (Outreachy, Google Summer of Code), scholarship and childcare at conferences, and community-specific organisations (PyLadies, Rust's diversity initiatives). Debates over these measures have themselves been contentious. Community health has become a recognised factor in language adoption: newcomers choose welcoming ecosystems, and companies evaluate community stability before adopting a language.
+
+\section{Folklore and humour}
+
+Language cultures have rich folklore: the Jargon File, ``Real Programmers Don't Use Pascal'' (1983), Alan Perlis's epigrams, the ``Hello, world'' tradition from Kernighan's 1972 tutorial and \emph{The C Programming Language} (1978), Greenspun's tenth rule, the Blub paradox (Graham), ``Wat'' (Gary Bernhardt's 2012 talk on JavaScript and Ruby quirks), and esoteric languages (INTERCAL, 1972; Brainfuck, 1993; Malbolge) that parody language design. Humour encodes shared knowledge about languages' strengths and absurdities, and esoteric languages are a playful exploration of computability.
+
+\begin{keyidea}
+  A language is a community as much as a technology. Its culture shapes its design, its adoption and its resilience. Many of its vulnerabilities, from burnout to supply-chain attacks, are social as much as technical.
+\end{keyidea}
+
+\begin{summarybox}
+\begin{itemize}
+  \item Language communities have distinct cultures shaped by origins, leaders and slogans.
+  \item Language wars reflect identity, weak evidence and real trade-offs.
+  \item Critical infrastructure depends on underfunded volunteers; Heartbleed and xz exposed the risks.
+  \item Supply-chain attacks exploit registries and trust; SBOMs, signing and provenance are responses.
+  \item Community health and inclusion are now part of language governance and adoption.
+\end{itemize}
+\end{summarybox}

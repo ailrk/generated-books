@@ -1,0 +1,123 @@
+\chapter{Quantum Computing}
+\label{ch:quantum}
+
+\epigraph{If you think you understand quantum mechanics, you don't understand quantum mechanics.}{attributed to Richard Feynman}
+
+Quantum computers are the one proposed technology that might change not just the cost but the \emph{complexity} of computation, making some problems that are exponentially hard for classical machines tractable. This chapter introduces qubits and quantum circuits with just enough linear algebra, explains the key algorithms and why they work, and surveys the engineering race to build machines large and reliable enough to matter.
+
+\section{Qubits}
+
+A classical bit is 0 or 1. A \term{qubit}'s state is a unit vector in a two-dimensional complex vector space:
+\[
+  \ket{\psi} = \alpha\ket{0} + \beta\ket{1}, \qquad |\alpha|^2+|\beta|^2=1.
+\]
+Measuring it yields 0 with probability $|\alpha|^2$ and 1 with probability $|\beta|^2$, after which the state collapses to the observed value. The amplitudes $\alpha,\beta$ are complex numbers, and crucially they can be negative or have phases, so they can cancel.
+
+$n$ qubits have a state in a $2^n$-dimensional space:
+\[
+  \ket{\psi} = \sum_{x\in\bits^n} \alpha_x \ket{x},
+\]
+with one amplitude per bit-string. Describing 300 qubits classically would take more numbers than there are atoms in the observable universe. Some multi-qubit states can't be written as a product of single-qubit states; such states are \term{entangled}, like the Bell state $(\ket{00}+\ket{11})/\sqrt2$, whose two qubits always give matching measurement results however far apart they are.
+
+\section{Gates and circuits}
+
+Quantum operations are \term{unitary} matrices (they preserve the length of the state vector, so they're reversible). Common gates:
+\[
+  X=\begin{pmatrix}0&1\\1&0\end{pmatrix},\quad
+  Z=\begin{pmatrix}1&0\\0&-1\end{pmatrix},\quad
+  H=\tfrac{1}{\sqrt2}\begin{pmatrix}1&1\\1&-1\end{pmatrix},\quad
+  T=\begin{pmatrix}1&0\\0&e^{i\pi/4}\end{pmatrix},
+\]
+and the two-qubit CNOT, which flips the target if the control is 1. The Hadamard $H$ takes $\ket0$ to $(\ket0+\ket1)/\sqrt2$, an equal superposition. The set \{$H$, $T$, CNOT\} is \emph{universal}: any unitary can be approximated to arbitrary accuracy by circuits of them.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[x=1.1cm, y=0.8cm]
+    \draw (0,0) -- (4,0); \draw (0,-1) -- (4,-1);
+    \node[left] at (0,0) {$\ket0$}; \node[left] at (0,-1) {$\ket0$};
+    \node[draw, fill=white, minimum size=0.5cm] at (1,0) {$H$};
+    \fill (2.2,0) circle (2.5pt); \draw (2.2,0) -- (2.2,-1.2);
+    \draw (2.2,-1) circle (0.2);
+    \node[draw, fill=accent!10, minimum size=0.5cm] at (3.4,0) {\tiny M};
+    \node[draw, fill=accent!10, minimum size=0.5cm] at (3.4,-1) {\tiny M};
+    \node[right, font=\small] at (4.2,-0.5) {$\to$ 00 or 11, each with prob.\ $\tfrac12$};
+  \end{tikzpicture}
+  \caption{Creating a Bell pair: Hadamard then CNOT, then measurement.}
+\end{figure}
+
+\section{Interference: how quantum algorithms work}
+
+\begin{worked}[Deutsch's problem]
+  You're given a black box computing $f:\{0,1\}\to\{0,1\}$ and must decide whether $f(0)=f(1)$. Classically, you need two queries. Quantumly, one suffices. Prepare $\ket0\ket1$, apply $H$ to both, query the box (which maps $\ket{x}\ket{y}\mapsto\ket{x}\ket{y\oplus f(x)}$), apply $H$ to the first qubit and measure. The phase $(-1)^{f(x)}$ is ``kicked back'' onto the first qubit, giving $\pm\ket0$ if $f(0)=f(1)$ and $\pm\ket1$ otherwise. The two computational paths interfere constructively on the right answer and destructively on the wrong one.
+\end{worked}
+
+This is the pattern of every quantum algorithm: create superposition, compute a function into the phases, then interfere paths so wrong answers cancel. Without problem structure to exploit, interference can't help much: Bennett, Bernstein, Brassard and Vazirani (1997) proved that unstructured search needs $\Omega(\sqrt N)$ quantum queries, so quantum computers can't solve NP-complete problems by brute force exponentially faster.
+
+\section{The key algorithms}
+
+\paragraph{Shor's algorithm (1994).} Factoring $N$ reduces to finding the period $r$ of $f(x)=a^x \bmod N$ for random $a$. A quantum computer evaluates $f$ on a superposition of all $x$, then applies the \term{quantum Fourier transform}, which concentrates amplitude on multiples of $1/r$; measuring and a little classical number theory (continued fractions) recover $r$, and then $\gcd(a^{r/2}\pm1, N)$ gives a factor with good probability. The whole algorithm takes polynomial time, roughly $\Oh(n^3)$ gates for $n$-bit $N$, versus the best classical algorithm (the number field sieve) at $\exp(\Oh(n^{1/3}(\log n)^{2/3}))$. A variant breaks discrete logarithms, including elliptic-curve cryptography.
+
+\paragraph{Grover's algorithm (1996).} Search $N$ items for one satisfying a condition with $\Oh(\sqrt N)$ queries, by repeatedly reflecting the state about the target and about the uniform superposition, rotating it towards the answer. A quadratic speedup, applicable broadly but modest; it effectively halves the key length of symmetric ciphers (AES-256 remains safe).
+
+\paragraph{Quantum simulation.} Simulating the time evolution of quantum systems (Lloyd, 1996) is exponentially costly classically for strongly correlated systems but natural for quantum computers. Applications include catalysts (nitrogen fixation's FeMoco cofactor is a famous benchmark), battery materials, and high-temperature superconductors. Many experts consider this the most likely first valuable application.
+
+\paragraph{Others.} Quantum phase estimation, HHL for linear systems (with important caveats about input and output), variational algorithms (VQE, QAOA) for noisy devices whose advantage remains unproven, and quantum approaches to optimisation and machine learning, many of which have been ``dequantised'' by classical algorithms with similar performance.
+
+\section{Decoherence and error correction}
+
+Qubits interact with their environment, which effectively measures them and destroys superpositions. Gate error rates on the best hardware in the mid-2020s were around $10^{-3}$ for two-qubit gates, sometimes better; Shor's algorithm on a 2048-bit number needs billions of gates. Error correction is unavoidable.
+
+Quantum error correction seemed impossible at first: you can't copy unknown quantum states (the no-cloning theorem), and measurement destroys them. Shor (1995) and Steane (1996) found the way: encode one logical qubit in many physical qubits and measure only \emph{parities} (syndromes) that reveal errors without revealing the encoded information. The \term{threshold theorem} (1996--97, several groups) shows that if physical error rates are below a threshold, logical error rates can be made arbitrarily small with polylogarithmic overhead.
+
+The leading code, the \term{surface code} (Kitaev; Bravyi; Dennis et al.\ 2002), arranges qubits on a 2D grid with only nearest-neighbour interactions and tolerates error rates around 1\%. Its logical error rate falls exponentially with code distance $d$ when below threshold, at a cost of about $2d^2$ physical qubits per logical qubit. Non-Clifford gates like $T$ need extra machinery (magic-state distillation or cultivation), which dominates resource estimates.
+
+\begin{industry}[Below threshold]
+  In December 2024 Google reported its 105-qubit Willow chip running surface-code memories of distance 3, 5 and 7, with logical error rates falling by about half at each step, the first convincing demonstration of below-threshold scaling on superconducting qubits. Neutral-atom groups (Harvard/MIT/QuEra) demonstrated dozens of logical qubits with reconfigurable atom arrays (2023--24); trapped-ion companies (Quantinuum) demonstrated high-fidelity logical operations. Craig Gidney's 2025 estimate put RSA-2048 within reach of roughly a million noisy superconducting qubits running for about a week, down from 20 million in his 2019 estimate with Eker\aa.
+\end{industry}
+
+\section{Hardware platforms}
+
+\begin{table}[H]
+  \centering\small
+  \begin{tabular}{p{2.4cm}p{4.0cm}p{4.6cm}}
+    \toprule
+    Platform & Strengths & Challenges \\
+    \midrule
+    Superconducting (Google, IBM, Rigetti) & fast gates ($\sim$10s of ns), lithographic fabrication & millikelvin cooling, wiring, crosstalk, short coherence \\
+    Trapped ions (Quantinuum, IonQ) & very high fidelity, all-to-all connectivity & slow gates, scaling traps \\
+    Neutral atoms (QuEra, Atom, Pasqal) & thousands of qubits, reconfigurable & slower gates, atom loss \\
+    Photonic (PsiQuantum, Xanadu) & room-temperature components, networking & photon loss, probabilistic gates \\
+    Spin qubits in silicon (Intel, Diraq) & CMOS-compatible, tiny & uniformity, early stage \\
+    Topological (Microsoft) & intrinsic error protection & existence still debated \\
+    \bottomrule
+  \end{tabular}
+  \caption{Quantum computing platforms in the mid-2020s.}
+\end{table}
+
+\section{Quantum advantage and post-quantum cryptography}
+
+In 2019 Google claimed ``quantum supremacy'': its 53-qubit Sycamore sampled from random circuits in 200 seconds, a task it estimated would take a supercomputer 10{,}000 years; IBM and later tensor-network simulations cut the classical estimate dramatically, illustrating that advantage claims are a moving target. Later random-circuit and boson-sampling experiments widened the gap. Demonstrating \emph{useful} advantage, on a problem someone cares about, remains the goal.
+
+Meanwhile, because encrypted data harvested today could be decrypted by future quantum computers (``harvest now, decrypt later''), NIST standardised post-quantum algorithms in August 2024: ML-KEM (from CRYSTALS-Kyber) for key exchange and ML-DSA (Dilithium) and SLH-DSA (SPHINCS+) for signatures, based on lattice and hash problems. Browsers and messaging apps had already begun deploying hybrid post-quantum key exchange.
+
+\begin{keyidea}
+  Quantum computers manipulate amplitudes over exponentially many basis states and win by interference, which requires problem structure. Shor's algorithm breaks RSA and elliptic curves; Grover gives quadratic search speedups; simulation of quantum systems is the most natural application. Error correction below threshold has been demonstrated, but useful fault-tolerant machines need orders of magnitude more qubits.
+\end{keyidea}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Qubits hold complex amplitudes; $n$ qubits span $2^n$ dimensions; entanglement has no classical analogue.
+    \item Gates are unitary; \{$H$, $T$, CNOT\} is universal.
+    \item Algorithms create superposition, encode answers in phases, and interfere.
+    \item Shor (factoring), Grover (search), and quantum simulation are the key algorithms.
+    \item Surface-code error correction below threshold has been shown; post-quantum cryptography is being deployed.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Compute $H\ket0$ and $H\ket1$, then $HH\ket0$. What does this say about interference?
+  \item Write the $4\times4$ matrix for CNOT and apply it to $(\ket0+\ket1)\ket0/\sqrt2$.
+  \item Grover's algorithm needs about $\frac{\pi}{4}\sqrt N$ iterations. For $N=2^{128}$, how many? Why does this not threaten AES-256?
+  \item A surface code of distance $d$ uses $2d^2-1$ physical qubits. How many physical qubits for 1000 logical qubits at $d=25$?
+  \item $\star$ Factor 15 using Shor's reduction by hand with $a=7$: find the period of $7^x \bmod 15$ and compute the gcds.
+\end{exercises}

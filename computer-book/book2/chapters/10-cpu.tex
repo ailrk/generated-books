@@ -1,0 +1,126 @@
+\chapter{The Processor and Its Instruction Set}
+\label{ch:cpu}
+
+\epigraph{The best way to design a computer is to start with a clear idea of the instruction set.}{Gene Amdahl (paraphrased)}
+
+The instruction set architecture is the contract between software and hardware. This chapter looks at what an ISA contains, the long argument between complex and reduced instruction sets, the major ISA families alive today, and how a simple processor implements an ISA in hardware. The next chapter makes that processor fast.
+
+\section{What an ISA specifies}
+
+An ISA defines:
+\begin{itemize}
+  \item the \textbf{architectural state}: registers, program counter, memory model, privilege levels;
+  \item the \textbf{instructions}: arithmetic, logic, loads and stores, branches and jumps, system calls, and in modern ISAs vector, atomic and cryptographic operations;
+  \item their \textbf{encodings} as bit patterns;
+  \item \textbf{addressing modes}: how instructions name memory locations;
+  \item \textbf{exceptions and interrupts}: what happens on errors, page faults, timer ticks;
+  \item the \textbf{memory consistency model} for multiple cores (\cref{ch:memory}).
+\end{itemize}
+It deliberately leaves out timing, pipelines, caches and anything else that is ``implementation''. Software compiled to the ISA runs unchanged on any implementation.
+
+\section{A taste of RISC-V}
+
+RISC-V, designed at Berkeley from 2010 by Krste Asanovi\'c, Andrew Waterman, Yunsup Lee and David Patterson, is a clean, open ISA, and a good teaching example. The base integer ISA (RV32I) has 32 registers \texttt{x0}--\texttt{x31} (with \texttt{x0} hard-wired to zero) and about 40 instructions, all 32 bits long, in a few regular formats.
+
+\begin{lstlisting}[language=RISCV, caption={Summing an array of $n$ integers in RISC-V assembly. \texttt{a0} holds the address, \texttt{a1} the count.}]
+    li   t0, 0          # sum = 0
+loop:
+    beq  a1, x0, done   # if n == 0, exit
+    lw   t1, 0(a0)      # t1 = *a0
+    add  t0, t0, t1     # sum += t1
+    addi a0, a0, 4      # advance pointer by 4 bytes
+    addi a1, a1, -1     # n--
+    j    loop
+done:
+    mv   a0, t0         # return sum
+    ret
+\end{lstlisting}
+
+Notice the \term{load--store} style: arithmetic operates only on registers; memory is touched only by explicit loads (\texttt{lw}) and stores. Optional extensions add multiplication (M), atomics (A), floating point (F, D), compressed 16-bit instructions (C), vectors (V) and more; vendors can add their own custom instructions in reserved encoding space.
+
+\section{CISC versus RISC}
+
+In the 1960s and 70s, memory was expensive and compilers were weak, so ISAs grew rich instructions that did a lot per byte: the VAX had a single instruction to evaluate a polynomial and others for string and queue manipulation. Such \term{complex instruction set} (CISC) machines were implemented with \term{microcode}, an internal program in a control ROM that sequenced each complex instruction through simpler hardware steps (an idea from Maurice Wilkes, 1951).
+
+Around 1980, measurements showed that compilers rarely used the complex instructions, and that simple ones dominated execution. John Cocke's IBM 801 project (from 1975), Patterson's Berkeley RISC and Hennessy's Stanford MIPS argued for \term{reduced instruction sets}: few, simple, fixed-length instructions, load--store architecture, many registers, designed for pipelining and for compilers. The performance equation explains the argument:
+\[
+  \text{time per program} = \frac{\text{instructions}}{\text{program}}\times\frac{\text{cycles}}{\text{instruction}}\times\frac{\text{seconds}}{\text{cycle}}.
+\]
+RISC accepted more instructions in exchange for far fewer cycles per instruction and faster cycles.
+
+\begin{history}[How x86 survived]
+  RISC won the argument but x86 won the market, thanks to the PC's software base and Intel's manufacturing lead. The trick was internal translation: from the Pentium Pro (1995) and AMD's K5/K6, x86 processors decode complex variable-length instructions into RISC-like \emph{micro-operations} that the out-of-order engine executes. The decoder costs area and power, a real but modest tax. AMD extended x86 to 64 bits (AMD64, 2003), and Intel, whose own 64-bit Itanium ISA flopped, adopted it. Today the CISC/RISC distinction matters more at the decoder than anywhere else.
+\end{history}
+
+\section{The ISAs alive today}
+
+\begin{table}[H]
+  \centering\small
+  \begin{tabular}{p{2.2cm}p{2.4cm}p{6.6cm}}
+    \toprule
+    ISA & Origin & Where it lives \\
+    \midrule
+    x86-64 & Intel 1978 / AMD 2003 & PCs, most servers; Intel and AMD only (licensing is closed) \\
+    Arm (AArch64) & Acorn 1985 / Arm 2011 & nearly all phones, Apple Macs, growing in servers (AWS Graviton, Nvidia Grace, Google Axion), embedded (Cortex-M) \\
+    RISC-V & Berkeley 2010 & microcontrollers, embedded cores inside larger chips, AI accelerators, China; open standard \\
+    POWER & IBM 1990 & IBM servers \\
+    z/Architecture & IBM System/360, 1964 & mainframes, still running much of banking \\
+    \bottomrule
+  \end{tabular}
+  \caption{Major instruction set architectures in the mid-2020s.}
+\end{table}
+
+\begin{industry}[The business of ISAs]
+  An ISA is a strategic asset. x86 is effectively a duopoly protected by patents and cross-licences. Arm licenses its ISA and core designs to hundreds of companies for royalties, a few percent of chip price, and in 2022--2024 fought a high-profile legal dispute with Qualcomm over licence terms. RISC-V is free to use, governed by RISC-V International (moved to Switzerland in 2020, partly to reassure members worried about US export controls); its appeal lies in avoiding royalties and in freedom to customise. Billions of RISC-V cores ship annually, often as hidden controllers inside GPUs, SSDs and other chips.
+\end{industry}
+
+\section{A single-cycle processor}
+
+The simplest implementation does each instruction in one long clock cycle. The \term{datapath} contains: a program counter; instruction memory; a register file with two read ports and one write port; an ALU; data memory; and multiplexers choosing among sources. The \term{control unit} decodes the opcode and sets the multiplexers and ALU operation.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[node distance=0.55cm and 0.55cm, every node/.style={font=\sffamily\scriptsize}]
+    \node[unitbox, minimum width=0.9cm] (pc) {PC};
+    \node[unitbox, right=of pc, minimum width=1.4cm] (im) {Instr.\\memory};
+    \node[unitbox, right=of im, minimum width=1.4cm] (rf) {Register\\file};
+    \node[unitbox, right=of rf, minimum width=1.0cm, fill=accent!10, draw=accent] (alu) {ALU};
+    \node[unitbox, right=of alu, minimum width=1.4cm] (dm) {Data\\memory};
+    \node[unitbox, above=0.6cm of rf, minimum width=1.4cm, fill=accent4!8, draw=accent4] (ctl) {Control};
+    \node[unitbox, below=0.6cm of rf, minimum width=1.4cm] (imm) {Imm.\\gen};
+    \draw[arr] (pc) -- (im); \draw[arr] (im) -- (rf); \draw[arr] (rf) -- (alu); \draw[arr] (alu) -- (dm);
+    \draw[arr] (im.north) |- (ctl.west); \draw[arr] (im.south) |- (imm.west); \draw[arr] (imm.east) -| (alu.south);
+    \draw[arr, accent4] (ctl.east) -| (alu.north); \draw[arr, accent4] (ctl.east) -| (dm.north);
+    \draw[arr] (dm.east) -- ++(0.3,0) |- ([yshift=-1.25cm]rf.south) -- (rf.south);
+    \draw[arr] (pc.south) -- ++(0,-1.1) node[below, align=center] {PC+4 / branch target};
+  \end{tikzpicture}
+  \caption{A single-cycle RISC datapath, simplified. Control signals (violet) depend on the instruction opcode.}
+\end{figure}
+
+For \texttt{lw t1, 0(a0)}: the PC addresses instruction memory; the register file reads \texttt{a0}; the immediate generator extracts the offset 0; the ALU adds them to form an address; data memory reads that address; the result is written back to \texttt{t1}; the PC advances by 4. Every instruction takes as long as the slowest (a load), so the clock is slow. That waste motivates pipelining.
+
+\section{Interrupts, exceptions and privilege}
+
+Processors must react to the outside world and to errors. An \term{interrupt} (a key press, a network packet, a timer) or an \term{exception} (divide by zero, page fault, illegal instruction) makes the processor save the current PC, switch to a privileged mode, and jump to a handler in the operating system. Precise exceptions, where the saved state looks exactly as if instructions before the faulting one completed and none after it started, are essential for virtual memory and surprisingly hard to provide in an out-of-order machine. Privilege levels (user, supervisor, hypervisor, machine) let the OS protect itself and enable virtualisation.
+
+\begin{keyidea}
+  The ISA is a contract that hides implementation; RISC designs simplified it for pipelining and compilers, while x86 survived by translating to RISC-like micro-operations. A single-cycle processor implements an ISA directly but wastes time; making it fast is the job of microarchitecture.
+\end{keyidea}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item ISAs specify state, instructions, encodings, exceptions and memory model, but not timing.
+    \item RISC-V is a clean, open, load--store ISA with modular extensions.
+    \item The CISC/RISC debate was settled by internal translation; x86, Arm and RISC-V dominate different markets.
+    \item ISAs are strategic business assets with different licensing models.
+    \item A single-cycle datapath shows how instructions map to hardware; interrupts and privilege connect it to the OS.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Translate the C statement \texttt{a[i] = a[i-1] + 5;} into RISC-V assembly, assuming \texttt{a} is in \texttt{a0} and \texttt{i} in \texttt{a1}.
+  \item Using the performance equation, compare a machine with CPI 1.2 at 3~GHz executing $10^9$ instructions against one with CPI 0.8 at 2.5~GHz executing $1.3\times10^9$ instructions.
+  \item Why does fixed-length instruction encoding simplify fetching and decoding multiple instructions per cycle?
+  \item List the steps of a \texttt{beq} instruction in the single-cycle datapath.
+  \item $\star$ Why are precise exceptions hard to provide when instructions complete out of order? Sketch a mechanism that achieves them.
+\end{exercises}

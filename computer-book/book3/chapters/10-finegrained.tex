@@ -1,0 +1,84 @@
+\chapter{Fine-Grained Complexity}
+\label{ch:finegrained}
+
+\epigraph{Is $n^2$ the right answer?}{the question of fine-grained complexity}
+
+Classical complexity distinguishes polynomial from exponential. But for practical problems on large inputs, the difference between $n^2$ and $n^{1.5}$ matters enormously, and for many problems decades of work have not improved simple quadratic or cubic algorithms. \term{Fine-grained complexity} explains these plateaus by reductions from a few core hypotheses, much as NP-completeness explains exponential plateaus. This chapter introduces the hypotheses, the reductions and the web of equivalences.
+
+\section{The core hypotheses}
+
+\paragraph{SETH.} The \term{Strong Exponential Time Hypothesis} (Impagliazzo, Paturi, Zane, 2001): for every $\varepsilon>0$ there is $k$ such that $k$-SAT on $n$ variables can't be solved in time $\Oh(2^{(1-\varepsilon)n})$. ETH, the weaker form, says 3-SAT needs $2^{\Omega(n)}$. The best $k$-SAT algorithms (PPSZ, 1998--2005, improved by Hansen et al.\ 2019) run in $2^{(1-\Theta(1/k))n}$, consistent with SETH.
+
+\paragraph{APSP hypothesis.} All-pairs shortest paths on $n$-node graphs with polynomially bounded integer weights needs $n^{3-o(1)}$ time. Williams (2014) gave an $n^3/2^{\Omega(\sqrt{\log n})}$ algorithm using circuit techniques, but no truly subcubic $n^{3-\varepsilon}$.
+
+\paragraph{3SUM hypothesis.} Given $n$ integers, deciding whether three sum to zero needs $n^{2-o(1)}$ time. Originated in computational geometry (Gajentaan and Overmars, 1995). Gr{\o}nlund and Pettie (2014) shaved logarithmic factors, and showed decision trees of depth $n^{1.5}$ exist, but no $n^{2-\varepsilon}$ algorithm is known.
+
+\paragraph{Others.} The Orthogonal Vectors (OV) hypothesis (implied by SETH), the $k$-Clique hypothesis, Boolean matrix multiplication (combinatorial) hypotheses, and the Online Matrix--Vector multiplication (OMv) hypothesis for dynamic problems.
+
+\section{Fine-grained reductions}
+
+A fine-grained reduction from problem $A$ with conjectured time $a(n)$ to problem $B$ with conjectured time $b(n)$ shows that a $b(n)^{1-\varepsilon}$ algorithm for $B$ gives an $a(n)^{1-\delta}$ algorithm for $A$.
+
+\begin{worked}[SETH implies OV is quadratic]
+  Orthogonal Vectors: given sets $U,V$ of $n$ vectors in $\bits^d$, is there $u\in U, v\in V$ with $u\cdot v=0$? Reduce CNF-SAT on $N$ variables and $m$ clauses: split variables into halves; for each assignment $\alpha$ to the first half, make a vector $u_\alpha\in\bits^m$ with $u_\alpha[j]=0$ iff $\alpha$ satisfies clause $j$; similarly $v_\beta$ for the second half. Then $u_\alpha\cdot v_\beta=0$ iff every clause is satisfied by $\alpha$ or $\beta$, i.e.\ $(\alpha,\beta)$ satisfies the formula. With $n=2^{N/2}$ vectors, an $n^{2-\varepsilon}$ algorithm for OV (with $d=\Oh(\log n)$ after sparsification) would solve SAT in $2^{(1-\varepsilon/2)N}$, contradicting SETH.
+\end{worked}
+
+From OV, quadratic lower bounds (under SETH) follow for: edit distance (Backurs and Indyk, 2015), longest common subsequence (Abboud, Backurs, Vassilevska Williams; Bringmann and K\"unnemann, 2015), dynamic time warping, Fr\'echet distance (Bringmann, 2014), regular-expression matching, and diameter approximation in sparse graphs (Roditty and Vassilevska Williams, 2013: distinguishing diameter 2 from 3 needs $m^{2-o(1)}$).
+
+\begin{intuition}
+  Edit distance has had an $\Oh(n^2)$ dynamic program since the 1970s, improved only by log factors (Masek and Paterson, 1980). SETH says this isn't a failure of imagination: a truly subquadratic algorithm would give a faster algorithm for SAT than anyone believes possible. Bioinformaticians comparing genomes can stop waiting for an exact subquadratic algorithm and focus on approximations and heuristics.
+\end{intuition}
+
+\section{Subcubic equivalences}
+
+Vassilevska Williams and Williams (2010, full version 2018) showed a surprising cluster of problems are \emph{subcubically equivalent}: either all have $n^{3-\varepsilon}$ algorithms or none do. The APSP class includes:
+
+\begin{itemize}
+  \item All-pairs shortest paths;
+  \item $(\min,+)$ matrix product;
+  \item detecting a negative-weight triangle;
+  \item checking whether a given matrix is a valid distance matrix (metricity);
+  \item finding the second shortest simple path between two nodes;
+  \item graph radius and median (Abboud, Grandoni, Vassilevska Williams, 2015).
+\end{itemize}
+
+Negative triangle, which looks like it should be easier than APSP, is equivalent. The reductions exploit self-reducibility and the structure of $(\min,+)$ products.
+
+\section{Matrix multiplication}
+
+Fast matrix multiplication is the great exception: many problems believed cubic combinatorially become faster with algebraic methods. The exponent $\omega$ satisfies $2\le\omega<2.372$; progress since Coppersmith--Winograd (1990, 2.376) came from analysing tensor powers via the ``laser method'' (Stothers 2010; Vassilevska Williams 2012; Le Gall 2014; Alman and Vassilevska Williams 2021; Duan, Wu, Zhou 2023; further refinements to about 2.371 in 2024). Limits of the laser method are known (Ambainis, Filmus, Le Gall, 2015; Alman), so reaching $\omega=2$ would need new ideas.
+
+Triangle detection takes $\Oh(n^\omega)$ via matrix multiplication; Boolean matrix multiplication combinatorially (without algebraic tricks) appears to need $n^{3-o(1)}$, and the combinatorial BMM hypothesis explains hardness for problems like context-free grammar parsing (Valiant's 1975 reduction to BMM; Lee's 2002 converse) and triangle detection without fast matrix multiplication. \emph{Rectangular} matrix multiplication exponents ($\alpha\ge0.32$ such that $n\times n^\alpha$ by $n^\alpha\times n$ takes $n^{2+o(1)}$) feed into Williams' ACC$^0$ algorithms and many others.
+
+\section{Dynamic and data-structure lower bounds}
+
+The OMv hypothesis (Henzinger, Krinninger, Nanongkai, Saranurak, 2015): given an $n\times n$ Boolean matrix, answering $n$ online matrix--vector queries needs $n^{3-o(1)}$ total time. It yields tight conditional lower bounds for dynamic problems: maintaining shortest paths, reachability, maximum matching size under edge updates. The 3SUM hypothesis gives lower bounds for dynamic problems and for set-intersection data structures (P\u{a}tra\c{s}cu, 2010).
+
+\section{Beyond polynomial: parameterised and exponential complexity}
+
+For NP-hard problems, ETH gives fine-grained exponential lower bounds: e.g.\ no $2^{o(n)}$ algorithm for 3-colouring, no $2^{o(\sqrt n)}$ for planar problems (matching known algorithms via separators). In \term{parameterised complexity} (Downey and Fellows, 1990s), a problem with parameter $k$ is fixed-parameter tractable if solvable in $f(k)\cdot\poly(n)$; vertex cover in $1.27^k+\Oh(kn)$, while $k$-clique is W[1]-hard, and under ETH needs $n^{\Omega(k)}$. Kernelisation lower bounds rest on $\cc{NP}\not\subseteq\cc{coNP/poly}$.
+
+\begin{frontier}[Fine-grained frontiers]
+  Questions include: is SETH true? (There is less consensus than for P $\ne$ NP; some researchers suspect it false. Nondeterministic SETH, NSETH, would rule out certain reductions.) Can the hypotheses be unified? (It's known that reductions between SETH, APSP and 3SUM would have surprising consequences.) Fine-grained cryptography: public-key schemes secure against adversaries polynomially slower than honest parties. Fine-grained complexity of approximation and of problems on compressed inputs. And ``barriers'' for fine-grained reductions themselves.
+\end{frontier}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item SETH, APSP and 3SUM hypotheses explain long-standing polynomial plateaus.
+    \item SETH implies quadratic lower bounds for OV, edit distance, LCS, Fr\'echet distance and diameter approximation.
+    \item APSP is subcubically equivalent to negative triangle, $(\min,+)$ product and others.
+    \item Matrix multiplication exponent $\omega<2.372$; the laser method has known limits.
+    \item OMv and 3SUM give dynamic lower bounds; ETH governs exponential and parameterised complexity.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Give the $\Oh(n^2)$ algorithm for 3SUM (sort and two pointers).
+  \item Reduce negative triangle to $(\min,+)$ matrix product.
+  \item Show that SETH implies the $k$-OV problem (find $k$ vectors with zero coordinate-wise product) needs $n^{k-o(1)}$.
+  \item Show triangle detection in $\Oh(n^\omega)$ using the trace of $A^3$.
+  \item $\star$ Reduce OV to deciding whether a sparse graph has diameter 2 or 3.
+\end{exercises}
+
+\section*{Notes}
+Vassilevska Williams, ``On some fine-grained questions in algorithms and complexity'' (ICM 2018); Cygan et al., \emph{Parameterized Algorithms} (2015); Bl\"aser, ``Fast matrix multiplication'' (Theory of Computing Graduate Surveys, 2013).

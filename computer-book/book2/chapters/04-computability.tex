@@ -1,0 +1,115 @@
+\chapter{Computability}
+\label{ch:computability}
+
+\epigraph{On computable numbers, with an application to the Entscheidungsproblem.}{Title of Turing's 1936 paper}
+
+This chapter answers the question ``what can be computed at all?'' We define Turing machines carefully, see why they are robust, prove the halting problem undecidable, and develop the main tool for showing other problems undecidable: reduction. We finish with consequences for mathematics, for software, and for the very notion of a mathematical proof.
+
+\section{Turing machines, formally}
+
+A Turing machine is a tuple $(Q,\Sigma,\Gamma,\delta,q_0,q_{\text{acc}},q_{\text{rej}})$: states $Q$; input alphabet $\Sigma$; tape alphabet $\Gamma\supseteq\Sigma\cup\{\sqcup\}$ including a blank; transition function $\delta : Q\times\Gamma\to Q\times\Gamma\times\{L,R\}$; start, accept and reject states. A \term{configuration} records the state, the tape contents and the head position; each step applies $\delta$ to the current state and scanned symbol. On a given input, a machine either accepts, rejects, or runs forever.
+
+A language is \term{decidable} (or \emph{recursive}) if some Turing machine accepts every string in it and rejects every string not in it, always halting. It is \term{recognisable} (\emph{recursively enumerable}) if some machine accepts exactly its strings, possibly looping forever on the others.
+
+\begin{worked}[A machine for $\{0^n1^n\}$]
+  Repeatedly: scan from the left; replace the leftmost 0 with \texttt{X}; move right to the leftmost 1 and replace it with \texttt{Y}; return left. If you run out of 0s and 1s at the same time, accept; if one runs out first, or a 0 appears after a 1, reject. This takes about $n$ passes of length about $2n$, so $\Oh(n^2)$ steps. With a two-tape machine (copy the 0s to the second tape, then match) it takes $\Oh(n)$ steps. So the number of tapes affects speed but not what is computable.
+\end{worked}
+
+\section{Robustness}
+
+Many variants turn out equivalent in power: multiple tapes, two-way infinite tapes, two-dimensional tapes, nondeterminism (a nondeterministic machine accepts if any branch accepts; simulate it deterministically by breadth-first search of the computation tree), random-access memory, and even just two counters. The overheads are at most polynomial, except nondeterminism, whose straightforward simulation is exponential. This robustness, together with equivalence to the lambda calculus and to general recursive functions, is the evidence for the \term{Church--Turing thesis}.
+
+\section{Universality and encodings}
+
+Every Turing machine $M$ can be encoded as a string $\langle M\rangle$: list its transitions in some fixed format. There is a universal machine $U$ such that $U(\langle M\rangle, w)$ simulates $M$ on $w$. Constructing $U$ is like writing an interpreter: keep $M$'s description on one tape, its simulated tape on another, its current state on a third; look up the applicable transition and apply it. Minimal universal machines are surprisingly small; Marvin Minsky found one with 7 states and 4 symbols in 1962, and there are now universal machines with only a handful of states and symbols.
+
+Since there are countably many strings and hence countably many Turing machines, but uncountably many languages (subsets of $\Sigma^*$), most languages are not even recognisable. The interesting question is whether any \emph{natural} ones are undecidable.
+
+\section{The halting problem}
+
+Let $\mathrm{HALT} = \{\langle M,w\rangle : M \text{ halts on input } w\}$.
+
+\begin{theorem}[Turing, 1936]
+  $\mathrm{HALT}$ is recognisable but not decidable.
+\end{theorem}
+
+\begin{proof}
+  Recognisable: run $U$ on $\langle M,w\rangle$ and accept if the simulation halts. Undecidable: suppose $H$ decides $\mathrm{HALT}$. Define $D$ which, on input $\langle M\rangle$, runs $H$ on $\langle M,\langle M\rangle\rangle$ and does the opposite: if $H$ says ``halts'', $D$ loops; if $H$ says ``doesn't halt'', $D$ halts. Consider $D$ on $\langle D\rangle$. If $D$ halts on $\langle D\rangle$, then $H$ said it doesn't, so $D$ loops. If $D$ doesn't halt, then $H$ said it does, so $D$ halts. Contradiction.
+\end{proof}
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}
+    \foreach \i in {1,...,5} { \node[font=\small] at (\i*0.9, 0.6) {$\langle M_\i\rangle$}; \node[font=\small] at (0, -\i*0.5+0.1) {$M_\i$}; }
+    \foreach \i/\row in {1/{H,L,H,H,L},2/{L,L,H,L,H},3/{H,H,H,L,L},4/{L,H,L,H,H},5/{H,L,L,L,L}} {
+      \foreach \v [count=\j] in \row {
+        \ifnum\i=\j \node[draw=accent, thick, fill=accent!15, minimum size=0.42cm, inner sep=0pt, font=\scriptsize] at (\j*0.9, -\i*0.5+0.1) {\v};
+        \else \node[font=\scriptsize, ink!70] at (\j*0.9, -\i*0.5+0.1) {\v}; \fi
+      }
+    }
+    \node[font=\small, align=left, anchor=west] at (5.4,-1.3) {$D$ flips the diagonal:\\ it differs from every $M_i$\\ on input $\langle M_i\rangle$.};
+  \end{tikzpicture}
+  \caption{Diagonalisation. Row $i$, column $j$: does $M_i$ halt (H) or loop (L) on $\langle M_j\rangle$? $D$ is defined to disagree with the diagonal, so it can't be any row.}
+\end{figure}
+
+The complement of $\mathrm{HALT}$ is not even recognisable: if both a language and its complement are recognisable, the language is decidable (run both recognisers in parallel; one must accept).
+
+\section{Reductions}
+
+To prove a new problem undecidable, show that a decider for it would yield a decider for $\mathrm{HALT}$. Formally, $A$ \term{reduces} to $B$ ($A\le_m B$) if there's a computable function $f$ with $x\in A \iff f(x)\in B$. If $A\le_m B$ and $A$ is undecidable, so is $B$.
+
+\begin{worked}[Does a program ever print ``hello''?]
+  Given $\langle M,w\rangle$, construct a program $P$ that ignores its input, simulates $M$ on $w$ (with all of $M$'s output suppressed), and prints ``hello'' if the simulation halts. Then $P$ prints ``hello'' iff $M$ halts on $w$. So a decider for ``does this program ever print hello'' would decide $\mathrm{HALT}$. Undecidable.
+\end{worked}
+
+\begin{theorem}[Rice, 1953]
+  Every non-trivial semantic property of programs is undecidable. That is, if $\mathcal{P}$ is a set of recognisable languages that contains some but not all of them, then $\{\langle M\rangle : L(M)\in\mathcal{P}\}$ is undecidable.
+\end{theorem}
+
+The proof generalises the ``hello'' example. ``Semantic'' is key: properties of the \emph{behaviour} (the language accepted), not the text. ``Does this program have more than 100 lines?'' is decidable; ``does it ever divide by zero?'' is not.
+
+\section{Undecidability outside computer science}
+
+Undecidability isn't confined to questions about programs.
+
+\begin{itemize}
+  \item \textbf{Post's correspondence problem} (1946): given dominoes with strings on top and bottom, can you line up copies so the top and bottom read the same? Undecidable; a common stepping stone for proving other problems undecidable.
+  \item \textbf{Hilbert's tenth problem}: is there an algorithm to decide whether a polynomial equation with integer coefficients has an integer solution? Matiyasevich (1970), completing work of Davis, Putnam and Robinson, showed: no.
+  \item \textbf{Wang tiles}: can a given set of square tiles with coloured edges tile the plane? Undecidable (Berger, 1966), which also implies the existence of tile sets that tile the plane only aperiodically.
+  \item \textbf{The word problem for groups} (Novikov, Boone, 1950s), \textbf{mortality of matrices}, and the \textbf{spectral gap} of quantum many-body systems (Cubitt, P\'erez-Garc\'ia and Wolf, 2015).
+\end{itemize}
+
+\begin{history}[G\"odel, Hilbert and the end of a dream]
+  In 1928 David Hilbert asked for a mechanical procedure (the \emph{Entscheidungsproblem}) to decide the truth of any statement in first-order logic. G\"odel's incompleteness theorems (1931) had already shown that any consistent, effectively axiomatised system strong enough for arithmetic has true but unprovable statements, and cannot prove its own consistency. Church and Turing (1936) finished the job: no such decision procedure exists. The incompleteness theorem can be derived from the halting problem: if a consistent theory proved every true statement of the form ``$M$ does not halt on $w$'', we could decide halting by searching for proofs.
+\end{history}
+
+\section{Practical consequences}
+
+\begin{industry}[Static analysis lives in the gap]
+  Because exact program analysis is undecidable, real tools approximate. \emph{Sound} analysers (such as Astr\'ee, used to verify flight-control software for Airbus) never miss a bug of the kind they check for but may raise false alarms. \emph{Unsound} bug finders (such as Meta's Infer or the analysers in compilers) aim to report only real bugs but may miss some. Type systems are a third approach: restrict the language so that certain properties hold by construction. All three are ways of choosing which side of Rice's theorem to stand on.
+\end{industry}
+
+Undecidability also bounds AI: no system, however intelligent, can decide halting for all programs. That doesn't prevent practical success on the programs people actually write, just as NP-hardness doesn't prevent SAT solvers from working.
+
+\begin{keyidea}
+  Turing machines are robust; universality is the basis of software; diagonalisation proves the halting problem undecidable; reductions transfer undecidability; Rice's theorem makes every non-trivial behavioural question undecidable. Undecidable problems appear across mathematics.
+\end{keyidea}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Decidable languages are those a TM always halts on with the right answer; recognisable ones need only accept the yes-instances.
+    \item TM variants are equivalent up to polynomial overhead (exponential for naive simulation of nondeterminism).
+    \item The halting problem is undecidable by diagonalisation; its complement is not even recognisable.
+    \item Reductions and Rice's theorem show many program properties are undecidable.
+    \item Undecidability appears in number theory, tilings, group theory and physics.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Describe a Turing machine that decides whether a binary string is a palindrome. Estimate its running time.
+  \item Show that the class of decidable languages is closed under union, intersection and complement.
+  \item Prove that the language $\{\langle M\rangle : M \text{ accepts the empty string}\}$ is undecidable by reduction from $\mathrm{HALT}$.
+  \item Which of these are decidable? (a) Does a given DFA accept any string? (b) Does a given Turing machine accept any string? (c) Does a given C program contain the keyword \texttt{goto}?
+  \item Explain why ``if both $L$ and $\overline{L}$ are recognisable then $L$ is decidable''.
+  \item $\star$ The \emph{busy beaver} function $BB(n)$ is the maximum number of steps any halting $n$-state, 2-symbol Turing machine takes on a blank tape. Show that $BB$ is not computable. ($BB(5)=47{,}176{,}870$ was proved in 2024 by a large online collaboration with a computer-checked proof.)
+\end{exercises}

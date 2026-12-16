@@ -1,0 +1,112 @@
+\chapter{A Short History of Computing}
+\label{ch:history}
+
+\epigraph{I wish to God these calculations had been executed by steam!}{Charles Babbage, 1821}
+
+The history of computing is often told as a list of machines, each faster than the last. That story is true but it hides the more interesting one, which is a story of \emph{ideas} meeting \emph{materials}. Again and again, someone had an idea about how to mechanise thought long before anyone could build it well, and then a new material or manufacturing technique arrived and turned the idea from a curiosity into an industry. Gears gave way to relays, relays to vacuum tubes, tubes to transistors, discrete transistors to integrated circuits. Each transition made computation roughly a thousand times cheaper, and each one changed who used computers and what for.
+
+\section{Before electricity}
+
+People have used aids to calculation for as long as there have been things to count: tally sticks, pebbles (\emph{calculus} is Latin for a small stone), and the abacus, which in skilled hands remained competitive with mechanical calculators well into the twentieth century. The \term{Antikythera mechanism}, recovered from a Greek shipwreck in 1901 and dated to roughly the second or first century BCE, is a hand-cranked box of more than thirty bronze gears that modelled the motions of the Sun and Moon and predicted eclipses. It is an analog computer: it represents quantities by the angles of rotating wheels. Nothing of comparable complexity survives from the following thousand years.
+
+In the seventeenth century Blaise Pascal (1642) and Gottfried Wilhelm Leibniz (1670s) built mechanical adding machines. Leibniz also championed binary arithmetic and dreamed of a \emph{calculus ratiocinator}, a mechanical procedure for settling arguments: ``Let us calculate,'' he imagined disputants saying, instead of shouting. In 1804 Joseph-Marie Jacquard built a loom controlled by chains of punched cards, so that a complex brocade pattern could be changed by swapping the cards. The cards were a program, though nobody yet called them that.
+
+\begin{history}[Babbage and Lovelace]
+  Charles Babbage, a Cambridge mathematician exasperated by errors in printed mathematical tables, designed the \emph{Difference Engine} in the 1820s to compute and print polynomial tables automatically. In 1837 he went further and designed the \emph{Analytical Engine}: a general-purpose machine with a ``mill'' (processor) and a ``store'' (memory) for 1{,}000 numbers of 40 digits, programmed by Jacquard-style punched cards, with conditional branching. It was never completed: Victorian precision engineering, funding and Babbage's temperament all fell short. In 1843 Ada Lovelace published notes on the Engine that included a step-by-step method for computing Bernoulli numbers, often called the first published computer program, and, more strikingly, the observation that the Engine could manipulate any symbols, not just numbers: it ``might compose elaborate and scientific pieces of music of any degree of complexity.''
+\end{history}
+
+The nineteenth century also supplied the mathematics. George Boole's \emph{Laws of Thought} (1854) treated logic as algebra, with variables that are either true or false. And the 1890 United States census was processed using Herman Hollerith's electric punched-card tabulators, cutting a job that had taken eight years for the 1880 census to a couple of years. Hollerith's company merged into what was renamed International Business Machines in 1924. For the next half-century punched cards were how business computed.
+
+\section{The 1930s: what is computation?}
+
+In 1936, before any electronic computer existed, two mathematicians independently answered a question posed by David Hilbert: is there a mechanical procedure that can decide whether any given mathematical statement is provable? Alonzo Church in Princeton and Alan Turing in Cambridge both showed the answer is no. To prove it, each had to define precisely what ``mechanical procedure'' means. Church used a notation for functions called the lambda calculus; Turing imagined a clerk with a pencil, an eraser and an endless strip of paper, and boiled the clerk down to an abstract machine. The two definitions turned out to be equivalent, and Turing's paper also described a \emph{universal} machine that could imitate any other machine given its description. We'll meet these ideas in \cref{ch:computation}. They are the theoretical foundation of every computer built since.
+
+A year later, Claude Shannon's master's thesis at MIT showed that circuits of electrical relays could implement Boole's algebra, so that any logical function could be built from switches. Theory and hardware had found each other.
+
+\section{War and the first electronic computers}
+
+The Second World War turned computing from a curiosity into a strategic necessity: codebreaking, ballistics, and, at Los Alamos, the calculations for the atomic bomb. In Germany, Konrad Zuse completed the Z3 in 1941, a programmable relay-based binary computer. At Bletchley Park in Britain, Tommy Flowers' Colossus machines (from 1944) used around 2{,}000 vacuum tubes to help break the German high command's Lorenz cipher; their existence stayed secret until the 1970s. In the United States, ENIAC, completed in 1945 at the University of Pennsylvania, used about 18{,}000 vacuum tubes, weighed 27 tonnes, drew around 150 kilowatts, and could do 5{,}000 additions a second. It was programmed by setting switches and plugging cables, work largely done by a team of six women mathematicians whose role went unrecognised for decades.
+
+In 1945 John von Neumann circulated a draft report on ENIAC's successor, EDVAC, describing a machine that kept its program in the same memory as its data. This ``von Neumann architecture'' (the idea had several parents, including ENIAC's designers J.~Presper Eckert and John Mauchly) is still the basic organisation of almost every computer. The first stored-program computer actually to run was the Manchester ``Baby'' in June 1948; Cambridge's EDSAC began regular service in 1949.
+
+\section{The transistor and the integrated circuit}
+
+Vacuum tubes were hot, power-hungry and failed constantly. In December 1947 John Bardeen, Walter Brattain and William Shockley at Bell Labs demonstrated the \term{transistor}, a solid-state switch made of semiconductor. Early transistors were made of germanium and assembled by hand. Silicon took over by the 1960s, partly because silicon forms a superb insulating oxide layer on its surface, which turned out to be the key to mass production.
+
+\begin{history}[Shockley's lasting accident]
+  Shockley left Bell Labs in 1956 to found his own company in Mountain View, California, near his ailing mother. He was a brilliant physicist and an impossible manager, and in 1957 eight of his best people, the ``traitorous eight'', left to found Fairchild Semiconductor. Fairchild in turn spawned dozens of companies, the ``Fairchildren'', including Intel and AMD. That chain of defections is how a valley of apricot orchards became Silicon Valley.
+\end{history}
+
+The next leap was to stop building circuits from individual transistors wired together by hand. In 1958 Jack Kilby at Texas Instruments built a crude circuit with several components on one piece of germanium; in 1959 Robert Noyce at Fairchild showed how to make a whole circuit on silicon, transistors and wiring together, using the \emph{planar process}, which builds layers by photographic patterning. That was the \term{integrated circuit}, the chip. In 1965 Gordon Moore, then at Fairchild, noticed that the number of components that could economically be put on a chip had doubled every year, and predicted it would continue. Revised in 1975 to a doubling every two years, \term{Moore's law} held, more or less, for half a century.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[width=10.5cm, height=5.6cm, ymode=log, xmin=1968, xmax=2027, ymin=1e3, ymax=3e11,
+      xlabel={year}, ylabel={transistors per chip}, axis lines=left,
+      xtick={1970,1980,1990,2000,2010,2020}, x tick label style={/pgf/number format/1000 sep=},
+      label style={font=\small}, tick label style={font=\scriptsize}]
+      \addplot[only marks, mark=*, mark size=1.8pt, accent] coordinates {
+        (1971,2300) (1974,6000) (1978,29000) (1982,134000) (1985,275000) (1989,1.2e6)
+        (1993,3.1e6) (1997,7.5e6) (2000,4.2e7) (2004,1.25e8) (2008,7.3e8) (2012,1.4e9)
+        (2016,7.2e9) (2020,1.6e10) (2022,8e10) (2024,2.08e11)};
+      \addplot[thick, accent2, dashed, domain=1971:2026] {2300*2^((x-1971)/2)};
+      \node[font=\scriptsize, anchor=west] at (axis cs:1972,1.2e3) {Intel 4004};
+      \node[font=\scriptsize, anchor=east] at (axis cs:2023,2.3e11) {AI GPUs};
+    \end{axis}
+  \end{tikzpicture}
+  \caption{Moore's law: transistor counts of notable chips (dots) against a doubling every two years (dashed). The vertical axis is logarithmic: each gridline is ten times the last. Recent points are multi-die AI accelerators.}
+  \label{fig:moore}
+\end{figure}
+
+\section{From mainframes to personal computers}
+
+The 1950s and 1960s were the era of the \term{mainframe}: room-sized machines bought by governments, banks and universities, tended by operators in white coats. IBM dominated. Its System/360 (1964) introduced the idea of a \emph{family} of compatible computers at different prices, all running the same software, which was the instruction-set contract of \cref{ch:what} turned into a business strategy. Smaller, cheaper \term{minicomputers} from Digital Equipment Corporation brought computing to individual labs and departments; on one of them, at Bell Labs around 1970, Ken Thompson and Dennis Ritchie created Unix and the C language, whose descendants run most of the world's servers and phones today.
+
+In 1971 Intel's 4004 put an entire processor on one chip: 2{,}300 transistors, designed for a Japanese calculator company. Three years later the 8080 was powerful enough for hobbyists to build computers around. The Apple II (1977), the IBM PC (1981) and the Macintosh (1984) turned the computer into a consumer product. IBM's decision to build the PC from off-the-shelf parts, with an Intel processor and an operating system licensed from a small company called Microsoft, created an industry of compatible ``clones'' and handed the profits of the PC era to Intel and Microsoft rather than IBM.
+
+\section{Networks, mobile and the cloud}
+
+The ARPANET, funded by the US Defense Department, connected its first computers in 1969. Its TCP/IP protocols, adopted in 1983, became the internet; Tim Berners-Lee's World Wide Web (1989--1991) made it usable by everyone. Through the 1990s and 2000s, clock speeds soared and then, around 2005, stalled, for reasons we'll meet in \cref{ch:chips}. Processors went \emph{multicore} instead.
+
+Two shifts in 2006--2007 reshaped the industry. Amazon Web Services began renting computing by the hour, launching \term{cloud computing}: computation as a utility, run in vast data centres. And the iPhone made a powerful computer something billions of people carry in their pocket. Phones ran processors based on designs from ARM, a small British company that licensed designs rather than making chips, and those processors were built under contract by \term{foundries}, above all Taiwan's TSMC, founded in 1987 by Morris Chang on the then-radical idea of manufacturing chips for others without designing any itself.
+
+\section{Parallel and accelerated: the AI era}
+
+Graphics processors (GPUs) were built to draw video-game scenes, which means doing the same arithmetic on millions of pixels at once. In 2006 Nvidia released CUDA, which let programmers use GPUs for general computation. In 2012 a neural network called AlexNet, trained on two consumer Nvidia graphics cards, crushed the competition at recognising images, and the deep-learning revolution began. Since then the most demanding computing on Earth has increasingly been the training and running of neural networks, on GPUs and on purpose-built accelerators such as Google's TPU (announced 2016). After ChatGPT's release in November 2022, demand for AI chips exploded; by 2024 Nvidia was among the most valuable companies in the world, and by 2026 companies were planning individual data centres measured in gigawatts.
+
+\begin{keyidea}
+  Each era of computing was made possible by a new material or manufacturing technique (gears, relays, tubes, transistors, integrated circuits) and defined by who could afford to compute: governments, then corporations, then individuals, then everyone with a phone. The current era is defined by parallelism and by the enormous appetite of AI for arithmetic.
+\end{keyidea}
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[x=0.135cm]
+    \draw[thick, ink!60] (0,0) -- (90,0);
+    \foreach \y/\l/\s in {
+      0/1936/{Turing, Church},
+      9/1945/{ENIAC, stored program},
+      11/1947/{transistor},
+      23/1959/{integrated circuit},
+      35/1971/{microprocessor},
+      45/1981/{IBM PC},
+      55/1991/{World Wide Web},
+      71/2007/{iPhone, cloud},
+      76/2012/{deep learning},
+      86/2022/{ChatGPT}} {
+      \fill[accent] (\y,0) circle (1.6pt);
+      \node[font=\scriptsize\sffamily, rotate=55, anchor=south west] at (\y,0.1) {\l\ \s};
+    }
+  \end{tikzpicture}
+  \caption{Ninety years of computing in ten moments.}
+\end{figure}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Mechanical calculation and programmable machines (Jacquard, Babbage, Lovelace) preceded electronics by a century.
+    \item Turing and Church defined computation in 1936, before any electronic computer existed; Shannon connected logic to switching circuits in 1937.
+    \item The war produced the first electronic computers; the stored-program design of 1945 became the standard.
+    \item The transistor (1947) and the integrated circuit (1958--59) made Moore's law possible, which drove fifty years of exponential improvement.
+    \item Computing moved from mainframes to PCs to phones and the cloud, and is now being reshaped by parallel hardware for AI.
+  \end{itemize}
+\end{summarybox}

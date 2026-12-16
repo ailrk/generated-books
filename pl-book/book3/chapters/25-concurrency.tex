@@ -1,0 +1,64 @@
+\chapter{Concurrency Theory and Weak Memory}
+\label{ch:conc3}
+
+\epigraph{A distributed system is one in which the failure of a computer you didn't even know existed can render your own computer unusable.}{Leslie Lamport}
+
+This chapter covers concurrency at research depth: process calculi and their equivalences, true-concurrency models, correctness criteria for concurrent objects, the axiomatic and operational theory of weak memory models, and verification of concurrent and distributed programs.
+
+\section{Process calculi}
+
+\paragraph{CCS} (Milner, 1980): $P ::= 0\mid a.P\mid\bar a.P\mid P + P\mid P\parallel P\mid P\setminus a\mid A$, with a structural operational semantics producing labelled transitions; synchronisation of $a$ and $\bar a$ produces the silent action $\tau$.
+
+\paragraph{Equivalences.} Van Glabbeek's linear-time/branching-time spectrum (1990, 2001) organises dozens of equivalences, from trace equivalence (coarsest) to bisimilarity (finest among the common ones). Weak bisimulation abstracts from $\tau$; it is not a congruence for $+$, so \term{observational congruence} is used. Branching bisimulation (van Glabbeek and Weijland, 1996) preserves branching structure through $\tau$ steps. Barbed congruence (Milner and Sangiorgi, 1992) gives a uniform contextual definition across calculi.
+
+\paragraph{$\pi$-calculus.} Name passing gives mobility. Its theory includes early, late and open bisimulations; asynchronous and polyadic variants; type systems (sorts, i/o types, linear types, session types); and encodings of $\lambda$-calculus (Milner 1992; Sangiorgi's full abstraction results). Expressiveness results compare calculi via encodings with quality criteria (Gorla, 2010): e.g.\ the synchronous $\pi$-calculus with mixed choice is strictly more expressive than the asynchronous one (Palamidessi, 2003). Sangiorgi and Walker's \emph{The $\pi$-calculus} (2001) is the reference.
+
+\paragraph{Other calculi.} CSP's failures--divergences semantics (Brookes, Hoare and Roscoe, 1984) with the FDR refinement checker; ACP (Bergstra and Klop) with axiomatic process algebra; the join calculus (Fournet and Gonthier, 1996); ambient calculus (Cardelli and Gordon, 1998); applied $\pi$ (Abadi and Fournet, 2001) and the spi calculus for security protocols, the basis of ProVerif and Tamarin.
+
+\section{True concurrency}
+
+Interleaving semantics identify $a\parallel b$ with $a.b + b.a$. \term{True concurrency} models distinguish them: Petri nets (1962), Mazurkiewicz traces (1977; equivalence classes of sequences modulo independence), event structures (Nielsen, Plotkin and Winskel, 1981), pomsets (Pratt, 1986), and presheaf models (Joyal, Nielsen and Winskel, 1996). Event structures returned as a foundation for weak memory semantics (Jeffrey and Riely, 2016; Chakraborty and Vafeiadis, 2019) and for concurrent game semantics (Rideau and Winskel, 2011).
+
+\section{Correctness of concurrent objects}
+
+\begin{itemize}
+  \item \textbf{Linearizability} (Herlihy and Wing, 1990): every concurrent history can be extended and reordered into a legal sequential history respecting real-time order of non-overlapping operations. Compositional (a product of linearizable objects is linearizable). Filipovi\'c et al.\ (2010) proved linearizability equivalent to contextual refinement for clients.
+  \item \textbf{Sequential consistency} for objects: weaker, not compositional.
+  \item \textbf{Serializability} and \textbf{strict serializability} for transactions; \textbf{opacity} for transactional memory (Guerraoui and Kapalka, 2008).
+  \item \textbf{Progress}: wait-freedom, lock-freedom, obstruction-freedom (Herlihy, 1991; Herlihy, Luchangco and Moir, 2003), deadlock-freedom, starvation-freedom.
+\end{itemize}
+Checking linearizability of a history is NP-complete (Gibbons and Korach, 1997) but practical tools (Lowe; Porcupine; Knossos) check histories from testing. Proof methods use linearisation points, prophecy variables (Abadi and Lamport, 1991; prophecies in Iris, Jung et al.\ 2020), and logical atomicity.
+
+\section{Weak memory models}
+
+\paragraph{Hardware models.} x86-TSO (Sewell, Sarkar, Owens, Zappa Nardelli and Myreen, 2010): each thread has a FIFO store buffer; store$\to$load reordering is the only relaxation. ARM and POWER: much weaker, with non-multi-copy atomicity in POWER; formalised operationally (Sarkar et al., 2011) and axiomatically (Alglave, Maranget and Tautschnig's ``Herding Cats'', 2014, with the \texttt{cat} language and the herd simulator). ARMv8 later adopted a multi-copy-atomic model with an official axiomatic definition (Pulte, Flur, Deacon, French, Sarkar and Sewell, 2018). RISC-V's RVWMO was designed with formal models from the start.
+
+\paragraph{Axiomatic style.} An execution is a graph of events with relations: program order $\mathit{po}$, reads-from $\mathit{rf}$, coherence order $\mathit{co}$, and derived from-reads $\mathit{fr}$. A model is a set of acyclicity and irreflexivity constraints on combinations of these relations. SC is $\mathrm{acyclic}(\mathit{po}\cup\mathit{rf}\cup\mathit{co}\cup\mathit{fr})$; TSO relaxes $\mathit{po}$ from writes to reads.
+
+\paragraph{Language models.} C11/C++11 (Batty, Owens, Sarkar, Sewell and Weber, 2011): atomics with memory orders, happens-before built from sequenced-before and synchronises-with, DRF-SC for non-atomic accesses. Problems found by formalisation: the original \texttt{seq\_cst} semantics was unsound to compile to POWER (fixed by RC11, Lahav, Vafeiadis, Kang, Hur and Dreyer, 2017); and the \term{out-of-thin-air} (OOTA) problem: allowing relaxed atomics to be reordered freely permits executions where values appear from nowhere via causal cycles, while forbidding all cycles prevents important compiler optimisations. Proposed solutions include the promising semantics (Kang, Hur, Lahav, Vafeiadis and Dreyer, 2017; Promising 2.0, Lee et al.\ 2020), event-structure models, and pomsets with preconditions (Jagadeesan, Jeffrey and Riely, 2020). None is yet adopted by the C++ standard; this remains open.
+
+\paragraph{Java.} The JMM (Manson, Pugh and Adve, 2005) aimed to forbid OOTA for type safety via a complex ``commit'' procedure, later shown to disallow standard optimisations (\v{S}ev\v{c}\'ik and Aspinall, 2008). Java 9's VarHandles adopted C11-style access modes. Bender and Palsberg (2019) formalised them.
+
+\paragraph{Compilation correctness.} Mappings from language atomics to hardware instructions must be proved sound; e.g.\ C11 to x86, ARM and POWER (Batty et al.\ 2012; Podkopaev, Lahav and Vafeiadis's IMM intermediate model, 2019), and Linux kernel memory model (Alglave, Maranget, McKenney, Parri and Stern, 2018). Weak memory also affects compiler optimisations: some sequentially valid transformations are unsound under C11 (Vafeiadis et al., 2015).
+
+\section{Verification of concurrent and distributed systems}
+
+\begin{itemize}
+  \item \textbf{Program logics} for weak memory: RSL, GPS, FSL, iGPS, iRC11 and Cosmo (for OCaml 5's memory model, which is designed to be simpler: Dolan, Sivaramakrishnan and Madhavapeddy's ``Bounding data races in space and time'', 2018).
+  \item \textbf{Stateless model checking}: CDSChecker, GenMC, Nidhugg explore executions under weak models.
+  \item \textbf{Deterministic and structured concurrency}: Deterministic Parallel Java (Bocchino et al., 2009), LVars, structured concurrency in Kotlin, Swift and Java.
+  \item \textbf{Distributed systems}: IronFleet (Hawblitzel et al., 2015; Dafny), Verdi (Wilcox et al., 2015; Rocq, verified Raft), Ivy (decidable fragments for protocol invariants), TLA+ proofs, Aneris and Grove in Iris, and choreographic programming (Montesi; Carbone and Montesi, 2013), which generates deadlock-free distributed code from global descriptions.
+  \item \textbf{CRDTs}: conflict-free replicated data types (Shapiro, Pregui\c{c}a, Baquero and Zawirski, 2011) and their verification (Gomes, Kleppmann, Mulligan and Beresford, 2017).
+\end{itemize}
+
+\begin{keyidea}
+  Concurrency theory spans algebra (process calculi), order theory (true concurrency), and axiomatics (memory models). The defining practical result of the last fifteen years is that formalising industrial memory models finds real bugs in standards, hardware documentation and compilers, while the out-of-thin-air problem shows that the fundamental question of what relaxed concurrent programs mean is still open.
+\end{keyidea}
+
+\begin{exercises}
+  \item Show that $a.(b+c)$ and $a.b + a.c$ are trace equivalent but not bisimilar; place failures equivalence between them.
+  \item Draw the execution graph for the store-buffering litmus test and show which axiom of SC forbids the outcome $r_1 = r_2 = 0$ and why TSO allows it.
+  \item Construct the load-buffering OOTA example and explain why forbidding $\mathit{po}\cup\mathit{rf}$ cycles prevents a common optimisation.
+  \item Prove a simple lock-free stack (Treiber's) linearizable, identifying linearisation points.
+  \item Encode a two-party session as a $\pi$-calculus process and show its typing derivation.
+\end{exercises}

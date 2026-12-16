@@ -1,0 +1,80 @@
+\chapter{Pre-training and the Scaling Laws}
+\label{ch:training}
+
+\epigraph{The biggest lesson that can be read from 70 years of AI research is that general methods that leverage computation are ultimately the most effective.}{Rich Sutton, \emph{The Bitter Lesson}, 2019}
+
+\section{The recipe}
+
+Pre-training a large language model is conceptually simple:
+\begin{enumerate}
+  \item Collect a huge amount of text.
+  \item Clean it, remove duplicates, filter out junk, and tokenise it.
+  \item Show the model chunks of it and train it to predict each next token (\cref{ch:math}).
+  \item Do this for months on thousands of GPUs.
+\end{enumerate}
+The details are where the difficulty lies, and they're among the most closely guarded secrets in the industry.
+
+\section{Data}
+
+The bulk of most pre-training data comes from the public web, typically starting from crawls like Common Crawl, which has archived billions of web pages since 2008. Raw web text is mostly junk: navigation menus, spam, duplicated boilerplate. Labs filter it heavily, often using smaller models to score pages for quality. The mix is then enriched with books, scientific papers, code from public repositories, encyclopedias, forums, and more and more \emph{synthetic data} written by other models.
+
+\begin{keyidea}[You are what you eat]
+  Data quality matters as much as quantity. A model trained on carefully filtered, educational text can beat one trained on far more unfiltered text. Data choices also decide a model's languages, its blind spots and its biases, and as we'll see in \cref{ch:society}, its legal exposure.
+\end{keyidea}
+
+\section{Compute}
+
+Training cost is measured in floating-point operations (FLOPs). A useful approximation: training a model with $N$ parameters on $D$ tokens takes about
+\begin{equation}
+  C \approx 6ND \ \text{FLOPs.}
+\end{equation}
+For a 70-billion-parameter model trained on 15 trillion tokens, that's about $6\times 7\times10^{10}\times1.5\times10^{13}\approx 6\times10^{24}$ FLOPs. A modern data-centre GPU sustains on the order of $10^{15}$ useful FLOPs per second, so the job needs roughly $6\times10^{9}$ GPU-seconds: about two months on a thousand GPUs. Frontier training runs now use tens of thousands, and soon hundreds of thousands, of accelerators, costing hundreds of millions of dollars or more.
+
+Spreading one model across that many chips requires splitting the work several ways at once: different chips process different data (\emph{data parallelism}), hold different layers (\emph{pipeline parallelism}), or hold different slices of each matrix (\emph{tensor parallelism}). Keeping thousands of machines in step for months, through hardware failures, is a major engineering effort in its own right.
+
+\section{Scaling laws}
+
+In 2020, Jared Kaplan and colleagues at OpenAI found something remarkable. When they plotted a model's loss against its size, dataset size, or training compute on log--log axes, they got \emph{straight lines}. Loss falls as a \term{power law}:
+\begin{equation}
+  \mathcal{L}(C) \approx \left(\frac{C_0}{C}\right)^{\alpha} .
+\end{equation}
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}
+    \begin{loglogaxis}[width=9cm, height=5.2cm, xlabel={training compute (FLOPs)}, ylabel={test loss},
+      xmin=1e18, xmax=1e26, ymin=1.6, ymax=5, axis lines=left,
+      ytick={2,3,4}, yticklabels={2,3,4}, label style={font=\small}, tick label style={font=\scriptsize}]
+      \addplot[thick, accent, domain=1e18:1e26, samples=50] {1.4 + 2200*x^(-0.155)};
+      \addplot[only marks, mark=*, mark size=1.6pt, accent2] coordinates {
+        (3.2e18,4.350) (1e19,3.902) (4e19,3.402) (1.6e20,3.037) (6.3e20,2.724) (2e21,2.466) (7.9e21,2.254) (3.2e22,2.137)};
+      \node[font=\scriptsize\sffamily, accent, anchor=south west] at (axis cs:3e24,1.75) {extrapolation};
+      \node[font=\scriptsize\sffamily, accent2, anchor=north east] at (axis cs:8e19,3.0) {small runs};
+    \end{loglogaxis}
+  \end{tikzpicture}
+  \caption{Schematic scaling law (illustrative numbers). Small, cheap experiments predict the loss of much larger models.}
+\end{figure}
+
+This changed the economics of AI. If you can predict how good a \$100 million model will be from a series of \$10{,}000 experiments, then building it stops being a gamble and becomes an investment decision. Scaling laws are a large part of why billions of dollars flowed into bigger training runs.
+
+\begin{history}[Chinchilla]
+  In 2022 DeepMind's ``Chinchilla'' paper refined the picture. Many large models, it argued, were \emph{undertrained}: too many parameters, too little data. For a fixed compute budget the best choice is to scale parameters and tokens roughly equally, which works out to about 20 training tokens per parameter. Their 70B Chinchilla beat the 280B Gopher using the same compute. Since then, models meant for wide deployment are often trained on far \emph{more} than 20 tokens per parameter, because a smaller model is cheaper to run for millions of users.
+\end{history}
+
+\section{Emergence}
+
+Loss falls smoothly, but specific \emph{abilities} sometimes seem to appear suddenly: a model that can't do three-digit arithmetic at one size can do it at the next. These \term{emergent abilities} caused a lot of excitement and some worry, since they suggest we can't fully predict what a bigger model will be able to do. Later work showed that much apparent suddenness comes from all-or-nothing scoring (an answer is either exactly right or wrong); with finer-grained measures, progress often looks smoother. The question isn't settled, and from a safety point of view it matters a great deal.
+
+\begin{intuition}[Why does scale help?]
+  A small model has room only for the most common patterns: grammar, frequent facts. Each increase in size lets it capture rarer and subtler regularities: a minor historical figure, an unusual proof technique, the style of a particular poet. Text has a ``long tail'' of such patterns, and the power law reflects the model working steadily down that tail.
+\end{intuition}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Pre-training = next-token prediction on trillions of filtered tokens.
+    \item Compute $\approx 6 \times$ parameters $\times$ tokens; frontier runs cost hundreds of millions.
+    \item Loss improves as a predictable power law in compute, data and parameters.
+    \item Chinchilla showed that data and parameters should grow together.
+    \item Some capabilities seem to emerge abruptly; how abrupt they really are is debated.
+  \end{itemize}
+\end{summarybox}

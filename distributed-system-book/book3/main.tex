@@ -1,0 +1,77 @@
+\documentclass[11pt,twoside,openright]{book}
+\input{../preamble}
+
+\title{Agreeing at a Distance, Book III: Foundations for Research}
+\begin{document}
+
+\frontmatter
+\begin{titlepage}
+  \centering
+  \vspace*{2.2cm}
+  {\sffamily\color{accent}\large\scshape A Reader's Guide to Distributed Systems\par}
+  \vspace{0.8cm}
+  {\sffamily\bfseries\fontsize{38}{44}\selectfont Agreeing\\[4pt] at a Distance\par}
+  \vspace{0.8cm}
+  {\color{accent}\rule{0.35\textwidth}{1.2pt}\par}
+  \vspace{0.8cm}
+  {\large\itshape Models, impossibility, protocols and proofs:\\ the research foundations of distributed computing\par}
+  \vfill
+  \begin{tikzpicture}[scale=0.9]
+    \node[circle, draw=ink!60, thick, minimum size=0.9cm, font=\sffamily\scriptsize] (b) at (0,0) {bival.};
+    \node[circle, draw=accent, fill=accent!15, thick, minimum size=0.9cm, font=\sffamily\scriptsize] (z) at (-2.2,-1.6) {0};
+    \node[circle, draw=accent2, fill=accent2!15, thick, minimum size=0.9cm, font=\sffamily\scriptsize] (o) at (2.2,-1.6) {1};
+    \node[circle, draw=ink!60, thick, minimum size=0.9cm, font=\sffamily\scriptsize] (b2) at (0,-2.2) {bival.};
+    \node[circle, draw=ink!60, thick, minimum size=0.9cm, font=\sffamily\scriptsize] (b3) at (0,-4.4) {bival.};
+    \draw[arr] (b) -- (z); \draw[arr] (b) -- (o); \draw[arr, accent, thick] (b) -- (b2); \draw[arr, accent, thick] (b2) -- (b3);
+    \draw[arr, ink!40] (b2) -- (-2.0,-3.4); \draw[arr, ink!40] (b2) -- (2.0,-3.4);
+    \node[font=\large, ink!50] at (0,-5.3) {$\vdots$};
+  \end{tikzpicture}
+  \vfill
+  {\sffamily\large\color{accent}Book III \quad\textbullet\quad Foundations for Research\par}\vspace{4pt}
+  {\sffamily\small December 2026\par}
+\end{titlepage}
+
+\cleardoublepage
+\tableofcontents
+
+\input{chapters/00-preface}
+
+\mainmatter
+
+\part{Formal Foundations}
+\input{chapters/01-models}
+\input{chapters/02-specification}
+
+\part{Impossibility and Lower Bounds}
+\input{chapters/03-flp}
+\input{chapters/04-lower-bounds}
+\input{chapters/05-failure-detectors}
+
+\part{Agreement Protocols}
+\input{chapters/06-paxos-family}
+\input{chapters/07-smr}
+\input{chapters/08-bft}
+
+\part{Shared Objects and Consistency}
+\input{chapters/09-shared-memory}
+\input{chapters/10-consistency-theory}
+\input{chapters/11-crdt-theory}
+
+\part{Transactions}
+\input{chapters/12-serializability}
+\input{chapters/13-modern-transactions}
+
+\part{Systems Research}
+\input{chapters/14-performance}
+\input{chapters/15-verification}
+\input{chapters/16-failures-in-practice}
+
+\part{Frontiers}
+\input{chapters/17-ml-systems}
+\input{chapters/18-geo-edge}
+\input{chapters/19-open-problems}
+
+\backmatter
+\input{chapters/99-bibliography}
+
+\end{document}

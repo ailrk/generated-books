@@ -1,0 +1,143 @@
+\chapter{Language Modelling as a Learning Problem}
+\label{ch:lmproblem}
+
+\epigraph{The fundamental problem of communication is that of reproducing at one point either exactly or approximately a message selected at another point.}{Claude Shannon, 1948}
+
+This chapter sets up the problem the rest of the book studies. We define a language model formally, show why maximum likelihood is the natural objective, connect it to compression, and examine what the objective does and doesn't reward. Several tensions introduced here (between likelihood and quality, between training and generation, between what's learned and what's measured) recur throughout the book.
+
+\section{The formal object}
+
+Let $\mathcal{V}$ be a finite vocabulary and $\mathcal{V}^*$ the set of all finite strings over it. A \term{language model} is a probability distribution $p$ over $\mathcal{V}^*$. Any such distribution can be written autoregressively. Append an end-of-sequence symbol $\texttt{eos}$, so every string $x = (x_1,\ldots,x_T)$ is followed by $x_{T+1} = \texttt{eos}$:
+\begin{equation}
+  p(x) = \prod_{t=1}^{T+1} p(x_t\mid x_{<t}).
+  \label{eq:autoreg}
+\end{equation}
+This factorisation is exact: no independence assumption is made. A neural language model parameterises the conditionals with a single network $f_\theta$ mapping a prefix to logits, $p_\theta(\cdot\mid x_{<t}) = \softmax(f_\theta(x_{<t}))$.
+
+\begin{remark}
+  A subtle point: a collection of conditionals defines a proper distribution over \emph{finite} strings only if the probability of eventually emitting $\texttt{eos}$ is 1. A model can ``leak'' probability onto infinite sequences. This matters for some theoretical results about decoding, though in practice generation is truncated at a maximum length.
+\end{remark}
+
+Other factorisations are possible: right-to-left, any fixed permutation (as in XLNet), or non-autoregressive schemes such as masked or diffusion language models that model $p(x)$ through iterative refinement. Left-to-right autoregression dominates because it matches how text is produced and consumed, it makes sampling trivial, and every token provides a training signal.
+
+\section{Maximum likelihood}
+
+Let $p^\star$ be the (unknown) distribution of text and $\mathcal{D} = \{x^{(1)},\ldots,x^{(n)}\}$ a sample from it. Maximum likelihood estimation chooses
+\begin{equation}
+  \hat\theta = \argmax_\theta \sum_{i=1}^{n}\log p_\theta(x^{(i)})
+  = \argmin_\theta \; -\frac{1}{N}\sum_{i}\sum_{t}\log p_\theta\big(x^{(i)}_t\mid x^{(i)}_{<t}\big),
+\end{equation}
+where $N$ is the total token count. As $n\to\infty$, the empirical objective converges to the population cross-entropy
+\begin{equation}
+  \mathcal{L}(\theta) = \E_{x\sim p^\star}\big[-\log p_\theta(x)\big] = H(p^\star) + \KL{p^\star}{p_\theta}.
+\end{equation}
+So MLE minimises the forward KL divergence from the data distribution to the model. Three consequences shape everything that follows.
+
+\paragraph{1. The floor.} $\mathcal{L}\ge H(p^\star)$. The entropy of text is an irreducible loss, which appears as the constant $E$ in scaling laws (\cref{ch:scaling3}).
+
+\paragraph{2. Mass covering.} Forward KL is infinite if $p_\theta(x)=0$ anywhere $p^\star(x)>0$. MLE therefore makes models \emph{cover} all the modes of the data, including rare, low-quality and undesirable ones, rather than concentrating on the best outputs. Reverse KL, $\KL{p_\theta}{p^\star}$, would instead be \emph{mode seeking}. Post-training with RL (\cref{ch:rl}) moves models toward mode-seeking behaviour.
+
+\paragraph{3. Properness.} The log loss is a \term{strictly proper scoring rule}: its expected value is uniquely minimised by reporting the true conditional distribution. A model that minimises it perfectly is perfectly calibrated. This is why pre-trained base models are often remarkably well calibrated, and why post-training, which optimises other objectives, tends to damage calibration.
+
+\begin{intuition}[Why log loss and not accuracy?]
+  We could train a model to maximise next-token \emph{accuracy}, the probability of putting the most mass on the right token. But accuracy ignores how much probability goes where, isn't differentiable, and isn't proper: a model can maximise accuracy while being wildly miscalibrated. Log loss rewards honest probabilities and gives a gradient for every token, even ones the model gets ``right.''
+\end{intuition}
+
+\section{Prediction is compression}
+
+Shannon's source coding theorem says that a distribution $q$ can be used to encode symbols drawn from $p$ at an average cost of $H(p,q)$ bits per symbol, and no code does better than $H(p)$. \term{Arithmetic coding} achieves this to within a couple of bits for an entire message: it represents a message as a sub-interval of $[0,1)$ whose width is the message's probability, so its code length is $\lceil -\log_2 q(x)\rceil + 1$ bits.
+
+\begin{derivation}[Arithmetic coding in one paragraph]
+  Start with the interval $[0,1)$. For each symbol, divide the current interval into pieces proportional to the model's conditional probabilities $q(\cdot\mid x_{<t})$, and keep the piece for the symbol that actually occurred. After the whole message, the interval has width $\prod_t q(x_t\mid x_{<t}) = q(x)$. Any binary fraction inside an interval of width $w$ can be specified with about $-\log_2 w$ bits. The decoder, running the same model, retraces the subdivisions. The code length is therefore $-\log_2 q(x)$ plus a small constant.
+\end{derivation}
+
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[x=9cm, y=1cm]
+    \foreach \y/\a/\b/\la/\lb/\lc/\rng in {
+        2/0.5/0.3/the/a/my/{[0,\,1)},
+        1/0.6/0.25/cat/dog/man/{[0,\,0.5)},
+        0/0.4/0.35/sat/ran/is/{[0,\,0.3)}} {
+      \fill[accent!45] (0,\y) rectangle (\a,\y+0.5);
+      \fill[accent2!30] (\a,\y) rectangle ({\a+\b},\y+0.5);
+      \fill[ink!12] ({\a+\b},\y) rectangle (1,\y+0.5);
+      \draw[ink, thick] (0,\y) rectangle (\a,\y+0.5);
+      \node[font=\scriptsize\ttfamily] at ({\a/2},\y+0.25) {\la};
+      \node[font=\scriptsize\ttfamily] at ({\a+\b/2},\y+0.25) {\lb};
+      \node[font=\scriptsize\ttfamily] at ({(1+\a+\b)/2},\y+0.25) {\lc};
+      \node[anchor=east, font=\scriptsize] at (-0.01,\y+0.25) {$\rng$};
+    }
+    \draw[dashed, ink!50] (0,2) -- (0,1.5);  \draw[dashed, ink!50] (0.5,2) -- (1,1.5);
+    \draw[dashed, ink!50] (0,1) -- (0,0.5);  \draw[dashed, ink!50] (0.6,1) -- (1,0.5);
+    \node[font=\scriptsize, anchor=north] at (0.5,-0.1) {final interval $[0,\,0.12)$: width $0.5\times0.6\times0.4 = 0.12$, so about $-\log_2 0.12\approx3.1$ bits};
+  \end{tikzpicture}
+  \caption{Arithmetic coding of ``the cat sat''. Each row zooms into the chosen symbol's slice (outlined); the slice widths are the model's conditional probabilities.}
+\end{figure}
+So a language model with cross-entropy $\mathcal{L}$ nats per token \emph{is} a compressor achieving $\mathcal{L}/\ln 2$ bits per token, and minimising training loss is literally minimising compressed size. Large LLMs are, by this measure, among the best general-purpose text compressors ever built, though the model itself (hundreds of gigabytes) is far larger than any text you'd compress with it.
+
+\paragraph{Bits per byte.} Losses per token aren't comparable across tokenisers. The standard tokeniser-independent measure is \term{bits per byte} (BPB): total code length in bits divided by the number of UTF-8 bytes of the text. If a tokeniser averages $\rho$ bytes per token, $\mathrm{BPB} = \mathcal{L}/(\rho\ln 2)$.
+
+\begin{worked}[Converting losses]
+  A model achieves 2.0 nats per token on English web text with a tokeniser averaging 4.3 bytes per token. Its BPB is $2.0/(4.3\times0.693)\approx0.67$. Another model reports 1.6 nats per token with a tokeniser averaging 3.2 bytes per token: $1.6/(3.2\times0.693)\approx0.72$ BPB. Despite its lower per-token loss, the second model is the worse compressor.
+\end{worked}
+
+\section{Compression, prediction and intelligence}
+
+The link between compression and intelligence has a long history: Solomonoff's theory of universal induction (1964), Kolmogorov complexity, and the Hutter Prize for compressing Wikipedia. The \term{minimum description length} principle says that the best explanation of data is the one that compresses it most, counting the length of the model as well as the length of the data given the model. A useful reading of LLM training: to compress text well, a model must discover the regularities that generated it, including the regularities of the world described in the text and of the minds that wrote it.
+
+The argument has limits. Compression rewards modelling \emph{everything} in proportion to its frequency, including noise, formatting artefacts and the long tail of human error. And the most capable model at compression isn't necessarily the most useful assistant. Still, the empirical fact that downstream capabilities correlate strongly with loss (\cref{ch:scaling3}) is consistent with the view that much of what we call capability is compression of structure.
+
+\section{What maximum likelihood rewards, and what it doesn't}
+
+\paragraph{Exposure bias.} In training, the model always conditions on \emph{true} prefixes (``teacher forcing''). At generation time, it conditions on its \emph{own} samples. Errors can push it into prefixes unlike anything seen in training, where its predictions are poor, compounding errors. How much this matters for large models is debated: their training distributions are so broad that few prefixes are truly out of distribution, and RL post-training trains on the model's own samples, which addresses the mismatch directly.
+
+\paragraph{Likelihood versus quality.} High-likelihood text isn't the same as good text. Maximising $p_\theta(x)$ over whole sequences (beam search, greedy decoding) tends to produce repetitive, generic output (\cref{ch:decoding}). Human text occupies the \emph{typical set} of the distribution: strings whose per-token surprise is near the entropy, not far below it.
+
+\paragraph{Imitation, not intent.} MLE trains a model to imitate the data distribution, including its mistakes, falsehoods and harmful content. A model that perfectly fitted the internet would reproduce the internet's errors faithfully. Getting a model to be \emph{better} than its training data on some axis (more truthful, more helpful) requires signals other than likelihood, which is the job of post-training.
+
+\begin{keyidea}
+  Maximum likelihood is the right objective for learning \emph{what text is like}: it is proper, calibrated, gives dense gradients, and equals compression. It is the wrong objective for producing \emph{the best text} or \emph{the true answer}. That gap is why every capable assistant combines a likelihood-trained base with objectives that reward something else.
+\end{keyidea}
+
+\section{The learning problem in three parts}
+
+It helps to split the total error of a trained model into three parts, which map onto three research areas:
+\begin{equation}
+  \mathcal{L}(\hat\theta) - H(p^\star) = \underbrace{\big[\min_{\theta}\mathcal{L}(\theta) - H(p^\star)\big]}_{\text{approximation}} + \underbrace{\big[\mathcal{L}(\theta^\star_{\mathcal{D}}) - \min_\theta\mathcal{L}(\theta)\big]}_{\text{estimation}} + \underbrace{\big[\mathcal{L}(\hat\theta) - \mathcal{L}(\theta^\star_{\mathcal{D}})\big]}_{\text{optimisation}},
+\end{equation}
+where $\theta^\star_{\mathcal{D}}$ is the best parameter for the finite dataset and $\hat\theta$ is what training actually found.
+\begin{itemize}
+  \item \textbf{Approximation} error is reduced by bigger, better architectures (Part~III).
+  \item \textbf{Estimation} error is reduced by more and better data (\cref{ch:data}).
+  \item \textbf{Optimisation} error is reduced by better optimisers and more compute (\cref{ch:optim}).
+\end{itemize}
+Scaling laws (\cref{ch:scaling3}) can be read as empirical measurements of how the first two shrink with model size and data, under compute-efficient optimisation.
+
+\section{Research frontier}
+
+\begin{itemize}
+  \item \textbf{Beyond next-token prediction.} Multi-token prediction, diffusion and other non-autoregressive objectives, and joint-embedding predictive objectives are being explored for better sample efficiency, planning, or speed. Whether any will displace autoregressive MLE at scale is open.
+  \item \textbf{What does loss measure?} Two models with the same loss can differ greatly in downstream ability. Which parts of the loss correspond to which capabilities, and how loss on different data subsets predicts behaviour, is an active area.
+  \item \textbf{Calibration after post-training.} How to keep the honest uncertainty of base models through RL-based post-training.
+\end{itemize}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item A language model is a distribution over strings, factorised exactly into next-token conditionals.
+    \item MLE minimises forward KL to the data: it has a floor at $H(p^\star)$, covers all modes, and is a proper scoring rule.
+    \item Cross-entropy equals compressed size via arithmetic coding; BPB compares across tokenisers.
+    \item MLE rewards imitation, not quality or truth; exposure bias and likelihood--quality gaps follow.
+    \item Total error splits into approximation, estimation and optimisation.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Show that the expected log loss $\E_{y\sim p}[-\log q(y)]$ is uniquely minimised over distributions $q$ at $q = p$. (Hint: write it as $H(p) + \KL{p}{q}$ and use Gibbs' inequality.)
+  \item A model has loss 1.8 nats/token on text that averages 4.0 bytes/token. Compute BPB. How many bytes would arithmetic coding with this model need for a 1\,MB file?
+  \item $\star$ Give an example of a set of conditionals $p(x_t\mid x_{<t})$ that doesn't define a proper distribution over finite strings.
+  \item Explain why the Brier score (squared error between predicted distribution and one-hot target) is also proper, and give one reason log loss is preferred for language models.
+\end{exercises}
+
+\section*{Notes and references}
+Shannon's 1948 and 1951 papers founded the information-theoretic view. Arithmetic coding is due to Rissanen and Pasco (1976); Delétang et al., ``Language Modeling Is Compression'' (2023), studies LLMs as compressors. On exposure bias see Bengio et al., ``Scheduled Sampling'' (2015); on likelihood and degeneration, Holtzman et al., ``The Curious Case of Neural Text Degeneration'' (2019). Proper scoring rules are surveyed in Gneiting and Raftery (2007).

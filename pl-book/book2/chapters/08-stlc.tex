@@ -1,0 +1,152 @@
+\chapter{The Simply Typed Lambda Calculus and Type Safety}
+\label{ch:stlc}
+
+\epigraph{Type structure is a syntactic discipline for enforcing levels of abstraction.}{John C.\ Reynolds, 1983}
+
+This chapter is the heart of the book. We define a typed language, state what it means for its type system to be correct, and prove it. The method (define typing rules, prove progress and preservation) has been applied to thousands of languages and features since Wright and Felleisen introduced it in 1994. Once you have seen it here, you will recognise it everywhere.
+
+\section{Syntax}
+
+The simply typed lambda calculus (STLC) with booleans:
+\[
+\begin{array}{rcll}
+\tau &::=& \Bool \mid \tau_1 \to \tau_2 & \text{types} \\
+e &::=& x \mid \tlam{x}{\tau}{e} \mid e_1\,e_2 \mid \kw{true} \mid \kw{false} \mid \kw{if}\ e_1\ \kw{then}\ e_2\ \kw{else}\ e_3 & \text{terms} \\
+v &::=& \tlam{x}{\tau}{e} \mid \kw{true} \mid \kw{false} & \text{values} \\
+\Gamma &::=& \cdot \mid \Gamma, x{:}\tau & \text{contexts}
+\end{array}
+\]
+Functions carry a type annotation on their parameter (this is \emph{Church-style}; \emph{Curry-style} leaves it off and lets types be inferred). A \term{typing context} $\Gamma$ lists the types of free variables.
+
+\section{Typing rules}
+
+The judgement $\hast{\Gamma}{e}{\tau}$ reads ``under assumptions $\Gamma$, $e$ has type $\tau$''.
+\begin{mathpar}
+  \inferrule{x{:}\tau \in \Gamma}{\hast{\Gamma}{x}{\tau}}\;\rulename{T-Var}
+  \and
+  \inferrule{\hast{\Gamma, x{:}\tau_1}{e}{\tau_2}}{\hast{\Gamma}{\tlam{x}{\tau_1}{e}}{\tau_1 \to \tau_2}}\;\rulename{T-Abs}
+  \and
+  \inferrule{\hast{\Gamma}{e_1}{\tau_1 \to \tau_2} \\ \hast{\Gamma}{e_2}{\tau_1}}{\hast{\Gamma}{e_1\,e_2}{\tau_2}}\;\rulename{T-App}
+  \and
+  \inferrule{ }{\hast{\Gamma}{\kw{true}}{\Bool}}\;\rulename{T-True}
+  \and
+  \inferrule{ }{\hast{\Gamma}{\kw{false}}{\Bool}}\;\rulename{T-False}
+  \and
+  \inferrule{\hast{\Gamma}{e_1}{\Bool} \\ \hast{\Gamma}{e_2}{\tau} \\ \hast{\Gamma}{e_3}{\tau}}{\hast{\Gamma}{\kw{if}\ e_1\ \kw{then}\ e_2\ \kw{else}\ e_3}{\tau}}\;\rulename{T-If}
+\end{mathpar}
+Note that both branches of an $\kw{if}$ must have the same type. The checker doesn't know which branch will run, so it must be prepared for either. This is the conservativeness of static typing in miniature: $\kw{if}\ \kw{true}\ \kw{then}\ \kw{false}\ \kw{else}\ (\tlam{x}{\Bool}{x})$ would run perfectly well, but is rejected.
+
+\begin{worked}[A typing derivation]
+We show $\hast{\cdot}{\tlam{f}{\Bool\to\Bool}{\tlam{x}{\Bool}{f\,(f\,x)}}}{(\Bool\to\Bool)\to\Bool\to\Bool}$. Let $\Gamma = f{:}\Bool\to\Bool, x{:}\Bool$.
+\small\[
+\inferrule*[right=\rn{T-Abs}]{
+ \inferrule*[right=\rn{T-Abs}]{
+  \inferrule*[right=\rn{T-App}]{
+    \inferrule*{ }{\hast{\Gamma}{f}{\Bool\to\Bool}}
+    \\
+    \inferrule*[right=\rn{T-App}]{\inferrule*{ }{\hast{\Gamma}{f}{\Bool\to\Bool}} \\ \inferrule*{ }{\hast{\Gamma}{x}{\Bool}}}{\hast{\Gamma}{f\,x}{\Bool}}
+  }{\hast{\Gamma}{f\,(f\,x)}{\Bool}}
+ }{\hast{f{:}\Bool\to\Bool}{\tlam{x}{\Bool}{f\,(f\,x)}}{\Bool\to\Bool}}
+}{\hast{\cdot}{\tlam{f}{\Bool\to\Bool}{\tlam{x}{\Bool}{f\,(f\,x)}}}{(\Bool\to\Bool)\to\Bool\to\Bool}}
+\]
+\end{worked}
+
+The rules are \term{syntax-directed}: for each form of term exactly one rule applies. So type checking is a simple recursive function, which Appendix~\ref{app:interp} implements in a dozen lines.
+
+\section{Operational semantics}
+
+Call-by-value, as in \cref{ch:lambda2}, plus the conditional rules of \cref{ch:opsem}:
+\begin{mathpar}
+  \inferrule{ }{(\tlam{x}{\tau}{e})\,v \step \subst{e}{v}{x}} \and
+  \inferrule{e_1 \step e_1'}{e_1\,e_2 \step e_1'\,e_2} \and
+  \inferrule{e_2 \step e_2'}{v_1\,e_2 \step v_1\,e_2'}
+\end{mathpar}
+
+\section{Type safety}
+
+\begin{theorem}[Progress]
+  If $\hast{\cdot}{e}{\tau}$ then either $e$ is a value or there is $e'$ with $e \step e'$.
+\end{theorem}
+
+\begin{theorem}[Preservation]
+  If $\hast{\Gamma}{e}{\tau}$ and $e \step e'$ then $\hast{\Gamma}{e'}{\tau}$.
+\end{theorem}
+
+\begin{theorem}[Type safety]
+  If $\hast{\cdot}{e}{\tau}$ and $e \steps e'$ then $e'$ is not stuck.
+\end{theorem}
+\begin{proof}
+  By induction on the number of steps, preservation keeps $e'$ well typed; by progress a well-typed closed term is a value or can step, so it is not stuck.
+\end{proof}
+
+The proofs need a few lemmas.
+
+\begin{lemma}[Canonical forms]
+  If $v$ is a value and $\hast{\cdot}{v}{\Bool}$, then $v$ is $\kw{true}$ or $\kw{false}$. If $\hast{\cdot}{v}{\tau_1\to\tau_2}$, then $v = \tlam{x}{\tau_1}{e}$ for some $x$ and $e$.
+\end{lemma}
+This is proved by inspection of the typing rules: the only rules that give type $\Bool$ to a value are \rn{T-True} and \rn{T-False}.
+
+\begin{proof}[Proof of progress]
+  By induction on the typing derivation. Variables can't occur: the context is empty. Abstractions and booleans are values. For $e_1\,e_2$ with $\hast{\cdot}{e_1}{\tau_1\to\tau_2}$ and $\hast{\cdot}{e_2}{\tau_1}$: by induction, $e_1$ steps (then $e_1\,e_2$ steps by the first congruence rule) or is a value. If a value, $e_2$ steps (second congruence rule) or is a value. If both are values, canonical forms says $e_1 = \tlam{x}{\tau_1}{e}$, so $\beta$ applies. The $\kw{if}$ case is similar.
+\end{proof}
+
+\begin{lemma}[Substitution]
+  If $\hast{\Gamma, x{:}\sigma}{e}{\tau}$ and $\hast{\Gamma}{v}{\sigma}$, then $\hast{\Gamma}{\subst{e}{v}{x}}{\tau}$.
+\end{lemma}
+Proof by induction on the derivation for $e$. The variable case uses the hypothesis about $v$; the abstraction case needs a \term{weakening} lemma (adding unused assumptions to the context preserves typing) and the convention that bound variables are renamed apart.
+
+\begin{proof}[Proof of preservation]
+  By induction on the derivation of $e \step e'$. The congruence cases follow from the induction hypothesis. The interesting case is $\beta$: $(\tlam{x}{\tau_1}{e})\,v \step \subst{e}{v}{x}$. By inversion of \rn{T-App} and \rn{T-Abs}, $\hast{\Gamma, x{:}\tau_1}{e}{\tau}$ and $\hast{\Gamma}{v}{\tau_1}$. The substitution lemma gives $\hast{\Gamma}{\subst{e}{v}{x}}{\tau}$.
+\end{proof}
+
+\begin{keyidea}
+  Type safety $=$ progress $+$ preservation. Progress says well-typed terms aren't stuck now; preservation says they stay well typed. Every new feature you add to a language requires extending these two proofs, and the places where the proofs break are exactly where the feature is unsound.
+\end{keyidea}
+
+\section{Strong normalisation}
+
+STLC has another striking property: every well-typed term terminates.
+\begin{theorem}[Strong normalisation; Tait, 1967]
+  If $\hast{\Gamma}{e}{\tau}$, then every reduction sequence from $e$ is finite.
+\end{theorem}
+A naive induction fails: in $(\lam{x}{e})\,v$, substituting $v$ may make the term bigger and create new redexes. Tait's method defines, by induction on \emph{types}, a stronger property, being ``reducible'' at type $\tau$, and proves that every well-typed term is reducible. This is the technique of \term{logical relations}, one of the most important proof methods in PL; Book~III develops it.
+
+Strong normalisation means the self-application at the heart of $\Omega$ and $Y$ can't be typed: $x\,x$ would need $x : \tau$ and $x : \tau \to \sigma$ simultaneously. To get general recursion back, languages add
+\[
+  \inferrule{\hast{\Gamma}{e}{\tau\to\tau}}{\hast{\Gamma}{\kw{fix}\ e}{\tau}} \qquad \kw{fix}\ (\tlam{x}{\tau}{e}) \step \subst{e}{\kw{fix}\ (\tlam{x}{\tau}{e})}{x}
+\]
+(for CBV we restrict $\tau$ to function types). Type safety survives; termination does not.
+
+\section{Extending the calculus}
+
+The STLC is extended by adding types with their \term{introduction} forms (how to build values) and \term{elimination} forms (how to use them), each with typing and evaluation rules. Products:
+\begin{mathpar}
+  \inferrule{\hast{\Gamma}{e_1}{\tau_1} \\ \hast{\Gamma}{e_2}{\tau_2}}{\hast{\Gamma}{(e_1, e_2)}{\tau_1 \times \tau_2}}
+  \and
+  \inferrule{\hast{\Gamma}{e}{\tau_1 \times \tau_2}}{\hast{\Gamma}{\kw{fst}\ e}{\tau_1}}
+  \and
+  \kw{fst}\ (v_1, v_2) \step v_1
+\end{mathpar}
+\Cref{ch:data} does this systematically for sums, recursive types and more. The pattern (intro, elim, a computation rule saying elim after intro simplifies) is exactly the pattern of natural deduction in logic (\cref{ch:ch2}).
+
+\begin{pitfall}[Safety is relative to the semantics]
+  ``Well-typed programs don't go wrong'' depends on what the semantics says ``wrong'' is. If division by zero raises a defined exception, then a program that divides by zero hasn't gone wrong; it has raised an exception, which the semantics describes. Type safety guarantees no \emph{undefined} behaviour. Array bounds checks, null checks and exceptions are how real safe languages make every operation defined.
+\end{pitfall}
+
+\begin{summarybox}
+\begin{itemize}
+  \item STLC: base types and function types; syntax-directed typing rules.
+  \item Type safety is proved as progress (not stuck) plus preservation (types preserved by steps).
+  \item Key lemmas: canonical forms, weakening, substitution.
+  \item Every well-typed STLC term terminates (Tait, via logical relations); $\kw{fix}$ restores recursion.
+  \item Features are added as types with introduction and elimination forms.
+\end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Give a typing derivation for $\tlam{x}{\Bool}{\kw{if}\ x\ \kw{then}\ \kw{false}\ \kw{else}\ \kw{true}}$.
+  \item Show that no type $\tau$ makes $\tlam{x}{\tau}{x\,x}$ well typed.
+  \item Prove the uniqueness of types: if $\hast{\Gamma}{e}{\tau}$ and $\hast{\Gamma}{e}{\tau'}$ then $\tau = \tau'$.
+  \item Add a natural-number type with $0$, $\kw{succ}$, $\kw{pred}$ and $\kw{iszero}$. Which cases of progress and preservation change?
+  \item Suppose we (wrongly) added the rule $\kw{if}\ \kw{true}\ \kw{then}\ e_2\ \kw{else}\ e_3 \step e_3$. Which theorem fails? Suppose instead we added the typing rule $\hast{\Gamma}{\kw{true}}{\Bool\to\Bool}$. Which fails?
+\end{exercises}

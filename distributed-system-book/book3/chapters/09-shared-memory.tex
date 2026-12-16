@@ -1,0 +1,107 @@
+\chapter{Shared Objects and Registers}
+\label{ch:shared}
+
+\epigraph{On interprocess communication.}{Title of Leslie Lamport's 1986 papers on registers}
+
+Much of the theory of distributed computing is phrased in terms of shared objects: registers, snapshots, queues, compare-and-swap. These abstractions isolate the essence of coordination problems from the details of networks. This chapter covers the register hierarchy, the ABD emulation over message passing, atomic snapshots, wait-free and lock-free progress, and universal constructions.
+
+\section{Progress conditions}
+
+For an implementation of a shared object from base objects:
+\begin{description}[leftmargin=1.2em, style=nextline]
+  \item[Wait-free] Every operation completes in a finite number of its own steps, regardless of others (Herlihy, 1991).
+  \item[Lock-free] Some operation completes in a finite number of steps; individual operations may starve.
+  \item[Obstruction-free] An operation completes if it eventually runs without interference (Herlihy, Luchangco and Moir, 2003).
+  \item[Blocking] Progress may depend on other processes (e.g.\ lock holders).
+\end{description}
+Wait-freedom is the analogue of tolerating $n-1$ crash failures: no process ever waits for another.
+
+\section{The register hierarchy}
+
+Lamport (1986) classified single-writer registers by what concurrent reads may return:
+\begin{description}[leftmargin=1.2em, style=nextline]
+  \item[Safe] A read not concurrent with any write returns the last written value; a read concurrent with a write may return \emph{any} value in the domain.
+  \item[Regular] A read returns the last value written before it, or the value of some concurrent write.
+  \item[Atomic] Reads and writes are linearizable.
+\end{description}
+And by size: binary versus multi-valued; and by readers and writers: SRSW, MRSW, MRMW.
+
+\begin{theorem}
+  Each of the following can be implemented wait-free from the previous: safe binary SRSW $\to$ regular binary SRSW $\to$ regular multi-valued SRSW $\to$ atomic SRSW $\to$ atomic MRSW $\to$ atomic MRMW.
+\end{theorem}
+
+Some steps are easy (a safe binary register is regular if the writer writes only when the value changes); others are subtle. From regular to atomic SRSW, append a sequence number and have the reader remember the latest it has returned, never returning an older one. Atomic MRSW from SRSW requires readers to write back what they read (to each other), which is the shared-memory analogue of ABD's read write-back, and Lamport and others proved that some form of reader-to-reader communication is unavoidable. Atomic MRMW uses timestamps with writer IDs (Vit\'anyi and Awerbuch, 1986).
+
+\begin{intuition}[Why readers must write]
+  Two readers overlapping one write might see new then old: the first catches the new value at one copy; the second, starting later, reads a copy not yet updated. To prevent this ``new--old inversion,'' readers must leave a trace of what they've seen. Every atomic emulation, in shared memory or over a network, contains some form of this write-back.
+\end{intuition}
+
+\section{ABD in full}
+
+Attiya, Bar-Noy and Dolev (1995) emulated an atomic SWMR register in asynchronous message passing with $n > 2f$.
+
+\paragraph{State.} Each server stores $(\textit{ts}, v)$.
+\paragraph{Write$(v)$} by the single writer: increment local $\textit{ts}$; send $(\textit{ts}, v)$ to all servers; wait for $n - f$ acknowledgements. Servers update if $\textit{ts}$ is larger.
+\paragraph{Read.} \emph{Query}: send to all, collect $(\textit{ts}, v)$ from $n-f$; pick the maximum. \emph{Propagate}: send that pair to all, wait for $n-f$ acks; return $v$.
+
+\begin{theorem}
+  ABD implements an atomic register, and every operation terminates if at most $f < n/2$ servers crash.
+\end{theorem}
+\begin{proof}[Proof sketch]
+  Define the linearization: order writes by timestamp; place each read after the write whose timestamp it returns, ordered among reads by when they complete their propagate phase. Two facts: (1) when a write or a read's propagate phase completes, a majority holds timestamp $\ge$ that value; (2) any later query hits that majority (intersection) and returns timestamp $\ge$ it. So a read that starts after an operation completes returns at least that operation's timestamp, which ensures the linearization respects real time.
+\end{proof}
+
+\paragraph{Multi-writer ABD} adds a query phase to writes: a writer first learns the maximum timestamp from a majority, then uses (max$+1$, writer ID). Both reads and writes take two round trips.
+
+\paragraph{Fast reads and writes.} Dutta, Guerraoui, Levy and Vukoli\'c (2004) showed when one-round reads are possible: in a SWMR emulation with $R$ readers, ``fast'' implementations (every operation one round trip) exist only if $R < n/f - 2$. No fast MWMR atomic implementation exists. Georgiou, Nicolaou and Shvartsman explored ``semifast'' implementations, in which most reads are fast. These results quantify the latency cost of atomicity.
+
+\paragraph{Erasure-coded registers.} With large values, ABD's full replication is costly. CASGC, SODA and related algorithms (Cadambe, Lynch, M\'edard and Musial, 2014--2017) emulate atomic registers using erasure coding, reducing storage and communication, with trade-offs in concurrency and garbage collection; this connects to Book~II's erasure coding in storage systems.
+
+\section{Atomic snapshots}
+
+An \term{atomic snapshot} object has $n$ components; process $i$ can \textsc{Update} component $i$, and any process can \textsc{Scan} all components atomically. Snapshots simplify many algorithms (they make it easy to reason about ``what everyone has written'').
+
+\begin{theorem}[Afek, Attiya, Dolev, Gafni, Merritt and Shavit 1993; Anderson 1993]
+  Atomic snapshots can be implemented wait-free from atomic registers.
+\end{theorem}
+
+The classic construction: a scanner repeatedly ``collects'' (reads all components); if two consecutive collects are identical (a \emph{clean double collect}), return it. If not, some updater moved; each update embeds a scan of its own. If the scanner sees some process move twice, that process's embedded scan happened entirely within the scanner's interval, and can be borrowed. This takes $\Oh(n^2)$ steps; later work brought it to $\Oh(n \log n)$ (Attiya and Rachman) and studied lower bounds.
+
+\section{Universal constructions}
+
+Herlihy's universality result (\cref{ch:flp}) has a constructive form: given consensus objects, implement any object wait-free.
+
+\begin{itemize}
+  \item Represent the object's history as a linked list of operations. To apply an operation, a process tries to append it by running consensus on the next cell.
+  \item To ensure wait-freedom (not just lock-freedom), processes \emph{help} each other: each process announces its pending operation, and whoever wins a consensus on cell $k$ applies the operation of process $k \bmod n$ if it's pending. Within $n$ rounds, every announced operation is applied.
+\end{itemize}
+
+\emph{Helping} is a recurring idea: wait-free algorithms often require processes to complete others' operations. Censor-Hillel, Petrank and Timnat (2015) formalised it and showed that some objects (e.g.\ wait-free queues from certain primitives) inherently require helping.
+
+\section{The consensus hierarchy, robustness, and beyond}
+
+Herlihy's hierarchy (\cref{ch:flp}) raises the question of \emph{robustness}: can combining several objects of consensus number $k$ solve consensus for more than $k$ processes? Jayanti (1993) posed the question; the answer depends on details of the definition. Ellen, Gelashvili, Shavit and Zhu (2016) showed that for \emph{sets} of instructions on the same memory locations (as in real processors), the classic hierarchy is not the right model: combinations of individually weak instructions (e.g.\ \texttt{decrement} and \texttt{multiply}) can have infinite consensus number together. This connects theory back to processor instruction sets.
+
+\section{Shared memory meets networks}
+
+Modern hardware reopens these questions. RDMA gives remote memory access with its own failure semantics (a remote NIC may complete a write even if the remote CPU has crashed). Aguilera, Ben-David, Guerraoui, Marathe and Zablotchi (2019) introduced the \term{M\&M} model (messages and memory) and showed that combining message passing with shared memory that has \emph{permissions} (which can be revoked to fence old leaders) allows consensus with fewer replicas or fewer delays than either alone: e.g.\ crash-tolerant consensus deciding in two delays in the common case, and Byzantine agreement with $n = 2f+1$ using memory with permissions. This line of work led to systems like Mu (\cref{ch:smr}).
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Progress conditions: wait-free, lock-free, obstruction-free, blocking.
+    \item Lamport's safe/regular/atomic registers form a hierarchy, all implementable from safe binary registers; atomicity needs reader write-back.
+    \item ABD emulates atomic registers with majorities in two round trips; fast implementations exist only under restrictive conditions.
+    \item Atomic snapshots are wait-free implementable from registers by double collects with borrowed embedded scans.
+    \item Universal constructions use consensus plus helping; hierarchy robustness and RDMA's M\&M model connect theory to hardware.
+  \end{itemize}
+\end{summarybox}
+
+\section*{Research directions}
+Persistent memory and its correctness conditions (durable linearizability, Izraelevitz, Mendes and Scott, 2016); disaggregated memory (CXL) failure models; erasure-coded atomic storage with efficient garbage collection; tight step complexity for snapshots and other objects.
+
+\begin{exercises}
+  \item Implement a regular binary SRSW register from a safe binary SRSW register. Why does the writer avoid rewriting the same value?
+  \item Construct an execution of SWMR ABD without the read propagate phase that violates atomicity with two readers.
+  \item Show that a clean double collect is a valid snapshot (linearizable to some point between the two collects).
+  \item Why does the universal construction without helping guarantee only lock-freedom? Describe a starvation scenario.
+\end{exercises}

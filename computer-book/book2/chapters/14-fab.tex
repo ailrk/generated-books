@@ -1,0 +1,106 @@
+\chapter{Inside the Fab}
+\label{ch:fab}
+
+\epigraph{The semiconductor fab is the most complicated factory ever built.}{common industry saying}
+
+A leading-edge semiconductor fab is a building the size of several football fields containing hundreds of machines worth hundreds of millions of dollars each, connected by overhead rail systems that shuttle wafers between them, all inside air thousands of times cleaner than a hospital operating theatre. This chapter follows a wafer through it.
+
+\section{From sand to wafer}
+
+Silicon starts as quartzite, reduced with carbon in arc furnaces to metallurgical-grade silicon (about 98--99\% pure). That's converted to trichlorosilane gas, distilled, and decomposed onto heated rods (the Siemens process) to give polysilicon of ``eleven nines'' purity, 99.999999999\%. The polysilicon is melted in a quartz crucible at about 1420\textdegree{}C; a seed crystal dipped in and slowly withdrawn while rotating pulls out a single-crystal ingot, the \term{Czochralski process} (Jan Czochralski, 1916, discovered when he dipped his pen in molten tin instead of his inkwell). Modern ingots are 300~mm in diameter and up to two metres long. They're sliced by wire saws into wafers about 0.775~mm thick, then polished flat to within nanometres. Five companies, led by Japan's Shin-Etsu and SUMCO, make most of the world's wafers.
+
+Wafer diameters have grown from one inch in the 1960s through 100, 150 and 200~mm to 300~mm (from about 2001). A 300~mm wafer has 2.25 times the area of a 200~mm one, cutting per-chip cost. The planned move to 450~mm was abandoned around 2015 because equipment makers balked at the development cost.
+
+\section{The process modules}
+
+A chip's flow interleaves a few kinds of step, each with its own specialised equipment:
+
+\begin{itemize}
+  \item \textbf{Deposition}: grow or deposit thin films. Thermal oxidation; chemical vapour deposition (CVD); physical vapour deposition (sputtering) for metals; and \term{atomic layer deposition} (ALD), which builds films one atomic layer at a time through self-limiting surface reactions, essential for high-$k$ dielectrics and for coating the complex 3D shapes of FinFETs and nanosheets.
+  \item \textbf{Lithography}: pattern the resist (below).
+  \item \textbf{Etch}: remove material where the resist is open. Modern etch is \emph{plasma} (dry) etching, using reactive ions accelerated vertically to cut straight-walled trenches with aspect ratios that, for 3D NAND memory holes, exceed 50:1. \emph{Atomic layer etching} removes material layer by layer.
+  \item \textbf{Doping}: ion implantation fires dopant ions into the silicon at controlled energies; annealing repairs crystal damage and activates them.
+  \item \textbf{Chemical mechanical planarisation} (CMP): polish the wafer flat with a slurry and pad, so the next layer can be patterned in focus. CMP enabled copper interconnect via the \emph{damascene} process (named after Damascus inlay work): etch trenches in insulator, fill with copper, polish off the excess.
+  \item \textbf{Metrology and inspection}: measure films and features, and hunt for defects, at hundreds of points in the flow.
+\end{itemize}
+
+\section{Lithography}
+
+Lithography determines the smallest printable feature. The \term{Rayleigh criterion} gives the resolution:
+\[
+  \text{CD} = k_1\frac{\lambda}{\mathrm{NA}},
+\]
+where CD is the critical dimension (smallest half-pitch), $\lambda$ the wavelength, NA the numerical aperture of the optics, and $k_1$ a process factor with a physical floor of 0.25 for a single exposure. The industry has pulled all three levers.
+
+\begin{table}[H]
+  \centering\small
+  \begin{tabular}{p{1.7cm}p{3.1cm}p{2.2cm}p{3.6cm}}
+    \toprule
+    Era & Source & $\lambda$ & Notes \\
+    \midrule
+    1970s--80s & mercury lamp g-/i-line & 436 / 365 nm & contact, then projection steppers \\
+    1990s & KrF excimer laser & 248 nm & chemically amplified resists \\
+    2000s & ArF excimer laser & 193 nm & \\
+    2007-- & ArF immersion & 193 nm (134 in water) & water between lens and wafer, NA 1.35 \\
+    2010s & ArF immersion + multipatterning & & 2--4 exposures per layer \\
+    2019-- & EUV (tin plasma) & 13.5 nm & NA 0.33, reflective optics \\
+    2025-- & High-NA EUV & 13.5 nm & NA 0.55 \\
+    \bottomrule
+  \end{tabular}
+  \caption{The evolution of optical lithography.}
+\end{table}
+
+When EUV ran a decade late, the industry kept shrinking with \term{multipatterning}: split a dense layer's pattern into two, three or four sparser patterns printed in succession, or use \emph{self-aligned} spacer techniques that deposit films on the sidewalls of printed lines and remove the lines, halving or quartering the pitch. This worked but multiplied steps, cost and opportunities for misalignment. Optical proximity correction and computational lithography distort mask shapes so that, after diffraction, the printed result matches the intended design; computing these corrections is a large high-performance computing workload in its own right.
+
+\begin{history}[The long road to EUV]
+  EUV research began in the 1980s in Japan and at US national laboratories. In 1997 Intel led a consortium (EUV LLC) with AMD, Motorola and three US national labs; ASML licensed the results. Building a light source bright enough proved brutally hard: lasers fire twice at each of about 50{,}000 tin droplets per second, a pre-pulse flattening the droplet and a main pulse vaporising it into a plasma emitting at 13.5~nm, with only a few percent of the energy ending up as usable light. Mirrors coated with dozens of alternating molybdenum--silicon layers reflect about 70\% each, so after a dozen reflections only a small fraction of the light reaches the wafer. ASML acquired the light-source maker Cymer in 2013, and Intel, TSMC and Samsung invested in ASML in 2012 to fund development. EUV entered volume production around 2019, roughly fifteen years later than early roadmaps predicted.
+\end{history}
+
+\begin{industry}[A lithography machine, by the numbers]
+  An ASML NXE EUV scanner exposes on the order of 150--200 wafers per hour, aligning each layer to the previous one with an overlay accuracy of about 1--2~nm, while the wafer stage accelerates at several $g$. The light source needs a CO$_2$ laser of tens of kilowatts; the whole tool draws around a megawatt. High-NA EUV (EXE series) has anamorphic optics that magnify differently in two directions, halving the exposure field. Intel received the first high-NA tools; TSMC has been more cautious, extending standard EUV with multipatterning on cost grounds.
+\end{industry}
+
+\section{Front end, back end}
+
+The \term{front end of line} builds the transistors: isolation trenches, wells, gate stacks, source/drain regions (now grown epitaxially with in-situ doping and strain), and contacts. The \term{back end of line} builds the interconnect: 10--20 metal layers of increasing thickness, with the lowest layers at pitches of a few tens of nanometres and the top layers carrying power and global signals. A leading-edge chip may involve 80 or more lithography masks, over a thousand process steps, and three to four months of cycle time.
+
+\section{Yield}
+
+Defects that land on critical areas kill chips. A simple Poisson model gives yield $Y=e^{-D_0A}$ for defect density $D_0$ and die area $A$. With $D_0=0.1$ defects/cm$^2$, a 1~cm$^2$ phone chip yields about 90\%, an 8~cm$^2$ GPU about 45\%. (Real models account for clustering and are a little kinder.) Large chips therefore include redundancy (spare cores, spare memory rows) and are sold in \emph{bins}: dies with a defective core are sold as cheaper products with that core disabled. Mature fabs ``learn'' their way to low defect densities through relentless statistical process control; yield ramp speed is a key competitive advantage, and one reason TSMC's lead compounds.
+
+\section{Packaging}
+
+After fabrication, wafers are tested with probe cards, diced, and packaged. Packaging used to be a low-tech afterthought; it is now a frontier.
+
+\begin{itemize}
+  \item \textbf{Flip-chip}: chips mounted upside down on solder bumps for many short connections.
+  \item \textbf{2.5D integration}: several dies (for example a GPU and HBM stacks) placed side by side on a silicon interposer with dense wiring. TSMC's CoWoS (chip-on-wafer-on-substrate) became a critical bottleneck for AI accelerators in 2023--2025, and TSMC multiplied capacity repeatedly.
+  \item \textbf{3D stacking}: dies bonded face to face. \emph{Hybrid bonding} joins copper pads directly at pitches of a few micrometres, giving thousands of connections per square millimetre; used in AMD's V-Cache, image sensors and HBM's future.
+  \item \textbf{Chiplet standards}: UCIe (2022) defines a die-to-die interface so chiplets from different vendors could interoperate.
+\end{itemize}
+
+\section{Cleanrooms and fab economics}
+
+A leading-edge fab's cleanroom is ISO Class 1--3 in critical areas; wafers move in sealed pods (FOUPs) on overhead hoists, so humans in ``bunny suits'' rarely touch them. Fabs use large amounts of ultra-pure water (a large fab can use tens of thousands of cubic metres a day, much of it recycled), electricity (a large fab draws hundreds of megawatts), and specialty gases. Construction costs have risen from about \$1 billion for a 200~mm fab in the 1990s to \$20 billion or more for a leading-edge 300~mm fab. Depreciation dominates cost, so fabs run 24/7 and utilisation is everything.
+
+\begin{keyidea}
+  Chipmaking repeats deposition, lithography, etch, doping and planarisation hundreds of times. Lithography resolution follows $k_1\lambda/\mathrm{NA}$; when EUV was late, multipatterning filled the gap. Yield falls exponentially with die area, which drives chiplets; advanced packaging (2.5D interposers, 3D hybrid bonding) has become as strategic as transistor scaling.
+\end{keyidea}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Wafers are Czochralski-grown single crystals, now 300~mm.
+    \item Process modules: deposition (incl.\ ALD), lithography, plasma etch, implantation, CMP, metrology.
+    \item Resolution improved via shorter wavelengths, immersion, multipatterning, EUV and high-NA EUV.
+    \item Yield $\approx e^{-D_0A}$ favours small dies, redundancy and binning.
+    \item Advanced packaging (CoWoS, hybrid bonding, UCIe) is now a strategic bottleneck.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Compute the Rayleigh resolution for ArF immersion ($\lambda=193$~nm, NA 1.35, $k_1=0.28$) and for EUV (NA 0.33 and 0.55, $k_1=0.35$).
+  \item How many 1~cm$^2$ dies fit (roughly) on a 300~mm wafer? How many good dies at $D_0=0.1$/cm$^2$? Repeat for 6~cm$^2$ dies.
+  \item A fab costs \$20 billion and depreciates over 5 years, processing 100{,}000 wafers per month. What's the depreciation cost per wafer?
+  \item Explain why self-aligned double patterning halves pitch.
+  \item $\star$ Compare one 8~cm$^2$ monolithic die with four 2~cm$^2$ chiplets at $D_0=0.1$/cm$^2$, assuming chiplets can be tested before assembly and packaging adds 5\% cost. Which has lower cost per good product?
+\end{exercises}

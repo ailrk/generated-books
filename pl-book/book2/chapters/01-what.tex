@@ -1,0 +1,110 @@
+\chapter{The Study of Programming Languages}
+\label{ch:what2}
+
+\epigraph{Programs must be written for people to read, and only incidentally for machines to execute.}{Abelson and Sussman, \emph{SICP}, 1985}
+
+Programming language research is an unusual field. It is one of the most mathematical parts of computer science, yet its objects are tools used daily by tens of millions of working programmers. It deals in theorems about idealised calculi and in benchmarks of production compilers. This chapter maps the field and introduces the methods we use throughout the book.
+
+\section{Languages as mathematical objects}
+
+The key move of PL theory is to treat a language as a precisely defined mathematical object. Concretely, a language definition consists of:
+
+\begin{enumerate}
+  \item a \term{syntax}: a set of terms, usually defined by a grammar and treated as trees;
+  \item a \term{static semantics}: rules that determine which terms are well formed (scoping, typing);
+  \item a \term{dynamic semantics}: rules that determine what well-formed terms do when run.
+\end{enumerate}
+
+Once these are fixed, we can state and prove \term{metatheorems}: theorems \emph{about} the language, as opposed to theorems about particular programs. Examples:
+
+\begin{itemize}
+  \item \textbf{Type safety}: no well-typed program reaches an undefined state.
+  \item \textbf{Determinism}: every program has at most one result.
+  \item \textbf{Termination}: every well-typed program finishes (true for some languages, such as the simply typed lambda calculus, and deliberately false for general-purpose ones).
+  \item \textbf{Compiler correctness}: the compiled program behaves as the source program.
+  \item \textbf{Parametricity}: polymorphic functions behave uniformly at all types.
+  \item \textbf{Noninterference}: secret inputs cannot influence public outputs.
+\end{itemize}
+
+\begin{keyidea}
+  A metatheorem is a guarantee about \emph{every} program in a language. That is what distinguishes PL theory from testing or from verifying one program. Prove type safety once, and it protects every program anyone ever writes in the language.
+\end{keyidea}
+
+\section{The core calculus method}
+
+Real languages are enormous. The Java Language Specification runs to some 800 pages; C++'s standard exceeds 2{,}000. Nobody proves theorems about all of that at once. Instead, researchers study a \term{core calculus}: a tiny language that captures exactly the feature of interest and nothing else. Examples you'll meet:
+
+\begin{center}
+\small\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Calculus} & \textbf{Captures} & \textbf{Origin} \\
+\midrule
+untyped $\lambda$-calculus & functions, computation & Church, 1936 \\
+simply typed $\lambda$-calculus & basic static typing & Church, 1940 \\
+System F & polymorphism & Girard, Reynolds 1972--74 \\
+PCF & recursion, domains & Scott, Plotkin 1969--77 \\
+IMP / While & imperative state & folklore, Hoare 1969 \\
+Featherweight Java & classes, inheritance & Igarashi et al.\ 1999 \\
+$\pi$-calculus & mobile processes & Milner et al.\ 1989 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The method has a catch: a result about a core calculus only transfers to the real language if the real language is faithfully modelled. Bugs often live in the interactions that the calculus left out. The Java type system was found to be unsound in 2016, through an interaction of generics, wildcards and null that none of the core calculi had included.
+
+\section{Methods of the field}
+
+PL research uses a mix of methods:
+
+\begin{description}[leftmargin=1.2em, style=nextline]
+  \item[Pen-and-paper proofs] The traditional method: define a calculus, state theorems, prove them by induction.
+  \item[Mechanised proofs] Increasingly, proofs are checked in a proof assistant (Rocq, Agda, Isabelle, Lean). The POPLmark challenge (2005) pushed the community toward mechanisation; today many papers come with a mechanised artifact.
+  \item[Implementation and benchmarks] Compiler and runtime research measures speed, memory and compile time on benchmark suites.
+  \item[Empirical studies] Studies of real code (mining repositories) and of real programmers (user studies) ask how languages are actually used.
+  \item[Artifact evaluation] Since around 2011, major conferences have reviewed the software behind papers for reproducibility.
+\end{description}
+
+\section{The map of the field}
+
+PL overlaps with several neighbouring areas:
+\begin{itemize}
+  \item \textbf{Logic and type theory}: the study of formal systems, proofs and their computational content. Part~IV.
+  \item \textbf{Formal methods and verification}: applying semantics to prove properties of software and hardware. \Cref{ch:hoare2,ch:auto}.
+  \item \textbf{Compilers and systems}: translating and running programs efficiently. \Cref{ch:compilers,ch:runtime}.
+  \item \textbf{Software engineering}: tools, analyses, testing, human factors.
+  \item \textbf{Security}: language-based security, information flow, memory safety.
+  \item \textbf{Category theory and algebra}: abstract structures that organise semantics.
+\end{itemize}
+
+The main conferences reflect this spread: POPL (Principles of Programming Languages, since 1973), PLDI (Programming Language Design and Implementation, 1979), ICFP (functional programming, 1996), OOPSLA (object-oriented and general, 1986), ECOOP, ESOP, CAV (Computer-Aided Verification, 1989), LICS (Logic in Computer Science, 1986) and CPP (Certified Programs and Proofs, 2011).
+
+\section{Three lenses on one program}
+
+To make the ideas concrete, consider the factorial function in a small functional language:
+\begin{lstlisting}[language=ML]
+let rec fact n = if n = 0 then 1 else n * fact (n - 1)
+\end{lstlisting}
+Throughout the book we will look at programs like this through several lenses:
+\begin{itemize}
+  \item \textbf{Operationally} (\cref{ch:opsem}), \texttt{fact 3} evaluates step by step: $\texttt{fact 3} \step \texttt{3 * fact 2} \step \cdots \step 6$.
+  \item \textbf{Denotationally} (\cref{ch:denot2}), \texttt{fact} denotes the mathematical function $n \mapsto n!$ on natural numbers (undefined on negatives, because the recursion never stops), obtained as the least fixed point of a functional.
+  \item \textbf{Axiomatically} (\cref{ch:hoare2}), we can prove $\{n \ge 0\}\ \texttt{r := fact n}\ \{r = n!\}$.
+  \item \textbf{Type-theoretically} (\cref{ch:stlc,ch:poly}), \texttt{fact} has type $\Int \to \Int$, inferred automatically.
+  \item \textbf{Logically} (\cref{ch:ch2}), in a dependently typed language we might give it a type that says it computes $n!$.
+\end{itemize}
+
+\begin{summarybox}
+\begin{itemize}
+  \item PL theory treats languages as mathematical objects: syntax, static semantics, dynamic semantics.
+  \item Metatheorems like type safety are guarantees about every program in a language.
+  \item Researchers study core calculi that isolate features; transferring results to full languages needs care.
+  \item Methods include proofs (increasingly mechanised), implementation, empirical study and artifact evaluation.
+  \item The field overlaps logic, verification, compilers, software engineering and security.
+\end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Pick a language you know. Find one behaviour that its official documentation leaves unspecified or implementation-defined. What could go wrong because of it?
+  \item Why might a researcher prove type safety for Featherweight Java rather than for full Java? What is lost?
+  \item List three metatheorems you would want for a language used to write medical-device software.
+\end{exercises}

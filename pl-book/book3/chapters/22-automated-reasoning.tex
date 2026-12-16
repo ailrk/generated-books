@@ -1,0 +1,87 @@
+\chapter{Automated Reasoning and Verification Languages}
+\label{ch:smt3}
+
+\epigraph{SAT is the new assembly language; SMT is the new C.}{A saying in verification circles}
+
+Automated reasoning engines are the workhorses beneath most modern verification. This chapter covers CDCL SAT solving, the DPLL($T$) architecture of SMT solvers and the main theories, quantifier handling, constrained Horn clauses, symbolic execution, and the auto-active verification languages (Dafny, F*, Why3, Viper, Verus, Liquid Haskell) built on them.
+
+\section{CDCL SAT solving}
+
+DPLL (Davis, Putnam, Logemann and Loveland, 1960--62) searches assignments with unit propagation and backtracking. \term{Conflict-driven clause learning} (Marques-Silva and Sakallah's GRASP, 1996; Moskewicz et al.'s Chaff, 2001) transformed it:
+\begin{itemize}
+  \item On conflict, analyse the \term{implication graph} to derive a learned clause (the first unique implication point, 1-UIP), which is a resolvent of existing clauses.
+  \item \term{Non-chronological backjumping} to the second-highest decision level in the learned clause.
+  \item Two watched literals for efficient propagation; VSIDS and later heuristics for decisions; restarts; clause deletion; preprocessing and inprocessing.
+\end{itemize}
+CDCL is equivalent in power to general resolution with restarts (Pipatsrisawat and Darwiche, 2011), explaining both its strength and its limits (e.g.\ exponential lower bounds for pigeonhole formulas). Unsatisfiability proofs (DRAT; Wetzler, Heule and Hunt, 2014) are checked by verified checkers (cake\_lpr), and have certified results such as the Boolean Pythagorean triples problem (Heule, Kullmann and Marek, 2016; a 200 TB proof). Variants include MaxSAT, \#SAT (model counting), and QBF.
+
+\section{SMT: DPLL($T$)}
+
+Nieuwenhuis, Oliveras and Tinelli (2006) formalised DPLL($T$): a SAT solver over the boolean abstraction of a formula cooperates with a \term{theory solver} for conjunctions of theory literals, which must report conflicts as explanations (small infeasible subsets), and preferably propagate implied literals.
+
+\paragraph{Theories and decision procedures.}
+\begin{itemize}
+  \item \textbf{Equality with uninterpreted functions} (EUF): congruence closure (Nelson and Oppen, 1980; Downey, Sethi and Tarjan), $O(n\log n)$.
+  \item \textbf{Linear real arithmetic}: general simplex with bounds (Dutertre and de Moura, 2006), incremental and backtrackable.
+  \item \textbf{Linear integer arithmetic}: branch-and-bound and cuts over simplex; Presburger arithmetic is decidable but expensive (Omega test, Pugh 1991).
+  \item \textbf{Nonlinear arithmetic}: real arithmetic is decidable (Tarski) via cylindrical algebraic decomposition, or MCSAT/NLSAT (Jovanovi\'c and de Moura, 2012); nonlinear integer arithmetic is undecidable (Hilbert's tenth problem).
+  \item \textbf{Bit-vectors}: bit-blasting to SAT with word-level preprocessing (Bitwuzla, Boolector).
+  \item \textbf{Arrays}: McCarthy's read-over-write axioms, extensionality; decision procedures via lemmas on demand.
+  \item \textbf{Algebraic data types, strings and sequences, floating point} (IEEE semantics; Brain, Tinelli et al.).
+\end{itemize}
+
+\paragraph{Combination.} Nelson--Oppen (1979) combines solvers for disjoint, stably infinite theories by exchanging equalities between shared variables; model-based theory combination (de Moura and Bj{\o}rner, 2008) is the practical variant.
+
+\paragraph{Quantifiers.} First-order logic with theories is undecidable. Solvers use \term{E-matching} (Detlefs, Nelson and Saxe's Simplify, 2005): instantiate a quantified formula when a ground term matching a user- or tool-supplied \term{trigger} pattern appears. E-matching is incomplete and can loop (``matching loops''); its sensitivity to triggers causes \term{brittleness}: small changes to a proof make it time out. Model-based quantifier instantiation (Ge and de Moura, 2009), conflict-based instantiation and syntax-guided instantiation complement it. Proof stability is a major practical issue in Dafny and F* (Zhou et al., ``Mariposa'', 2023).
+
+\paragraph{Proofs and certificates.} SMT solvers can emit proofs (Z3, cvc5's Alethe and LFSC formats) that proof assistants reconstruct (Isabelle's \texttt{smt}, SMTCoq, Lean's integrations), giving automation without trusting the solver.
+
+\section{Constrained Horn clauses and invariant inference}
+
+Verification conditions of programs with loops and recursion can be written as constrained Horn clauses (CHCs) over unknown predicates:
+\[
+  x = 0\to\mathit{Inv}(x) \qquad \mathit{Inv}(x)\land x < 10\to\mathit{Inv}(x+1) \qquad \mathit{Inv}(x)\land x\ge 10\to x = 10
+\]
+Solving means finding interpretations of the unknowns (here $\mathit{Inv}(x)\equiv 0\le x\le 10$). CHC solvers (Spacer, Eldarica, Golem) use IC3-style, interpolation-based or data-driven methods; learning-based invariant synthesis (ICE learning, Garg, L\"oding, Madhusudan and Neider, 2014; neural and LLM-guided approaches) complements them. CHCs are a common back-end for SeaHorn, JayHorn and RustHorn.
+
+\section{Symbolic execution}
+
+Symbolic execution (introduced in Book~II) at research depth:
+\begin{itemize}
+  \item \textbf{Path explosion}: state merging (Kuznetsov, Kinder, Bucur and Candea, 2012) and veritesting; search heuristics; compositional summaries (Godefroid's SMART, 2007).
+  \item \textbf{Memory models}: symbolic pointers, theory of arrays, segmented memory.
+  \item \textbf{Environment modelling}: system calls, libraries (KLEE's POSIX models), concretisation.
+  \item \textbf{Hybrid fuzzing}: Driller, QSYM, SymCC (Poeplau and Francillon, 2020, compiling symbolic execution into the binary).
+  \item \textbf{Verification via symbolic execution}: VeriFast, Gillian (Fragoso Santos et al., 2020; parametric in the memory model), and symbolic execution as the proof engine for separation logic (Viper's Silicon).
+\end{itemize}
+
+\section{Auto-active verification languages}
+
+``Auto-active'' verifiers (Leino) sit between automatic and interactive: the programmer writes specifications and annotations; the tool generates VCs and discharges them with SMT; interaction happens through annotations rather than tactics.
+
+\begin{itemize}
+  \item \textbf{Boogie} (Barnett et al., 2005): an intermediate verification language used by Dafny, Spec\#, VCC, Corral, and others.
+  \item \textbf{Dafny} (Leino, 2009--): imperative, object-based, functional; ghost code, lemmas, termination metrics; compiled to C\#, Java, Go, Python, JavaScript. Used at AWS for the Cedar authorisation language and in cryptographic libraries.
+  \item \textbf{F*} (Swamy et al., 2011--): dependently typed functional language with effects via Dijkstra monads, SMT-backed; Low* subset extracts to C (KaRaMeL). Project Everest produced HACL* and EverCrypt, deployed in Firefox, Linux, Windows and Tezos.
+  \item \textbf{Why3} (Filli\^atre and Paskevich): WhyML with multiple prover back-ends, used by SPARK, Frama-C/WP, Creusot.
+  \item \textbf{Viper} (M\"uller, Schwerhoff and Summers, 2016): an intermediate language for permission-based reasoning (implicit dynamic frames), with front ends for Rust (Prusti), Go (Gobra), Python (Nagini).
+  \item \textbf{Verus} (Lattuada et al., 2023): Rust with specifications, ghost and linear ghost state; tuned for SMT stability; used for verified systems code.
+  \item \textbf{SPARK Ada}: industrial verification of absence of run-time errors and functional properties, used in avionics, rail and security (e.g.\ NVIDIA firmware).
+  \item \textbf{Liquid Haskell} and refinement types: types with predicates checked by SMT, with \term{reflection} and proof by logical evaluation (Vazou et al., 2018) turning Haskell into a theorem prover.
+\end{itemize}
+
+\begin{pitfall}[Trigger brittleness]
+  An SMT-backed proof that passes today may time out tomorrow after an unrelated change, a solver upgrade, or even renaming a variable, because quantifier instantiation and search heuristics are sensitive to formula shape. Mitigations include restricting quantifiers, opaque definitions, explicit lemma calls, and measuring proof stability statistically.
+\end{pitfall}
+
+\begin{keyidea}
+  Automated reasoning made verification practical by moving routine logic into decision procedures. The remaining human effort goes into specifications, invariants and the occasional lemma, and much current research aims at reducing even that with better instantiation, invariant inference and learning.
+\end{keyidea}
+
+\begin{exercises}
+  \item Run CDCL by hand on a small unsatisfiable CNF and draw the implication graph at the first conflict; derive the 1-UIP clause.
+  \item Show how congruence closure decides $f(f(f(a))) = a\land f(f(f(f(f(a))))) = a\implies f(a) = a$.
+  \item Write the CHCs for a loop computing the sum $1+\cdots+n$ and give an invariant solving them.
+  \item Verify binary search in Dafny, including termination and absence of overflow in the midpoint computation.
+  \item Construct a matching loop: a quantified axiom and trigger that causes E-matching to instantiate forever.
+\end{exercises}

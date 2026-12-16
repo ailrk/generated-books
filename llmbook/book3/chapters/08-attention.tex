@@ -1,0 +1,145 @@
+\chapter{Attention in Depth}
+\label{ch:attention3}
+
+\epigraph{Attention is the rarest and purest form of generosity.}{Simone Weil}
+
+Book~II explained attention as a soft lookup and computed it by hand. Here we study it as a mathematical object: as a kernel smoother, as an associative memory, through its gradients, and through its failure modes. We end with the FlashAttention algorithm, which shows how a careful re-derivation of softmax made long contexts practical.
+
+\section{Definition and notation}
+
+For a sequence of $n$ token representations $X\in\R^{n\times d}$, a single head computes $Q = XW_Q$, $K = XW_K$, $V = XW_V$ with $W_Q,W_K\in\R^{d\times d_k}$, $W_V\in\R^{d\times d_v}$, and
+\begin{equation}
+  A = \softmax_{\text{row}}\!\Big(\frac{QK^\top}{\sqrt{d_k}} + M\Big),\qquad \mathrm{Attn}(X) = AV W_O,
+\end{equation}
+where $M_{ij} = 0$ if $j\le i$ and $-\infty$ otherwise. Two matrices fully determine a head's behaviour:
+\begin{itemize}
+  \item the \term{QK circuit} $W_{QK} = W_QW_K^\top\in\R^{d\times d}$ (rank $\le d_k$), which decides \emph{where} to attend: the score between positions $i,j$ is $\vect x_i^\top W_{QK}\vect x_j/\sqrt{d_k}$;
+  \item the \term{OV circuit} $W_{OV} = W_VW_O\in\R^{d\times d}$ (rank $\le d_v$), which decides \emph{what} is moved: attended token $j$ contributes $A_{ij}\vect x_j^\top W_{OV}$ to position $i$.
+\end{itemize}
+This decomposition (Elhage et al., 2021) is the starting point of circuit analysis (\cref{ch:interp}): $W_Q$, $W_K$ individually aren't meaningful (any invertible transformation $W_Q\to W_QR$, $W_K\to W_KR^{-\top}$ leaves $W_{QK}$ unchanged), but their product is.
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[node distance=0.5cm, c/.style={blk, minimum width=1.7cm, minimum height=0.65cm, font=\sffamily\scriptsize}]
+    \draw[line width=2pt, accent!40] (0,-0.3) -- (0,4.2) node[above, font=\scriptsize\sffamily, ink]{source $j$};
+    \draw[line width=2pt, accent!40] (7,-0.3) -- (7,4.2) node[above, font=\scriptsize\sffamily, ink]{destination $i$};
+    \node[c, fill=bluebox] (k) at (2,3.2) {key $W_K\vect x_j$};
+    \node[c, fill=bluebox] (q) at (5,3.2) {query $W_Q\vect x_i$};
+    \node[c, fill=paperbox] (s) at (3.5,2.1) {score $\to$ softmax $A_{ij}$};
+    \node[c, fill=greenbox] (ov) at (3.5,0.6) {$A_{ij}\,W_{OV}\vect x_j$};
+    \draw[arr] (0,3.2) -- (k); \draw[arr] (7,3.2) -- (q);
+    \draw[arr] (k) -- (s); \draw[arr] (q) -- (s);
+    \draw[arr] (0,0.6) -- (ov); \draw[arr, accent] (s) -- (ov);
+    \draw[arr, accent] (ov) -- node[above, font=\scriptsize]{$+$} (7,0.6);
+    \node[font=\scriptsize\sffamily, accent2, anchor=west] at (7.2,3.2) {QK circuit: \emph{where}};
+    \node[font=\scriptsize\sffamily, accent3, anchor=west] at (7.2,0.6) {OV circuit: \emph{what}};
+  \end{tikzpicture}
+  \caption{A head's two circuits. The QK circuit decides how much destination $i$ attends to source $j$; the OV circuit decides what information moves from $j$ into $i$'s residual stream.}
+\end{figure}
+
+
+\section{Attention as kernel smoothing}
+
+Row $i$ of the output is $\sum_j A_{ij}\vect v_j$ with $A_{ij}\propto\exp(\vect q_i^\top\vect k_j/\sqrt{d_k})$. This is a \term{Nadaraya--Watson kernel smoother}: a weighted average of values, with weights given by a similarity kernel $\kappa(\vect q,\vect k) = \exp(\vect q^\top\vect k/\sqrt{d_k})$. The exponential kernel can be written as an inner product of (infinite-dimensional) feature maps, $\kappa(\vect q,\vect k) = \phi(\vect q)^\top\phi(\vect k)$. If we approximate $\phi$ with a finite feature map, attention can be computed in linear time:
+\begin{equation}
+  \vect o_i = \frac{\phi(\vect q_i)^\top\sum_{j\le i}\phi(\vect k_j)\vect v_j^\top}{\phi(\vect q_i)^\top\sum_{j\le i}\phi(\vect k_j)} .
+\end{equation}
+The sums can be maintained as running states: this is \term{linear attention} (Katharopoulos et al., 2020), the bridge to recurrent models and SSMs (\cref{ch:efficient}).
+
+\section{Attention as associative memory}
+
+Classical \term{Hopfield networks} store patterns and retrieve the closest one from a noisy cue. Ramsauer et al. (2020) showed that a modern continuous Hopfield network with exponential energy has an update rule identical to attention: queries are cues, keys are stored patterns, and the softmax retrieves a weighted combination concentrated on the best-matching patterns. The inverse temperature $1/\sqrt{d_k}$ (or a learned scale) controls how sharply retrieval focuses on one pattern. Storage capacity is exponential in dimension, echoing the near-orthogonality results of \cref{ch:geometry}.
+
+Linear attention, by contrast, is a \emph{linear} associative memory: the state $S = \sum_j\vect v_j\phi(\vect k_j)^\top$ superimposes key--value outer products, and retrieval $S\phi(\vect q)$ suffers interference that grows with the number of stored items. This is a precise way of saying why linear attention and pure recurrent models struggle with exact recall over long contexts.
+
+\section{Gradients through attention}
+
+Let $\vect s_i = \vect q_i^\top K^\top/\sqrt{d_k}$ be the score row and $\vect a_i = \softmax(\vect s_i)$. By the softmax Jacobian (\cref{ch:geometry}),
+\begin{equation}
+  \frac{\partial\mathcal L}{\partial\vect s_i} = \big(\diag(\vect a_i) - \vect a_i\vect a_i^\top\big)\frac{\partial\mathcal L}{\partial\vect a_i},
+  \qquad
+  \frac{\partial\mathcal L}{\partial a_{ij}} = \Big(\frac{\partial\mathcal L}{\partial\vect o_i}\Big)^\top\vect v_j .
+\end{equation}
+Two consequences:
+\begin{itemize}
+  \item \textbf{Saturation kills gradients.} If $\vect a_i$ is nearly one-hot, the Jacobian is nearly zero and the query and keys get almost no gradient. Without the $1/\sqrt{d_k}$ scaling, scores with variance $d_k$ would saturate softmax at initialisation. Growing logits during training can cause the same problem later (\cref{ch:stability}).
+  \item \textbf{Competition.} The term $-\vect a_i\vect a_i^\top$ means that increasing attention to one token necessarily decreases it elsewhere. Attention is a zero-sum allocation.
+\end{itemize}
+
+\section{Attention sinks and the need to attend nowhere}
+
+Softmax weights must sum to one, so a head can't attend to \emph{nothing}. In practice, models learn to dump excess attention onto a designated token, usually the first token of the sequence, whose value vector is small (so attending to it is effectively a no-op). Xiao et al. (2023) named these \term{attention sinks} and showed that streaming inference breaks if the first tokens are evicted from the KV cache, while keeping a few sink tokens fixes it. Sinks are tied to ``massive activations'': a few dimensions with values thousands of times larger than typical, appearing at sink positions. Proposed fixes include adding a learnable ``null'' key, using softmax variants with a $+1$ in the denominator, or gating head outputs.
+
+\section{Rank, entropy and expressivity}
+
+\begin{itemize}
+  \item \textbf{Rank collapse.} Dong et al. (2021) showed that pure attention without residual connections or MLPs loses rank doubly exponentially with depth: all token representations converge to the same vector. Residual connections and MLPs prevent this, another reason both are essential.
+  \item \textbf{Entropy collapse.} Attention distributions can become overly peaked during training, leading to instability; normalising queries and keys (QK-norm) or capping logits helps (\cref{ch:stability}).
+  \item \textbf{Low-rank bottleneck.} Each head's score function has rank $\le d_k$. Bhojanapalli et al. (2020) argued that small head dimensions limit expressivity, motivating head dimensions of at least 64--128.
+\end{itemize}
+
+\section{FlashAttention: online softmax}
+
+The naïve computation materialises $S = QK^\top\in\R^{n\times n}$ in high-bandwidth memory. FlashAttention (Dao et al., 2022) instead processes keys and values in blocks while keeping running statistics in fast on-chip memory. The key is the \term{online softmax}.
+
+\begin{derivation}[Combining softmax over blocks]
+  For one query, split the scores into blocks $\vect s^{(1)},\vect s^{(2)},\ldots$. Maintain three running quantities: the maximum $m$ seen so far, the normaliser $\ell = \sum_j e^{s_j - m}$, and the unnormalised output $\vect o = \sum_j e^{s_j-m}\vect v_j$. On receiving block $b$ with local maximum $m_b$:
+  \begin{align*}
+    m' &= \max(m, m_b), \\
+    \ell' &= e^{m-m'}\ell + \textstyle\sum_{j\in b}e^{s_j-m'}, \\
+    \vect o' &= e^{m-m'}\vect o + \textstyle\sum_{j\in b}e^{s_j-m'}\vect v_j .
+  \end{align*}
+  At the end, the output is $\vect o/\ell$, exactly equal to the full softmax-weighted sum. Subtracting the running maximum keeps every exponential $\le1$, so it's numerically stable.
+\end{derivation}
+
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[kb/.style={blk, minimum width=1.4cm, minimum height=0.6cm, fill=paperbox, font=\sffamily\scriptsize}]
+    \node[kb] (b1) at (0,1.6) {$K_1,V_1$};
+    \node[kb] (b2) at (2.4,1.6) {$K_2,V_2$};
+    \node[kb] (b3) at (4.8,1.6) {$K_3,V_3$};
+    \node[font=\scriptsize] at (6.6,1.6) {$\cdots$ (from HBM)};
+    \foreach \i/\x in {1/0,2/2.4,3/4.8} {
+      \node[blk, fill=bluebox, minimum width=1.6cm, font=\sffamily\scriptsize] (s\i) at (\x,0) {$(m,\ell,\vect o)_{\i}$};
+      \draw[arr] (b\i) -- (s\i);
+    }
+    \draw[arr, accent] (s1) -- node[below, font=\tiny]{rescale} (s2);
+    \draw[arr, accent] (s2) -- node[below, font=\tiny]{rescale} (s3);
+    \node[blk, fill=greenbox, minimum width=1.4cm, font=\sffamily\scriptsize] (o) at (7.3,0) {$\vect o/\ell$};
+    \draw[arr, accent] (s3) -- (o);
+    \node[draw=accent2, dashed, rounded corners, fit=(s1)(s3), inner sep=6pt, label={[font=\scriptsize\sffamily, accent2]below:running statistics kept in on-chip memory}] {};
+  \end{tikzpicture}
+  \caption{Online softmax: key/value blocks stream in from slow memory; a running maximum, normaliser and output are rescaled and updated per block, never forming the full attention matrix.}
+\end{figure}
+FlashAttention tiles queries too, fuses the whole computation into one GPU kernel, and in the backward pass \emph{recomputes} the attention matrix block by block instead of storing it, trading cheap arithmetic for expensive memory traffic. Memory use drops from $O(n^2)$ to $O(n)$, and wall-clock time drops severalfold because the computation becomes compute-bound rather than memory-bound. Later versions (FlashAttention-2, -3) improved parallelism and exploited new hardware features such as asynchronous memory movement and low-precision arithmetic.
+
+\begin{keyidea}
+  Attention is a kernel smoother and an exponential-capacity associative memory, decomposable into a ``where'' circuit (QK) and a ``what'' circuit (OV). Its softmax makes it zero-sum and prone to saturation and sinks. FlashAttention shows that the right algorithm for a well-understood operation can matter as much as a new architecture.
+\end{keyidea}
+
+\section{Research frontier}
+
+\begin{itemize}
+  \item Better normalisations than softmax that allow attending to nothing, avoid sinks and massive activations, and remain stable.
+  \item Understanding what fraction of heads matter. Many can be pruned with little loss, which suggests redundancy.
+  \item Sub-quadratic attention that preserves exact long-range recall (\cref{ch:efficient,ch:longctx}).
+\end{itemize}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item A head is characterised by its QK circuit (where to look) and OV circuit (what to move).
+    \item Attention is kernel smoothing; finite feature maps give linear attention and recurrent forms.
+    \item Softmax attention is a modern Hopfield memory with exponential capacity; linear attention suffers interference.
+    \item Gradients vanish when attention saturates; weights are zero-sum; sinks absorb unused attention.
+    \item FlashAttention's online softmax computes exact attention in blocks with $O(n)$ memory.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Show that replacing $W_Q\to W_QR$ and $W_K\to W_KR^{-\top}$ for invertible $R$ leaves attention scores unchanged.
+  \item Verify the online softmax update by combining two blocks of scores $\{1,3\}$ and $\{2,5\}$ with values $1,2,3,4$, and checking against a direct softmax.
+  \item $\star$ Show that for $\vect q,\vect k$ with independent standard normal entries, $\Var(\vect q^\top\vect k) = d_k$.
+\end{exercises}
+
+\section*{Notes and references}
+Elhage et al., ``A Mathematical Framework for Transformer Circuits'' (2021); Tsai et al., ``Transformer Dissection'' (2019), on the kernel view; Katharopoulos et al., ``Transformers are RNNs'' (2020); Ramsauer et al., ``Hopfield Networks is All You Need'' (2020); Dong et al., ``Attention is Not All You Need: Pure Attention Loses Rank Doubly Exponentially with Depth'' (2021); Xiao et al., ``Efficient Streaming Language Models with Attention Sinks'' (2023); Sun et al., ``Massive Activations in Large Language Models'' (2024); Milakov and Gimelshein, ``Online Normalizer Calculation for Softmax'' (2018); Dao et al., FlashAttention 1--3 (2022--2024).

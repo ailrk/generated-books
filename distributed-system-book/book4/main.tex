@@ -1,0 +1,66 @@
+\documentclass[11pt,twoside,openright]{book}
+\input{../preamble}
+
+\title{Agreeing at a Distance, Book IV: The Industry}
+\begin{document}
+
+\frontmatter
+\begin{titlepage}
+  \centering
+  \vspace*{2.2cm}
+  {\sffamily\color{accent}\large\scshape A Reader's Guide to Distributed Systems\par}
+  \vspace{0.8cm}
+  {\sffamily\bfseries\fontsize{38}{44}\selectfont Agreeing\\[4pt] at a Distance\par}
+  \vspace{0.8cm}
+  {\color{accent}\rule{0.35\textwidth}{1.2pt}\par}
+  \vspace{0.8cm}
+  {\large\itshape Clouds, cables, capital and countries:\\ the economics and politics of the world's shared computer\par}
+  \vfill
+  \begin{tikzpicture}[x=0.55cm,y=0.55cm]
+    \foreach \i/\h in {0/0.5,1/0.7,2/0.9,3/1.1,4/1.4,5/1.7,6/2.0,7/2.4,8/2.9,9/3.5,10/4.3} {
+      \fill[accent2!\the\numexpr 30+6*\i\relax] (\i*1.1,0) rectangle ++(0.8,\h);
+    }
+    \draw[ink!50] (-0.3,0) -- (11.6,0);
+    \draw[accent, thick] (0.4,0.9) .. controls (4,1.5) and (8,2.4) .. (11.4,5.0);
+  \end{tikzpicture}
+  \vfill
+  {\sffamily\large\color{accent}Book IV \quad\textbullet\quad The Industry\par}\vspace{4pt}
+  {\sffamily\small December 2026\par}
+\end{titlepage}
+
+\cleardoublepage
+\tableofcontents
+
+\input{chapters/00-preface}
+
+\mainmatter
+
+\part{The Shape of the Industry}
+\input{chapters/01-stack}
+\input{chapters/02-size}
+
+\part{Physical Infrastructure}
+\input{chapters/03-datacenters-energy}
+\input{chapters/04-networks}
+\input{chapters/05-hardware}
+
+\part{The Players}
+\input{chapters/06-hyperscalers}
+\input{chapters/07-world}
+\input{chapters/08-open-source}
+
+\part{Money and Work}
+\input{chapters/09-cloud-economics}
+\input{chapters/10-capital}
+\input{chapters/11-labour}
+
+\part{Society and Government}
+\input{chapters/12-outages-society}
+\input{chapters/13-sovereignty}
+\input{chapters/14-regulation}
+\input{chapters/15-outlook}
+
+\backmatter
+\input{chapters/99-sources}
+
+\end{document}

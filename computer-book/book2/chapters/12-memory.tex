@@ -1,0 +1,103 @@
+\chapter{The Memory System}
+\label{ch:memory}
+
+\epigraph{Bandwidth problems can be cured with money. Latency problems are harder because the speed of light is fixed---you can't bribe God.}{David Clark (attributed)}
+
+A modern processor core can consume several operands per cycle; DRAM delivers a new random word only every hundred nanoseconds or so, hundreds of cycles. The memory system bridges that gap with a hierarchy of caches, an elaborate DRAM interface, virtual memory, and, in multicore systems, protocols that keep many caches consistent. This chapter opens up each piece.
+
+\section{Caches in detail}
+
+A cache stores fixed-size \term{lines} (typically 64 bytes) copied from memory. An address is split into a \emph{tag}, an \emph{index} and an \emph{offset}. The index selects a \emph{set}; the tag is compared against the tags of the lines in that set; the offset selects bytes within the line.
+
+\begin{itemize}
+  \item \textbf{Direct-mapped}: one line per set. Fast and simple, but two addresses mapping to the same set evict each other repeatedly.
+  \item \textbf{Set-associative}: $k$ lines per set ($k$-way). L1 caches are typically 8- to 12-way.
+  \item \textbf{Fully associative}: any line anywhere; used for small structures such as TLBs.
+\end{itemize}
+
+When a set is full, a \term{replacement policy} picks a victim: approximations of least-recently-used are common, and modern last-level caches use adaptive policies that resist being flushed by streaming data. Writes are handled \emph{write-back} (update the cache and mark the line dirty, write to memory on eviction) or \emph{write-through}.
+
+Misses come in three kinds (Mark Hill's ``three Cs''): \emph{compulsory} (first touch), \emph{capacity} (the working set doesn't fit), and \emph{conflict} (too many lines mapping to one set). A fourth, \emph{coherence} misses, appears in multiprocessors.
+
+\begin{worked}[Average memory access time]
+  L1 hit time 1~ns, L1 miss rate 5\%; L2 hit time 4~ns, L2 local miss rate 20\%; memory 80~ns. Then $\mathrm{AMAT} = 1 + 0.05\times(4 + 0.2\times80) = 1 + 0.05\times20 = 2$~ns. Halving the L2 miss rate gives 1.6~ns; halving L1 hit time gives 1.5~ns. The formula guides where to spend transistors.
+\end{worked}
+
+A modern server chip has private L1 (32--64~KB data and similar instruction) and L2 (1--3~MB) caches per core and a shared L3 of tens to hundreds of megabytes. AMD's 3D V-Cache stacks an extra SRAM die on top of the processor, tripling L3 to 96~MB or more on desktop chips; gaming and some technical workloads speed up dramatically. Hardware \term{prefetchers} detect strides and streams and fetch lines ahead of demand.
+
+\section{DRAM}
+
+A DRAM cell is one transistor and one capacitor holding a few femtofarads, a few tens of thousands of electrons. Cells are arranged in a 2D array of rows and columns; a chip contains several \emph{banks} of such arrays. Reading proceeds:
+
+\begin{enumerate}
+  \item \textbf{Activate} a row: all cells in the row (several kilobytes) dump their charge onto bit lines; \emph{sense amplifiers} detect the tiny voltage differences and latch the whole row. This destroys the cells' contents, which are restored from the sense amplifiers.
+  \item \textbf{Read} columns from the open row, in bursts.
+  \item \textbf{Precharge} the bit lines before the next activation.
+\end{enumerate}
+
+Accesses to the already-open row are fast; opening a new row costs tens of nanoseconds. Memory controllers reorder requests to exploit open rows and spread traffic across banks and channels. Every cell must be refreshed every 64~ms or so, which costs time and energy and grows worse as chips get bigger.
+
+\begin{industry}[Rowhammer]
+  As DRAM cells shrank, neighbouring rows began to interfere. In 2014 researchers at Carnegie Mellon and Intel showed that repeatedly activating one row (``hammering'' it) hundreds of thousands of times between refreshes can flip bits in adjacent rows. Within a year Google's Project Zero turned this into exploits that gained kernel privileges from ordinary programs. Mitigations (target row refresh, more frequent refresh, ECC) have repeatedly been bypassed. Rowhammer is a vivid case of physics leaking through abstraction layers.
+\end{industry}
+
+\subsection{DRAM interfaces}
+DRAM chips are cheap commodities made on processes optimised for capacitors, not logic. Interfaces evolved to move data faster: SDRAM (synchronous, 1990s), DDR (double data rate, transferring on both clock edges, 2000) through DDR5 (2020); LPDDR for phones, prioritising low power; GDDR for graphics, prioritising bandwidth with high signalling rates (GDDR7 at over 30~Gbit/s per pin). \term{High Bandwidth Memory} (HBM, first products 2015) stacks 8--16 DRAM dies connected by through-silicon vias on a base logic die, with a 1024-bit-wide interface (2048-bit in HBM4), placed beside the processor on a silicon interposer. A single HBM3E stack delivers over 1~TB/s.
+
+\begin{table}[H]
+  \centering\small
+  \begin{tabular}{p{3.2cm}p{3.4cm}p{4.2cm}}
+    \toprule
+    Memory & Bandwidth per device/stack & Typical use \\
+    \midrule
+    DDR5 DIMM & $\sim$50--70 GB/s & servers, PCs \\
+    LPDDR5X package & $\sim$70--130 GB/s & phones, laptops, Apple M-series \\
+    GDDR7 chip & $\sim$130--190 GB/s & graphics cards \\
+    HBM3E stack & $\sim$1.0--1.3 TB/s & AI accelerators \\
+    HBM4 stack (2025--26) & $\sim$2 TB/s+ & next-generation AI accelerators \\
+    \bottomrule
+  \end{tabular}
+  \caption{Memory bandwidth by technology, approximate figures for the mid-2020s.}
+\end{table}
+
+\section{Virtual memory}
+
+Each process sees a private address space. Hardware translates virtual addresses to physical ones using \term{page tables} maintained by the OS, typically with 4~KB pages and a multi-level tree (four or five levels on x86-64). Walking the tree on every access would be ruinous, so a \term{translation lookaside buffer} (TLB) caches recent translations. A TLB miss triggers a hardware page walk; a missing page triggers a page fault, and the OS loads it from disk or allocates it. Large pages (2~MB, 1~GB) reduce TLB misses for big datasets.
+
+Virtual memory, invented for the Atlas computer at Manchester (1962), provides isolation between processes, the illusion of more memory than physically present, memory-mapped files, copy-on-write sharing, and the foundation of virtualisation (nested page tables let guest operating systems run their own page tables).
+
+\section{Coherence and consistency}
+
+When each core has private caches, two copies of one address can diverge. A \term{cache-coherence protocol} ensures every core sees a single, up-to-date value per address. The classic MESI protocol tracks each line as \emph{Modified}, \emph{Exclusive}, \emph{Shared} or \emph{Invalid}; before writing, a core must obtain exclusive ownership, invalidating others' copies. Small systems broadcast (\emph{snooping}); large ones keep a \emph{directory} recording which caches hold each line.
+
+\begin{pitfall}[False sharing]
+  Coherence works at cache-line granularity. If two threads update different variables that happen to share a 64-byte line, the line ping-pongs between their caches on every write, even though the threads never share data logically. Programs can slow down by ten times or more. Padding hot variables to separate lines fixes it.
+\end{pitfall}
+
+Coherence concerns a single address. A \term{memory consistency model} specifies the order in which writes to \emph{different} addresses become visible. Sequential consistency (Lamport, 1979) requires all cores to see one interleaving of operations; real hardware relaxes this for speed. x86 provides \emph{total store order}, which lets a core's reads bypass its own pending writes; Arm and RISC-V are weaker still and require explicit \emph{fence} instructions. Programming languages (C++11, Java) define their own models and compile them onto hardware. Book III treats consistency models in depth.
+
+\section{Beyond DRAM}
+
+Non-volatile memory technologies have long promised to merge memory and storage. Intel and Micron's 3D XPoint (Optane, 2017) offered persistence with near-DRAM latency but was discontinued in 2022 after failing to find a profitable market. Spin-transfer-torque MRAM and resistive RAM are used as embedded memory in microcontrollers. \term{CXL} (Compute Express Link, from 2019) lets servers attach and share memory over PCIe-based links, creating pooled memory tiers. Processing-in-memory products, which put simple compute units inside DRAM or HBM, attack the data-movement problem directly.
+
+\begin{keyidea}
+  The memory system hides latency with caches, exploits DRAM's row structure with clever controllers, buys bandwidth with wide stacked interfaces, provides isolation with virtual memory, and keeps multicore caches coherent. Its design determines real performance far more than peak arithmetic does.
+\end{keyidea}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Caches are organised by sets and ways; misses are compulsory, capacity, conflict or coherence.
+    \item AMAT combines hit times and miss rates across levels.
+    \item DRAM reads activate whole rows; refresh, row buffers and bank parallelism shape performance; Rowhammer shows physical leakage.
+    \item DDR, LPDDR, GDDR and HBM trade cost, power and bandwidth.
+    \item Virtual memory uses page tables and TLBs; coherence protocols and consistency models govern multicore memory.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item A 32~KB, 8-way cache has 64-byte lines. How many sets? How many bits of a 48-bit address go to offset, index and tag?
+  \item Recompute the AMAT example with an L3 (hit time 15~ns, local miss rate 30\%) between L2 and memory.
+  \item An accelerator needs to read 140~GB of model weights for every generated token. With 8~TB/s of HBM bandwidth, what's the maximum tokens per second? What does batching change?
+  \item Why are 4~KB pages inefficient for a 1~TB in-memory database? Compute TLB reach for 1536 entries with 4~KB versus 2~MB pages.
+  \item $\star$ Write a short program with two threads that suffers from false sharing, and describe how you would measure the effect.
+\end{exercises}

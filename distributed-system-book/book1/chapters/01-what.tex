@@ -1,0 +1,101 @@
+\chapter{What Is a Distributed System?}
+\label{ch:what}
+
+\epigraph{A distributed system is one in which the failure of a computer you didn't even know existed can render your own computer unusable.}{Leslie Lamport, 1987}
+
+Lamport's joke, sent in an email to colleagues at a research lab, is still the best one-line definition. It captures the thing that makes distributed systems different: you depend on machines you cannot see, and they can fail in ways you cannot directly observe. This chapter gives a more careful definition, explains why we build such systems despite the trouble, and introduces the handful of ideas that the rest of the book develops.
+
+\section{A working definition}
+
+A \term{distributed system} is a collection of independent computers that communicate only by sending messages over a network, and that cooperate to appear to their users as a single, coherent system.
+
+Each part of that sentence matters.
+
+\begin{itemize}
+  \item \textbf{Independent computers.} Each machine, usually called a \term{node} or \term{process}, has its own processor, memory and clock. It can crash, restart, or run slowly without the others knowing.
+  \item \textbf{Only by sending messages.} There is no shared memory. If node A wants node B to know something, A must put it in a message and send it across the network. Messages take time to arrive, and some never do.
+  \item \textbf{Appear as a single system.} The user of a search engine doesn't want to know that their query touched two thousand machines. They want one answer, quickly, and they want it to be right.
+\end{itemize}
+
+The tension between the second point and the third is the whole subject. Underneath, there are many machines with partial, out-of-date views of the world. On top, we want the illusion of one reliable computer.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}
+    \node[blk, minimum width=7.6cm, fill=paperbox] (illusion) at (0,2.2) {What the user sees: \emph{one} service};
+    \foreach \x/\n in {-3/A,-1.5/B,0/C,1.5/D,3/E} {
+      \node[proc] (n\n) at (\x,0) {\n};
+    }
+    \draw[msg] (nA) to[bend right=25] (nC);
+    \draw[msg] (nC) to[bend right=25] (nE);
+    \draw[msg] (nB) to[bend left=30] (nD);
+    \draw[lostmsg] (nD) to[bend left=30] (nE);
+    \node[procd] at (-1.5,0) {B};
+    \draw[ink!30, dashed] (illusion.south) -- (0,0.6);
+    \node[font=\scriptsize\sffamily, ink!70, align=center] at (0,-1.2) {What is really there: many machines, some slow or crashed,\\talking over a network that can lose or delay messages};
+  \end{tikzpicture}
+  \caption{The illusion and the reality. Node B has crashed; one message has been lost.}
+\end{figure}
+
+\section{Why bother?}
+
+If distributed systems are so hard, why not run everything on one big computer? There are four main reasons, and most real systems are built for more than one of them.
+
+\paragraph{Scale.} Some jobs are simply too big for one machine. Google's search index, the photos on Instagram, or the training of a large language model need more storage, memory and processing than any single computer has. The only way to go bigger is to use more machines.
+
+\paragraph{Reliability.} Every machine eventually fails: disks wear out, power supplies die, someone trips over a cable. If your bank ran on one computer, every hardware failure would be an outage. By keeping copies of data and work on several machines, a system can survive the loss of some of them. Paradoxically, using more machines, each of which can fail, makes the whole \emph{more} reliable, as long as the system is designed for it.
+
+\paragraph{Latency.} Light in optical fibre travels about 200 kilometres per millisecond. A round trip from London to Sydney therefore takes at least 170 milliseconds, and in practice closer to 250. If you want a website to feel fast everywhere, you have to put copies of it near the people using it.
+
+\paragraph{Inherent distribution.} Sometimes the problem itself is spread out. A bank's ATMs are in thousands of places; a phone network connects people who are physically far apart; a group of hospitals each keep their own records. The system is distributed because the world is.
+
+\begin{keyidea}[More machines, more problems, more resilience]
+  We distribute systems to get scale, reliability and speed. The price is that we now have to reason about many machines that can fail independently and that communicate over an unreliable network.
+\end{keyidea}
+
+\section{What makes it hard}
+
+Programmers who move from ordinary software to distributed systems usually find that their intuitions fail in three places.
+
+\paragraph{Partial failure.} On a single computer, failure is usually total: if the machine crashes, everything stops, and you restart it. In a distributed system, some parts fail while others keep running. Worse, you often can't tell which. If you send a request to another machine and hear nothing back, you have no way of knowing whether the request was lost, the machine crashed before acting on it, the machine acted on it and then crashed, the reply was lost, or everything is fine and the network is just slow.
+
+\paragraph{No global clock.} Each machine has its own clock, and the clocks drift apart. There is no single ``now'' that all machines can agree on, so even the question ``which of these two events happened first?'' can be surprisingly hard to answer.
+
+\paragraph{No global view.} No node can see the whole system at once. Each one knows only what it has been told, and what it has been told may be out of date by the time it arrives. Making decisions that are consistent across the whole system, such as ``this seat on the plane belongs to exactly one passenger,'' requires the nodes to coordinate, and coordination costs time.
+
+\begin{intuition}[Planning a dinner by post]
+  Imagine five friends trying to agree on a restaurant by sending each other letters. Letters can be lost or take days. Any friend might go on holiday without warning. Nobody's watch shows quite the same time. Nobody can see what the others have already decided. Now imagine they need to agree not once, but thousands of times a second, and never book the same table twice. That is the daily life of a distributed database.
+\end{intuition}
+
+\section{The cast of ideas}
+
+The rest of the book introduces a small number of ideas that recur everywhere. Here is a preview.
+
+\begin{description}[leftmargin=1.2em, style=nextline]
+  \item[Replication] Keeping copies of the same data on several machines, so the system survives failures and can serve reads from nearby (\cref{ch:replication}).
+  \item[Partitioning] Splitting data into pieces, called shards, and spreading them over many machines, so the system can grow beyond one machine's capacity (\cref{ch:scaling}).
+  \item[Consensus] Getting a group of machines to agree on a single value, or a single sequence of decisions, even if some of them fail (\cref{ch:consensus}).
+  \item[Consistency models] Precise rules about what a user can observe when data is replicated, from ``it behaves exactly like one copy'' to ``all copies will \emph{eventually} agree'' (\cref{ch:consistency}).
+  \item[Logical time] Ways of ordering events without trusting physical clocks (\cref{ch:time}).
+\end{description}
+
+\section{Distributed systems are everywhere}
+
+Here are a few you probably used today.
+
+\begin{itemize}
+  \item \textbf{The Domain Name System (DNS)} turns names like \texttt{example.com} into network addresses. It is one of the oldest and largest distributed databases in the world, spread across millions of servers and organised as a hierarchy so that no single machine has to know everything.
+  \item \textbf{A web search} fans out to thousands of machines, each holding a slice of the index, and gathers their answers in a fraction of a second.
+  \item \textbf{A card payment} passes through the shop's terminal, a payment processor, a card network and your bank, each a distributed system in its own right, which together must agree that the money moved exactly once.
+  \item \textbf{A group chat} must deliver messages to everyone, on every device, in an order that makes sense, even when phones go offline in a tunnel.
+  \item \textbf{Training a large AI model} spreads one enormous calculation over tens of thousands of chips that must exchange results many times per second.
+\end{itemize}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item A distributed system is many independent computers, communicating only by messages, that cooperate to look like one.
+    \item We build them for scale, reliability, low latency, and because some problems are inherently spread out.
+    \item The core difficulties are partial failure, the lack of a shared clock, and the lack of a global view.
+    \item A small set of ideas (replication, partitioning, consensus, consistency, logical time) recurs throughout the field.
+  \end{itemize}
+\end{summarybox}

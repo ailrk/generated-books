@@ -1,0 +1,160 @@
+\chapter{The Lambda Calculus}
+\label{ch:lambda2}
+
+\epigraph{We can now say that the theory of computation and the theory of functions are one.}{Dana Scott}
+
+Book~I introduced the lambda calculus informally. Here we treat it as a formal system: syntax, reduction, confluence, evaluation strategies, encodings and recursion. Every later chapter builds on this one.
+
+\section{Syntax and conventions}
+
+\[
+  M, N ::= x \mid \lam{x}{M} \mid M\,N
+\]
+Conventions: application associates to the left ($M\,N\,P$ means $(M\,N)\,P$); the body of a $\lambda$ extends as far right as possible ($\lam{x}{M\,N}$ means $\lam{x}{(M\,N)}$); $\lam{x\,y}{M}$ abbreviates $\lam{x}{\lam{y}{M}}$. Functions of several arguments are \term{curried}: a two-argument function is a function returning a function. Free variables, $\alpha$-equivalence and capture-avoiding substitution are as in \cref{ch:syntax2}.
+
+\section{Reduction}
+
+The central rule is \term{$\beta$-reduction}:
+\[
+  (\lam{x}{M})\,N \;\to_\beta\; \subst{M}{N}{x}
+\]
+A term of the form $(\lam{x}{M})\,N$ is a \term{redex}. We write $\to_\beta$ also for its \emph{compatible closure}: a redex anywhere in a term, even under a $\lambda$, may be reduced. $M$ is in \term{normal form} if it contains no redex.
+
+A second rule, \term{$\eta$}, expresses extensionality: $\lam{x}{M\,x} \to_\eta M$ if $x \notin \fv(M)$. A function that just passes its argument along to $M$ is $M$.
+
+\begin{worked}[Reducing a term]
+\[
+\begin{array}{rcl}
+(\lam{f\,x}{f\,(f\,x)})\,(\lam{y}{y})\,z
+&\to_\beta& (\lam{x}{(\lam{y}{y})\,((\lam{y}{y})\,x)})\,z \\
+&\to_\beta& (\lam{y}{y})\,((\lam{y}{y})\,z) \\
+&\to_\beta& (\lam{y}{y})\,z \;\to_\beta\; z
+\end{array}
+\]
+Applying the identity function twice to $z$ gives $z$.
+\end{worked}
+
+\section{Confluence}
+
+A term may contain several redexes. Does the choice matter?
+
+\begin{theorem}[Church--Rosser, 1936]
+  If $M \to_\beta^* N_1$ and $M \to_\beta^* N_2$, then there is $P$ with $N_1 \to_\beta^* P$ and $N_2 \to_\beta^* P$.
+\end{theorem}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[node distance=1.1cm and 1.5cm]
+  \node (M) {$M$};
+  \node[below left=of M] (N1) {$N_1$};
+  \node[below right=of M] (N2) {$N_2$};
+  \node[below right=of N1] (P) {$P$};
+  \draw[arr] (M) -- node[above left, font=\scriptsize] {$*$} (N1);
+  \draw[arr] (M) -- node[above right, font=\scriptsize] {$*$} (N2);
+  \draw[arr, dashed] (N1) -- node[below left, font=\scriptsize] {$*$} (P);
+  \draw[arr, dashed] (N2) -- node[below right, font=\scriptsize] {$*$} (P);
+\end{tikzpicture}
+\caption{The diamond property of confluence.}
+\end{figure}
+
+\begin{proposition}
+  Normal forms are unique: if $M$ reduces to normal forms $N_1$ and $N_2$ then $N_1 =_\alpha N_2$.
+\end{proposition}
+The standard modern proof, due to Tait and Martin-L\"of, uses \term{parallel reduction}, which reduces any set of existing redexes simultaneously and has the diamond property directly.
+
+Confluence does not say every reduction order \emph{reaches} the normal form. $(\lam{x}{y})\,\Omega$ has normal form $y$, but reducing $\Omega = (\lam{x}{x\,x})(\lam{x}{x\,x})$ forever never gets there. The \term{standardisation theorem} says that \term{normal-order} reduction (always reduce the leftmost-outermost redex) reaches the normal form whenever one exists.
+
+\section{Evaluation strategies}
+
+Programming languages don't reduce under $\lambda$: a function body is code waiting for an argument. They use \term{weak} reduction strategies whose results are \term{values}, which here means $\lambda$-abstractions.
+
+\paragraph{Call-by-value} (CBV). Arguments are evaluated before substitution. Values $v ::= \lam{x}{M}$.
+\begin{mathpar}
+  \inferrule{ }{(\lam{x}{M})\,v \step \subst{M}{v}{x}} \and
+  \inferrule{M \step M'}{M\,N \step M'\,N} \and
+  \inferrule{N \step N'}{v\,N \step v\,N'}
+\end{mathpar}
+
+\paragraph{Call-by-name} (CBN). Arguments are substituted unevaluated.
+\begin{mathpar}
+  \inferrule{ }{(\lam{x}{M})\,N \step \subst{M}{N}{x}} \and
+  \inferrule{M \step M'}{M\,N \step M'\,N}
+\end{mathpar}
+
+\paragraph{Call-by-need} (lazy). Like call-by-name, but an argument, once evaluated, is shared: it is computed at most once. This needs a model of sharing (a heap or a \texttt{let}-based calculus, Ariola et al.\ 1995) and is what Haskell implements.
+
+\begin{pitfall}[Lazy is not always faster]
+  Call-by-need never evaluates an unneeded argument, and never evaluates a needed one twice. But it allocates \term{thunks} (suspended computations) and can hold on to memory unexpectedly: the classic ``space leak'' of \texttt{foldl (+) 0 [1..10\^{}7]} in Haskell builds ten million thunks before adding anything.
+\end{pitfall}
+
+Plotkin's 1975 paper ``Call-by-name, call-by-value and the $\lambda$-calculus'' gave each strategy its own calculus and showed how to simulate one in the other via \term{continuation-passing style} (\cref{ch:effects2}).
+
+\section{Programming in the lambda calculus}
+
+\paragraph{Booleans.} $\kw{tru} = \lam{t\,f}{t}$, $\kw{fls} = \lam{t\,f}{f}$, $\kw{if} = \lam{b\,t\,e}{b\,t\,e}$, $\kw{and} = \lam{a\,b}{a\,b\,\kw{fls}}$.
+
+\paragraph{Pairs.} $\kw{pair} = \lam{a\,b\,s}{s\,a\,b}$, $\kw{fst} = \lam{p}{p\,\kw{tru}}$, $\kw{snd} = \lam{p}{p\,\kw{fls}}$.
+
+\paragraph{Church numerals.} $\underline{n} = \lam{f\,x}{f^n\,x}$. Then
+\[
+\kw{succ} = \lam{n\,f\,x}{f\,(n\,f\,x)} \qquad
+\kw{plus} = \lam{m\,n\,f\,x}{m\,f\,(n\,f\,x)}
+\]
+\[
+\kw{times} = \lam{m\,n\,f}{m\,(n\,f)}
+\]
+Predecessor is surprisingly hard; Kleene reportedly found it at the dentist's. The trick is to iterate on pairs $(k, k+1)$ starting from $(0,0)$ and take the first component.
+
+\begin{worked}[$\kw{plus}\ \underline{1}\ \underline{1}$]
+\[
+\kw{plus}\,\underline{1}\,\underline{1} \to^*_\beta \lam{f\,x}{\underline{1}\,f\,(\underline{1}\,f\,x)}
+\to_\beta \lam{f\,x}{\underline{1}\,f\,(f\,x)} \to^*_\beta \lam{f\,x}{f\,(f\,x)} = \underline{2}.
+\]
+(We reduced under $\lambda$ here; this is full $\beta$-reduction, not a programming-language strategy.)
+\end{worked}
+
+\section{Recursion and fixed points}
+
+A recursive definition $\mathit{fact} = \lam{n}{\kw{if}\ (n = 0)\ 1\ (n \times \mathit{fact}\,(n-1))}$ mentions itself. Abstract over the self-reference:
+\[
+  F = \lam{f}{\lam{n}{\kw{if}\ (n = 0)\ 1\ (n \times f\,(n-1))}}
+\]
+Then $\mathit{fact}$ is a \term{fixed point} of $F$: $\mathit{fact} = F\,\mathit{fact}$. A \term{fixed-point combinator} $Y$ satisfies $Y\,F =_\beta F\,(Y\,F)$ for every $F$:
+\[
+  Y = \lam{f}{(\lam{x}{f\,(x\,x)})\,(\lam{x}{f\,(x\,x)})}
+\]
+Check: $Y\,F \to_\beta (\lam{x}{F\,(x\,x)})(\lam{x}{F\,(x\,x)}) \to_\beta F\,((\lam{x}{F\,(x\,x)})(\lam{x}{F\,(x\,x)})) =_\beta F\,(Y\,F)$. Under call-by-value, $Y$ loops (the self-application $x\,x$ is evaluated eagerly), so we use the $\eta$-expanded $Z = \lam{f}{(\lam{x}{f\,(\lam{v}{x\,x\,v})})\,(\lam{x}{f\,(\lam{v}{x\,x\,v})})}$.
+
+\begin{keyidea}
+  Recursion doesn't need to be built in: self-application yields fixed points, and fixed points yield recursion. Typed languages forbid self-application (\cref{ch:stlc}), so they add recursion back explicitly with a $\kw{fix}$ construct or \texttt{let rec}.
+\end{keyidea}
+
+\section{Computability}
+
+Kleene proved (1936) that the $\lambda$-definable functions on Church numerals are exactly the general recursive functions, and Turing proved (1937) they are exactly the Turing-computable functions. Within the calculus itself one can prove undecidability directly: there is no $\lambda$-term that decides whether an arbitrary term has a normal form (Church, 1936). The proof is a diagonal argument via self-application, the same trick that powers $Y$. Scott's theorem generalises this: no non-trivial property of terms that respects $\beta$-equality is decidable. This is the lambda-calculus version of Rice's theorem.
+
+\section{Combinators}
+
+A \term{combinator} is a closed term. Sch\"onfinkel (1924) and Curry showed that two combinators suffice for all computation:
+\[
+  \mathbf{K} = \lam{x\,y}{x} \qquad \mathbf{S} = \lam{x\,y\,z}{x\,z\,(y\,z)}
+\]
+Every closed $\lambda$-term is equal to some combination of $\mathbf{S}$ and $\mathbf{K}$ (for instance $\mathbf{I} = \mathbf{S}\,\mathbf{K}\,\mathbf{K}$). This ``bracket abstraction'' eliminates variables entirely; David Turner used it to implement SASL and Miranda (1979), and it reappears in some compilation techniques.
+
+\begin{summarybox}
+\begin{itemize}
+  \item $\beta$-reduction is substitution; $\eta$ expresses extensionality.
+  \item Church--Rosser: reduction is confluent, so normal forms are unique; normal order finds them.
+  \item Programming languages use weak strategies: call-by-value, call-by-name, call-by-need.
+  \item Booleans, pairs and numbers can be encoded; fixed-point combinators give recursion.
+  \item Normalisation is undecidable; $\mathbf{S}$ and $\mathbf{K}$ alone are Turing complete.
+\end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Reduce $\kw{times}\ \underline{2}\ \underline{2}$ to normal form.
+  \item Define $\kw{or}$ and $\kw{not}$ on Church booleans.
+  \item Find a term with a normal form that also has an infinite reduction sequence. Which strategies find the normal form?
+  \item Show $\mathbf{S}\,\mathbf{K}\,\mathbf{K}\,x \to^*_\beta x$.
+  \item Implement call-by-value evaluation of $\lambda$-terms using de Bruijn indices in a language of your choice.
+\end{exercises}

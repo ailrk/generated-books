@@ -1,0 +1,77 @@
+\chapter{A History of Ideas}
+\label{ch:history3}
+
+\epigraph{We are like dwarfs sitting on the shoulders of giants.}{Bernard of Chartres, c.~1120}
+
+Books I and II told the history of computing as a history of machines. This chapter tells it as a history of ideas: how the concepts that organise the field emerged, which problems drove them, and how they changed meaning as the field matured. Knowing where ideas came from helps in judging which are fundamental and which are artefacts of their time.
+
+\section{Effective calculability (1900--1940)}
+
+Hilbert's programme sought a finitary foundation for mathematics: a complete, consistent axiomatisation and a decision procedure. G\"odel's incompleteness theorems (1931) destroyed the first two hopes. The \emph{Entscheidungsproblem} required a precise notion of ``effective procedure'', which arrived almost simultaneously from several directions: G\"odel--Herbrand general recursive functions (1934), Church's $\lambda$-definability (1936), Turing's machines (1936), and Post's formulation (1936). Church proposed his thesis; Turing gave the most compelling conceptual analysis, arguing from the limitations of a human computer: finitely many states of mind, bounded attention, local action. Kleene (1936--43) developed the theory of recursive functions, normal forms and the arithmetical hierarchy; Post (1944) asked whether there were degrees of unsolvability between the computable and the halting problem, launching degree theory.
+
+The conceptual shift was enormous: \emph{algorithm} became a mathematical object, and with it came universality, the possibility of a program that interprets programs.
+
+\section{Information and automata (1940--1960)}
+
+Wartime work produced several founding ideas. McCulloch and Pitts (1943) modelled neurons as threshold logic units and showed networks of them compute exactly what finite automata compute. Shannon (1948) founded information theory; Hamming (1950) error-correcting codes. Von Neumann studied self-reproducing automata and reliable computation from unreliable components (1956), a forerunner of fault tolerance and, much later, quantum error correction. Kleene (1951/56) characterised regular events; Rabin and Scott (1959) defined nondeterministic finite automata; Chomsky (1956--59) defined the hierarchy of grammars.
+
+\section{Complexity is born (1960--1975)}
+
+Rabin (1960) and others asked about the difficulty of computing functions. Hartmanis and Stearns (1965) defined time complexity classes for Turing machines and proved the hierarchy theorems, founding the field (Turing Award 1993). Blum (1967) gave an axiomatic, machine-independent complexity theory with surprising theorems (speedup, gap). Cobham (1965) and Edmonds (1965) independently proposed polynomial time as the notion of feasibility, Edmonds in a paper on matching that contrasted ``good'' algorithms with exhaustive search.
+
+Cook (1971) and Levin (1973, in the USSR, working independently) proved SAT NP-complete; Karp (1972) showed the ubiquity of NP-completeness. Levin's formulation, as universal search problems, is closer to the modern view of search and optimisation. Meyer and Stockmeyer (1972) defined the polynomial hierarchy. Baker, Gill and Solovay (1975) proved that relativisation cannot resolve $\cc{P}$ vs $\cc{NP}$, the first barrier.
+
+\begin{history}[G\"odel's lost letter]
+  In 1956 G\"odel wrote to a dying von Neumann asking whether the problem of deciding if a formula has a proof of length $n$ could be solved in time linear or quadratic in $n$, observing that this ``would have consequences of the greatest importance'': mathematicians' work on yes-or-no questions could be completely replaced by machines. It is essentially the P versus NP question. The letter was rediscovered in the late 1980s, after the theory had been developed independently.
+\end{history}
+
+\section{Algorithms as a discipline (1960--1990)}
+
+Knuth's \emph{The Art of Computer Programming} (from 1968) established the analysis of algorithms. Hoare's quicksort (1961), Dijkstra's shortest paths (1959), Hopcroft and Tarjan's linear-time graph algorithms (1970s), the FFT's revival (1965), Strassen's matrix multiplication (1969), and the theory of data structures (amortised analysis, Tarjan 1985; splay trees) defined the field. Linear programming's status was settled: Dantzig's simplex method (1947) is exponential in the worst case (Klee and Minty, 1972), Khachiyan's ellipsoid method (1979) is polynomial, and Karmarkar's interior point method (1984) is polynomial and practical.
+
+\section{Randomness, interaction and cryptography (1975--1995)}
+
+Randomness became a resource: randomised primality tests (Solovay--Strassen 1977, Rabin 1980); probabilistic complexity classes (Gill 1977). Diffie and Hellman (1976) proposed public-key cryptography; RSA (1977) followed. Goldwasser and Micali (1982) gave the first rigorous definitions of security (semantic security), and with Rackoff (1985) introduced interactive proofs and zero knowledge; Babai (1985) independently introduced Arthur--Merlin games. Yao (1982) and Blum--Micali (1984) defined pseudorandom generators from one-way functions; Goldreich, Goldwasser and Micali (1986) constructed pseudorandom functions. H\aa stad, Impagliazzo, Levin and Luby (1999) showed one-way functions suffice for pseudorandom generators.
+
+Then a cascade: $\cc{IP}=\cc{PSPACE}$ (Lund, Fortnow, Karloff, Nisan; Shamir, 1990), $\cc{MIP}=\cc{NEXP}$ (Babai, Fortnow, Lund, 1991), and the PCP theorem (Arora and Safra; Arora, Lund, Motwani, Sudan and Szegedy, 1992), revolutionising the theory of approximation. In parallel, Nisan and Wigderson (1994) and Impagliazzo and Wigderson (1997) tied derandomisation to circuit lower bounds; Razborov and Rudich (1994) identified the natural proofs barrier.
+
+\section{Quantum computation (1980--)}
+
+Benioff (1980), Manin (1980) and Feynman (1982) proposed quantum computers; Deutsch (1985) defined the universal quantum Turing machine. Bernstein and Vazirani (1993) defined BQP and found an oracle separation; Simon (1994) found an exponential oracle speedup that inspired Shor's factoring algorithm (1994). Grover (1996), quantum error correction (Shor 1995, Steane 1996), fault tolerance and the threshold theorem (Aharonov--Ben-Or, Knill--Laflamme--Zurek, Kitaev, 1996--97), topological codes (Kitaev 1997), and quantum complexity classes like QMA (Kitaev) followed. In 2020 Ji, Natarajan, Vidick, Wright and Yuen announced $\cc{MIP}^*=\cc{RE}$, resolving Connes' embedding problem in operator algebras negatively, a striking example of computer science settling a question in pure mathematics.
+
+\section{Architecture's ideas (1945--)}
+
+The intellectual history of architecture is a sequence of principles: the stored program (1945); microprogramming (Wilkes, 1951); architecture versus implementation (System/360, 1964); caches (Wilkes 1965; IBM 360/85, 1968); virtual memory (Atlas, 1962); pipelining and Tomasulo's algorithm (1960s); vector processing (Cray, 1976); RISC and the quantitative approach (1980s, Hennessy and Patterson's textbook 1990); speculative out-of-order superscalar execution (1990s); chip multiprocessors (Olukotun et al., 1996); GPUs as general-purpose processors (2000s); domain-specific accelerators (2010s). Parallel computing theory contributed PRAM (Fortune and Wyllie, 1978), BSP (Valiant, 1990) and LogP (Culler et al., 1993).
+
+\section{The physics of computation (1960--)}
+
+Landauer (1961) argued that logically irreversible operations have an unavoidable thermodynamic cost; Bennett (1973) showed computation can be made reversible; Fredkin and Toffoli (1982) proposed conservative logic; Bennett (1982) exorcised Maxwell's demon via erasure cost. Mead and Conway (1980) gave a physics-aware, scalable design methodology. Dennard (1974) gave scaling rules; their breakdown (around 2005) is among the most consequential events in the field's history, redirecting architecture towards parallelism and specialisation.
+
+\section{Recent decades}
+
+From 2000 onward: smoothed analysis; the Unique Games Conjecture (Khot, 2002) and its role in hardness of approximation; Reingold's $\cc{SL}=\cc{L}$ (2005); Dinur's combinatorial proof of PCP (2006); Williams' $\cc{NEXP}\not\subseteq\cc{ACC}^0$ (2011), a lower bound from algorithms; fine-grained complexity and SETH-based hardness; Babai's quasi-polynomial graph isomorphism (2015); the sensitivity conjecture (Huang, 2019, a two-page proof of a 30-year-old problem); advances in max-flow and matrix multiplication; meta-complexity (the complexity of computing complexity) as a lens on one-way functions; and the arrival of machine learning both as an object of theory and as a tool. On the hardware side: FinFETs, EUV, chiplets, HBM, the GPU and AI accelerator era, and below-threshold quantum error correction (2024).
+
+\begin{keyidea}
+  The organising ideas of computing came in waves: effective calculability (1930s), information and automata (1940s--50s), complexity (1960s--70s), randomness and interaction (1980s--90s), quantum computation (1990s), and fine-grained and learning-theoretic perspectives (2000s--). Architecture and physics developed in parallel, with the end of Dennard scaling the pivotal recent event.
+\end{keyidea}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Several equivalent definitions of computability arrived in 1936.
+    \item Information theory, automata theory and neural models came from wartime and postwar work.
+    \item Complexity theory, NP-completeness and the first barrier emerged 1965--1975.
+    \item Randomness, interaction and cryptography transformed theory in the 1980s and culminated in PCP.
+    \item Quantum computation went from proposal to below-threshold error correction in forty years.
+    \item Architecture's principles and the physics of computation evolved alongside.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Read Turing's 1936 paper, Section 9. Summarise his argument that his machines capture human computation, and identify its assumptions.
+  \item Compare Cook's and Levin's formulations of NP-completeness.
+  \item Explain why $\cc{IP}=\cc{PSPACE}$ was surprising given that it does not relativise.
+  \item $\star$ Trace one idea (e.g.\ error correction) from its theoretical origin to its current hardware use, citing the key papers.
+\end{exercises}
+
+\section*{Notes}
+For the logic background see Davis (ed.), \emph{The Undecidable} (1965). Fortnow and Homer's ``A short history of computational complexity'' (2003) and Sipser's ``The history and status of the P versus NP question'' (1992) are concise. Aspray's \emph{John von Neumann and the Origins of Modern Computing} (1990) covers the architecture side.

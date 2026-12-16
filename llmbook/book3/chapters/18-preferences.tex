@@ -1,0 +1,162 @@
+\chapter{Learning from Preferences}
+\label{ch:prefs}
+
+\epigraph{De gustibus non est disputandum.}{Latin proverb: there's no arguing about taste}
+
+Much of what we want from an assistant can't be written as a verifiable reward, but people can say which of two responses is better. This chapter develops preference learning: the Bradley--Terry model and reward modelling, the derivation of DPO from the RLHF objective, the zoo of variants, AI feedback, and the empirical laws of reward over-optimisation.
+
+\section{Modelling preferences}
+
+Assume each response $y$ to prompt $x$ has a latent quality $r(x,y)$, and a person prefers $y_1$ over $y_2$ with probability
+\begin{equation}
+  P(y_1\succ y_2\mid x) = \sigma\big(r(x,y_1)-r(x,y_2)\big) = \frac{e^{r(x,y_1)}}{e^{r(x,y_1)}+e^{r(x,y_2)}} .
+\end{equation}
+This is the \term{Bradley--Terry} model (1952), also behind Elo ratings in chess. It assumes preferences are transitive and depend only on score differences; real human preferences violate both assumptions to some degree, as raters disagree, are inconsistent, and weigh criteria differently.
+
+\paragraph{Reward modelling.} Given a dataset $\mathcal D = \{(x, y_w, y_l)\}$, fit $r_\phi$ by maximum likelihood:
+\begin{equation}
+  \mathcal L_{\text{RM}}(\phi) = -\E_{\mathcal D}\big[\log\sigma\big(r_\phi(x,y_w)-r_\phi(x,y_l)\big)\big].
+\end{equation}
+Rewards are identifiable only up to an additive constant per prompt. A reward model is typically an LLM with a scalar head, initialised from the SFT model. Inter-annotator agreement on such data is often only 60--75\%, which caps achievable reward-model accuracy.
+
+\section{From RLHF to DPO}
+
+\Cref{ch:rl} showed that the KL-regularised RL objective has the optimum
+\begin{equation}
+  \pi^\star(y\mid x) = \frac{1}{Z(x)}\pi_{\text{ref}}(y\mid x)\exp\!\Big(\frac{1}{\beta}r(x,y)\Big).
+\end{equation}
+
+\begin{derivation}[Direct preference optimisation]
+  Invert the optimum to express the reward through the policy:
+  \[
+    r(x,y) = \beta\log\frac{\pi^\star(y\mid x)}{\pi_{\text{ref}}(y\mid x)} + \beta\log Z(x).
+  \]
+  Substitute into Bradley--Terry. The intractable $\beta\log Z(x)$ appears in both rewards and \emph{cancels} in the difference:
+  \[
+    P(y_w\succ y_l\mid x) = \sigma\Big(\beta\log\frac{\pi^\star(y_w\mid x)}{\pi_{\text{ref}}(y_w\mid x)} - \beta\log\frac{\pi^\star(y_l\mid x)}{\pi_{\text{ref}}(y_l\mid x)}\Big).
+  \]
+  Now parameterise the policy directly as $\pi_\theta$ and maximise the likelihood of the preference data:
+  \[
+    \mathcal L_{\text{DPO}}(\theta) = -\E_{\mathcal D}\Big[\log\sigma\Big(\beta\log\frac{\pi_\theta(y_w\mid x)}{\pi_{\text{ref}}(y_w\mid x)} - \beta\log\frac{\pi_\theta(y_l\mid x)}{\pi_{\text{ref}}(y_l\mid x)}\Big)\Big].
+  \]
+  The policy is its own reward model: $\hat r_\theta(x,y) = \beta\log(\pi_\theta(y\mid x)/\pi_{\text{ref}}(y\mid x))$.
+\end{derivation}
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[m/.style={blk, minimum width=2.0cm, font=\sffamily\scriptsize}]
+    \node[font=\scriptsize\sffamily\bfseries, anchor=west] at (-1.4,1.0) {RLHF};
+    \node[m, fill=paperbox] (d1) at (0,0.3) {preference data};
+    \node[m, fill=bluebox] (r1) at (3,0.3) {fit reward model};
+    \node[m, fill=greenbox] (p1) at (6,0.3) {RL with sampling};
+    \node[m, fill=white] (o1) at (9,0.3) {policy};
+    \draw[arr] (d1) -- (r1); \draw[arr] (r1) -- (p1); \draw[arr] (p1) -- (o1);
+    \node[font=\scriptsize\sffamily\bfseries, anchor=west] at (-1.4,-0.6) {DPO};
+    \node[m, fill=paperbox] (d2) at (0,-1.3) {preference data};
+    \node[m, fill=greenbox, minimum width=5.0cm] (p2) at (4.5,-1.3) {one classification-style loss on the policy};
+    \node[m, fill=white] (o2) at (9,-1.3) {policy};
+    \draw[arr] (d2) -- (p2); \draw[arr] (p2) -- (o2);
+  \end{tikzpicture}
+  \caption{RLHF fits an explicit reward model and then optimises it with RL; DPO folds both steps into a single supervised loss on the policy.}
+\end{figure}
+
+
+\paragraph{The gradient.} Writing $\hat r_w,\hat r_l$ for the implicit rewards,
+\begin{equation}
+  \nabla_\theta\mathcal L_{\text{DPO}} = -\beta\,\E\Big[\sigma(\hat r_l - \hat r_w)\big(\nabla_\theta\log\pi_\theta(y_w\mid x) - \nabla_\theta\log\pi_\theta(y_l\mid x)\big)\Big].
+\end{equation}
+Each pair raises the winner's log-probability and lowers the loser's, weighted by how wrongly the current implicit reward orders them. Correctly and confidently ordered pairs contribute little.
+
+\section{What DPO does and doesn't do}
+
+DPO is simpler and more stable than PPO-based RLHF: no reward model, no sampling during training, no critic. But it differs in important ways:
+\begin{itemize}
+  \item \textbf{Offline}: it learns from a fixed dataset of responses, typically from other models, rather than the policy's own samples. Online and iterative variants, which sample new pairs from the current policy and label them with a reward model or judge, consistently do better.
+  \item \textbf{Likelihood displacement}: DPO often \emph{decreases} the log-probability of both winners and losers (the loser just falls faster), moving probability mass to responses outside the data, sometimes undesirable ones (Razin et al., 2024).
+  \item \textbf{Overfitting to deterministic preferences}: if $y_w$ always beats $y_l$, the optimum pushes the implicit reward gap to infinity, ignoring the KL anchor. IPO (Azar et al., 2023) replaces the log-sigmoid with a squared loss toward a fixed margin to prevent this.
+\end{itemize}
+
+\section{A zoo of variants}
+
+\begin{table}[H]
+  \centering
+  \footnotesize
+  \begin{tabular}{@{}p{1.6cm}p{4.6cm}p{4.6cm}@{}}
+    \toprule
+    Method & Idea & Motivation \\
+    \midrule
+    IPO & Squared loss toward a target margin & Avoid over-fitting deterministic preferences \\
+    KTO & Learn from unpaired good/bad labels with a prospect-theory value function & Binary feedback is cheaper than pairs \\
+    ORPO & Add an odds-ratio preference term to SFT, no reference model & One-stage training \\
+    SimPO & Length-normalised average log-probability as reward, plus margin; no reference & Reduce length bias and memory \\
+    Online DPO / iterative & Sample from current policy, label with RM/judge, repeat & Fix offline distribution shift \\
+    \bottomrule
+  \end{tabular}
+  \caption{Selected preference-optimisation methods.}
+\end{table}
+
+Comparisons across these methods are notoriously sensitive to hyperparameters, data and evaluation. A recurring finding is that data quality and on-policy sampling matter more than the choice of loss.
+
+\section{AI feedback and constitutions}
+
+Human preference data is expensive and limited by rater expertise. \term{RLAIF} uses a model to produce preference labels, guided by a rubric or constitution. Constitutional AI (Bai et al., 2022) has two phases: (1) supervised: the model critiques and revises its own responses according to sampled principles, and is fine-tuned on the revisions; (2) RL: a model compares pairs of responses against principles, producing preferences for a reward model. Lee et al. (2023) found RLAIF comparable to RLHF on summarisation and dialogue. AI judges inherit biases (\cref{ch:eval3}) and can be exploited, so modern pipelines mix human data, AI labels and verifiable rewards.
+
+\paragraph{Generative reward models.} Instead of a scalar head, a reward model can be an LLM that writes a critique or chain of thought before outputting a judgement, which improves accuracy and allows more test-time compute for harder judgements.
+
+\section{Reward over-optimisation}
+
+Gao, Schulman and Hilton (2022) measured over-optimisation systematically: train a policy against a ``proxy'' reward model, and evaluate with a larger ``gold'' reward model standing in for true preferences. As optimisation proceeds (measured by $d = \sqrt{\KL{\pi}{\pi_{\text{ref}}}}$), the gold reward first rises, then falls. They found functional forms:
+\begin{equation}
+  R_{\text{gold}}^{\text{BoN}}(d) = d(\alpha_{\text{bon}} - \beta_{\text{bon}}d), \qquad R_{\text{gold}}^{\text{RL}}(d) = d(\alpha_{\text{RL}} - \beta_{\text{RL}}\log d),
+\end{equation}
+for best-of-$n$ sampling and RL respectively, with coefficients that improve smoothly as the reward model grows. Larger reward models and more preference data delay over-optimisation but don't eliminate it: a quantitative form of Goodhart's law.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[width=8.5cm, height=4.6cm, axis lines=left, xlabel={$d=\sqrt{\mathrm{KL}}$ from reference}, ylabel={reward}, ticks=none,
+      xmin=0, xmax=10, ymin=0, ymax=6, label style={font=\small}]
+      \addplot[thick, accent2, dashed, domain=0:10, samples=60] {0.6*x};
+      \addplot[thick, accent, domain=0.01:10, samples=80] {x*(1.1 - 0.42*ln(x+1))};
+      \node[font=\scriptsize\sffamily, accent2, anchor=west] at (axis cs:7.5,5.2) {proxy RM};
+      \node[font=\scriptsize\sffamily, accent, anchor=west] at (axis cs:5.6,2.1) {gold (true)};
+    \end{axis}
+  \end{tikzpicture}
+  \caption{Schematic reward over-optimisation: the proxy keeps rising while true quality peaks and declines.}
+\end{figure}
+
+\paragraph{Mitigations.} Reward-model ensembles (optimise a conservative aggregate), KL regularisation and early stopping, uncertainty penalties, constrained optimisation on several reward components, and refreshing reward models with on-policy data.
+
+\section{Whose preferences?}
+
+Preference data encodes the values of whoever writes the guidelines and provides the labels. Raters disagree systematically by culture, expertise and politics; a single reward model averages them, which may represent no one. Research directions include pluralistic alignment (models that represent a range of views or adapt to individuals within limits), distributional reward models that predict the spread of preferences, and transparent specifications (constitutions, model specs) that make value choices explicit and contestable.
+
+\begin{keyidea}
+  Preference learning turns comparisons into a reward through Bradley--Terry. DPO exploits the closed-form optimum of KL-regularised RL to skip the reward model. But every learned reward is a proxy, and optimising a proxy hard enough degrades the true objective, a law now measured quantitatively.
+\end{keyidea}
+
+\section{Research frontier}
+
+\begin{itemize}
+  \item Robust reward models that resist over-optimisation; reward modelling for long, agentic trajectories.
+  \item Combining preference rewards with verifiable rewards and rubrics in one training recipe.
+  \item Pluralistic and personalised alignment without sycophancy.
+\end{itemize}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Bradley--Terry models preferences via score differences; reward models are fitted by its likelihood.
+    \item DPO substitutes the KL-optimal policy's implicit reward into Bradley--Terry, cancelling the partition function.
+    \item DPO is offline and can displace likelihood; online/iterative variants and IPO, KTO, SimPO address issues.
+    \item RLAIF and constitutions scale feedback; generative reward models reason before judging.
+    \item Over-optimisation follows measurable laws; larger RMs delay but don't remove it.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Show that the Bradley--Terry likelihood is invariant to adding a prompt-dependent constant to all rewards, and why this makes $\log Z(x)$ cancel in DPO.
+  \item Derive the DPO gradient given in the text.
+  \item $\star$ Show that if preferences are deterministic ($P(y_w\succ y_l)=1$), the DPO objective is minimised only in the limit of an infinite implicit reward gap, regardless of $\beta$.
+\end{exercises}
+
+\section*{Notes and references}
+Bradley and Terry (1952); Christiano et al. (2017); Stiennon et al. (2020); Ouyang et al. (2022); Rafailov et al., ``Direct Preference Optimization'' (2023); Azar et al., ``A General Theoretical Paradigm to Understand Learning from Human Preferences'' (IPO, 2023); Ethayarajh et al., ``KTO'' (2024); Hong et al., ``ORPO'' (2024); Meng et al., ``SimPO'' (2024); Razin et al., ``Unintentional Unalignment: Likelihood Displacement in DPO'' (2024); Bai et al., ``Constitutional AI'' (2022); Lee et al., ``RLAIF'' (2023); Gao, Schulman and Hilton, ``Scaling Laws for Reward Model Overoptimization'' (2022); Sorensen et al., ``A Roadmap to Pluralistic Alignment'' (2024).

@@ -1,0 +1,101 @@
+\chapter{The Long Road to Large Language Models}
+\label{ch:history}
+
+\epigraph{I propose to consider the question, `Can machines think?'}{Alan Turing, 1950}
+
+The modern LLM looks sudden. It isn't. Almost every ingredient has a history of decades, and the story is full of good ideas that waited years for data and hardware to catch up. This chapter tells that story in six eras.
+
+\section{Era 1: Language as statistics (1913--1960)}
+
+\paragraph{Markov's poem.} In 1913 the Russian mathematician Andrey Markov sat down with the first 20{,}000 letters of Pushkin's verse novel \emph{Eugene Onegin} and counted, by hand, how often a vowel followed a vowel, a consonant followed a vowel, and so on. He showed that the probability of the next letter depended on the previous one, and used this to illustrate the chains of dependent events now called \term{Markov chains}. It was the first statistical model of language.
+
+\paragraph{Shannon's information theory.} In 1948 Claude Shannon's ``A Mathematical Theory of Communication'' defined information in terms of probability and uncertainty, and used Markov-style models to generate increasingly English-like text: first random letters, then letters with the right frequencies, then pairs and triples of letters, then words. In 1951 he estimated the entropy of English by having people guess the next letter of passages, concluding that English carries roughly one bit of information per letter. Both papers contain the core of modern language modelling: \emph{language is a probabilistic process, and the quality of a model is how well it predicts}.
+
+\paragraph{Turing's question.} In 1950 Alan Turing proposed his ``imitation game'': if a machine could converse in text so that a judge couldn't reliably tell it from a person, we should be willing to say it thinks. For seventy years the Turing test was a distant benchmark. By the mid-2020s, controlled studies found people often couldn't tell leading chatbots from humans in short conversations. The test passed with remarkably little ceremony, and mostly prompted the conclusion that it had measured the wrong thing.
+
+\paragraph{Chomsky's objection.} In 1957 Noam Chomsky's \emph{Syntactic Structures} argued that statistical models of word sequences could never capture grammar. His famous example, ``Colorless green ideas sleep furiously,'' is grammatical but has probably never been written; ``Furiously sleep ideas green colorless'' is not. A simple model counting word pairs would rate both as equally impossible. The objection shaped linguistics for decades and pushed AI toward explicit rules. Modern neural models, which assign the first sentence a far higher probability than the second, are in a sense the statistical tradition's long-delayed reply.
+
+\section{Era 2: Rules and symbols (1956--1990)}
+
+The 1956 Dartmouth workshop gave artificial intelligence its name and its early optimism: researchers expected human-level intelligence within a generation. The dominant approach was \emph{symbolic}: represent knowledge as logical rules and manipulate them.
+
+\begin{itemize}
+  \item \textbf{ELIZA} (1966), Joseph Weizenbaum's pattern-matching ``therapist,'' fooled people into emotional disclosure despite understanding nothing, which disturbed its creator.
+  \item \textbf{SHRDLU} (1970), Terry Winograd's program, could converse fluently about a simulated world of blocks (``Put the red pyramid on the green cube''), but its abilities didn't extend beyond that tiny world.
+  \item \textbf{Expert systems} in the 1970s and 1980s encoded specialists' knowledge as thousands of if--then rules, with some commercial success in narrow areas.
+\end{itemize}
+
+Symbolic systems were brittle. Every rule had exceptions, every exception needed more rules, and the real world kept supplying cases no one had foreseen. Twice, in the mid-1970s and late 1980s, disappointment led to sharp funding cuts, the so-called \emph{AI winters}.
+
+\section{Era 3: The statistical revolution (1988--2012)}
+
+In the late 1980s, a group at IBM led by Frederick Jelinek rebuilt speech recognition, and then machine translation, on statistics learned from large text collections instead of hand-written linguistic rules. The results were better, and the lesson spread across language technology: \emph{learn from data}.
+
+The workhorse model was the \term{n-gram}: estimate the probability of a word from the $n-1$ words before it, by counting.
+\begin{equation}
+  P(w_t \mid w_{t-2}, w_{t-1}) \approx \frac{\text{count}(w_{t-2}, w_{t-1}, w_t)}{\text{count}(w_{t-2}, w_{t-1})} .
+\end{equation}
+N-gram models powered speech recognisers, spelling correctors, predictive keyboards and, from 2006, Google Translate. Their weakness is that most sequences of words have never appeared in any training text, so much of the craft went into \emph{smoothing}: sensible ways to give unseen sequences some probability. In a 2007 paper titled ``Large Language Models in Machine Translation,'' Google researchers trained n-gram models on two trillion words and found that sheer data volume beat clever smoothing, an early sign of the power of scale.
+
+\section{Era 4: Neural networks return (1986--2017)}
+
+Neural networks are as old as AI itself: Frank Rosenblatt's perceptron (1958) learned to classify simple patterns. A 1969 book by Marvin Minsky and Seymour Papert highlighted their limits, and interest faded. The revival came in steps:
+
+\begin{itemize}
+  \item \textbf{Backpropagation} (popularised in 1986 by Rumelhart, Hinton and Williams) made it possible to train networks with several layers.
+  \item \textbf{LSTMs} (Hochreiter and Schmidhuber, 1997) let recurrent networks remember information over long sequences.
+  \item \textbf{A neural language model} (Bengio and colleagues, 2003) learned word embeddings and next-word prediction together. Too slow to beat n-grams in practice, it was the right blueprint.
+  \item \textbf{GPUs and big data}: in 2012, AlexNet won the ImageNet competition by a wide margin, trained on two gaming GPUs. Deep learning took over computer vision almost overnight.
+  \item \textbf{word2vec} (2013) and \textbf{GloVe} (2014) produced word vectors with striking geometric structure.
+  \item \textbf{Sequence-to-sequence learning} (Sutskever, Vinyals and Le, 2014) translated sentences with LSTMs, and \textbf{attention} (Bahdanau, Cho and Bengio, 2014) let the decoder focus on relevant source words. By 2016 Google had switched Translate to a neural system.
+\end{itemize}
+
+\section{Era 5: Transformers and pre-training (2017--2022)}
+
+In June 2017 eight Google researchers published ``Attention Is All You Need,'' introducing the \term{Transformer}: an architecture built entirely from attention, without recurrence, and so able to use GPUs efficiently on long sequences. Within two years it had replaced LSTMs almost everywhere.
+
+The second big idea was \term{pre-training}: train one large model on raw text, then adapt it to many tasks.
+
+\begin{itemize}
+  \item \textbf{ELMo} (early 2018) showed that contextual word representations from a pre-trained language model improved nearly every NLP task.
+  \item \textbf{GPT} (OpenAI, June 2018) pre-trained a Transformer decoder on books and fine-tuned it for each task.
+  \item \textbf{BERT} (Google, October 2018) pre-trained a Transformer encoder by filling in masked words, and topped virtually every benchmark. For a few years, BERT-style models dominated industry NLP.
+  \item \textbf{GPT-2} (February 2019) showed that a bigger decoder trained on web text could write coherent paragraphs and perform some tasks with no fine-tuning at all.
+  \item \textbf{T5} (Google, 2019) framed every task as text-to-text.
+  \item \textbf{Scaling laws} (Kaplan et al., January 2020) showed that loss falls predictably with model size, data and compute.
+  \item \textbf{GPT-3} (May 2020), at 175 billion parameters, could perform new tasks from a few examples in the prompt (\term{in-context learning}). It turned scale from a hypothesis into a strategy.
+  \item \textbf{Codex} (2021) and GitHub Copilot brought LLMs into programming.
+  \item \textbf{Chinchilla} (DeepMind, March 2022) showed most large models were undertrained and corrected the scaling recipe.
+  \item \textbf{InstructGPT} (OpenAI, March 2022) used reinforcement learning from human feedback to make models follow instructions, and people preferred its outputs to those of a model 100 times larger.
+\end{itemize}
+
+\section{Era 6: The chatbot age and beyond (2022--today)}
+
+On 30 November 2022, OpenAI released ChatGPT as a ``research preview.'' It reached an estimated 100 million users in about two months. What followed was the fastest diffusion of a technology in history, and an industrial race:
+
+\begin{itemize}
+  \item \textbf{2023}: GPT-4 (March) passed professional exams at high percentiles and accepted images. Anthropic released Claude, Google released Bard and then Gemini, and Meta's Llama models started a large open-weights ecosystem. Mistral launched in Paris. Context windows grew from 4{,}000 tokens to 100{,}000 and beyond.
+  \item \textbf{2024}: GPT-4o brought real-time voice; Claude 3.5 Sonnet raised the bar for coding; Gemini offered million-token contexts. In September OpenAI's o1 introduced \term{reasoning models} trained to think at length before answering.
+  \item \textbf{2025}: DeepSeek's R1 (January) showed an open reasoning model rivalling the best closed ones and shook markets. Coding agents such as Claude Code and Codex moved from autocomplete to autonomous multi-file work. In July, experimental models from OpenAI and Google DeepMind achieved gold-medal-level scores at the International Mathematical Olympiad. GPT-5, Gemini 2.5 and 3, Claude 4 and its successors, and strong open models from China pushed the frontier on.
+  \item \textbf{2026}: The focus moved to agents working for hours or days on real tasks, with the length of tasks agents could complete doubling every few months by some measures. The industry's scale became a macroeconomic force (see Book~IV).
+\end{itemize}
+
+\begin{history}[The bitter lesson]
+  In 2019 the reinforcement-learning pioneer Rich Sutton wrote a short essay, ``The Bitter Lesson,'' summarising seventy years of AI: methods that exploit general computation, search and learning eventually beat methods that build in human knowledge, every time, once compute grows enough. Researchers keep relearning this, and it's bitter because it means clever hand-crafted ideas are often swept aside by bigger, simpler systems. The history of LLMs is perhaps the most dramatic example of the lesson yet.
+\end{history}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Markov (1913) and Shannon (1948--51) founded the statistical view of language.
+    \item Rule-based AI (1956--1990) was brittle; statistical methods (1988--2012) learned from data.
+    \item Neural networks returned with backprop, LSTMs, embeddings, GPUs and attention.
+    \item The Transformer (2017) plus pre-training and scaling produced GPT-3 (2020) and ChatGPT (2022).
+    \item Since 2024 the frontier has moved to reasoning models and autonomous agents.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Chomsky's ``Colorless green ideas sleep furiously'' was meant to show the limits of statistical models. Why does a bigram model fail on it, and why does a modern neural model not?
+  \item List three ideas from before 2017 that are essential to modern LLMs, and say what each contributes.
+  \item The 2007 Google paper found that more data beat better smoothing. How does this foreshadow the scaling laws of 2020?
+\end{exercises}

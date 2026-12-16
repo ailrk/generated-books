@@ -1,0 +1,87 @@
+\chapter{Batch and Stream Processing}
+\label{ch:processing}
+
+\epigraph{Most of our computations are conceptually straightforward. However, the input data is usually large and the computations have to be distributed across hundreds or thousands of machines.}{Jeffrey Dean and Sanjay Ghemawat, 2004}
+
+Not all distributed systems serve requests. Many exist to compute over large datasets: building search indexes, training recommendation models, computing billing, detecting fraud. This chapter covers the evolution from MapReduce to dataflow engines, the design of distributed logs, and the hard problems of stream processing: time, windows, and exactly-once results.
+
+\section{MapReduce}
+
+A MapReduce job reads input splits from a distributed file system; \term{map} tasks process each split, emitting key--value pairs; the framework partitions intermediate pairs by key (typically $\text{hash}(k) \bmod R$ for $R$ reducers), sorts them, and transfers them in the \term{shuffle}; \term{reduce} tasks process each key with all its values and write output files.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[every node/.style={font=\sffamily\scriptsize}]
+    \foreach \i in {0,1,2} { \node[srv, fill=paperbox] (in\i) at (0,-\i*1.0) {split \i}; \node[srv, fill=bluebox] (m\i) at (2.2,-\i*1.0) {map}; \draw[arr] (in\i) -- (m\i); }
+    \foreach \j in {0,1} { \node[srv, fill=greenbox] (r\j) at (5.6,-0.5-\j*1.0) {reduce}; \node[srv, fill=paperbox] (o\j) at (7.6,-0.5-\j*1.0) {out \j}; \draw[arr] (r\j) -- (o\j); }
+    \foreach \i in {0,1,2} { \foreach \j in {0,1} { \draw[arr, ink!40] (m\i.east) -- (r\j.west); } }
+    \node[ink!60] at (3.9,0.55) {shuffle};
+  \end{tikzpicture}
+  \caption{MapReduce dataflow: every map task may send data to every reduce task.}
+\end{figure}
+
+Fault tolerance is simple because tasks are deterministic and side-effect free: if a worker fails, rerun its tasks elsewhere. Map outputs stored on a failed worker's local disk are recomputed. To handle stragglers, the master launches \term{backup tasks} for the last few in-progress tasks and takes whichever copy finishes first; the MapReduce paper reported this cut job times by over 40\% in some cases.
+
+\begin{worked}[Word count, distributed]
+  Input: 1\,TB of text, 64\,MB splits: about 16{,}000 map tasks. With 2{,}000 workers, each runs about 8 map tasks. If each map task takes 30\,s, the map phase takes around 4 minutes. Suppose the map output, after a \term{combiner} pre-aggregates counts locally, is 20\,GB; with 500 reducers, each receives 40\,MB. The shuffle moves 20\,GB across the network, which at an aggregate of hundreds of GB/s takes seconds. Without the combiner, map output would be similar in size to the input, and the shuffle would dominate.
+\end{worked}
+
+\section{Dataflow engines}
+
+MapReduce writes every intermediate result to replicated storage, and complex jobs chain many MapReduce stages. \term{Dataflow engines} represent the whole computation as a graph of operators and pipeline data between them.
+
+\paragraph{Spark} (Zaharia et al., 2010--2012) introduced \term{resilient distributed datasets} (RDDs): immutable, partitioned collections built by deterministic transformations (\texttt{map}, \texttt{filter}, \texttt{join}, \texttt{groupBy}) from stable inputs. Spark keeps RDDs in memory where possible and records each one's \term{lineage}, the transformations that produced it. If a partition is lost, Spark recomputes just that partition from its lineage. Iterative algorithms such as machine learning and graph processing ran ten to a hundred times faster than on Hadoop MapReduce. Spark later added DataFrames and SQL, with a query optimiser.
+
+\paragraph{Query engines and warehouses.} Dremel (Google, 2010) and its public form BigQuery, Presto/Trino, Snowflake, Databricks and others run SQL over columnar data at scale. Columnar storage reads only the columns a query needs and compresses them well; vectorised execution processes batches of values per instruction. These systems turned ``big data'' from a programming problem into a SQL problem for most users.
+
+\section{The distributed log}
+
+A \term{log} is an append-only, totally ordered sequence of records. Jay Kreps's 2013 essay ``The Log: What every software engineer should know about real-time data's unifying abstraction'' argued that logs are the natural integration point for data systems: databases replicate via logs, consensus produces logs, and other systems can derive their state by consuming logs.
+
+\paragraph{Kafka.} A Kafka \term{topic} is split into \term{partitions}, each an ordered log replicated across brokers with a leader and followers. A record is committed once all \emph{in-sync replicas} (ISR) have it; the ISR shrinks when followers fall behind. Producers append to partition leaders; consumers read sequentially and track their \term{offset}. Consumer groups divide partitions among consumers for parallelism. Ordering is guaranteed only within a partition, so records that must stay ordered (all events for one account) share a partition key. Kafka originally depended on ZooKeeper for metadata; since version 4.0 (2025) it uses its own Raft-based KRaft mode exclusively.
+
+\begin{pitfall}[The log is ordered, so my pipeline is ordered]
+  A Kafka partition is ordered, but the moment a consumer processes records concurrently, retries a failed record later, or writes results to multiple partitions, the order of effects can differ from the order of records. End-to-end ordering has to be designed for, not assumed.
+\end{pitfall}
+
+\section{Stream processing}
+
+Stream processors (Flink, Kafka Streams, Spark Structured Streaming, Google Cloud Dataflow) run continuous computations over unbounded streams: filtering, enrichment by joining with tables, aggregation, pattern detection.
+
+\paragraph{Event time versus processing time.} An event's \term{event time} is when it happened; \term{processing time} is when the system sees it. They can differ by seconds or hours (a phone offline on a flight). Aggregating by processing time is easy but gives wrong answers when data is late. Aggregating by event time is correct but raises a question: when can a window, say 12:00--12:05, be considered complete?
+
+\paragraph{Watermarks.} A \term{watermark} is the system's assertion that no more events with event time earlier than $t$ are expected. When the watermark passes the end of a window, results are emitted. Events arriving after the watermark are \term{late}: they can be dropped, sent to a side output, or used to update and re-emit results. Google's Dataflow model (Akidau et al., 2015) unified these concepts (windows, triggers, watermarks, and accumulation modes) and underlies Apache Beam.
+
+\paragraph{Windows.} \term{Tumbling} windows are fixed and non-overlapping (every 5 minutes); \term{sliding} windows overlap (5-minute windows every minute); \term{session} windows group bursts of activity separated by gaps of inactivity.
+
+\section{Exactly-once processing}
+
+Stream processors maintain state (counts, join tables) and recover from failures. The goal is \term{exactly-once state semantics}: after recovery, state reflects each input exactly once.
+
+Flink does this with asynchronous barrier snapshots (Carbone et al., 2015), a variant of Chandy--Lamport (\cref{ch:globalstate}). Sources inject numbered barriers; each operator, upon receiving a barrier on all inputs, snapshots its state to durable storage and forwards the barrier. On failure, all operators restore the last complete snapshot and sources rewind to the corresponding input offsets.
+
+Exactly-once \emph{output} to external systems needs more: either idempotent writes (keyed upserts, so replayed outputs overwrite themselves) or transactional sinks that commit output atomically with the checkpoint, via a two-phase commit between Flink and, for example, Kafka's transactions.
+
+\begin{keyidea}[Exactly-once = at-least-once + idempotence or transactions]
+  No system processes a record physically exactly once in the presence of failures. ``Exactly once'' always means that duplicate processing is made invisible, by deterministic replay from a consistent snapshot plus idempotent or transactional output.
+\end{keyidea}
+
+\section{Lambda, Kappa and the convergence of batch and stream}
+
+Nathan Marz's \term{Lambda architecture} (around 2011) ran a batch layer for accurate historical results and a speed layer for approximate recent ones, merging them at query time. Maintaining two codebases was painful. Kreps proposed the \term{Kappa architecture}: use only a stream processor, and to recompute, replay the log from the beginning. Modern engines treat batch as a bounded special case of streaming, and \term{lakehouse} table formats (Delta Lake, Apache Iceberg, Apache Hudi) add transactional updates and time travel to files on object storage, so batch and streaming jobs can share the same tables.
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item MapReduce: map, shuffle, reduce; deterministic tasks make re-execution the fault-tolerance mechanism; backup tasks fight stragglers.
+    \item Dataflow engines like Spark pipeline operators and recover lost partitions from lineage; SQL engines over columnar storage dominate analytics.
+    \item Distributed logs like Kafka are partitioned, replicated, ordered within partitions, and consumed by offset.
+    \item Stream processing distinguishes event and processing time; watermarks decide when windows are complete.
+    \item Exactly-once results come from consistent snapshots plus replay, and idempotent or transactional sinks.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Why does MapReduce need map and reduce functions to be deterministic for re-execution to be correct? What goes wrong if a map function calls a random number generator?
+  \item A stream of payments uses 1-minute tumbling windows on event time. The watermark lags event time by 30\,s. An event with event time 12:00:50 arrives at processing time 12:01:40. What happens to it?
+  \item A Flink job reads from Kafka, counts events per user, and writes counts to a database with \texttt{INSERT}. Why can this double-count after recovery? How would you fix it?
+\end{exercises}

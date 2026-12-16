@@ -1,0 +1,70 @@
+\chapter{Trends, Limits and Open Questions}
+\label{ch:trends}
+
+\epigraph{It's tough to make predictions, especially about the future.}{attributed to Yogi Berra and Niels Bohr}
+
+This book has followed computing from automata to accelerators. This final chapter steps back to ask where the field stands at the end of 2026: which limits bind, which trends seem durable, and which questions remain genuinely open, in theory and in practice.
+
+\section{The physical limits}
+
+\paragraph{Feature size.} Transistor gate pitches are around 45--50~nm and metal pitches around 20--30~nm at the leading edge, roughly 100 silicon atoms. Industry roadmaps (IRDS, imec) extend to about 2040 with gate-all-around, then CFET, then 2D-material channels, with ``node names'' reaching fractions of a nanometre (``A2'', ``A5'' in \r{a}ngstr\"oms) while actual pitches shrink much more slowly. Density gains increasingly come from 3D stacking of transistors and dies rather than lateral shrinking.
+
+\paragraph{Energy.} CMOS logic switching energy is around 0.1--1~fJ per gate, far above Landauer's limit (\cref{ch:unconventional}), but supply voltage is stuck near 0.7~V by subthreshold physics. The energy cost of moving data, on-chip and especially off-chip, dominates; the frontier is in shortening wires (3D integration, near-memory computing) and replacing electrical links with optical ones.
+
+\paragraph{Heat.} Air cooling has given way to liquid cooling for high-performance systems. Power density per rack has risen tenfold in five years. Heat removal and power delivery (backside power, integrated voltage regulators) are now design-limiting.
+
+\paragraph{The speed of light.} Light travels 30~cm per nanosecond in vacuum, roughly 20~cm in fibre or on circuit boards. A round trip across a 100-metre data-centre hall takes about a microsecond; across a continent, tens of milliseconds. Latency, not bandwidth, sets limits for distributed synchronisation and interactive services.
+
+\section{Durable trends}
+
+\begin{enumerate}
+  \item \textbf{Specialisation and heterogeneity.} Systems combine CPUs, GPUs, NPUs, DSPs and fixed-function blocks; the share of transistors in general-purpose cores keeps falling.
+  \item \textbf{Chiplets and advanced packaging.} Products are assembled from dies made on different processes; packaging capacity and interconnect standards are strategic.
+  \item \textbf{Memory-centric design.} HBM, CXL memory pooling, processing near memory, and algorithms designed around bandwidth.
+  \item \textbf{AI as the dominant workload.} AI drives hardware roadmaps, data-centre construction, and increasingly chip design and software development themselves.
+  \item \textbf{Low precision.} Formats down to 4 bits and below, with research into ternary and binary networks.
+  \item \textbf{Open hardware.} RISC-V, open EDA tools (OpenROAD), open process design kits (SkyWater 130~nm, GlobalFoundries 180~nm) lowering barriers for education and startups.
+  \item \textbf{Geopolitical fragmentation.} Export controls and industrial policy shape where chips are designed and made.
+\end{enumerate}
+
+\section{Open questions in theory}
+
+\begin{itemize}
+  \item \textbf{P vs NP}, and its relatives: NP vs coNP, P vs PSPACE, L vs P. No progress on the main question is expected soon, but the surrounding theory continues to deepen (Book III).
+  \item \textbf{Circuit lower bounds}: we can't prove explicit functions need superlinear circuits, nor that matrix multiplication needs more than $n^2$ operations. Is $\omega=2$?
+  \item \textbf{Derandomisation}: is $\cc{BPP}=\cc{P}$? Most believe yes; proving it would require circuit lower bounds.
+  \item \textbf{Quantum advantage}: what exactly is the power of $\cc{BQP}$? Are there useful problems, beyond simulation and factoring, with exponential quantum speedup?
+  \item \textbf{Fine-grained complexity}: are the best known algorithms for edit distance, all-pairs shortest paths, 3SUM, and others optimal?
+  \item \textbf{Theory of deep learning}: why do overparameterised networks generalise? What can Transformers compute, and learn, efficiently? Theory lags practice badly.
+\end{itemize}
+
+\section{Open questions in practice}
+
+\begin{itemize}
+  \item \textbf{How long can AI compute scaling continue?} Training compute for frontier models grew roughly 4--5$\times$ per year from 2010 to the mid-2020s. Power, capital, chip supply and data may limit it; algorithmic efficiency gains complement it.
+  \item \textbf{Will quantum computers become useful, and when?} Roadmaps target fault-tolerant machines around 2029--2033; the post-quantum migration is under way regardless.
+  \item \textbf{Will any beyond-CMOS technology matter for general computing?} Photonics for interconnect, yes; for logic, unclear.
+  \item \textbf{Can software efficiency recover?} Decades of cheap hardware encouraged layers of inefficiency; AI-assisted programming might make highly optimised code cheap, or might multiply bloat.
+  \item \textbf{Can we make computing trustworthy?} Memory-safe languages, formally verified kernels and compilers, hardware capability systems (CHERI, from Cambridge and SRI, which tags pointers with bounds and permissions in hardware), and confidential computing (encrypted memory and attestation) are all moving from research into products.
+  \item \textbf{Who controls compute?} Concentration in a few chipmakers and cloud providers raises questions of competition, sovereignty and access that are as much political as technical.
+\end{itemize}
+
+\section{Closing}
+
+Computing is a young field. It is barely ninety years since Turing's paper and eighty since ENIAC. In that time it has gone from a handful of room-sized machines to tens of billions of devices, from a curiosity of logicians to the substrate of the global economy. Its theoretical foundations have proved extraordinarily durable: Turing machines, Shannon's information theory and the theory of NP-completeness are as relevant to an AI accelerator as to a mainframe. Its physical foundations have been rebuilt every decade. If the past is a guide, the next decades will bring both: new machines we can barely imagine, governed by limits we already understand.
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Physical limits now centre on voltage, data movement, heat and latency rather than feature size alone.
+    \item Durable trends: specialisation, chiplets, memory-centric design, AI workloads, low precision, open hardware, geopolitics.
+    \item Open theoretical questions include P vs NP, circuit lower bounds, derandomisation, quantum power and deep-learning theory.
+    \item Practical questions include AI scaling, quantum usefulness, beyond-CMOS logic, software efficiency, trustworthiness and control.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Estimate the one-way latency between New York and London over fibre (about 5600~km). What does this imply for synchronous replication between data centres in those cities?
+  \item If training compute grows 4$\times$ per year and hardware price-performance improves 1.4$\times$ per year, how fast must spending grow? Is this sustainable for a decade?
+  \item Choose one open theoretical question and explain why a resolution would matter in practice.
+  \item $\star$ Write a one-page argument either for or against the claim that ``general-purpose CPUs will be a small fraction of computing by 2035''.
+\end{exercises}

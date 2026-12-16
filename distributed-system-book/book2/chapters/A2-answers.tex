@@ -1,0 +1,134 @@
+\chapter{Answers to Selected Exercises}
+\label{app:answers}
+
+Answers to the numerical and short-answer exercises, with brief working. Open-ended questions are left for you to think about; the chapter text contains the ideas you need.
+
+\subsection*{Chapter 1}
+\begin{description}[leftmargin=1.2em, font=\sffamily\bfseries\color{accent}]
+  \item[1.1] (a) safety; (b) liveness; (c) safety; (d) liveness (it promises something eventually happens, under a condition).
+  \item[1.2] $2\times15{,}300/200 \approx 153$\,ms. Real cables don't follow great circles, packets pass through routers and queues, and routes may detour via other hubs, so measured round trips are usually 220--250\,ms.
+\end{description}
+
+\subsection*{Chapter 3}
+\begin{description}[leftmargin=1.2em, font=\sffamily\bfseries\color{accent}]
+  \item[3.3] $300 \to 600 \to 1{,}200 \to 2{,}400 \to 4{,}800$\,ms. After GST, heartbeat delays are bounded by some unknown $\Delta$; once the timeout exceeds the heartbeat interval plus $\Delta$, which happens after finitely many doublings, correct processes are never suspected again.
+\end{description}
+
+\subsection*{Chapter 4}
+\begin{description}[leftmargin=1.2em, font=\sffamily\bfseries\color{accent}]
+  \item[4.1] $0.9995^6 \approx 0.99700$, i.e.\ 99.70\%. Unavailability $\approx 0.0030 \times 43{,}200$ minutes $\approx 129$ minutes per month.
+  \item[4.2] $P(\ge3 \text{ down}) = 10(0.01)^3(0.99)^2 + 5(0.01)^4(0.99) + (0.01)^5 \approx 9.85\times10^{-6}$, so availability $\approx 99.9990\%$.
+  \item[4.3] $\mu = 250$/s. $W = 1/(\mu-\lambda)$: 100/s $\to 6.7$\,ms; 200/s $\to 20$\,ms; 240/s $\to 100$\,ms. At 260/s arrivals exceed capacity: the queue grows without bound.
+  \item[4.4] $L = \lambda W = 5{,}000 \times 0.008 = 40$ queries.
+\end{description}
+
+\subsection*{Chapter 5}
+\begin{description}[leftmargin=1.2em, font=\sffamily\bfseries\color{accent}]
+  \item[5.1] Idempotent: (a), (c). Not: (b), (d), (e). Use idempotency keys for (b); turn (d) and (e) into conditional or keyed operations, e.g.\ ``increment if version $=7$'' or ``add item with ID $u$ if absent.''
+  \item[5.2] 0.1, 0.2, 0.4, 0.8, 1.6, 3.2, 5, 5\,s; total 16.3\,s.
+\end{description}
+
+\subsection*{Chapter 6}
+\begin{description}[leftmargin=1.2em, font=\sffamily\bfseries\color{accent}]
+  \item[6.1] $20\times10^{-6}\times86{,}400 \approx 1.73$\,s per day. In 900\,s each drifts up to 18\,ms; in opposite directions, 36\,ms.
+  \item[6.2] $\delta = 0.062 - 0.002 = 0.060$\,s. $\theta = (0.120 + 0.060)/2 = 0.090$\,s: the client is about 90\,ms behind, $\pm 30$\,ms.
+\end{description}
+
+\subsection*{Chapter 7}
+\begin{description}[leftmargin=1.2em, font=\sffamily\bfseries\color{accent}]
+  \item[7.1] Taking each process's events as (local, [receive], send): Lamport: P 1, 2; Q 1, 3, 4; R 1, 5, 6; P's final receive 7. Vector (P,Q,R): P $[1,0,0],[2,0,0]$; Q $[0,1,0],[2,2,0],[2,3,0]$; R $[0,0,1],[2,3,2],[2,3,3]$; P's receive $[3,3,3]$.
+  \item[7.2] $[3,1,0]$ vs $[2,2,0]$: concurrent. $[1,2,3] < [1,2,4]$: ordered.
+\end{description}
+
+\subsection*{Chapter 8}
+\begin{description}[leftmargin=1.2em, font=\sffamily\bfseries\color{accent}]
+  \item[8.3] $n=10^4$: $13.3 + 9.2 \approx 23$ rounds. $n=10^5$: $16.6 + 11.5 \approx 28$ rounds. Ten times more nodes costs only about five more rounds.
+\end{description}
+
+\subsection*{Chapter 9}
+\begin{description}[leftmargin=1.2em, font=\sffamily\bfseries\color{accent}]
+  \item[9.3] The tree has 16 levels below the root. At each level you compare the two children of the one differing node: about $1 + 2\times16 = 33$ hashes.
+\end{description}
+
+\subsection*{Chapter 10}
+\begin{description}[leftmargin=1.2em, font=\sffamily\bfseries\color{accent}]
+  \item[10.1] Yes. Linearize C's read at 2.1 (returns 0), the write at 2.2, and B's read at 2.5 (returns 1). Each point lies within its operation's interval.
+  \item[10.3] Seeing an older count after a newer one violates monotonic reads; not seeing your own comment violates read-your-writes.
+\end{description}
+
+\subsection*{Chapter 11}
+\begin{description}[leftmargin=1.2em, font=\sffamily\bfseries\color{accent}]
+  \item[11.1] $2w>7 \Rightarrow w\ge4$; $r > 7-w$. Minimal pairs: $(r,w) = (4,4), (3,5), (2,6), (1,7)$, plus any larger $r$. $w=4$ tolerates 3 failed replicas for writes; $r=1$ (with $w=7$) tolerates 6 for reads, but then no write can tolerate a failure.
+  \item[11.3] A grid quorum is one full row (4) plus one element from each of the other 3 rows: 7. A majority of 16 is 9.
+\end{description}
+
+\subsection*{Chapter 12}
+\begin{description}[leftmargin=1.2em, font=\sffamily\bfseries\color{accent}]
+  \item[12.2] Value $= 4 - 3 = 1$. After merging: P $= [3,4,0]$ (7), N $= [1,1,2]$ (4); value 3.
+  \item[12.3] In a 2P-Set, a removed element can never be re-added. An OR-Set creates a fresh tag on re-add, which the earlier remove didn't observe, so the item reappears.
+  \item[12.4] Monotonic: (a), (d). Not monotonic: (b), which requires knowing the complete set of voters and that no more will arrive; and (c), since more input can falsify it.
+\end{description}
+
+\subsection*{Chapter 14}
+\begin{description}[leftmargin=1.2em, font=\sffamily\bfseries\color{accent}]
+  \item[14.1] It must propose $y$, the value with the highest reported ballot (3). Could $x$ have been chosen in ballot 2? If it had, Paxos's invariant says every accept in ballot 3 would carry $x$; but A2 accepted $y$ in ballot 3. So $x$ was not chosen.
+\end{description}
+
+\subsection*{Chapter 15}
+\begin{description}[leftmargin=1.2em, font=\sffamily\bfseries\color{accent}]
+  \item[15.1] Last (term, index): S1 (3,4), S2 (2,3), S3 (3,5), S4 (1,2), S5 (3,4). S3 can win with votes from anyone. S1 can win with votes from S2, S4, S5; S5 likewise with S1, S2, S4. S2 can get only S4's vote, and S4 none: neither can reach 3.
+  \item[15.3] With 5 timeouts uniform over a 150\,ms range, the gap between the two smallest satisfies $P(\text{gap} > g) = (1-g/150)^5$. For $g=5$: $(29/30)^5 \approx 0.84$, so about a 16\% chance of a near-tie in any one election, and much less of repeated ties.
+\end{description}
+
+\subsection*{Chapter 16}
+\begin{description}[leftmargin=1.2em, font=\sffamily\bfseries\color{accent}]
+  \item[16.1] $n = 7$; prepare and commit quorums of $2f+1 = 5$.
+  \item[16.2] $|Q_1 \cap Q_2| \ge 2(2f+1) - (3f+1) = f+1$. At most $f$ replicas are faulty, so at least one in the intersection is honest.
+  \item[16.3] About 10\% of blocks. Reversing a transaction 6 blocks deep requires out-mining the honest network from 6 blocks behind; with 10\% of hash power the probability is roughly $(0.1/0.9)^6 \approx 2\times10^{-6}$.
+\end{description}
+
+\subsection*{Chapter 17}
+\begin{description}[leftmargin=1.2em, font=\sffamily\bfseries\color{accent}]
+  \item[17.1] Read committed: 6 (lost update) or 7. Snapshot isolation: the second committer aborts, so 6 unless the aborted transaction is retried, giving 7.
+  \item[17.2] rw edges: $T_1 \to T_3$ (on $a$), $T_2 \to T_1$ (on $b$), $T_3 \to T_2$ (on $c$). Cycle: not serializable.
+\end{description}
+
+\subsection*{Chapter 18}
+\begin{description}[leftmargin=1.2em, font=\sffamily\bfseries\color{accent}]
+  \item[18.1] Before voting, yes: it can vote no. After voting yes, no: it must wait for the decision.
+  \item[18.2] About $2\varepsilon = 14$\,ms. Locks on the hot row are held through commit wait, so its throughput is at most about $1/14\text{\,ms} \approx 70$ transactions per second; doubling $\varepsilon$ roughly halves that.
+\end{description}
+
+\subsection*{Chapter 19}
+\begin{description}[leftmargin=1.2em, font=\sffamily\bfseries\color{accent}]
+  \item[19.1] A key stays only if $h \bmod N = h \bmod (N+1)$, which happens for $1/(N+1)$ of keys. From 4 to 5: 80\% move. From 100 to 101: about 99\% move.
+\end{description}
+
+\subsection*{Chapter 20}
+\begin{description}[leftmargin=1.2em, font=\sffamily\bfseries\color{accent}]
+  \item[20.1] Overhead $3/8 = 37.5\%$; tolerates 3 lost fragments; repair reads 8.
+  \item[20.2] $w + r = 7 > 6$ and $2w = 8 > 6$. Writes survive 2 failures, reads 3. Losing a zone (2 replicas) still leaves 4 for writes; losing a zone plus one more leaves 3 for reads and repair.
+  \item[20.3] Without filters, a miss checks all 10 SSTables. With 1\% false-positive filters, about $10 \times 0.01 = 0.1$ unnecessary reads on average.
+\end{description}
+
+\subsection*{Chapter 21}
+\begin{description}[leftmargin=1.2em, font=\sffamily\bfseries\color{accent}]
+  \item[21.2] The event belongs to the 12:00--12:01 window. That window was closed when the watermark passed 12:01:00, which happened once events around 12:01:30 had been seen, before 12:01:40. The event is late: it's dropped, sent to a side output, or used to update the result, depending on the allowed lateness policy.
+\end{description}
+
+\subsection*{Chapter 22}
+\begin{description}[leftmargin=1.2em, font=\sffamily\bfseries\color{accent}]
+  \item[22.2] Each layer makes up to 3 attempts: $3^3 = 27$ calls to the bottom service per user request.
+\end{description}
+
+\subsection*{Chapter 23}
+\begin{description}[leftmargin=1.2em, font=\sffamily\bfseries\color{accent}]
+  \item[23.1] $0.0005 \times 10^8 = 50{,}000$ failed requests. Burn rate $= 2\% / 0.05\% = 40$.
+  \item[23.3] $1/\binom{100}{5} = 1/75{,}287{,}520 \approx 1.3\times10^{-8}$.
+\end{description}
+
+\subsection*{Chapter 26}
+\begin{description}[leftmargin=1.2em, font=\sffamily\bfseries\color{accent}]
+  \item[26.1] $2 \times (1023/1024) \times 20 \approx 40$\,GB sent per device; about 0.8\,s at 50\,GB/s.
+  \item[26.2] $\sqrt{2 \times 1 \times 180} \approx 19$ minutes.
+\end{description}

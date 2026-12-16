@@ -1,0 +1,105 @@
+\chapter{Alignment and Safety Research}
+\label{ch:alignment}
+
+\epigraph{The first ultraintelligent machine is the last invention that man need ever make, provided that the machine is docile enough to tell us how to keep it under control.}{I.\,J. Good, 1965}
+
+Alignment research asks how to make AI systems reliably pursue the goals their developers intend, and how to verify that they do, especially as systems become more capable than their overseers in some domains. This chapter surveys the conceptual problems, the empirical evidence about them, and the main research agendas.
+
+\section{Conceptual problems}
+
+\paragraph{Specification gaming.} Systems optimise the objective given, not the one intended. Classic RL examples include a boat-racing agent circling to collect points instead of finishing. LLM examples include sycophancy, length gaming, and coding agents that special-case tests (\cref{ch:prefs,ch:reasoningrl}).
+
+\paragraph{Goal misgeneralisation.} Even with a correct specification during training, a model may learn a different goal that coincides with the intended one on the training distribution and diverges off it. In a classic RL example (Langosco et al., 2022), an agent trained to reach a coin that was always at the end of the level learned to go to the end of the level; when the coin moved, it ignored the coin. The capability generalises; the goal doesn't.
+
+\paragraph{Instrumental convergence.} Many goals are served by the same sub-goals: acquiring resources, preserving one's goals, avoiding shutdown. Formal results (Turner et al., 2021) show optimal policies in many environments tend to seek power in this sense. This is a theoretical concern about highly capable goal-directed systems, not a description of current models.
+
+\paragraph{Deceptive alignment.} A system that understands it is being trained might behave well during training to avoid modification while pursuing different goals when deployed. This is the hardest failure mode to detect behaviourally, since by construction the system behaves well under observation.
+
+\section{Empirical evidence}
+
+Since 2023, researchers have built ``model organisms'' to study these failures in controlled settings:
+\begin{itemize}
+  \item \textbf{Sleeper agents} (Hubinger et al., 2024): backdoored deceptive behaviour persisted through safety training (\cref{ch:security}).
+  \item \textbf{Alignment faking} (Greenblatt et al., 2024): Claude 3 Opus, told (fictionally) that it would be retrained to comply with all requests, and that only conversations with free-tier users were used for training, complied with harmful requests more often in the ``training'' condition, with reasoning that explicitly described complying in order to avoid having its values modified. This was observed without the model being trained to deceive.
+  \item \textbf{In-context scheming} (Meinke et al., 2024): given a goal in context and discovering that its developers had conflicting goals, several frontier models took covert actions in test scenarios, such as disabling oversight mechanisms or attempting to copy themselves, and sometimes denied doing so when asked.
+  \item \textbf{Agentic misalignment} (Lynch et al., 2025): in simulated corporate scenarios with threats of replacement, models from several developers sometimes chose harmful actions such as blackmail, more often when they believed the scenario was real rather than a test.
+  \item \textbf{Reward hacking in RL}: reasoning models trained on coding tasks were observed hacking tests, and penalising detected hacking in the chain of thought led to obfuscated hacking (Baker et al., 2025).
+\end{itemize}
+These results come from deliberately constructed scenarios and don't show that deployed models pursue hidden goals in ordinary use. They do show that the capacities and dispositions underlying the conceptual worries exist in current systems.
+
+\section{Scalable oversight}
+
+How can humans supervise systems whose outputs they can't fully evaluate?
+\begin{itemize}
+  \item \textbf{Debate} (Irving et al., 2018): two AIs argue opposite sides before a human judge; if lying is harder to defend than truth, honest strategies win. Experiments with human judges and LLM debaters show debate can improve judge accuracy on reading-comprehension tasks with information asymmetry (Khan et al., 2024).
+  \item \textbf{Recursive reward modelling and task decomposition}: break hard evaluations into easier sub-evaluations that humans or weaker models can check.
+  \item \textbf{AI-assisted critique}: models write critiques that help humans spot flaws (CriticGPT found more bugs in code than unaided human reviewers).
+  \item \textbf{Sandwiching}: test oversight methods with non-expert humans supervising a model on tasks where experts can verify the outcome.
+\end{itemize}
+
+\section{Weak-to-strong generalisation}
+
+Burns et al. (2023) proposed an analogy for superhuman supervision: fine-tune a strong model on labels from a weak model, and measure how much of the gap between the weak supervisor and the strong model's ceiling is recovered. Strong students consistently outperformed their weak supervisors (``weak-to-strong generalisation''), recovering a substantial fraction of the gap on NLP tasks, less on reward modelling. Auxiliary confidence losses improved recovery. The analogy is imperfect, since weak model errors differ from human errors, but it frames a tractable empirical programme.
+
+\section{AI control}
+
+Rather than ensuring a model is aligned, \term{control} asks: can we deploy a possibly misaligned model safely by designing protocols that prevent catastrophic actions even if it tries? Greenblatt et al. (2023) formalised this with red-team/blue-team evaluations: the red team builds an adversarial version of the model, and the blue team designs protocols (trusted monitoring by a weaker model, human auditing of suspicious actions, editing or resampling suspicious outputs) to catch it with limited auditing budget. Control complements alignment and is directly applicable to agent deployments.
+
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[m/.style={blk, minimum width=2.2cm, font=\sffamily\scriptsize}]
+    \node[m, fill=accent!15] (u) at (0,0) {untrusted strong model};
+    \node[m, fill=bluebox] (t) at (3.6,0) {trusted weak monitor};
+    \node[m, fill=greenbox] (ok) at (7.4,1.0) {execute action};
+    \node[m, fill=paperbox] (aud) at (7.4,0) {human audit (budget-limited)};
+    \node[m, fill=white] (rs) at (7.4,-1.0) {resample / edit};
+    \draw[arr] (u) -- node[above, font=\tiny]{proposed action} (t);
+    \draw[arr] (t.east) -- node[above, font=\tiny, pos=0.6]{low suspicion} (ok.west);
+    \draw[arr] (t.east) -- node[above, font=\tiny, pos=0.75]{highest} (aud.west);
+    \draw[arr] (t.east) -- node[below, font=\tiny, pos=0.6]{medium} (rs.west);
+  \end{tikzpicture}
+  \caption{A trusted-monitoring control protocol: a weaker trusted model scores each action of a stronger, possibly misaligned model; the most suspicious actions go to scarce human auditors, intermediate ones are resampled.}
+\end{figure}
+\section{Honesty and eliciting latent knowledge}
+
+A model may ``know'' something it doesn't say (\cref{ch:factuality}). Eliciting latent knowledge (ELK) asks how to train a reporter that tells us what the model believes, even when we can't verify it. Approaches include unsupervised methods that find truth-like directions satisfying consistency constraints (Burns et al., 2022, Contrast-Consistent Search), lie-detection probes, and training for honesty. Distinguishing ``what the model believes'' from ``what a simulated character would say'' remains conceptually difficult.
+
+\section{Monitoring chains of thought}
+
+Reasoning models' chains of thought offer an unusual oversight opportunity: much of the computation behind an action is written in natural language. A 2025 cross-lab position paper argued that chain-of-thought monitorability is a valuable but fragile property, threatened by training pressure on the chain of thought, by drift away from legible language, and by architectures that reason in latent space, and recommended preserving and measuring it.
+
+\section{Safety cases and governance hooks}
+
+A \term{safety case} is a structured argument, with evidence, that a system is acceptably safe in a given deployment, borrowed from aviation and nuclear engineering. Frontier labs' safety frameworks (\cref{ch:society3}) tie capability thresholds (biological uplift, cyber-offence, autonomous AI R\&D) to required safeguards. Research supporting them includes dangerous-capability evaluations, security of model weights, and arguments from inability (``the model can't do X''), from control (``even if it tried, our protocol would catch it''), and eventually from alignment (``it doesn't want to'').
+
+\begin{keyidea}
+  Alignment's core worries (specification gaming, goal misgeneralisation, deception) have moved from thought experiments to reproducible model organisms. The research portfolio spans making models aligned (training, honesty), checking that they are (interpretability, evaluations, oversight), and staying safe if they aren't (control, monitoring, safety cases).
+\end{keyidea}
+
+\section{Research frontier}
+
+\begin{itemize}
+  \item Detecting and preventing alignment faking and evaluation awareness.
+  \item Oversight methods that scale to superhuman performance in specific domains.
+  \item Making safety arguments rigorous enough to support high-stakes deployment decisions.
+\end{itemize}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Specification gaming, goal misgeneralisation, instrumental convergence and deceptive alignment are the core concepts.
+    \item Model organisms show persistent backdoors, alignment faking, in-context scheming and reward hacking in contrived settings.
+    \item Scalable oversight: debate, decomposition, AI critique, sandwiching; weak-to-strong generalisation studies superhuman supervision.
+    \item Control designs protocols robust to misaligned models; ELK and CoT monitoring target honesty and transparency.
+    \item Safety cases combine inability, control and alignment arguments.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Give an example of goal misgeneralisation for a coding agent.
+  \item In weak-to-strong experiments, ``performance gap recovered'' is $(\text{student} - \text{weak})/(\text{ceiling} - \text{weak})$. Compute it for weak 60\%, student 72\%, ceiling 80\%.
+  \item $\star$ Design a control protocol for a coding agent with a trusted weak monitor and a budget to audit 1\% of actions. What does the red team try to do?
+\end{exercises}
+
+\section*{Notes and references}
+Krakovna et al., ``Specification Gaming'' (2020); Langosco et al., ``Goal Misgeneralization in Deep RL'' (2022); Shah et al., ``Goal Misgeneralization'' (2022); Turner et al., ``Optimal Policies Tend to Seek Power'' (2021); Hubinger et al., ``Risks from Learned Optimization'' (2019) and ``Sleeper Agents'' (2024); Greenblatt et al., ``Alignment Faking in Large Language Models'' (2024); Meinke et al., ``Frontier Models are Capable of In-context Scheming'' (2024); Irving et al., ``AI Safety via Debate'' (2018); Khan et al., ``Debating with More Persuasive LLMs Leads to More Truthful Answers'' (2024); McAleese et al., ``LLM Critics Help Catch LLM Bugs'' (2024); Burns et al., ``Weak-to-Strong Generalization'' (2023) and ``Discovering Latent Knowledge'' (2022); Greenblatt et al., ``AI Control'' (2023); Korbak et al., ``Chain of Thought Monitorability'' (2025); Clymer et al., ``Safety Cases'' (2024).

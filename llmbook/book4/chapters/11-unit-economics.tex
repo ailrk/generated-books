@@ -1,0 +1,75 @@
+\chapter{The Economics of a Model}
+\label{ch:economics}
+
+\epigraph{Price is what you pay. Value is what you get.}{Warren Buffett}
+
+\section{Two kinds of cost}
+
+A model company has two very different cost structures.
+
+\paragraph{Training} is a large, up-front, fixed cost: research staff, experiments, data, and above all the compute for the final training run. Frontier runs went from millions of dollars (GPT-3, 2020) to tens of millions (2022) to hundreds of millions (2024), and are widely believed to have reached the billions by 2026. Total spending on research compute, including all the failed and exploratory experiments, is several times the cost of any final run.
+
+\paragraph{Inference} is a variable cost: every query from every user consumes compute. As usage grows, inference becomes the larger share of total spending, and since 2025, with reasoning models and agents producing many more tokens per task, it has grown especially fast.
+
+\begin{intuition}[Like a film studio and a power utility at once]
+  Training is like making a blockbuster film: a huge bet up front, and if the result is mediocre, the money is gone. Inference is like running a utility: every unit of service costs something to deliver, and profit depends on the margin between price and cost per unit. Model companies have to be good at both.
+\end{intuition}
+
+\section{What a token costs}
+
+The cost of generating a token depends on model size, hardware, how many requests are batched together, and software efficiency. A rough way to think about it:
+
+\begin{equation}
+  \text{cost per token} \;\approx\; \frac{\text{hourly cost of the hardware}}{\text{tokens produced per hour}} .
+\end{equation}
+
+Everything that raises the denominator (better chips, bigger batches, quantisation, mixture-of-experts models that use fewer parameters per token, speculative decoding, caching of repeated prompts) lowers cost. Providers have pursued all of these relentlessly.
+
+\section{The great price collapse}
+
+The price of a given level of capability has fallen faster than almost any product in history. Analyses by research groups such as Epoch AI found that the cost to reach a fixed benchmark score fell by roughly an order of magnitude per year or more in many cases, and in some cases far faster. A level of performance that cost about \$60 per million tokens with GPT-3-class models in 2021 became available for well under a dollar within a few years.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}
+    \begin{semilogyaxis}[width=9cm, height=5cm, xlabel={year}, ylabel={\small price per million tokens (US\$)},
+      xmin=2021, xmax=2026.5, ymin=0.01, ymax=100, axis lines=left,
+      xtick={2021,2022,2023,2024,2025,2026}, ytick={0.01,0.1,1,10,100}, yticklabels={0.01,0.1,1,10,100}, xticklabel style={/pgf/number format/1000 sep=},
+      tick label style={font=\scriptsize}, label style={font=\small}]
+      \addplot[thick, accent, mark=*, mark size=1.6pt] coordinates {(2021.5,60) (2022.9,20) (2023.6,2) (2024.5,0.4) (2025.5,0.1) (2026.3,0.05)};
+    \end{semilogyaxis}
+  \end{tikzpicture}
+  \caption{Schematic: the price of reaching a \emph{fixed} level of capability has fallen roughly tenfold per year (log scale; illustrative points). Prices for the newest frontier models fall less, because each new frontier commands a premium.}
+\end{figure}
+
+There's a catch. While the price of yesterday's capability collapses, the frontier keeps moving, and the newest, most capable models command premium prices. Customers also consume far more tokens as prices fall: agents and reasoning models use tens or hundreds of times more tokens per task. So total spending keeps rising even as unit prices fall.
+
+\section{Do model companies make money?}
+
+As of 2026, the leading independent labs were growing revenue extremely fast but, by most reports, still spending more than they earned, mainly because of training and the compute commitments needed for future models. The economic argument for their business model runs like this:
+
+\begin{enumerate}
+  \item Each model generation costs more to train, but earns much more revenue than the last.
+  \item Inference itself can be run at a positive gross margin (revenue minus the direct cost of serving).
+  \item If revenue grows faster than training costs, the company eventually becomes very profitable.
+\end{enumerate}
+
+The counter-argument is that competition, especially from open-weight models and from giants that can subsidise AI with other businesses, will push prices down toward the cost of compute, leaving little margin for anyone who doesn't own the bottleneck layers. Which picture wins may depend on whether model quality keeps differentiating products, or whether models become interchangeable commodities.
+
+\begin{keyidea}[Commodity or differentiated?]
+  If the best model is clearly better for important tasks, its maker can charge a premium, as Nvidia does for chips. If many models are ``good enough,'' prices fall toward cost, as they do for electricity or bandwidth. The AI industry in 2026 has elements of both: rapid commoditisation of older capability, and real premiums at the frontier, especially for coding and agentic work.
+\end{keyidea}
+
+\section{Who pays for the compute?}
+
+Compute purchases are now so large that they're financed in increasingly creative ways: long-term cloud contracts worth hundreds of billions, special-purpose vehicles that own data centres and lease them to labs, chip makers investing in their own customers, and growing use of debt. These arrangements are covered in the next chapter, because they connect the economics of individual companies to the stability of the wider financial system.
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Training is a huge fixed bet; inference is a variable cost that grows with usage.
+    \item Cost per token falls with better hardware, batching, quantisation and sparse models.
+    \item The price of fixed capability falls about tenfold per year, but frontier models stay premium and usage explodes.
+    \item Leading labs grow revenue fast but spend more still; profitability depends on growth outrunning training costs.
+    \item The key uncertainty: will models remain differentiated, or become commodities?
+  \end{itemize}
+\end{summarybox}

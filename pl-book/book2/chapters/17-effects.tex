@@ -1,0 +1,147 @@
+\chapter{State, Control and Effects}
+\label{ch:effects2}
+
+\epigraph{A monad is just a monoid in the category of endofunctors, what's the problem?}{A joke attributed to Philip Wadler, after Saunders Mac Lane}
+
+Pure lambda calculus has no side effects: no assignment, no exceptions, no I/O, no jumps. Real programs are full of them. This chapter shows how to give semantics and types to effects: mutable references, exceptions, continuations, and the two great unifying ideas, monads and algebraic effect handlers.
+
+\section{Mutable references}
+
+Add to the STLC:
+\[
+  e ::= \cdots \mid \kw{ref}\ e \mid\ !e \mid e_1 := e_2 \mid \ell \qquad \tau ::= \cdots \mid \ty{Ref}\ \tau \mid \Unit
+\]
+$\kw{ref}\ e$ allocates a new cell, $!e$ reads it, $:=$ writes it; $\ell$ is a location (a run-time value, not written by programmers). Evaluation now carries a \term{store} $\mu$ mapping locations to values: $\langle e, \mu\rangle\step\langle e', \mu'\rangle$.
+\begin{mathpar}
+  \inferrule{\ell\notin\mathrm{dom}(\mu)}{\langle\kw{ref}\ v, \mu\rangle\step\langle\ell, \mu[\ell\mapsto v]\rangle}
+  \and
+  \inferrule{ }{\langle !\ell, \mu\rangle\step\langle\mu(\ell), \mu\rangle}
+  \and
+  \inferrule{ }{\langle\ell := v, \mu\rangle\step\langle(), \mu[\ell\mapsto v]\rangle}
+\end{mathpar}
+For type safety, preservation must also talk about the store: we need a \term{store typing} $\Sigma$ giving the type of each location, and a judgement $\Gamma;\Sigma\vdash e:\tau$. Preservation becomes: if $\Gamma;\Sigma\vdash e:\tau$, $\mu$ is well typed under $\Sigma$, and $\langle e,\mu\rangle\step\langle e',\mu'\rangle$, then there is $\Sigma'\supseteq\Sigma$ with $\Gamma;\Sigma'\vdash e':\tau$ and $\mu'$ well typed under $\Sigma'$. The store typing grows as cells are allocated.
+
+\paragraph{Recursion through the store.} References give recursion even without $\kw{fix}$: allocate a cell holding a dummy function, then overwrite it with a function that calls whatever is in the cell. This is \term{Landin's knot}. So STLC with references is not strongly normalising.
+
+\section{Exceptions}
+
+Exceptions abort the current computation and unwind to the nearest handler:
+\[
+  e ::= \cdots \mid \kw{raise}\ e \mid \kw{try}\ e_1\ \kw{with}\ x \Rightarrow e_2
+\]
+With evaluation contexts (\cref{ch:opsem}) the semantics is short:
+\begin{mathpar}
+  \inferrule{E \text{ contains no } \kw{try}}{\kw{try}\ E[\kw{raise}\ v]\ \kw{with}\ x\Rightarrow e_2 \step \subst{e_2}{v}{x}}
+  \and
+  \kw{try}\ v\ \kw{with}\ x\Rightarrow e_2 \step v
+\end{mathpar}
+$\kw{raise}$ discards the context $E$ up to the nearest handler. Typing gives $\kw{raise}\ e$ any type $\tau$ (it never returns), so exceptions coexist with type safety: progress now says a well-typed term is a value, can step, or is an uncaught $\kw{raise}$.
+
+\section{Continuations}
+
+A \term{continuation} is ``the rest of the computation'': at any point during evaluation, what remains to be done with the current value. In $1 + (2 \times \square)$, the continuation of the hole is ``multiply by 2, then add 1''. Evaluation contexts are continuations reified as syntax.
+
+\paragraph{First-class continuations.} Scheme's \texttt{call/cc} (call-with-current-continuation) captures the current continuation as a function:
+\begin{lstlisting}[language=Lisp]
+(+ 1 (call/cc (lambda (k) (* 2 (k 10)))))   ; => 11
+\end{lstlisting}
+Calling \texttt{k} with 10 abandons the pending multiplication and returns 10 to the point where \texttt{call/cc} was called. With \texttt{call/cc} you can implement exceptions, generators, coroutines, backtracking and threads. Its typing is the classical law $((A\to B)\to A)\to A$, Peirce's law (\cref{ch:ch2}). \term{Delimited continuations} (\texttt{shift}/\texttt{reset}, Danvy and Filinski 1990; \texttt{control}/\texttt{prompt}, Felleisen 1988) capture only up to a delimiter; they are more expressive in practice and are the basis of effect handlers.
+
+\paragraph{Continuation-passing style.} In \term{CPS}, every function takes an extra argument $k$, its continuation, and never returns; it calls $k$ with its result instead:
+\begin{lstlisting}[language=ML]
+let rec fact n = if n = 0 then 1 else n * fact (n - 1)
+let rec fact_k n k = if n = 0 then k 1 else fact_k (n - 1) (fun r -> k (n * r))
+\end{lstlisting}
+In CPS, evaluation order is explicit and every call is a tail call. A CPS translation of call-by-value (Plotkin, 1975; Fischer, 1972) makes the result independent of whether the metalanguage is CBV or CBN. Compilers for Scheme and ML (Steele's Rabbit, 1978; Appel's SML/NJ, 1992) used CPS as an intermediate language. JavaScript's callback style is hand-written CPS, and \texttt{async}/\texttt{await} is a compiler-performed CPS transform.
+
+\section{Monads}
+
+Eugenio Moggi (1989, 1991) observed that many effects share one structure. A computation that produces an $A$ with some effect has type $T\,A$ for a type constructor $T$, a \term{monad}, equipped with
+\[
+  \kw{return} : A\to T\,A \qquad (\mathbin{>\!\!>\!\!=}) : T\,A\to(A\to T\,B)\to T\,B
+\]
+(``bind''), satisfying three laws:
+\[
+\begin{array}{rcl}
+\kw{return}\ a \mathbin{>\!\!>\!\!=} f &=& f\,a \\
+m \mathbin{>\!\!>\!\!=} \kw{return} &=& m \\
+(m \mathbin{>\!\!>\!\!=} f)\mathbin{>\!\!>\!\!=} g &=& m \mathbin{>\!\!>\!\!=} (\lam{x}{f\,x \mathbin{>\!\!>\!\!=} g})
+\end{array}
+\]
+
+\begin{center}
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Effect} & $T\,A$ & \textbf{bind does\ldots} \\
+\midrule
+partiality / failure & $A + \Unit$ & stop on failure \\
+exceptions & $A + E$ & propagate the exception \\
+state & $S\to A\times S$ & thread the state \\
+reader (environment) & $R\to A$ & pass the environment \\
+writer (logging) & $A\times W$ & concatenate logs \\
+nondeterminism & $\ty{List}\ A$ & try every result \\
+continuations & $(A\to R)\to R$ & pass the continuation \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Philip Wadler's ``The Essence of Functional Programming'' (1992) showed how to use monads to structure programs. Haskell adopted them for I/O: a value of type \texttt{IO a} is a description of an effectful computation, and only the runtime executes it. Haskell's \texttt{do} notation is syntax for bind:
+\begin{lstlisting}[language=Haskell]
+main = do
+  name <- getLine
+  putStrLn ("Hello, " ++ name)
+-- means: getLine >>= \name -> putStrLn ("Hello, " ++ name)
+\end{lstlisting}
+Monads now appear far outside Haskell: promises (\texttt{then} is bind), C\# LINQ, Rust's \texttt{?} operator for \texttt{Result}, Scala's \texttt{for} comprehensions and Java's \texttt{Optional.flatMap}.
+
+\paragraph{Combining effects.} Monads don't compose in general: there's no automatic way to combine state and exceptions. \term{Monad transformers} (Liang, Hudak and Jones, 1995) stack them, but the order matters (does an exception roll back the state?) and lifting operations through layers is clumsy.
+
+\section{Algebraic effects and handlers}
+
+Plotkin and Power (2002) observed that most effects are generated by \term{operations} (\texttt{get}, \texttt{put}, \texttt{raise}, \texttt{choose}) satisfying equations, and Plotkin and Pretnar (2009) introduced \term{handlers} that interpret them. A program \emph{performs} an operation; the nearest enclosing handler receives the operation together with the delimited continuation, and decides what to do.
+\begin{lstlisting}[language=ML]
+effect Ask : unit -> int
+
+let program () = perform (Ask ()) + perform (Ask ())
+
+let result =
+  match program () with
+  | v -> v
+  | effect (Ask ()) k -> continue k 21      (* resume with 21 *)
+(* result = 42 *)
+\end{lstlisting}
+The handler can resume the continuation once (like a normal function call), never (like an exception), or several times (like backtracking). One mechanism expresses exceptions, state, generators, async/await, coroutines and nondeterminism, and handlers compose much more easily than monad transformers.
+
+Effect handlers have moved from theory to practice quickly: Eff (Bauer and Pretnar), Koka (Leijen), Frank (Lindley, McBride, McLaughlin), Effekt, Unison, and above all \textbf{OCaml 5} (2022), which uses them to implement lightweight concurrency on multicore. WebAssembly has a proposal for typed continuations based on them. Effect types (\cref{ch:advtypes}) track which operations a computation may perform.
+
+\begin{intuition}
+  Monads say: an effectful computation is a value of a special type, and bind sequences them. Effect handlers say: an effectful computation is a program that asks questions, and a handler is an interpreter that answers them. They are two views of the same structure (every algebraic effect gives a monad), but handlers are often easier to program with.
+\end{intuition}
+
+\section{Generators, coroutines and async}
+
+Many mainstream features are restricted continuations:
+\begin{itemize}
+  \item \textbf{Generators} (CLU iterators 1975, Icon, Python, JavaScript): a function that \texttt{yield}s values and is suspended between them; a one-shot continuation captured at each \texttt{yield}.
+  \item \textbf{Coroutines} (Conway, 1963; Simula; Lua; Kotlin): functions that transfer control to each other symmetrically.
+  \item \textbf{Async/await} (F\# 2007, C\# 2012, then JavaScript, Python, Rust, Swift): \texttt{await} suspends the function until a value is ready, compiled into a state machine (Rust, C\#) or a CPS-like chain of callbacks. The ``function colouring'' problem (async functions can only be awaited from async functions) is an effect-typing issue.
+\end{itemize}
+
+\begin{summarybox}
+\begin{itemize}
+  \item References need stores and store typings; they enable recursion through Landin's knot.
+  \item Exceptions discard the evaluation context up to a handler; continuations capture it.
+  \item CPS makes control explicit and underlies compilation of control features.
+  \item Monads structure effects uniformly; transformers combine them, awkwardly.
+  \item Algebraic effects and handlers generalise exceptions with resumable continuations; OCaml 5 ships them.
+  \item Generators, coroutines and async/await are restricted continuations.
+\end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Write Landin's knot in OCaml to define factorial without \texttt{let rec}.
+  \item Convert \texttt{let rec sum l = match l with [] -> 0 | x::xs -> x + sum xs} to CPS.
+  \item Define \texttt{return} and \texttt{>>=} for the state monad and verify the first monad law.
+  \item Using call/cc, implement an early exit from a list traversal that finds the first negative number.
+  \item Write a handler for a \texttt{Choose : unit -> bool} effect that collects the results of all possible choices.
+\end{exercises}

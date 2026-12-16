@@ -1,0 +1,64 @@
+\chapter{Glossary}
+\label{app:glossary}
+
+\begin{description}[leftmargin=1.2em, font=\sffamily\bfseries, itemsep=3pt]
+  \item[ABD] Attiya--Bar-Noy--Dolev: a linearizable read/write register built from majority quorums.
+  \item[ACID] Atomicity, consistency, isolation, durability: the guarantees of database transactions.
+  \item[Anti-entropy] Background comparison and repair of replicas, often with Merkle trees.
+  \item[Asynchronous system] A model with no bounds on message delay or processing speed.
+  \item[Atomic commit] Agreement among participants on commit or abort, committing only if all vote yes.
+  \item[Availability zone] One or more data centres in a cloud region with independent power and networking.
+  \item[Backoff] Waiting increasingly long between retries; with \emph{jitter}, randomised.
+  \item[Byzantine fault] Arbitrary, possibly malicious, behaviour by a faulty process.
+  \item[CAP theorem] Under a network partition, a system can't be both linearizable and fully available.
+  \item[Causal consistency] Every process observes causally related operations in causal order.
+  \item[Chain replication] Replicas arranged in a line; writes enter at the head, reads served at the tail.
+  \item[Circuit breaker] A client-side mechanism that stops calling a failing dependency for a while.
+  \item[Consensus] Agreement on a single value among processes, despite failures.
+  \item[Consistent cut] A global snapshot that never includes a message receipt without its send.
+  \item[Consistent hashing] Mapping keys and nodes onto a ring so that membership changes move few keys.
+  \item[CRDT] Conflict-free replicated data type: a data structure whose replicas merge automatically.
+  \item[Erasure coding] Splitting data into fragments plus parity so any $k$ of $k+m$ fragments reconstruct it.
+  \item[Error budget] The allowed unreliability implied by an SLO, e.g.\ 0.1\% for 99.9\%.
+  \item[Eventual consistency] Replicas converge if updates stop; no guarantee about intermediate reads.
+  \item[Failure detector] A module that outputs suspected-crashed processes; may make mistakes.
+  \item[Fencing token] A monotonically increasing number used to reject actions by stale lock or lease holders.
+  \item[FLP] Fischer--Lynch--Paterson: no deterministic asynchronous consensus with one crash failure.
+  \item[Gossip] Protocols in which nodes exchange information with random peers, spreading it epidemically.
+  \item[GST] Global stabilisation time: in partial synchrony, the unknown time after which delays are bounded.
+  \item[Happened-before] Lamport's partial order of potential causality between events.
+  \item[Hedged request] Sending a duplicate request to another replica if the first is slow.
+  \item[HLC] Hybrid logical clock: a timestamp combining physical time and a logical counter.
+  \item[Idempotent] Having the same effect whether applied once or many times.
+  \item[Lamport clock] A counter-based logical clock consistent with happened-before.
+  \item[Lease] A time-limited grant of a right, such as leadership or a lock.
+  \item[Linearizability] Each operation appears to take effect atomically at a point within its real-time interval.
+  \item[Liveness] A property stating that something good eventually happens.
+  \item[LSM-tree] Log-structured merge tree: a write-optimised storage structure of sorted, merged files.
+  \item[Merkle tree] A tree of hashes allowing efficient comparison of large datasets.
+  \item[Metastable failure] A state in which a system stays overloaded after the trigger is removed, sustained by retries or backlogs.
+  \item[MVCC] Multi-version concurrency control: keeping multiple versions so readers don't block writers.
+  \item[Partial synchrony] A model in which timing bounds hold eventually, or exist but are unknown.
+  \item[Partition (network)] A failure separating nodes into groups that can't communicate.
+  \item[Partition (data)] A subset of data stored together; also called a shard.
+  \item[Paxos] Lamport's consensus algorithm using ballots and prepare/accept phases.
+  \item[PBFT] Practical Byzantine Fault Tolerance: a three-phase BFT replication protocol with $3f+1$ replicas.
+  \item[Quorum] A set of replicas whose agreement is required for an operation; quorums must intersect.
+  \item[Raft] An understandable consensus algorithm based on terms, leader election and log replication.
+  \item[Read repair] Updating stale replicas observed during a read.
+  \item[Safety] A property stating that nothing bad ever happens.
+  \item[Saga] A sequence of local transactions with compensating actions instead of a distributed transaction.
+  \item[Serializability] Transactions' outcome equals that of some serial order.
+  \item[Snapshot isolation] Each transaction reads a consistent snapshot; concurrent writes to the same item conflict.
+  \item[SLI / SLO / SLA] Service level indicator (measurement), objective (target), agreement (contract).
+  \item[Split brain] Two nodes simultaneously believing they are leader.
+  \item[State machine replication] Replicating a deterministic service by applying the same commands in the same order.
+  \item[Strict serializability] Serializability that also respects real-time order.
+  \item[Tail latency] High percentiles of the latency distribution (p99, p99.9).
+  \item[Term / epoch / ballot / view] A numbered period with at most one leader in a consensus protocol.
+  \item[TrueTime] Google's clock API returning an interval guaranteed to contain the true time.
+  \item[Two-phase commit (2PC)] Atomic commit protocol: collect votes, then announce the decision.
+  \item[Vector clock] A vector of per-process counters that captures causality exactly.
+  \item[Watermark] In stream processing, an assertion that no events earlier than a time are expected.
+  \item[Write skew] An anomaly where transactions read overlapping data and write different items, violating an invariant.
+\end{description}

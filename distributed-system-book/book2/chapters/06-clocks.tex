@@ -1,0 +1,116 @@
+\chapter{Physical Clocks}
+\label{ch:clocks}
+
+\epigraph{A man with a watch knows what time it is. A man with two watches is never sure.}{Segal's law}
+
+Physical time matters in distributed systems more often than theorists like to admit: for leases and timeouts, for log timestamps, for certificate expiry, for ordering events in databases. This chapter explains how computer clocks work, how they are synchronised, how badly they can misbehave, and how careful systems use them safely.
+
+\section{How computers keep time}
+
+A computer keeps time with a quartz crystal oscillator, which vibrates at a nominal frequency (often 32{,}768\,Hz for the real-time clock). Real crystals are imperfect: their frequency deviates from nominal by tens of parts per million (ppm), and the deviation changes with temperature and age. One ppm is about 86\,ms per day; a 50\,ppm crystal can drift by over 4 seconds a day.
+
+Operating systems expose two kinds of clock, and confusing them is a classic bug:
+\begin{description}[leftmargin=1.2em, style=nextline]
+  \item[Time-of-day (wall) clock] Returns the current date and time, e.g.\ seconds since 1 January 1970 UTC. It can jump backwards or forwards when synchronised, or when an administrator changes it.
+  \item[Monotonic clock] Returns time since some arbitrary point (often boot), guaranteed never to go backwards. Suitable for measuring durations and timeouts; meaningless to compare across machines.
+\end{description}
+
+\begin{pitfall}[Measuring durations with the wall clock]
+  Code that computes \texttt{elapsed = now() - start} using the wall clock can get a negative or wildly wrong answer if the clock is adjusted in between. Timeouts, rate limiters and leases must use a monotonic clock.
+\end{pitfall}
+
+\section{Synchronisation: NTP}
+
+The \term{Network Time Protocol}, designed by David Mills from 1985, synchronises clocks over the network. Time servers are arranged in \term{strata}: stratum 0 are reference clocks (atomic clocks, GPS receivers); stratum 1 servers are attached to them; stratum 2 servers synchronise from stratum 1; and so on.
+
+A client estimates its offset from a server with a four-timestamp exchange.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[yscale=0.9]
+    \node[font=\sffamily\small] at (0,0.4) {client}; \node[font=\sffamily\small] at (5,0.4) {server};
+    \draw[timeline] (0,0) -- (0,-3.4); \draw[timeline] (5,0) -- (5,-3.4);
+    \node[ev, label={left:\scriptsize $t_1$}] (a) at (0,-0.4) {};
+    \node[ev, label={right:\scriptsize $t_2$}] (b) at (5,-1.2) {};
+    \node[ev, label={right:\scriptsize $t_3$}] (c) at (5,-1.8) {};
+    \node[ev, label={left:\scriptsize $t_4$}] (d) at (0,-2.8) {};
+    \draw[msg] (a) -- (b); \draw[msg] (c) -- (d);
+  \end{tikzpicture}
+  \caption{NTP's exchange: $t_1,t_4$ are read on the client's clock; $t_2,t_3$ on the server's.}
+\end{figure}
+
+The round-trip network delay is $\delta = (t_4 - t_1) - (t_3 - t_2)$, and, assuming the delay is the same in each direction, the client's clock offset relative to the server is
+\begin{equation}
+  \theta = \frac{(t_2 - t_1) + (t_3 - t_4)}{2}.
+\end{equation}
+The assumption of symmetric delay is the weak point: if the outbound path takes 30\,ms and the return 10\,ms, the offset estimate is off by 10\,ms, and nothing in the exchange can reveal this. The error is bounded by $\delta/2$.
+
+\begin{worked}[Computing an NTP offset]
+  $t_1 = 100.000$, $t_2 = 100.070$, $t_3 = 100.071$, $t_4 = 100.041$ (seconds). Delay $\delta = 0.041 - 0.001 = 0.040$\,s. Offset $\theta = (0.070 + 0.030)/2 = 0.050$\,s: the client is about 50\,ms behind the server, with uncertainty up to $\pm20$\,ms.
+\end{worked}
+
+NTP clients query several servers, discard outliers, and adjust the clock gradually by \term{slewing} (running it slightly fast or slow) rather than stepping it, unless the offset is large. Over the internet, NTP typically achieves accuracy of a few to tens of milliseconds; within a well-run data centre, under a millisecond.
+
+\section{Better synchronisation}
+
+\paragraph{PTP.} The Precision Time Protocol (IEEE 1588) uses hardware timestamping in network cards and switches to remove software delays, and switches that correct for their own queueing delay. It achieves sub-microsecond accuracy on suitable networks and is used in finance, telecoms and increasingly in cloud data centres.
+
+\paragraph{Cloud time services.} Major cloud providers now offer highly accurate time to their customers' machines. AWS's Time Sync Service, for instance, uses satellite-connected reference clocks in each region and, on supported instance types, provides microsecond-level accuracy along with a measured error bound.
+
+\paragraph{Clock-bound APIs.} The key innovation, popularised by Google's TrueTime, is to report not just the time but the \emph{uncertainty}. An API returns an interval $[\textit{earliest}, \textit{latest}]$ guaranteed to contain the true time. Systems can then reason about uncertainty explicitly instead of hoping it's small.
+
+\section{What goes wrong}
+
+\begin{itemize}
+  \item \textbf{Drift between synchronisations}, especially if the NTP server is unreachable for hours.
+  \item \textbf{Steps backwards} when the clock is corrected. A database that orders writes by wall-clock timestamp may then accept a later write with an earlier timestamp.
+  \item \textbf{Leap seconds}. To keep UTC aligned with the Earth's rotation, a second was occasionally inserted (23:59:60). Software has handled this badly: on 30 June 2012, a leap second triggered a Linux kernel bug that sent many Java and MySQL processes into CPU-spinning loops, disrupting several large websites. Google and others now ``smear'' leap seconds, slowing clocks slightly over many hours. In 2022 the General Conference on Weights and Measures voted to stop adding leap seconds by 2035.
+  \item \textbf{Process pauses}. A process reads the clock, then is paused for 10 seconds by a garbage collector or a virtual machine migration, then acts on the stale reading. From the process's perspective, no time passed.
+  \item \textbf{Misconfiguration and bad time sources}. A GPS receiver bug or a misconfigured server can feed wrong time to a whole fleet.
+\end{itemize}
+
+\section{Leases: using time safely}
+
+A \term{lease} is a lock with an expiry time. A node granted a lease for 10 seconds can act as leader until it expires, without asking anyone. Leases are how many systems avoid a round of consensus for every read: the leader holds a lease and answers reads locally, confident that no other node can be leader during the lease.
+
+Leases depend on clocks in a subtle way. They don't require synchronised clocks, but they do require bounded \emph{rate} differences: if the lease holder's clock runs slow relative to the grantor's, the holder may believe its lease is still valid after the grantor has given it to someone else. And process pauses can break leases entirely.
+
+\begin{worked}[A lease broken by a pause]
+  Node A acquires a 10-second lease at its local time 0. At time 9.5, A checks: lease still valid. It begins writing to storage, but is paused for 15 seconds by garbage collection before the write is sent. Meanwhile the lease expired at time 10, and node B acquired it at time 11 and started writing. At time 24.5 A resumes and sends its write, believing it still holds the lease. Two writers.
+\end{worked}
+
+The standard fix is a \term{fencing token}: each time the lease is granted, the grantor issues a strictly increasing number. The holder includes the token with every write, and the storage service rejects any write with a token lower than one it has already seen. In the example, B's token is 34 and A's is 33; A's late write is rejected. Fencing moves the safety check to the resource being protected, where it doesn't depend on anyone's clock.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[yscale=0.8]
+    \foreach \y/\n in {0/A, -1.3/B, -2.6/storage} { \node[font=\sffamily\small, anchor=east] at (-0.2,\y) {\n}; \draw[timeline] (0,\y) -- (9.5,\y); }
+    \draw[line width=4pt, accent!30] (0.3,0) -- (3.3,0) node[midway, above=2pt, font=\scriptsize\sffamily, ink]{lease, token 33};
+    \draw[decorate, decoration={zigzag, amplitude=1.5pt, segment length=4pt}, accent] (3.0,0) -- (7.2,0);
+    \node[font=\scriptsize\sffamily, accent, above] at (5.2,0.1) {GC pause};
+    \draw[line width=4pt, accent2!30] (3.7,-1.3) -- (8.5,-1.3) node[midway, above=2pt, font=\scriptsize\sffamily, ink]{lease, token 34};
+    \draw[msg] (4.4,-1.3) -- node[right, font=\scriptsize\sffamily]{write, 34: ok} (4.9,-2.6);
+    \draw[msg, accent] (7.2,0) -- (8.0,-2.6) node[below, font=\scriptsize\sffamily, accent]{write, 33: rejected};
+  \end{tikzpicture}
+  \caption{Fencing tokens protect storage from a writer whose lease expired during a pause.}
+\end{figure}
+
+\begin{keyidea}[Clocks for performance, not for correctness]
+  A good rule: use physical time to make things fast (leases, timeouts, caching) but don't let correctness depend on clocks being synchronised, unless the system measures and bounds clock error explicitly, as TrueTime does.
+\end{keyidea}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Quartz clocks drift by tens of ppm; use monotonic clocks for durations and wall clocks only for dates.
+    \item NTP estimates offset from four timestamps, with error bounded by half the round-trip delay; PTP and cloud time services do much better.
+    \item Clocks step, leap seconds cause bugs, and process pauses make clock readings stale.
+    \item Leases use time to avoid coordination; fencing tokens keep them safe despite pauses and drift.
+    \item Clock-bound APIs that report uncertainty let systems use time rigorously.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item A clock drifts at 20\,ppm. How far can it drift in a day? If two such clocks drift in opposite directions and synchronise every 15 minutes, what is the worst-case disagreement just before synchronisation?
+  \item NTP timestamps: $t_1=50.000$, $t_2=50.120$, $t_3=50.122$, $t_4=50.062$. Compute the delay and offset.
+  \item Explain why a fencing token must be checked by the storage service rather than by the lease holder.
+\end{exercises}

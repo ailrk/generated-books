@@ -1,0 +1,64 @@
+\chapter{Curry--Howard Extended: Classical, Linear and Modal}
+\label{ch:ch3}
+
+\epigraph{Every logic is a type system, and every type system is a logic, if only we look hard enough.}{A working hypothesis of the field}
+
+The original Curry--Howard correspondence relates intuitionistic propositional logic to the simply typed lambda calculus. Since 1990 it has been extended to nearly every logic of interest, each extension giving a computational interpretation to a logical principle. This chapter surveys classical logic and control, linear logic and resources, modal logics and staging, distribution and security, and realisability.
+
+\section{Classical logic and control}
+
+Griffin (1990) observed that Felleisen's control operator $\mathcal{C}$ can be typed as $\lnot\lnot A\to A$, provided the type system is adjusted so that the top-level continuation has type $\lnot A$. Under this typing, CPS translation is the double-negation translation, and classical proofs compute with continuations.
+
+\paragraph{$\lambda\mu$-calculus.} Parigot (1992) extended $\lambda$ with \term{named terms} $[\alpha]t$ and $\mu$-abstraction $\mu\alpha.c$, which binds a continuation variable:
+\[
+  (\mu\alpha.c)\,u \;\leadsto\; \mu\beta.\,c[[\beta](w\,u)/[\alpha]w] \qquad\text{(structural reduction)}
+\]
+$\lambda\mu$ corresponds to classical natural deduction with multiple conclusions; it is confluent and strongly normalising when typed. Peirce's law is $\lambda f.\,\mu\alpha.[\alpha](f\,(\lambda x.\mu\beta.[\alpha]x))$.
+
+\paragraph{Duality and $\bar\lambda\mu\tilde\mu$.} Curien and Herbelin (2000) gave LK a calculus in which terms and contexts are dual and $\mu$ (bind continuation) and $\tilde\mu$ (bind value) form a critical pair, resolved by choosing call-by-value or call-by-name. This explains why classical logic has no unique computational content: the two evaluation orders give two different (but dual) interpretations.
+
+\paragraph{Extracting witnesses.} Classical proofs of $\Sigma^0_1$ statements ($\exists n.\,P(n)$ with decidable $P$) still yield witnesses, via Friedman's A-translation (1978) or control operators: the program may ``backtrack'' over guesses. Krivine's \term{classical realisability} (2001--) interprets ZF-style axioms, including dependent choice, as programs for an extended Krivine machine with instructions like call/cc and clock, and has produced surprising models of set theory.
+
+\section{Linear logic and resources}
+
+Under Curry--Howard, intuitionistic linear logic is a linear lambda calculus (\cref{ch:substructural}); classical linear logic, with its involutive negation, corresponds to concurrent processes: Abramsky's ``Computational interpretations of linear logic'' (1993), and the session-type interpretations of Caires and Pfenning (2010) and Wadler (2012), in which proofs are $\pi$-calculus processes and cut reduction is communication. Differential linear logic (Ehrhard and Regnier, 2003--06) adds a differentiation rule, giving a logical account of differentiation and of the Taylor expansion of $\lambda$-terms.
+
+\section{Modal logic}
+
+\paragraph{S4 and staging.} Davies and Pfenning (1996, 2001) showed that intuitionistic S4 with $\Box A$ (``$A$ is valid'') corresponds to staged computation: $\Box A$ is the type of closed code that computes an $A$, introduced by quotation (only with no free run-time variables) and eliminated by running or splicing. Linear-time temporal logic's $\bigcirc A$ (``next'') corresponds to \term{multi-stage programming} with open code (Davies 1996; MetaML, Taha and Sheard 1997). Contextual modal type theory (Nanevski, Pfenning and Pientka, 2008) adds code with free variables declared in its type, underlying Beluga's support for HOAS metatheory.
+
+\paragraph{Lax logic and monads.} Benton, Bierman and de Paiva (1998) and Pfenning and Davies (2001) identified Moggi's monadic metalanguage with lax logic, whose modality $\bigcirc A$ (``$A$ holds under some constraint'') is a possibility-like modality. Monadic effects are the computational content of a modal logic.
+
+\paragraph{Distribution and locality.} Murphy, Crary, Harper and Pfenning's Lambda 5 (2004) uses modal logic S5 with worlds as network locations: $A@w$ is a value available at $w$, $\Box A$ a value available everywhere (mobile code). ML5 and later choreographic languages build on this.
+
+\paragraph{Security.} The Dependency Core Calculus (Abadi, Banerjee, Heintze and Riecke, 1999) uses a family of monads indexed by security levels to unify information flow, binding-time analysis, slicing and call tracking as dependency analyses; noninterference follows from parametricity. Authorization logics (Abadi, Garg and Pfenning) use $\mathit{says}$ modalities.
+
+\paragraph{Guarded recursion.} The ``later'' modality $\triangleright$ (\cref{ch:coind}) corresponds to guarded recursion; its logic is a provability logic (L\"ob's axiom $\Box(\Box A\to A)\to\Box A$, from G\"odel--L\"ob logic GL).
+
+\paragraph{Modal dependent type theories.} Recent work generalises these to dependent types and many modes: Gratzer, Kavvos, Nuyts and Birkedal's MTT (2020), with applications to guarded, parametric and cohesive type theory, and Fitch-style modal calculi.
+
+\section{Realisability}
+
+Kleene's \term{realisability} (1945) interprets intuitionistic arithmetic by saying a number (code of a program) realises a formula: $e$ realises $A\to B$ if for every $a$ realising $A$, $e(a)$ halts and realises $B$. Realisability is Curry--Howard on the semantic side: programs need not be typed, just behave correctly. Variants:
+\begin{itemize}
+  \item Kreisel's modified realisability, the basis of program extraction from proofs (Minlog, Nuprl, Rocq's extraction).
+  \item Realisability toposes (Hyland's effective topos, 1982), in which all functions $\Nat\to\Nat$ are computable and Church's thesis is an internal axiom.
+  \item Realisability models of type theory, used to prove consistency of axioms (e.g.\ Markov's principle, Church's thesis) and to model impredicativity.
+  \item Classical realisability (Krivine), above.
+\end{itemize}
+
+\section{Program extraction}
+
+Constructive proofs can be turned into programs: from a proof of $\forall x.\exists y.\,R(x,y)$, extract $f$ with $\forall x.\,R(x,f(x))$. Rocq's extraction (Paulin-Mohring and Letouzey) erases $\ty{Prop}$ and produces OCaml or Haskell; CompCert's executable compiler is extracted this way. Nuprl (Constable et al., 1986) pioneered ``proofs as programs'' in this sense. Issues include efficiency (proofs by induction give inefficient algorithms unless written carefully) and the trust placed in the extraction mechanism, now addressed by verified extraction in MetaRocq (Forster, Sozeau and Tabareau, 2024).
+
+\begin{keyidea}
+  Each logical principle has a computational shadow: excluded middle is control; linearity is resource discipline and communication; necessity is closed code; possibility is effects; L\"ob's rule is guarded recursion. Curry--Howard is not one correspondence but a method for finding them.
+\end{keyidea}
+
+\begin{exercises}
+  \item Write the $\lambda\mu$ term for $\lnot\lnot A\to A$ and reduce it applied to a term of type $\lnot\lnot A$ built from a value of type $A$.
+  \item Show that the CBV CPS translation of $\kw{callcc}$ has the type of Peirce's law translated by double negation.
+  \item Give typing rules for $\Box$ in the Davies--Pfenning dual-context style and explain why the introduction rule requires an empty linear context.
+  \item Show that the Kleene realisability interpretation validates Markov's principle but not excluded middle.
+  \item Extract a program from a constructive proof that every natural number is even or odd.
+\end{exercises}

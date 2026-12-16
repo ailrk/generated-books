@@ -1,0 +1,103 @@
+\chapter{Specification and Reasoning}
+\label{ch:spec}
+
+\epigraph{If you're thinking without writing, you only think you're thinking.}{Leslie Lamport}
+
+A distributed algorithm is correct only relative to a specification. This chapter develops the vocabulary for writing specifications (safety, liveness, fairness, refinement), the main techniques for proving algorithms correct (invariants, simulation relations), and the precise definitions of linearizability and its relatives that underpin everything about replicated objects.
+
+\section{Properties as sets of behaviours}
+
+Let $\Sigma$ be a set of states. A \term{behaviour} is an infinite sequence $\sigma = s_0 s_1 s_2 \ldots \in \Sigma^\omega$. A \term{property} is a set of behaviours. A system \emph{satisfies} property $P$ if every behaviour it can produce is in $P$.
+
+\begin{definition}[Safety]
+  $P$ is a \term{safety property} if for every $\sigma \notin P$ there is a finite prefix $\sigma_{\le i}$ such that no extension of it is in $P$. (Once violated, irremediably violated.)
+\end{definition}
+
+\begin{definition}[Liveness]
+  $P$ is a \term{liveness property} if every finite sequence has some extension in $P$. (It's never too late.)
+\end{definition}
+
+\begin{theorem}[Alpern and Schneider, 1985]
+  Every property is the intersection of a safety property and a liveness property.
+\end{theorem}
+
+\begin{proof}[Proof sketch]
+  Give $\Sigma^\omega$ the topology in which basic open sets are all extensions of a finite prefix. Safety properties are exactly the closed sets; liveness properties are exactly the dense sets. Every set $P$ equals $\overline{P} \cap (P \cup (\Sigma^\omega \setminus \overline{P}))$, where $\overline{P}$ is the closure (safety) and the second set is dense (liveness).
+\end{proof}
+
+This decomposition matters methodologically. Safety is proved with \emph{invariants}; liveness with \emph{well-founded} arguments (variant functions that decrease) under \emph{fairness} assumptions.
+
+\section{Invariants}
+
+An \term{invariant} is a state predicate true in every reachable state. To prove $I$ invariant, it suffices that $I$ holds initially and is preserved by every transition. But the property you care about is rarely \emph{inductive} (preserved by every transition from \emph{every} state satisfying it, reachable or not). The art is to strengthen it to an inductive invariant.
+
+\begin{worked}[An inductive invariant for Paxos]
+  The safety property ``at most one value is chosen'' is not inductive by itself. Lamport's proof uses a strengthening: for every ballot $b$ and value $v$, if a proposer has sent \textsc{Accept}$(b, v)$, then for every ballot $b' < b$, no value other than $v$ is or can still be chosen at $b'$. ``Can still be chosen'' is defined as: there is a majority of acceptors, each of which has either accepted $v$ at $b'$ or not yet promised any ballot higher than $b'$. Together with simple invariants about acceptor state, this is inductive, and implies the safety property. Finding such invariants is the core intellectual work of protocol verification; recent research automates it (\cref{ch:verification}).
+\end{worked}
+
+\section{Fairness and liveness}
+
+Liveness proofs need assumptions about which transitions eventually happen.
+\begin{description}[leftmargin=1.2em, style=nextline]
+  \item[Weak fairness] If an action is continuously enabled from some point on, it eventually occurs.
+  \item[Strong fairness] If an action is enabled infinitely often, it eventually occurs.
+\end{description}
+``Every message is eventually delivered'' is a weak fairness condition on the delivery action. In partial synchrony, liveness proofs typically argue: after GST, once a correct leader is elected and its timer exceeds the actual message delay, a decision follows within a bounded number of message delays.
+
+\section{Refinement}
+
+A specification is often given as an abstract state machine, and an implementation as a more detailed one. The implementation is correct if it \term{refines} the specification: every externally visible behaviour of the implementation is a behaviour of the spec.
+
+\begin{definition}[Refinement mapping]
+  A \term{refinement mapping} $f$ from implementation states to specification states satisfies: $f$ maps initial states to initial states, and every implementation step maps to either a specification step or a stuttering step (no change in the specification state), and preserves externally visible variables.
+\end{definition}
+
+Abadi and Lamport (1991) showed that refinement mappings always exist if one may add \term{history} and \term{prophecy} variables to the implementation, auxiliary variables that record the past or ``guess'' the future without affecting behaviour. Prophecy variables are needed, for example, to prove linearizability of objects whose linearization point depends on future events.
+
+\paragraph{TLA.} Lamport's Temporal Logic of Actions writes a specification as $\textit{Init} \land \Box[\textit{Next}]_{\textit{vars}} \land \textit{Fairness}$: an initial predicate, a next-state relation that every step satisfies (allowing stuttering), and fairness conditions. Implementation refines specification if $\textit{Impl} \Rightarrow \textit{Spec}$ under a substitution of specification variables by expressions over implementation variables. TLA$^+$ adds set theory and modules, and is supported by the TLC model checker and the TLAPS proof system.
+
+\section{Linearizability, formally}
+
+Let a \term{history} $H$ be a finite sequence of invocation and response events, each tagged with a process and an object. A response \emph{matches} the preceding invocation by the same process on the same object. An invocation without a matching response is \emph{pending}. $H$ induces a partial order $<_H$: $op_1 <_H op_2$ if $op_1$'s response precedes $op_2$'s invocation.
+
+\begin{definition}[Linearizability; Herlihy and Wing 1990]
+  $H$ is \term{linearizable} if it can be extended by appending responses to some pending invocations and removing the rest, yielding $H'$, such that there is a sequential history $S$ with: (1) $S$ contains the same operations and responses as $H'$; (2) $<_{H'} \subseteq <_S$; (3) $S$ is legal for each object's sequential specification.
+\end{definition}
+
+\begin{theorem}[Locality]
+  $H$ is linearizable if and only if for every object $x$, the subhistory $H|_x$ is linearizable.
+\end{theorem}
+
+Locality fails for sequential consistency and serializability, which is one reason linearizability is so convenient for modular reasoning.
+
+\paragraph{Strong linearizability.} Golab, Higham and Woelfel (2011) observed that linearizability is not enough for randomised algorithms: an adversary that can see the future linearization choices can manipulate outcomes. \term{Strong linearizability} requires that linearization points be chosen online, as a prefix-preserving function of the execution. ABD registers are linearizable but not strongly linearizable, and there are randomised algorithms whose probabilistic guarantees break when atomic registers are replaced by merely linearizable implementations.
+
+\section{Abstract specifications of replication}
+
+A cleaner way to specify replicated services, popular in the consistency literature (Burckhardt's \emph{Principles of Eventual Consistency}, 2014; Viotti and Vukoli\'c's survey, 2016), is \term{axiomatic}: an execution is described by a set of operations with relations among them:
+\begin{itemize}
+  \item \textbf{rb} (returns-before): real-time order;
+  \item \textbf{so} (session order): order within a client session;
+  \item \textbf{vis} (visibility): $a \xrightarrow{\text{vis}} b$ if $a$'s effect was visible to $b$;
+  \item \textbf{ar} (arbitration): a total order used to resolve conflicts.
+\end{itemize}
+Consistency models become axioms on these relations, and the return value of each operation is determined by a specification function of the operations visible to it, ordered by arbitration. For example: \emph{causal visibility} requires $(\text{so} \cup \text{vis})^+ \subseteq \text{vis}$; \emph{linearizability} requires $\text{rb} \subseteq \text{ar}$ and that vis equals ar restricted to preceding operations. \Cref{ch:consistency} develops this framework.
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Properties are sets of behaviours; every property is safety $\cap$ liveness (Alpern--Schneider), via a topological argument.
+    \item Safety is proved by inductive invariants, which usually require strengthening the property of interest.
+    \item Liveness needs fairness assumptions; in partial synchrony, arguments start after GST.
+    \item Refinement mappings, with history and prophecy variables, prove that implementations meet specifications; TLA formalises this.
+    \item Linearizability is local; strong linearizability matters for randomised algorithms; axiomatic frameworks specify replicated data types.
+  \end{itemize}
+\end{summarybox}
+
+\section*{Research directions}
+Automatic inference of inductive invariants for parameterised protocols; compositional refinement for systems built from many verified components; specification languages that engineers will actually adopt; connecting axiomatic consistency specifications to implementations by proof.
+
+\begin{exercises}
+  \item Show that ``every request eventually gets a response, and no response is ever wrong'' is the intersection of a safety and a liveness property, identifying each.
+  \item Give a history on two registers in which each per-register subhistory is sequentially consistent, but the whole history is not. Why does this not contradict locality of linearizability?
+  \item Write a TLA$^+$-style specification ($\textit{Init}$, $\textit{Next}$) for a single-decree consensus object, and state the refinement condition for Paxos.
+\end{exercises}

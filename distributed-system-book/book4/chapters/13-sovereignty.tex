@@ -1,0 +1,68 @@
+\chapter{Data Sovereignty}
+\label{ch:sovereignty}
+
+\epigraph{Data is a strategic asset, and the question of who controls it is a question of power.}{Paraphrasing European policy debates, 2020s}
+
+Where data is stored, and whose laws apply to it, has become one of the central political questions of the cloud era. This chapter traces the conflict between global cloud architectures and national jurisdiction: European privacy law and its clashes with US surveillance law, the US CLOUD Act, data localisation around the world, and the rise of ``sovereign cloud.''
+
+\section{The problem}
+
+A distributed system wants to place data wherever it is most efficient: replicate it across regions, process it near users, back it up far away. Law is territorial. When data about a German citizen, held by a US company, is stored in Ireland and backed up in the Netherlands, which laws apply, and which governments can demand access? Different answers to that question have produced two decades of legal conflict.
+
+\section{GDPR and international transfers}
+
+The EU's General Data Protection Regulation (GDPR), applying since May 2018, restricts transfers of personal data outside the European Economic Area unless the destination offers ``essentially equivalent'' protection. Transfers to the US have been the main battleground:
+\begin{itemize}
+  \item \textbf{Safe Harbor} (2000) was invalidated by the EU Court of Justice in 2015 in \emph{Schrems I}, following a complaint by the Austrian activist Max Schrems after Edward Snowden's 2013 revelations about US surveillance.
+  \item \textbf{Privacy Shield} (2016) was invalidated in July 2020 in \emph{Schrems II}: the court found US surveillance law (notably FISA Section 702 and Executive Order 12333) lacked proportionality and effective redress for Europeans. Companies were left relying on standard contractual clauses plus case-by-case ``transfer impact assessments.''
+  \item \textbf{The EU--US Data Privacy Framework} (July 2023), based on a US executive order adding safeguards and a redress mechanism, restored a legal basis for transfers. In September 2025, the EU General Court dismissed a challenge to it (the \emph{Latombe} case), though further appeals and challenges remained possible, and its durability depends on US executive policy that can change.
+\end{itemize}
+In 2023 Ireland's data protection authority fined Meta EUR~1.2 billion for transfers under standard contractual clauses, the largest GDPR fine to that date.
+
+\section{The CLOUD Act}
+
+The US Clarifying Lawful Overseas Use of Data (CLOUD) Act of 2018 resolved a dispute in which Microsoft had resisted a US warrant for emails stored in Ireland. It provides that US providers must disclose data in their ``possession, custody, or control'' regardless of where it is stored, subject to some procedures, and enables executive agreements with other countries (the UK and Australia signed such agreements). For Europeans, the CLOUD Act crystallised a concern: storing data in an EU data centre doesn't remove it from US jurisdiction if the provider is American. US providers point out that requests for enterprise customers' data are rare and that they challenge overbroad requests, but the legal possibility remains.
+
+\section{Data localisation around the world}
+
+Many countries require some categories of data to stay within their borders:
+\begin{itemize}
+  \item \textbf{China}: broad localisation for ``important data'' and personal information, with security reviews for cross-border transfers (relaxed somewhat in 2024 rules).
+  \item \textbf{Russia}: personal data of Russian citizens must be stored in Russia (since 2015).
+  \item \textbf{India}: payment data localisation (2018); the 2023 data protection act allows transfers except to countries the government restricts.
+  \item \textbf{Indonesia, Vietnam, Saudi Arabia, Turkey} and others: localisation for government, financial or various categories of data.
+\end{itemize}
+Localisation is motivated by privacy, law enforcement access, national security and industrial policy. Its costs are real: higher prices, fewer providers, and reduced resilience when data can't be replicated across borders (\cref{ch:world}).
+
+\section{Sovereign cloud}
+
+``Sovereign cloud'' means different things to different people, from data residency (data stays in the country) through operational sovereignty (only local, vetted staff can operate the system) to legal sovereignty (the provider isn't subject to foreign law) and technological sovereignty (the technology itself is domestically controlled). Europe has moved up this ladder:
+
+\begin{description}[leftmargin=1.2em, style=nextline]
+  \item[National certifications] France's SecNumCloud requires, among other things, immunity from non-EU law, which in practice excludes US providers operating directly; US providers partner with French companies (Google with Thales in S3NS; Microsoft with Orange and Capgemini in Bleu) to offer certified services.
+  \item[EU cybersecurity certification] A proposed EU Cloud Services certification scheme (EUCS) was long stalled by disagreement over whether to include sovereignty requirements.
+  \item[Provider offerings] AWS's European Sovereign Cloud (generally available January 2026; first region in Brandenburg; operated by EU residents under a separate EU entity, with a commitment of about EUR~7.8 billion), Microsoft's EU Data Boundary and sovereign cloud offerings, and Google's partner-operated sovereign clouds.
+  \item[The Cloud and AI Development Act] Proposed by the European Commission in June 2026, it would establish a harmonised definition of sovereign cloud and AI services and criteria for public-sector procurement, alongside measures to triple EU data-centre capacity by 2030. Law firms advising clients expected it to force non-EU providers to choose between fully separated EU subsidiaries, sovereign architectures, or exclusion from the most sensitive public-sector segments. It was still in the legislative process at the end of 2026.
+\end{description}
+
+\begin{intuition}[Sovereignty is a distributed-systems problem too]
+  A truly sovereign cloud must be operable without the parent company: its control plane, identity system, software updates, key management and support must all work if cut off from the global system. That's a partition-tolerance requirement at the organisational level. The harder question is the supply chain beneath: hardware, chips and much of the software still come from abroad.
+\end{intuition}
+
+\section{Encryption and control}
+
+Technical measures can reduce reliance on legal promises. With \term{customer-managed keys} held in hardware security modules the provider can't access, or with \term{confidential computing} (Book~II), the provider may be technically unable to read data even if compelled. Regulators and courts have given these measures some weight in transfer assessments, but debate continues over whether a provider that runs the code processing decrypted data can ever be fully excluded.
+
+\section{Costs and trade-offs}
+
+Sovereignty requirements fragment the market, raise costs (separate infrastructure, local staff, duplicated engineering), may delay access to new services (sovereign clouds often launch with fewer services), and reduce the pooled redundancy that makes clouds resilient. Supporters argue these are the price of strategic autonomy and of credible privacy protection. Critics argue that sovereignty labels can be used to protect domestic providers from competition without improving security. The balance struck will shape the cloud market in Europe and elsewhere through the 2030s.
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Global distributed architectures clash with territorial law.
+    \item EU--US transfer frameworks were struck down twice (Schrems I and II); the 2023 Data Privacy Framework survived a 2025 challenge but rests on changeable US policy.
+    \item The CLOUD Act reaches data controlled by US providers wherever it's stored.
+    \item Many countries localise data; sovereignty ranges from residency to legal and technological control.
+    \item Europe's certifications, provider sovereign offerings and the proposed Cloud and AI Development Act push toward sovereign clouds, at real cost to integration and resilience.
+  \end{itemize}
+\end{summarybox}

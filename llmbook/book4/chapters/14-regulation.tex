@@ -1,0 +1,71 @@
+\chapter{Regulation Around the World}
+\label{ch:regulation}
+
+\epigraph{The question is not whether to regulate AI, but how.}{A common refrain at international summits}
+
+\section{Why AI is hard to regulate}
+
+AI regulation is difficult for structural reasons. The technology changes faster than laws are written. A single model can be used for countless purposes, good and bad. Its risks range from immediate harms (fraud, discrimination, privacy violations, misinformation) to speculative but potentially catastrophic ones (biological or cyber weapons uplift, loss of control over autonomous systems). And regulators face strong economic and geopolitical pressure not to slow down their own country's industry. Different jurisdictions have balanced these pressures very differently.
+
+\section{The European Union: rules first}
+
+The \textbf{EU AI Act}, adopted in 2024 and in force from August 2024, is the world's most comprehensive AI law. It sorts AI uses by risk:
+\begin{itemize}
+  \item \textbf{Unacceptable risk} (banned from February 2025): social scoring by governments, manipulative systems that exploit vulnerabilities, most real-time facial recognition in public spaces by police, and similar.
+  \item \textbf{High risk}: AI used in hiring, credit, education, critical infrastructure, law enforcement and medical devices, subject to requirements for risk management, data quality, documentation and human oversight.
+  \item \textbf{Limited risk}: transparency duties, such as telling people they're talking to a chatbot and labelling deepfakes.
+  \item \textbf{General-purpose AI models} (GPAI), meaning foundation models, face obligations from August 2025: technical documentation, copyright policies and training-data summaries, with extra duties (evaluations, incident reporting, cybersecurity) for models posing ``systemic risk.'' A voluntary Code of Practice, finalised in July 2025, offers a way to show compliance; the Commission gains fining powers over GPAI providers from August 2026.
+\end{itemize}
+
+Under pressure from industry and some member states, the Commission proposed a ``Digital Omnibus'' in November 2025 to simplify the rules and delay the high-risk obligations, which under a provisional agreement would apply from December 2027 (stand-alone systems) and August 2028 (systems embedded in products). Europe's challenge is to show that strong rules and a competitive industry can coexist.
+
+\section{The United States: federal versus state}
+
+The US has no comprehensive federal AI law. Policy has moved mainly through executive action and the states.
+
+\begin{itemize}
+  \item \textbf{October 2023}: President Biden's executive order on AI required developers of the largest models to report safety-test results to the government, among many other measures.
+  \item \textbf{January 2025}: President Trump revoked that order, and in July 2025 released an ``AI Action Plan'' emphasising deregulation, infrastructure building, energy, and exporting the ``American AI stack.''
+  \item \textbf{States} filled the gap. Colorado passed an AI anti-discrimination law (2024). California's governor vetoed a sweeping frontier-AI safety bill (SB~1047) in 2024 but signed a narrower transparency law for frontier developers (SB~53) in September 2025, requiring published safety frameworks and incident reporting. New York and other states passed their own measures. More than a thousand AI bills were introduced in state legislatures in 2025.
+  \item \textbf{Preemption fight}: the industry and the administration pushed to stop states from regulating AI, arguing a patchwork of 50 regimes would hamper competition with China. An attempted ten-year moratorium on state AI laws was stripped from a 2025 budget bill by the Senate, 99 to 1. A December 2025 executive order directed federal challenges to state AI laws and tied some federal funding to states' regulatory choices. In 2026 a federal framework proposal including a temporary preemption of state laws was under debate in Congress.
+\end{itemize}
+
+\section{China: early, specific, state-centred}
+
+China moved early with targeted rules: on recommendation algorithms (2022), ``deep synthesis'' or deepfakes (2023), and generative AI services (interim measures in force from August 2023). Public-facing generative AI services must register, pass security assessments, avoid content that threatens state power or social stability, and label AI-generated content (strengthened labelling rules took effect in September 2025). The system combines industrial promotion with tight information control, and it lets regulators intervene quickly.
+
+\section{The United Kingdom and international efforts}
+
+The UK chose a ``pro-innovation'' approach, relying on existing regulators rather than a single AI law, and hosted the first global \textbf{AI Safety Summit} at Bletchley Park in November 2023, where 28 countries including the US and China signed a declaration on frontier AI risks. It created the first government \textbf{AI Safety Institute} (renamed the AI Security Institute in 2025) to test frontier models before release; the US, Japan, Singapore, Canada and others created similar bodies, and the US reorganised its institute in 2025 as the Center for AI Standards and Innovation. Follow-up summits in Seoul (2024) and Paris (2025) shifted emphasis from safety toward investment and ``action.'' The OECD, the G7's Hiroshima Process and the United Nations have produced principles and advisory bodies, but no binding global treaty governs frontier AI.
+
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[c/.style={draw=ink!40, rounded corners=2pt, minimum width=3.5cm, minimum height=2.6cm, align=center, text width=3.2cm, font=\sffamily\scriptsize}]
+    \node[c, fill=bluebox] at (0,0) {\textbf{European Union}\\[3pt]comprehensive law\\risk tiers \& bans\\duties for foundation models\\(parts delayed)};
+    \node[c, fill=paperbox] at (3.9,0) {\textbf{United States}\\[3pt]no federal AI law\\executive orders\\active state laws\\preemption fight};
+    \node[c, fill=accent!12] at (7.8,0) {\textbf{China}\\[3pt]early, specific rules\\registration \& security review\\content controls, labelling\\strong state support};
+  \end{tikzpicture}
+  \caption{Three broad models of AI governance as of 2026.}
+\end{figure}
+\section{Copyright and liability}
+
+Two legal questions cut across all jurisdictions:
+\begin{itemize}
+  \item \textbf{Copyright}: is training on copyrighted works without permission lawful? In the US, early 2025 rulings suggested training on lawfully obtained books could be fair use but downloading pirated copies was not, and one major case against Anthropic settled for a reported \$1.5 billion. The EU requires respect for rights holders' opt-outs. Japan permits most training uses. Licensing deals between AI companies and publishers multiplied.
+  \item \textbf{Liability}: who is responsible when an AI system causes harm? The developer, the deployer, or the user? Lawsuits over chatbot interactions with vulnerable users, including minors, led to new state laws on AI companions and to age-assurance measures in 2025--2026.
+\end{itemize}
+
+\begin{keyidea}
+  Three broad models have emerged: the EU's comprehensive, risk-based rulebook; China's targeted, state-centred control; and the US's light-touch federal approach with active, contested state lawmaking. International coordination exists mainly as voluntary commitments and testing institutes.
+\end{keyidea}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item The EU AI Act bans some uses, regulates high-risk ones, and sets duties for foundation models, with parts now delayed.
+    \item The US relies on executive orders and state laws, with a fierce fight over federal preemption.
+    \item China regulates early and specifically, combining promotion with information control.
+    \item Safety institutes and summits provide international coordination, without binding treaties.
+    \item Copyright and liability are being settled case by case.
+  \end{itemize}
+\end{summarybox}

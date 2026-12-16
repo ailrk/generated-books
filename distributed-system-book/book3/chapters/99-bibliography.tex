@@ -1,0 +1,119 @@
+\chapter{Annotated Bibliography}
+\begin{sloppypar}\raggedright
+
+Papers marked $\star$ are recommended first reads for each area.
+
+\subsection*{Books}
+\begin{itemize}[leftmargin=1.2em]
+  \item[$\star$] N. Lynch, \emph{Distributed Algorithms}, 1996. The rigorous reference for models, impossibility and algorithms.
+  \item H. Attiya and J. Welch, \emph{Distributed Computing}, 2nd ed., 2004. Excellent on simulations and lower bounds.
+  \item[$\star$] C. Cachin, R. Guerraoui, L. Rodrigues, \emph{Introduction to Reliable and Secure Distributed Programming}, 2nd ed., 2011. Modular abstractions, crash and Byzantine.
+  \item M. Herlihy, N. Shavit, V. Luchangco, M. Spear, \emph{The Art of Multiprocessor Programming}, 2nd ed., 2020. Shared-memory theory and practice.
+  \item M. Herlihy, D. Kozlov, S. Rajsbaum, \emph{Distributed Computing Through Combinatorial Topology}, 2013.
+  \item R. Fagin, J. Halpern, Y. Moses, M. Vardi, \emph{Reasoning About Knowledge}, 1995.
+  \item P. Bernstein, V. Hadzilacos, N. Goodman, \emph{Concurrency Control and Recovery in Database Systems}, 1987 (free online). Classical serializability theory.
+  \item G. Weikum, G. Vossen, \emph{Transactional Information Systems}, 2001.
+  \item S. Burckhardt, \emph{Principles of Eventual Consistency}, 2014. The axiomatic framework for replicated data types.
+  \item L. Lamport, \emph{Specifying Systems}, 2002 (free online). TLA$^+$.
+  \item M. Harchol-Balter, \emph{Performance Modeling and Design of Computer Systems}, 2013. Queueing theory for systems researchers.
+\end{itemize}
+
+\subsection*{Models and impossibility (Chapters 1--5)}
+\begin{itemize}[leftmargin=1.2em]
+  \item[$\star$] M. Fischer, N. Lynch, M. Paterson, ``Impossibility of Distributed Consensus with One Faulty Process,'' \emph{JACM} 1985. Read the original; it's short.
+  \item[$\star$] C. Dwork, N. Lynch, L. Stockmeyer, ``Consensus in the Presence of Partial Synchrony,'' \emph{JACM} 1988.
+  \item[$\star$] T. Chandra, S. Toueg, ``Unreliable Failure Detectors for Reliable Distributed Systems,'' \emph{JACM} 1996; with V. Hadzilacos, ``The Weakest Failure Detector for Solving Consensus,'' \emph{JACM} 1996.
+  \item M. Herlihy, ``Wait-Free Synchronization,'' \emph{TOPLAS} 1991. The consensus hierarchy.
+  \item B. Alpern, F. Schneider, ``Defining Liveness,'' \emph{IPL} 1985.
+  \item J. Halpern, Y. Moses, ``Knowledge and Common Knowledge in a Distributed Environment,'' \emph{JACM} 1990.
+  \item M. Fischer, N. Lynch, M. Merritt, ``Easy Impossibility Proofs for Distributed Consensus Problems,'' \emph{Distributed Computing} 1986. The hexagon argument.
+  \item D. Dolev, R. Reischuk, ``Bounds on Information Exchange for Byzantine Agreement,'' \emph{JACM} 1985.
+  \item H. Attiya, J. Welch, ``Sequential Consistency versus Linearizability,'' \emph{TOCS} 1994.
+  \item M. Aguilera, S. Toueg, ``A Simple Bivalency Proof that $t$-Resilient Consensus Requires $t+1$ Rounds,'' \emph{IPL} 1999.
+  \item M. Herlihy, N. Shavit, ``The Topological Structure of Asynchronous Computability,'' \emph{JACM} 1999.
+  \item B. Charron-Bost, A. Schiper, ``The Heard-Of Model,'' \emph{Distributed Computing} 2009.
+\end{itemize}
+
+\subsection*{Agreement protocols (Chapters 6--8)}
+\begin{itemize}[leftmargin=1.2em]
+  \item[$\star$] L. Lamport, ``The Part-Time Parliament,'' \emph{TOCS} 1998; ``Paxos Made Simple,'' 2001.
+  \item B. Oki, B. Liskov, ``Viewstamped Replication,'' PODC 1988; B. Liskov, J. Cowling, ``Viewstamped Replication Revisited,'' 2012.
+  \item[$\star$] D. Ongaro, \emph{Consensus: Bridging Theory and Practice}, PhD thesis, Stanford, 2014.
+  \item H. Howard, D. Malkhi, A. Spiegelman, ``Flexible Paxos,'' OPODIS 2016; H. Howard, R. Mortier, ``Paxos vs Raft,'' PaPoC 2020.
+  \item L. Lamport, ``Fast Paxos,'' \emph{Distributed Computing} 2006.
+  \item I. Moraru, D. Andersen, M. Kaminsky, ``There Is More Consensus in Egalitarian Parliaments,'' SOSP 2013; S. Tollman, S. Park, J. Ousterhout, ``EPaxos Revisited,'' NSDI 2021.
+  \item L. Lamport, D. Malkhi, L. Zhou, ``Vertical Paxos and Primary-Backup Replication,'' PODC 2009.
+  \item J. Li et al., ``Just Say NO to Paxos Overhead'' (NOPaxos), OSDI 2016.
+  \item M. Aguilera et al., ``Microsecond Consensus for Microsecond Applications'' (Mu), OSDI 2020.
+  \item[$\star$] M. Castro, B. Liskov, ``Practical Byzantine Fault Tolerance and Proactive Recovery,'' \emph{TOCS} 2002.
+  \item[$\star$] M. Yin et al., ``HotStuff,'' PODC 2019.
+  \item A. Miller et al., ``The Honey Badger of BFT Protocols,'' CCS 2016.
+  \item G. Danezis et al., ``Narwhal and Tusk,'' EuroSys 2022; A. Spiegelman et al., ``Bullshark,'' CCS 2022.
+  \item J. Garay, A. Kiayias, N. Leonardos, ``The Bitcoin Backbone Protocol,'' Eurocrypt 2015.
+  \item Y. Gilad et al., ``Algorand,'' SOSP 2017.
+  \item J. Neu, E. Tas, D. Tse, ``Ebb-and-Flow Protocols,'' IEEE S\&P 2021.
+\end{itemize}
+
+\subsection*{Shared objects, consistency and CRDTs (Chapters 9--11)}
+\begin{itemize}[leftmargin=1.2em]
+  \item[$\star$] H. Attiya, A. Bar-Noy, D. Dolev, ``Sharing Memory Robustly in Message-Passing Systems,'' \emph{JACM} 1995.
+  \item L. Lamport, ``On Interprocess Communication,'' \emph{Distributed Computing} 1986.
+  \item Y. Afek et al., ``Atomic Snapshots of Shared Memory,'' \emph{JACM} 1993.
+  \item[$\star$] P. Viotti, M. Vukoli\'c, ``Consistency in Non-Transactional Distributed Storage Systems,'' \emph{ACM Computing Surveys} 2016.
+  \item A. Cerone, G. Bernardi, A. Gotsman, ``A Framework for Transactional Consistency Models with Atomic Visibility,'' CONCUR 2015.
+  \item P. Mahajan, L. Alvisi, M. Dahlin, ``Consistency, Availability, and Convergence,'' UT Austin TR, 2011.
+  \item P. Bailis et al., ``Highly Available Transactions: Virtues and Limitations,'' VLDB 2014; ``Coordination Avoidance in Database Systems,'' VLDB 2015.
+  \item[$\star$] J. Hellerstein, P. Alvaro, ``Keeping CALM: When Distributed Consistency Is Easy,'' \emph{CACM} 2020.
+  \item[$\star$] M. Shapiro et al., ``Conflict-free Replicated Data Types,'' SSS 2011.
+  \item P.\,S. Almeida, A. Shoker, C. Baquero, ``Delta State Replicated Data Types,'' \emph{JPDC} 2018.
+  \item V. Gomes et al., ``Verifying Strong Eventual Consistency in Distributed Systems,'' OOPSLA 2017.
+  \item M. Weidner, M. Kleppmann, ``The Art of the Fugue: Minimizing Interleaving in Collaborative Text Editing,'' 2023.
+  \item M. Kleppmann, ``Making CRDTs Byzantine Fault Tolerant,'' PaPoC 2022.
+\end{itemize}
+
+\subsection*{Transactions (Chapters 12--13)}
+\begin{itemize}[leftmargin=1.2em]
+  \item[$\star$] A. Adya, \emph{Weak Consistency: A Generalized Theory and Optimistic Implementations for Distributed Transactions}, PhD thesis, MIT, 1999.
+  \item A. Fekete et al., ``Making Snapshot Isolation Serializable,'' \emph{TODS} 2005.
+  \item D. Ports, K. Grittner, ``Serializable Snapshot Isolation in PostgreSQL,'' VLDB 2012.
+  \item[$\star$] J. Corbett et al., ``Spanner,'' OSDI 2012.
+  \item A. Thomson et al., ``Calvin,'' SIGMOD 2012.
+  \item I. Zhang et al., ``Building Consistent Transactions with Inconsistent Replication'' (TAPIR), SOSP 2015.
+  \item S. Mu et al., ``Consolidating Concurrency Control and Consensus for Commits under Conflicts'' (Janus), OSDI 2016.
+  \item H. Lu, C. Hodsdon, K. Ngo, S. Mu, W. Lloyd, ``The SNOW Theorem and Latency-Optimal Read-Only Transactions,'' OSDI 2016.
+  \item A. Dragojevi\'c et al., ``No Compromises: Distributed Transactions with Consistency, Availability, and Performance'' (FaRM), SOSP 2015.
+  \item R. Taft et al., ``CockroachDB: The Resilient Geo-Distributed SQL Database,'' SIGMOD 2020.
+  \item W. Lloyd et al., ``Don't Settle for Eventual'' (COPS), SOSP 2011.
+\end{itemize}
+
+\subsection*{Systems research (Chapters 14--16)}
+\begin{itemize}[leftmargin=1.2em]
+  \item[$\star$] J. Dean, L. Barroso, ``The Tail at Scale,'' \emph{CACM} 2013.
+  \item M. Mitzenmacher, ``The Power of Two Choices in Randomized Load Balancing,'' \emph{IEEE TPDS} 2001.
+  \item A. Ghodsi et al., ``Dominant Resource Fairness,'' NSDI 2011.
+  \item[$\star$] N. Bronson et al., ``Metastable Failures in Distributed Systems,'' HotOS 2021; L. Huang et al., ``Metastable Failures in the Wild,'' OSDI 2022.
+  \item[$\star$] C. Newcombe et al., ``How Amazon Web Services Uses Formal Methods,'' \emph{CACM} 2015.
+  \item C. Hawblitzel et al., ``IronFleet,'' SOSP 2015; J. Wilcox et al., ``Verdi,'' PLDI 2015.
+  \item O. Padon et al., ``Ivy: Safety Verification by Interactive Generalization,'' PLDI 2016; ``Paxos Made EPR,'' OOPSLA 2017.
+  \item J. Bornholt et al., ``Using Lightweight Formal Methods to Validate a Key-Value Storage Node in Amazon S3,'' SOSP 2021.
+  \item J. Zhou et al., ``FoundationDB,'' SIGMOD 2021.
+  \item[$\star$] D. Yuan et al., ``Simple Testing Can Prevent Most Critical Failures,'' OSDI 2014.
+  \item P. Huang et al., ``Gray Failure: The Achilles' Heel of Cloud-Scale Systems,'' HotOS 2017.
+  \item H. Gunawi et al., ``Fail-Slow at Scale,'' FAST 2018.
+  \item A. Alquraan et al., ``An Analysis of Network-Partitioning Failures in Cloud Systems,'' OSDI 2018.
+  \item P. Hochschild et al., ``Cores that Don't Count,'' HotOS 2021.
+  \item D. Ford et al., ``Availability in Globally Distributed Storage Systems,'' OSDI 2010.
+\end{itemize}
+
+\subsection*{Frontiers (Chapters 17--18)}
+\begin{itemize}[leftmargin=1.2em]
+  \item S. Rajbhandari et al., ``ZeRO: Memory Optimizations Toward Training Trillion Parameter Models,'' SC 2020.
+  \item[$\star$] D. Narayanan et al., ``Efficient Large-Scale Language Model Training on GPU Clusters Using Megatron-LM,'' SC 2021.
+  \item L. Zheng et al., ``Alpa,'' OSDI 2022.
+  \item W. Kwon et al., ``Efficient Memory Management for Large Language Model Serving with PagedAttention,'' SOSP 2023.
+  \item Llama Team, ``The Llama 3 Herd of Models,'' 2024.
+  \item[$\star$] M. Kleppmann et al., ``Local-First Software,'' Onward! 2019.
+  \item D. Terry et al., ``Managing Update Conflicts in Bayou,'' SOSP 1995.
+  \item C. Li et al., ``Making Geo-Replicated Systems Fast as Possible, Consistent when Necessary,'' OSDI 2012.
+\end{itemize}
+\end{sloppypar}

@@ -1,0 +1,60 @@
+\documentclass[11pt,twoside,openright]{book}
+\input{../preamble}
+
+\title{The Meaning of Programs}
+\begin{document}
+
+\frontmatter
+\begin{titlepage}
+  \centering
+  \vspace*{2.2cm}
+  {\sffamily\color{accent}\large\scshape A Reader's Guide to Programming Languages\par}
+  \vspace{0.8cm}
+  {\sffamily\bfseries\fontsize{38}{44}\selectfont The Meaning\\[4pt] of Programs\par}
+  \vspace{0.8cm}
+  {\color{accent}\rule{0.35\textwidth}{1.2pt}\par}
+  \vspace{0.8cm}
+  {\large\itshape How we tell machines what to do, how we know what we said,\\ and why the answer took seventy years\par}
+  \vfill
+  \begin{tikzpicture}[level distance=1.0cm, level 1/.style={sibling distance=2.4cm}, level 2/.style={sibling distance=1.2cm}]
+    \node[ast, fill=accent!15, draw=accent] {$\lambda x$}
+      child { node[ast] {app}
+        child { node[astl] {f} }
+        child { node[ast] {app} child { node[astl] {f} } child { node[astl] {x} } } };
+  \end{tikzpicture}
+  \vfill
+  {\sffamily\large\color{accent}Book I \quad\textbullet\quad First Encounters\par}\vspace{4pt}
+  {\sffamily\small December 2026\par}
+\end{titlepage}
+
+\cleardoublepage
+\tableofcontents
+
+\input{chapters/00-preface}
+
+\mainmatter
+
+\part{Foundations}
+\input{chapters/01-what}
+\input{chapters/02-history}
+
+\part{The Big Ideas}
+\input{chapters/03-syntax}
+\input{chapters/04-semantics}
+\input{chapters/05-lambda}
+\input{chapters/06-types}
+\input{chapters/07-paradigms}
+\input{chapters/08-implementation}
+
+\part{Logic, Proof and Verification}
+\input{chapters/09-logic}
+\input{chapters/10-formal-methods}
+
+\part{Languages and People}
+\input{chapters/11-people}
+\input{chapters/12-trends}
+
+\backmatter
+\input{chapters/99-further-reading}
+
+\end{document}

@@ -1,0 +1,85 @@
+\chapter{Distributed Transactions: The Research Frontier}
+\label{ch:moderntx}
+
+\epigraph{Make it work, make it right, make it fast.}{Kent Beck}
+
+Distributed transactions have been reinvented several times since 2010, driven by geo-distribution, fast networks and the cost of the cloud. This chapter surveys the main research designs: TrueTime and clock-based protocols, deterministic databases, protocols that merge replication with commit, dependency-tracking protocols, RDMA-based transactions, and the theoretical limits on what read-only transactions can achieve.
+
+\section{The baseline: layered 2PC over consensus}
+
+Spanner's design, which most distributed SQL systems follow, layers protocols: each shard is a Paxos or Raft group; transactions use 2PL at shard leaders; 2PC coordinates across shards with a replicated coordinator. Latency for a cross-shard read--write transaction is at least: a read round (to acquire locks and read), a prepare round (2PC phase 1, including consensus replication at each participant), and a commit round (coordinator's consensus write), plus commit wait. In a geo-distributed deployment that can be several wide-area round trips.
+
+Research has attacked every layer of this stack.
+
+\section{Clocks to the rescue}
+
+\paragraph{Spanner's TrueTime} guarantees strict serializability via commit wait (Book~II). Its read-only transactions are lock-free snapshot reads at a timestamp, served by any sufficiently up-to-date replica; ``sufficiently up to date'' is tracked by each replica's \emph{safe time}, which accounts for prepared-but-uncommitted transactions.
+
+\paragraph{Clock-SI} (Du, Elnikety and Zwaenepoel, 2013) provides snapshot isolation using loosely synchronised physical clocks, delaying reads that might miss a transaction committed with a timestamp in the reader's past.
+
+\paragraph{CockroachDB} (Taft et al., SIGMOD 2020) uses HLCs and an uncertainty interval; transactions that encounter values within their uncertainty window restart at a higher timestamp. Its \emph{parallel commits} protocol commits a transaction in one round of consensus by writing a \emph{staging} record and concurrently replicating all writes; the transaction is implicitly committed when all writes and the staging record are durable, which any reader can verify.
+
+\paragraph{Clock-bounded protocols.} Work on how clock accuracy translates into latency (e.g.\ ``Sundial,'' Li et al., OSDI 2020, achieving 100\,ns time uncertainty in data centres; and studies of commit wait with PTP-quality clocks) suggests that sub-microsecond clocks could make external consistency nearly free.
+
+\section{Deterministic databases}
+
+\textbf{Calvin} (Thomson et al., SIGMOD 2012): a sequencing layer batches transaction requests every 10\,ms epoch and replicates the batch via Paxos; a scheduler at each partition acquires locks in the global order; partitions execute their parts deterministically, exchanging read results with other partitions as needed. No 2PC, no aborts from concurrency, replicas stay identical. Dependent transactions (whose read/write sets depend on reads) use an \emph{optimistic lock location prediction} step. \textbf{Aria} (Lu et al., VLDB 2020) removes the need for pre-declared read/write sets by executing a batch optimistically against a snapshot and then deterministically choosing which transactions commit. \textbf{SLOG} (Ren, Li and Abadi, VLDB 2019) adds geo-awareness: each item has a home region; single-home transactions are ordered locally, with only multi-home ones going through global ordering.
+
+\section{Merging replication and commit}
+
+Layering 2PC over consensus does redundant work: both layers achieve agreement. Several protocols merge them.
+
+\paragraph{MDCC} (Kraska et al., EuroSys 2013) uses Generalized Paxos per record to commit transactions in one wide-area round trip in the common case, exploiting commutative updates.
+
+\paragraph{TAPIR} (Zhang et al., SOSP 2015) builds transactions on an \emph{inconsistent replication} layer (IR) that provides no ordering, only fault tolerance for unordered operations, and has the transaction protocol detect conflicts with optimistic timestamp ordering. Commits take one round trip to replicas in the common case.
+
+\paragraph{Janus} (Mu, Nelson, Lloyd and Li, OSDI 2016) unifies concurrency control and consensus: it records dependencies among conflicting transactions during a pre-accept phase (as in EPaxos) and orders them deterministically at execution, committing in one wide-area round trip without conflicts and two with.
+
+\paragraph{Carousel} (Yan et al., SIGMOD 2018) overlaps 2PC with consensus by having participants prepare concurrently with reads for transactions whose key sets are known.
+
+\paragraph{Ocean Vista, Natto} and others continue to reduce geo-latency using timestamp ordering with clock and latency predictions.
+
+\section{Causal and parallel snapshot transactions}
+
+For applications that don't need serializability, causal transactional systems offer low latency and availability. \textbf{COPS} and \textbf{Eiger} (Lloyd et al., 2011, 2013) provide causal+ consistency with read-only and (in Eiger) write-only transactions across data centres, tracking dependencies explicitly. \textbf{Walter} (Sovran et al., 2011) introduced parallel snapshot isolation. \textbf{Cure} (Akkoorath et al., 2016) and \textbf{Occult} (Mehdi et al., NSDI 2017) provide causal transactions with scalable metadata; Occult shifts the work of enforcing causality to reads, observing that writes are the problem when slow shards block causal progress.
+
+\section{Read-only transactions and SNOW}
+
+\begin{theorem}[SNOW; Lu, Veeraraghavan, Lloyd, OSDI 2016]
+  No read-only transaction algorithm provides all four of: \textbf{S}trict serializability; \textbf{N}on-blocking operations (servers respond without waiting); \textbf{O}ne response per server (one round, one version); and compatibility with conflicting \textbf{W}rite transactions.
+\end{theorem}
+
+Systems choose three: Spanner's read-only transactions are S, O, W but may block (on safe time); COPS's are N, O, W but causal, not strict. The paper's \emph{SNOW-optimal} designs show how to approach the bound. Follow-up work (Konwar et al., 2018; Didona, Fatourou, Guerraoui, Wang and Zwaenepoel, 2019) refined the theorem, characterising when ideal read-only transactions are possible and proving analogous limits for causally consistent systems.
+
+\section{RDMA and in-memory transactions}
+
+With RDMA, a remote memory read takes a few microseconds, comparable to local operations in a slow software stack. Systems re-architected transactions around one-sided RDMA operations:
+\begin{itemize}
+  \item \textbf{FaRM} (Dragojevi\'c et al., NSDI 2014, SOSP 2015): optimistic concurrency with one-sided reads, lock and validate phases via RDMA writes, and primary--backup replication with vertical Paxos-style reconfiguration; reported 140 million TATP transactions per second on 90 machines.
+  \item \textbf{DrTM}, \textbf{FaSST} (Kalia et al., OSDI 2016), which argued that two-sided RPCs over unreliable datagrams outperform one-sided RDMA at scale, and \textbf{eRPC} (NSDI 2019) showing fast general RPCs suffice.
+  \item \textbf{Motor}, \textbf{FORD} and others target disaggregated persistent memory.
+\end{itemize}
+A recurring lesson: the bottleneck moves (CPU, NIC cache, network round trips, coherence traffic), and protocol design must follow it.
+
+\section{Transactions for serverless and microservices}
+
+Modern applications compose many services and functions, each with its own state. Research systems provide transactional guarantees across them: \textbf{Beldi} and \textbf{Boki} (OSDI 2020, SOSP 2021) offer exactly-once, transactional serverless workflows using logs on top of cloud storage; \textbf{Hydro} and \textbf{Anna} explore coordination-free state with lattice-based consistency; ``Transactional causal consistency for serverless'' (HydroCache, SIGMOD 2020) caches causally consistent snapshots near functions. \emph{Durable execution} engines in industry (Temporal, Restate) implement sagas and exactly-once steps with persisted logs. A research question is what isolation guarantees cross-service workflows can practically provide.
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item The baseline layers 2PL and 2PC over per-shard consensus; it costs several wide-area round trips.
+    \item Clocks (TrueTime, HLC, Clock-SI, Sundial) reduce coordination by bounding uncertainty; parallel commits cut a round.
+    \item Deterministic databases (Calvin, Aria, SLOG) agree on order first and remove 2PC.
+    \item TAPIR, Janus and MDCC merge replication with commit to reach one wide-area round trip.
+    \item SNOW limits read-only transactions; RDMA systems move bottlenecks; serverless needs new transactional abstractions.
+  \end{itemize}
+\end{summarybox}
+
+\section*{Research directions}
+Lower bounds on round trips for strictly serializable geo-distributed transactions with realistic clocks; contention-aware protocols for skewed workloads; transactions over disaggregated memory; isolation for cross-service and AI-agent workflows.
+
+\begin{exercises}
+  \item Count the wide-area message delays for a two-shard read--write transaction in the Spanner design, from client request to commit acknowledgement, assuming each shard's Paxos group spans three regions and the client is co-located with one leader.
+  \item Explain why Calvin can't support a transaction ``read $x$; then write to the key whose name is the value of $x$'' directly. How does OLLP solve it?
+  \item Prove one direction of SNOW: give an algorithm satisfying N, O, W with causal consistency, and show where it violates strict serializability.
+\end{exercises}

@@ -1,0 +1,108 @@
+\chapter{What Computing Is}
+\label{ch:what}
+
+\epigraph{The question of whether a computer can think is no more interesting than the question of whether a submarine can swim.}{Edsger Dijkstra}
+
+Computing has two faces. One is abstract: a computation is a sequence of symbol manipulations governed by rules, and its properties (whether it terminates, how many steps it takes, how much memory it needs) can be studied with mathematical certainty, independently of any machine. The other is physical: every real computation is performed by matter, consumes energy, takes time, and occupies space, and the economics of doing it with sand and copper have shaped the world. This chapter sets up both faces and the bridge between them.
+
+\section{Computation as symbol manipulation}
+
+Consider three activities: a clerk adding columns of figures, a chess program choosing a move, and a cell transcribing DNA into protein. What makes the first two computation, and is the third? The modern answer, crystallised in the 1930s, is that a process is a computation when it can be described as a sequence of discrete steps, each determined by local rules from a finite description, acting on a finite configuration of symbols. The meaning of the symbols plays no role in the rules. Whether you call the third activity ``computation'' is partly a matter of taste; biologists increasingly do.
+
+Three features of this definition matter:
+
+\begin{itemize}
+  \item \textbf{Discreteness.} Configurations are drawn from a countable set; steps are separate events. (Analog computation, which we'll meet in \cref{ch:unconventional}, relaxes this, at a price.)
+  \item \textbf{Finiteness of description.} The rules fit in a finite table. The data may be unbounded, but the program is not.
+  \item \textbf{Locality.} Each step depends only on a bounded part of the configuration. A clerk looks at a few digits at a time.
+\end{itemize}
+
+From these assumptions, as Turing argued, a remarkable conclusion follows: every such process can be simulated by a single, fixed universal machine. That machine need only read and write symbols on an unbounded tape, under the control of a finite rule table. Chapter~\ref{ch:computability} makes this precise.
+
+\section{Models, machines and the gap between them}
+
+Computer scientists work with \term{models of computation}: idealised machines precise enough to reason about. The Turing machine is the most famous, but there are many others, chosen for different purposes:
+
+\begin{table}[H]
+  \centering\small
+  \begin{tabular}{p{3.0cm}p{4.2cm}p{4.2cm}}
+    \toprule
+    Model & What it captures & Used for \\
+    \midrule
+    Finite automaton & fixed, bounded memory & text search, protocols, hardware controllers \\
+    Turing machine & unbounded sequential memory & computability, complexity classes \\
+    RAM model & random-access memory, unit-cost arithmetic & analysing algorithms \\
+    Boolean circuit & fixed-size, parallel logic & hardware, lower bounds \\
+    PRAM, work--span & shared-memory parallelism & parallel algorithms \\
+    Lambda calculus & functions and substitution & programming languages \\
+    Quantum circuit & unitary evolution of qubits & quantum algorithms \\
+    \bottomrule
+  \end{tabular}
+  \caption{A sample of computational models.}
+\end{table}
+
+A model is useful when its costs track reality. The RAM model, for instance, charges one unit for each memory access, which was a fair approximation in 1970 when memory and processor ran at similar speeds. Today an access that misses all caches costs hundreds of times more than one that hits, so algorithms that are equivalent in the RAM model can differ by an order of magnitude on real hardware. Researchers responded with refined models: the external-memory model counts block transfers between levels of memory; the cache-oblivious model designs algorithms that work well for every cache size simultaneously. The tension between clean models and messy machines is a theme of this book.
+
+\begin{keyidea}
+  Theory studies models, not machines. A model earns its keep by being simple enough to prove things about and faithful enough that the proofs predict reality. When hardware changes, the right model can change too.
+\end{keyidea}
+
+\section{Universality and its consequences}
+
+A universal machine can simulate any other machine given a description of it. Three consequences follow, each foundational.
+
+\paragraph{Software.} Because one machine can run any program, the economics of computing split into a hardware industry (make universal machines cheaply) and a software industry (write descriptions). Hardware is a manufactured good with high fixed costs and falling unit costs; software has almost zero marginal cost. That asymmetry explains much of the industry's structure, discussed in Book IV.
+
+\paragraph{Self-reference.} A universal machine can run programs that inspect programs, including themselves. This is what makes compilers, debuggers and virtual machines possible, and also what makes the halting problem undecidable (\cref{ch:computability}). The same trick underlies G\"odel's incompleteness theorem.
+
+\paragraph{Equivalence of hardware.} Any two universal machines can simulate each other, typically with only polynomial overhead. So the class of efficiently solvable problems does not depend on whether you use a Turing machine, a RAM, or a modern CPU. This robustness is why complexity theory can talk about \cc{P} without specifying a computer. Quantum computers are the one serious candidate for breaking this robustness, as we'll see in \cref{ch:quantum}.
+
+\section{The physical face}
+
+Every real computer is a physical system that dissipates energy, and its performance is governed by three resources:
+
+\begin{enumerate}
+  \item \textbf{Operations per second}, set by the number of switching elements and how fast they switch.
+  \item \textbf{Data movement}, set by the bandwidth and latency of wires, memory and networks.
+  \item \textbf{Energy per operation}, which determines both running cost and, via heat removal, how densely you can pack the switches.
+\end{enumerate}
+
+\begin{worked}[The energy of arithmetic versus memory]
+  A widely quoted set of estimates by Mark Horowitz (for a 45~nm process, 2014) gives roughly: 32-bit integer add, 0.1~pJ; 32-bit floating-point multiply, 3.7~pJ; reading 32 bits from a small on-chip SRAM, 5~pJ; reading 32 bits from off-chip DRAM, about 640~pJ. Newer processes lower all of these, but the ratios have stayed similar. So fetching an operand from DRAM costs over a hundred times more energy than multiplying it. A processor doing $10^{15}$ multiplies per second, if each operand came from DRAM, would burn $10^{15}\times 2 \times 640\times10^{-12}\approx 1.3$ megawatts on memory alone. Real accelerators avoid this by reusing each fetched value hundreds of times from on-chip storage.
+\end{worked}
+
+The ratio in this example is the single most important number in modern computer architecture. It explains why caches exist, why GPUs and TPUs are organised around data reuse, why chips are stacked in three dimensions to shorten wires, and why the same neural network can run ten times more efficiently on hardware designed around its data-flow.
+
+\section{A taxonomy of computers}
+
+By function and scale, computing devices form a spectrum, each with its own constraints:
+
+\begin{itemize}
+  \item \textbf{Microcontrollers}: cents to a few dollars, milliwatts, kilobytes of memory; in appliances, sensors and cars. Tens of billions per year.
+  \item \textbf{Mobile systems-on-chip}: a few watts, billions of transistors integrating CPU, GPU, neural engine, modem and image processor.
+  \item \textbf{Personal computers}: tens to hundreds of watts.
+  \item \textbf{Servers}: hundreds of watts to kilowatts each, packed into racks of tens of kilowatts, now over a hundred kilowatts for AI racks.
+  \item \textbf{Warehouse-scale computers}: entire data centres treated as one machine, tens to hundreds of megawatts, gigawatts in planned AI campuses.
+  \item \textbf{Supercomputers}: tightly coupled clusters for scientific simulation.
+  \item \textbf{Special-purpose and unconventional machines}: ASICs, FPGAs, analog and quantum processors.
+\end{itemize}
+
+Across this range, the same theoretical ideas apply, but the engineering priorities invert. A microcontroller designer counts microwatts and bytes; a data-centre architect counts megawatts and dollars per query; a supercomputer architect counts network latency. The common thread is that all of them are spending a physical budget to buy symbol manipulation.
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Computation is discrete, rule-governed symbol manipulation with a finite description and local steps.
+    \item Models of computation trade simplicity against fidelity; the RAM model's unit-cost memory no longer matches hardware.
+    \item Universality underlies software, self-reference and the machine-independence of complexity classes.
+    \item Physically, computers are limited by operation rate, data movement and energy; moving data costs far more than computing on it.
+    \item Computers span twelve orders of magnitude in power, from microcontrollers to gigawatt data centres.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item List three activities that you would and three that you would not call computation. For each, which of discreteness, finiteness and locality fails?
+  \item Using the energy figures in the worked example, estimate the energy of a matrix--vector product with a $4096\times4096$ matrix if (a) every matrix entry is read once from DRAM, (b) the matrix sits in on-chip SRAM. What fraction of energy goes to arithmetic in each case?
+  \item The RAM model charges unit cost for memory access. Describe an algorithm that is fast in the RAM model but slow on real hardware because of its memory access pattern.
+  \item A server rack draws 120~kW. If electricity costs \$0.08 per kWh, what is the annual electricity bill for the rack? For a 1~GW campus?
+  \item $\star$ Universal machines can simulate each other with polynomial overhead. Argue informally why a Turing machine with a single tape can simulate a machine with $k$ tapes with at most quadratic slowdown.
+\end{exercises}

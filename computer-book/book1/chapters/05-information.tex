@@ -1,0 +1,95 @@
+\chapter{Bits, Logic and Information}
+\label{ch:information}
+
+\epigraph{Information is the resolution of uncertainty.}{Claude Shannon (paraphrased)}
+
+Computers are made of bits. But what \emph{is} a bit, and why two symbols rather than ten? This chapter explains why binary won, how logic can be built from switches, how numbers and text are encoded, and Claude Shannon's remarkable discovery that information can be measured, compressed and sent reliably over noisy channels.
+
+\section{Why binary?}
+
+Babbage's engines were decimal: each wheel had ten positions. ENIAC was decimal too. So why is almost every modern computer binary?
+
+The answer is noise. A physical quantity like voltage is never perfectly steady. If you have to distinguish ten voltage levels between 0 and 1 volt, adjacent levels are only 0.1~volts apart, and a little interference turns a 6 into a 7. With two levels, ``low'' and ``high'', you have a huge margin for error: anything below about a third of the supply might count as 0 and anything above two thirds as 1. Better still, a digital circuit \emph{restores} signals at every stage: a slightly sagging 1 goes into a gate and a crisp 1 comes out. Errors don't accumulate. That is the fundamental reason digital beat analog for general computing, and why binary beat every other base.
+
+\begin{intuition}[Gossip versus a written note]
+  An analog signal is like a story passed by word of mouth: each retelling adds small distortions, and after twenty retellings it's unrecognisable. A digital signal is like a note copied by hand where each copier only has to tell ``yes'' from ``no'': errors are rare, and each copy is as good as the first.
+\end{intuition}
+
+\section{Logic from switches}
+
+George Boole showed in 1854 that logic could be treated as algebra on two values, true and false, with operations AND, OR and NOT. In 1937 Claude Shannon showed that electrical switches compute Boole's algebra: two switches in series conduct only if both are closed (AND); two in parallel conduct if either is (OR). Any logical function at all, however complicated, can be assembled from these pieces. In fact one kind of gate is enough: NAND (``not both'') can be wired up to make AND, OR and NOT, and therefore anything.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[circuit logic US, every circuit symbol/.style={thick}]
+    \node[and gate, inputs=nn] (a) at (0,0) {};
+    \node[or gate, inputs=nn] (o) at (2.6,0) {};
+    \node[not gate] (n) at (5.0,0) {};
+    \node[font=\sffamily\scriptsize, below=0.25cm of a] {AND};
+    \node[font=\sffamily\scriptsize, below=0.25cm of o] {OR};
+    \node[font=\sffamily\scriptsize, below=0.35cm of n] {NOT};
+    \foreach \g in {a,o} {
+      \draw (\g.input 1) -- ++(-0.4,0);
+      \draw (\g.input 2) -- ++(-0.4,0);
+      \draw (\g.output) -- ++(0.4,0);
+    }
+    \draw (n.input) -- ++(-0.4,0); \draw (n.output) -- ++(0.4,0);
+  \end{tikzpicture}\\[6pt]
+  \begin{tabular}{cc|ccc}
+    \toprule
+    $A$ & $B$ & $A$ AND $B$ & $A$ OR $B$ & NOT $A$ \\
+    \midrule
+    0 & 0 & 0 & 0 & 1 \\
+    0 & 1 & 0 & 1 & 1 \\
+    1 & 0 & 0 & 1 & 0 \\
+    1 & 1 & 1 & 1 & 0 \\
+    \bottomrule
+  \end{tabular}
+  \caption{The three basic logic gates and their truth tables.}
+\end{figure}
+
+We'll see in \cref{ch:logic-to-cpu} how gates are built from transistors and how they combine into adders, memory and finally a processor.
+
+\section{Encoding everything}
+
+With bits you can encode anything, provided you agree on a code.
+
+\paragraph{Numbers.} Binary numbers work like decimal ones but with place values 1, 2, 4, 8, 16\ldots\ instead of 1, 10, 100. So 1101 means $8+4+0+1=13$. Eight bits make a \term{byte}, which can hold 256 different values. Negative numbers use a trick called \term{two's complement}, which lets the same adder circuit handle both positive and negative numbers. Fractions and very large or small numbers use \term{floating point}, a binary version of scientific notation ($6.02\times10^{23}$), standardised as IEEE~754 in 1985 after years of chaos in which every manufacturer's computers gave slightly different answers to the same calculation.
+
+\begin{pitfall}[Why 0.1 + 0.2 isn't 0.3]
+  In most programming languages, \texttt{0.1 + 0.2} gives \texttt{0.30000000000000004}. This isn't a bug. Just as $1/3$ can't be written exactly in decimal, $1/10$ can't be written exactly in binary, so it's rounded. Banks therefore store money as whole numbers of cents, not as floating-point dollars.
+\end{pitfall}
+
+\paragraph{Text.} The 1963 ASCII standard assigned the numbers 0--127 to English letters, digits and punctuation. The rest of the world's writing systems were handled by a chaos of incompatible codes until \term{Unicode} (from 1991) gave every character in every script a number; there are now about 150{,}000 of them, including emoji. The UTF-8 encoding, designed by Ken Thompson and Rob Pike on a placemat in a New Jersey diner in 1992, stores those numbers efficiently and is now used by about 98\% of web pages.
+
+\paragraph{Pictures, sound, video.} Images are grids of pixels, each a few numbers for colour. Sound is a list of samples of air pressure. Video is a sequence of images plus sound. Raw, these are huge: one minute of uncompressed 4K video is around 40~gigabytes. They become practical only through compression.
+
+\section{Shannon: measuring information}
+
+In 1948 Claude Shannon, by then at Bell Labs, published \emph{A Mathematical Theory of Communication}, one of the most influential papers of the century. His insight was to separate information from meaning. The information in a message is about \emph{surprise}: how much it reduces your uncertainty. A fair coin flip carries exactly one \term{bit} of information. A message you could have predicted carries none.
+
+Shannon defined the \term{entropy} of a source as its average surprise per symbol. English text has an entropy of roughly one bit per letter, far below the 4.7 bits needed to pick among 26 letters uniformly at random, because English is highly predictable: after ``q'' comes ``u''; after ``the cat sat on the'' comes, probably, ``mat''. This redundancy is exactly what compression exploits. A ZIP file, a JPEG photo and an MP3 song all work by encoding the predictable parts cheaply. (JPEG and MP3 go further and discard detail human senses don't notice; that's \emph{lossy} compression.)
+
+\begin{keyidea}[Prediction is compression]
+  Shannon's theory implies that the better you can predict a source, the more you can compress it. A perfect predictor of text would be a perfect compressor. That is one way to understand modern large language models: they are trained to predict the next word, which is mathematically the same as learning to compress human text.
+\end{keyidea}
+
+Shannon's second great result concerns noise. Every channel, from a telephone wire to a deep-space radio link, corrupts some bits. Shannon proved that each channel has a \term{capacity}: below that rate, you can send information with as few errors as you like, by adding cleverly designed redundancy called an \term{error-correcting code}. Above it, you can't. It took engineers about fifty years to find codes that come close to Shannon's limit in practice (turbo codes in 1993, then LDPC codes and polar codes, now inside Wi-Fi, 5G and every hard drive and SSD).
+
+\begin{industry}[Error correction everywhere]
+  Your computer's storage is less reliable than you think, and more reliable than it looks. Modern flash memory cells store three or four bits each as finely separated charge levels and make raw errors constantly; powerful error-correcting codes in the drive's controller fix them invisibly. Server memory uses ECC codes to catch the bit flips caused by cosmic rays, which at data-centre scale happen every day. The Voyager probes, now more than 20 billion kilometres away, still send readable data because of error-correcting codes designed in the 1970s.
+\end{industry}
+
+\section{Information is physical}
+
+A final, deep point: information always lives in something physical, whether a charge in a capacitor, a magnetised patch of disk, or an ink mark. In 1961 Rolf Landauer at IBM argued that \emph{erasing} a bit must dissipate a minimum amount of energy as heat, about $3\times10^{-21}$ joules at room temperature. Today's chips use roughly a million times more than that per operation, so we're nowhere near the limit yet. But it means computing has a thermodynamics, and the ultimate limits of computers are set by physics, not just by engineering. We return to this in \cref{ch:frontiers}, and in depth in Book III.
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Binary won because two widely separated levels resist noise and can be restored at every stage.
+    \item Boolean logic can be built from switches; NAND alone suffices for any logical function.
+    \item Numbers, text, images and sound are all encoded in bits by agreed conventions (two's complement, IEEE 754, Unicode).
+    \item Shannon showed information can be measured as surprise; predictable data can be compressed, and noisy channels can carry data reliably up to their capacity.
+    \item Information is physical, and erasing it has a minimum energy cost.
+  \end{itemize}
+\end{summarybox}

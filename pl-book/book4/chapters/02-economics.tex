@@ -1,0 +1,100 @@
+\chapter{The Economics of Languages}
+\label{ch:economics}
+
+\epigraph{The most important thing in the programming language is the name. A language will not succeed without a good name.}{Donald Knuth (attributed, possibly in jest)}
+
+Why do some languages spread and others languish? Why does COBOL persist sixty years on? Why is it so hard to replace C? Economics offers useful tools: network effects, switching costs, path dependence, and the peculiar economics of goods that cost nothing to copy but a great deal to learn.
+
+\section{Network effects}
+
+A good has \term{network effects} when its value to each user increases with the number of other users. Programming languages have strong network effects through several channels:
+\begin{itemize}
+  \item \textbf{Libraries}: more users write more libraries, which attract more users. Python's dominance in data science rests on NumPy, pandas, scikit-learn and PyTorch, not on the core language.
+  \item \textbf{People}: a popular language is easier to hire for and to find help in. Developers learn popular languages to be employable, which makes them more popular.
+  \item \textbf{Tools}: IDEs, linters, profilers and AI assistants are built first for popular languages. Language models write popular languages best because they've seen the most of them (\cref{ch:ai}).
+  \item \textbf{Knowledge}: tutorials, books, Stack Overflow answers, conference talks.
+\end{itemize}
+Network effects create \term{tipping}: once a language leads in a domain, it tends to keep winning. They also make adoption follow an S-shaped curve: slow at first, then rapid, then saturating.
+
+\section{Switching costs and lock-in}
+
+Changing languages is expensive: existing code must be rewritten or bridged, people retrained, tools replaced, and a working system put at risk. These \term{switching costs} lock organisations in. Estimates of rewrite cost are notoriously unreliable, and rewrites notoriously fail: Joel Spolsky's essay ``Things You Should Never Do'' (2000) argued that rewriting from scratch was the ``single worst strategic mistake'' a software company could make, citing Netscape. Yet incremental migration, which mixes old and new languages, has its own costs: interoperability layers, two toolchains, and two sets of expertise.
+
+Lock-in explains why:
+\begin{itemize}
+  \item COBOL still runs core banking and government benefits systems (\cref{ch:legacy}).
+  \item Fortran remains central to scientific computing and weather and climate models.
+  \item C and C++ persist in operating systems and browsers despite their security costs (\cref{ch:security}).
+\end{itemize}
+
+\section{Path dependence}
+
+Paul David's history of the QWERTY keyboard (1985) and W.\ Brian Arthur's work on increasing returns (1989) describe \term{path dependence}: small early events can lock in outcomes that persist even if alternatives are better. Programming languages are a textbook case. JavaScript was designed in about ten days in 1995 to ship in Netscape Navigator; because it was the only language in browsers, it became one of the most used languages in the world, and its early quirks are now permanent. C's design choices for the PDP-11 shaped decades of systems programming. Richard Gabriel's essay ``Worse Is Better'' (1989--91) argued that simple, ``good enough'' designs like C and Unix spread faster than more complete ones like Lisp systems, because they are easier to implement and port, and then improve incrementally once adopted.
+
+\section{Who pays for free languages?}
+
+Almost all major languages today are free to use, with open-source implementations. This wasn't always so. In the 1970s and 1980s compilers were products: IBM sold FORTRAN and PL/I compilers; Ada compilers cost thousands of dollars per seat; Borland's Turbo Pascal (1983) disrupted the market at \$49.95. Richard Stallman's GNU Compiler Collection (1987) and later LLVM made high-quality compilers free. Commercial languages survive mainly in niches: MATLAB, Mathematica, LabVIEW, SAS, kdb+/q, and some safety-critical toolchains.
+
+So who pays for languages now?
+\begin{itemize}
+  \item \textbf{Platform owners} (\cref{ch:corporate}), who monetise the platform, not the language.
+  \item \textbf{Large users}: companies that depend on a language fund its development. Meta funds work on Python and Hack; Jane Street on OCaml; Amazon, Google, Microsoft and others on Rust; Bloomberg and others on C++ standardisation.
+  \item \textbf{Foundations} funded by corporate membership (\cref{ch:governance}).
+  \item \textbf{Governments} through research funding and, recently, open-source infrastructure programmes (Germany's Sovereign Tech Agency, founded as the Sovereign Tech Fund in 2022).
+  \item \textbf{Volunteers}, whose unpaid labour sustains much of the ecosystem (\cref{ch:culture}).
+\end{itemize}
+Languages are a classic \term{public good}: non-rival and largely non-excludable. Public goods tend to be underfunded, which is why the maintenance of critical language infrastructure, from compilers to package registries, is a recurring concern.
+
+\section{Measuring popularity}
+
+There is no authoritative measure of language popularity. Common indicators:
+\begin{itemize}
+  \item \textbf{TIOBE index}: based on search-engine hits; widely cited, methodologically weak.
+  \item \textbf{RedMonk rankings}: combine GitHub and Stack Overflow activity.
+  \item \textbf{GitHub Octoverse}: language use on GitHub. Python overtook JavaScript as the most used language there in 2024, and the 2025 report put TypeScript on top by number of contributors, a sign of the shift to typed code partly driven by AI-assisted development.
+  \item \textbf{Stack Overflow Developer Survey}: self-reported use; JavaScript has been the most used for over a decade.
+  \item \textbf{Job postings}: closer to economic demand.
+\end{itemize}
+Each measures something different (attention, open-source activity, self-reporting, demand). All agree on a relatively stable top group (JavaScript/TypeScript, Python, Java, C\#, C/C++, Go, plus SQL and shell) with slow changes at the margin.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+  \begin{axis}[width=10cm, height=4.6cm, axis lines=left, xmin=0, xmax=40, ymin=0, ymax=1.1,
+    xtick={0,10,20,30,40}, xticklabels={0,10,20,30,40}, ytick=\empty,
+    xlabel={\sffamily\small years since release}, ylabel={\sffamily\small share of domain},
+    legend style={draw=none, font=\sffamily\scriptsize, at={(0.02,0.98)}, anchor=north west}]
+    \addplot[very thick, accent, domain=0:40, samples=80] {1/(1+exp(-0.35*(x-15)))};
+    \addlegendentry{language that tips}
+    \addplot[thick, accent2, dashed, domain=0:40, samples=80] {0.25/(1+exp(-0.4*(x-10)))};
+    \addlegendentry{niche language}
+  \end{axis}
+\end{tikzpicture}
+\caption{A stylised picture of adoption under network effects: most languages plateau in a niche; a few tip and come to dominate a domain.}
+\end{figure}
+
+\section{Why do new languages succeed at all?}
+
+Given these forces, how do new languages ever break through? Historically, through one of a few routes:
+\begin{enumerate}
+  \item \textbf{A new platform} with no incumbent: C with Unix, JavaScript with the browser, Objective-C and Swift with iOS, Solidity with Ethereum, CUDA with GPUs.
+  \item \textbf{A corporate push}: Java (Sun's marketing), C\# (.NET), Go (Google), Kotlin (Google's Android endorsement in 2017).
+  \item \textbf{A crisis that existing languages can't solve}: Rust and memory-safety vulnerabilities; Erlang and telephone switch reliability.
+  \item \textbf{Compatibility with an incumbent}: C++ with C, TypeScript with JavaScript, Kotlin and Scala with Java's JVM, so that adoption can be gradual. This ``superset'' strategy has become the most reliable way to displace an incumbent.
+\end{enumerate}
+Meyerovich and Rabkin's large survey (2013) found that open-source libraries, existing code and personal experience dominated language choice, while features such as type systems ranked low.
+
+\begin{keyidea}
+  Language adoption is governed less by technical merit than by network effects, switching costs and platforms. Technical merit matters most when it solves a problem the incumbent cannot, and new languages succeed most easily when they can interoperate with what already exists.
+\end{keyidea}
+
+\begin{summarybox}
+\begin{itemize}
+  \item Languages have strong network effects through libraries, people, tools and knowledge.
+  \item Switching costs lock organisations in; rewrites are risky; incremental migration has its own costs.
+  \item Path dependence means early accidents (JavaScript's design, C's PDP-11 origins) persist.
+  \item Free languages are paid for by platforms, large users, foundations, governments and volunteers; they are underfunded public goods.
+  \item Popularity indices measure different things; the top group is stable.
+  \item New languages succeed via new platforms, corporate pushes, crises, or compatibility with incumbents.
+\end{itemize}
+\end{summarybox}

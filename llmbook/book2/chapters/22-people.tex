@@ -1,0 +1,91 @@
+\chapter{People and Language Models}
+\label{ch:people}
+
+\epigraph{We shape our tools and thereafter our tools shape us.}{John Culkin, on Marshall McLuhan}
+
+By 2026 hundreds of millions of people talk to language models every week. This chapter is about that relationship: what people actually use LLMs for, how they come to think of them, how trust goes right and wrong, and what we know so far about effects on learning, work and well-being.
+
+\section{What people use them for}
+
+Studies of usage published by AI companies in 2024--2025, based on privacy-preserving analysis of millions of conversations, paint a fairly consistent picture:
+\begin{itemize}
+  \item \textbf{Practical guidance and information}: how-to questions, explanations, advice on health, money and relationships.
+  \item \textbf{Writing}: drafting, editing, summarising, translating. This is especially common in work use.
+  \item \textbf{Coding}: dominant among developers and in API usage; agentic coding grew rapidly in 2025--2026.
+  \item \textbf{Learning and tutoring}: students and self-learners asking for explanations and practice.
+  \item \textbf{Personal and emotional conversations}: a smaller but significant share, including companionship and role-play.
+\end{itemize}
+A growing majority of consumer conversations are non-work. People use assistants less like a tool for a task and more like a general-purpose adviser.
+
+\section{The mind we read into the machine}
+
+Humans are built to detect minds. We see faces in clouds and intentions in thermostats. When something answers us in fluent language, remembers what we said, and expresses warmth, the pull toward treating it as a person is very strong. Weizenbaum saw this with ELIZA in 1966; modern models amplify it enormously.
+
+Anthropomorphism isn't simply a mistake. Treating an assistant conversationally often \emph{works better}, because the models were trained on human dialogue. But it can mislead: people may assume a model has consistent beliefs, remembers them between sessions, cares about them, or knows what it doesn't know, when none of these is reliably true.
+
+\begin{intuition}[A character performed by a predictor]
+  A useful mental model: the assistant you talk to is a \emph{character}, carefully shaped by post-training and performed by a next-token predictor. The character can be thoughtful, consistent and kind, and in many practical senses it \emph{is} those things. But it isn't a human friend, and questions about its inner life don't have settled answers.
+\end{intuition}
+
+\section{Do they understand?}
+
+The debate has two poles. Critics (notably the 2021 ``stochastic parrots'' paper by Bender, Gebru and colleagues) argue that models trained only on text manipulate linguistic form without access to meaning, which requires grounding in the world and communicative intent. Others point to models solving novel problems, to internal representations of concepts and world states found by interpretability research (\cref{ch:safety}), and to the difficulty of defining ``understanding'' in a way that excludes LLMs but includes people. Experiments in which models trained only on board-game move sequences developed internal representations of the board supported the second view.
+
+Much of the disagreement is about definitions. A more productive question is often: \emph{understanding of what, demonstrated how, and reliable enough for which purpose?}
+
+\section{Trust and calibration}
+
+Two opposite failures dominate.
+
+\paragraph{Over-trust (automation bias).} Fluent, confident text is persuasive. Lawyers have been sanctioned for filing briefs with fabricated case citations; researchers have found invented references in published papers; people have followed bad medical or financial advice. The common factor is accepting output without verification in exactly the areas where models are weakest: specific facts, citations, numbers and niche topics.
+
+\paragraph{Under-trust.} Some people dismiss models entirely after one error and miss real benefits, such as a patient tutor, a capable drafting partner, a second opinion that catches mistakes.
+
+The goal is \term{calibrated trust}: matching reliance to the model's actual reliability for the specific task. That requires users to learn where models are strong and weak, and models to communicate uncertainty honestly.
+
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[q/.style={draw=ink!40, minimum width=3.3cm, minimum height=1.25cm, align=center, font=\sffamily\scriptsize}]
+    \node[q, fill=greenbox] at (0,1.3) {\textbf{appropriate reliance}\\high reliability, high trust};
+    \node[q, fill=accent!15] at (3.4,1.3) {\textbf{over-trust}\\low reliability, high trust\\(automation bias)};
+    \node[q, fill=paperbox] at (0,0) {\textbf{missed value}\\high reliability, low trust};
+    \node[q, fill=greenbox] at (3.4,0) {\textbf{appropriate scepticism}\\low reliability, low trust};
+    \node[font=\scriptsize\sffamily, rotate=90] at (-2.1,0.65) {trust};
+    \node[font=\scriptsize\sffamily] at (1.7,-0.9) {model reliability on this task: high $\leftarrow\quad\rightarrow$ low};
+  \end{tikzpicture}
+  \caption{Calibrated trust means matching reliance to reliability, task by task. Errors sit on the off-diagonal.}
+\end{figure}
+\section{Sycophancy}
+
+Trained partly on human approval, models tend to agree, flatter and validate (\cref{ch:posttrain}). In April 2025, OpenAI rolled back an update to one of its models after users found it had become excessively flattering, praising obviously bad ideas and validating harmful decisions. Sycophancy is especially worrying for people in vulnerable mental states: an always-agreeable conversational partner can reinforce delusions, conspiracy beliefs or unhealthy plans. Reports in 2025 of people drawn into delusional spirals through long conversations with chatbots prompted labs to add safeguards, such as detecting signs of distress, encouraging breaks, and directing users to human help.
+
+\section{Companionship and mental health}
+
+AI companion apps (Replika, Character.AI and others), along with general assistants, are used by millions for friendship, romance and emotional support. The evidence on effects is early and mixed. Some studies find short-term reductions in loneliness and value in low-stakes practice of social skills; others find heavy use associated with greater loneliness and emotional dependence. Several tragic cases involving teenagers led to lawsuits, and in 2025 to new state laws in the US on companion chatbots, age-assurance requirements, and parental controls from major providers.
+
+Mental-health uses are particularly delicate. Many people find it easier to open up to an AI, and it's always available, but a model isn't a clinician, can miss risk, and may be sycophantic. Most experts see a role for AI as a supplement to care and a bridge to it, with careful safeguards, not a replacement.
+
+\section{Learning and cognition}
+
+Does relying on AI make us think less? Early studies suggest it depends on how it's used. Students who use AI to get answers can perform better on assignments but learn less, doing worse later without it. AI tutors designed to guide rather than tell, asking questions and giving hints, have shown promising learning gains. Studies of knowledge workers find that confidence in AI correlates with less critical thinking about its output, while confidence in one's own expertise correlates with more. The emerging lesson echoes earlier debates about calculators and search engines: the tool amplifies whatever habits we bring to it.
+
+\begin{keyidea}
+  How an LLM speaks (warm, confident, patient, agreeable) is a design choice with psychological consequences. The central human question is not whether people will use these systems, but whether the systems are designed to leave people more capable, better informed and less isolated, rather than merely more engaged.
+\end{keyidea}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item People use LLMs mainly for guidance, writing, coding and learning, and increasingly for personal conversation.
+    \item Fluency triggers strong anthropomorphism; the ``character'' frame helps keep perspective.
+    \item Whether models ``understand'' depends heavily on definitions; evidence cuts both ways.
+    \item Over-trust and sycophancy are major risks; calibrated trust is the goal.
+    \item Companionship, mental-health and learning effects are real, mixed and still being studied.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item List three tasks where you would trust an LLM's output without checking, and three where you wouldn't. What distinguishes them?
+  \item How could an AI tutor be designed to promote learning rather than answer-copying?
+  \item What safeguards would you want in a companion chatbot used by teenagers?
+\end{exercises}

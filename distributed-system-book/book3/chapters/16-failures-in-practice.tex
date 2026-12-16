@@ -1,0 +1,80 @@
+\chapter{How Real Systems Fail}
+\label{ch:failures}
+
+\epigraph{The most important property of a program is whether it accomplishes the intention of its user.}{C.\,A.\,R. Hoare}
+
+Theory assumes clean failure models: crash, omission, Byzantine. Empirical research on production systems shows a messier picture: partial failures, slow components, silent data corruption, correlated failures, and bugs in failure handling itself. This chapter surveys what empirical studies have found, the new failure models they've inspired, and the research addressing them.
+
+\section{Empirical studies of failures}
+
+\paragraph{Jim Gray (1985),} ``Why Do Computers Stop and What Can Be Done About It?'': analysing Tandem systems, administration and software caused most outages; hardware was a minority. He distinguished \emph{Bohrbugs} (deterministic) from \emph{Heisenbugs} (transient, disappear on retry), and argued that process pairs and transactions mask Heisenbugs effectively.
+
+\paragraph{Cloud bug studies.} Gunawi et al.'s ``What Bugs Live in the Cloud?'' (SoCC 2014) examined about 3{,}000 issues across Hadoop, HDFS, HBase, Cassandra, ZooKeeper and Flume, categorising them as \emph{distributed concurrency bugs}, \emph{scalability bugs}, \emph{availability bugs} from failed recovery, and \emph{configuration} issues. Leesatapornwongsa et al.\ (ASPLOS 2016) found that many distributed concurrency bugs are triggered by a single untimely message, and most by a small number of events.
+
+\paragraph{Error handling.} Yuan et al.\ (OSDI 2014) found 92\% of catastrophic failures in five popular systems were caused by incorrect handling of explicitly signalled non-fatal errors, and 58\% of those could have been caught by simple testing of error handlers; they built Aspirator, a static checker for trivially wrong handlers.
+
+\paragraph{Network partitions.} Alquraan et al.\ (OSDI 2018) studied 136 partition-related failures in 25 systems. 80\% had catastrophic effects (data loss, broken locks, stale reads); most were deterministic given the partition; and \emph{partial} partitions (where some nodes can talk to two groups that can't talk to each other) caused a significant fraction, exposing protocols that assume partitions are clean.
+
+\paragraph{Outage reports.} Studies of public incident reports from cloud providers (Gunawi et al., ``Why Does the Cloud Stop Computing?'', SoCC 2016) found that upgrades and configuration changes, overload, and cascading failures through shared dependencies were major causes; that many outages were extended by failures in recovery; and that the same root causes recurred across providers.
+
+\section{Gray failure}
+
+Huang et al.\ (HotOS 2017) defined \term{gray failure}: a component fails in a way that is detected differently by different observers. The monitoring system sees it as healthy while applications experience failure (``differential observability''). Examples: a switch silently dropping a fraction of packets; a disk with high latency on some sectors; a server whose health check endpoint is fine while its request handler is stuck.
+
+\begin{intuition}[Who is watching?]
+  A failure detector that checks a component from a different vantage point than the application uses can't see failures that affect only the application's path. Gray failure is the gap between the failure detector's view and the application's view.
+\end{intuition}
+
+Responses include: making applications part of failure detection (\emph{Panorama}, Huang et al., OSDI 2018, captures observations from components' interactions with each other); intrinsic watchdogs that exercise real code paths (\emph{OmegaGen}, NSDI 2020, automatically generates watchdogs that mimic main program logic); and \emph{failure-informed} design where clients route around slow replicas themselves.
+
+\section{Fail-slow}
+
+Gunawi et al.'s ``Fail-Slow at Scale'' (FAST 2018) collected 101 reports from large operators of hardware that kept working but ran far slower than specified: SSDs slowing from firmware bugs, NICs negotiating lower speeds, CPUs throttled by faulty fans, memory with correctable errors causing retries. Slowdowns were often 10--1000$\times$, could cascade (a slow node causes timeouts and retries elsewhere), and were notoriously hard to diagnose because nothing ``failed.''
+
+Distributed protocols handle crashes well and slowness badly. A slow Raft leader keeps its leadership, since heartbeats still arrive, while the cluster's throughput collapses. Research proposals: \emph{fail-slow tolerant} replication that demotes slow leaders (e.g.\ Copilot, OSDI 2020, which runs two leaders to tolerate one slow one with no performance loss); detecting slow nodes by peer comparison (IASO, ATC 2019, at Nutanix); and designing for \emph{tail tolerance} rather than mere fault tolerance.
+
+\section{Silent data corruption}
+
+\paragraph{Storage.} Bairavasundaram et al.\ (FAST 2008) studied 1.5 million disks over 41 months and found silent corruption (checksum mismatches) in hundreds of thousands of blocks; Ganesan et al.'s ``Redundancy does not imply fault tolerance'' (FAST 2017) injected single-block corruptions and errors into eight popular distributed storage systems and found that many responded badly, with data loss, unavailability or spreading corruption to replicas, despite having multiple copies. Their follow-up \emph{protocol-aware recovery} (CTRL, FAST 2018) showed how consensus-based systems can safely recover a corrupted log entry from other replicas without violating safety.
+
+\paragraph{CPUs.} In 2021, Google (``Cores that don't count,'' Hochschild et al., HotOS 2021) and Meta (``Silent Data Corruptions at Scale,'' Dixit et al., 2021) reported that a small fraction of CPUs in their fleets, on the order of a few per several thousand machines, silently compute wrong results for certain instructions under certain conditions (``mercurial cores''). Such errors evade ECC and checksums, can corrupt data and replicas, and for consensus protocols amount to Byzantine behaviour by a single machine. Responses include fleet-wide screening, end-to-end checksums on computation results, and running critical computations redundantly.
+
+\paragraph{Memory.} Large-scale DRAM studies (Schroeder, Pinheiro and Weber, 2009; Sridharan et al., 2015) found error rates orders of magnitude higher than vendor specifications, dominated by a small fraction of faulty DIMMs, and Rowhammer showed that memory disturbance can be triggered deliberately.
+
+\begin{keyidea}[The crash model is optimistic]
+  Real hardware produces slow, partial, intermittent and silently wrong behaviour. Systems that assume crash-stop components translate these into much worse outcomes. Defences: end-to-end checksums, peer comparison, demoting slow nodes, protocol-aware recovery, and treating ``impossible'' states as signals rather than ignoring them.
+\end{keyidea}
+
+\section{Correlated failures and dependencies}
+
+Replication assumes independent failures. In practice, failures correlate through:
+\begin{itemize}
+  \item \textbf{Shared infrastructure}: power, cooling, network, and control planes (the 2011 EBS outage spread through a regional control plane).
+  \item \textbf{Shared software}: identical bugs triggered by the same input (the 2012 leap-second bug, the 2019 Cloudflare regex, the 2024 CrowdStrike update, the 2025 Cloudflare feature file).
+  \item \textbf{Shared configuration}: global configuration pushes.
+  \item \textbf{Hidden dependencies}: services depending on DNS, identity, or a database that turns out to be a single point of failure.
+\end{itemize}
+Research on dependency analysis (Zhai et al.'s INDaaS, OSDI 2014, auditing independence of redundant deployments by collecting dependency data from cloud providers) and on correlated failure models (Nath et al., 2006; Ford et al., ``Availability in Globally Distributed Storage Systems,'' OSDI 2010, showing correlated failures dominate unavailability in Google's storage and that replica placement across failure domains matters more than replication factor) informs placement and design.
+
+\section{Configuration and change}
+
+Configuration errors are a leading cause of outages (Yin et al., SOSP 2011; Xu and Zhou's survey, 2015). Research includes configuration validation (e.g.\ Facebook's \emph{holistic configuration management}, Tang et al., SOSP 2015, describing canaries and validation for thousands of daily configuration changes), testing configuration changes against code (ctest, OSDI 2020), and safe deployment systems. Studies of upgrade failures (Zhang et al., SOSP 2021) found that most were caused by incompatible data formats or protocol interactions between versions during rolling upgrades, a case for testing mixed-version clusters explicitly.
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Empirical studies find most failures stem from software, configuration and failure-handling bugs, often reproducible on few nodes with few events.
+    \item Partial partitions, gray failures (differential observability) and fail-slow hardware defeat protocols designed for clean crashes.
+    \item Silent data corruption from disks, memory and mercurial CPUs effectively introduces Byzantine faults.
+    \item Correlated failures through shared infrastructure, software, configuration and dependencies dominate unavailability.
+    \item Configuration and upgrade testing, dependency auditing and protocol-aware recovery are active responses.
+  \end{itemize}
+\end{summarybox}
+
+\section*{Research directions}
+Failure models between crash and Byzantine that match observed hardware behaviour; automatic detection of fail-slow and gray failures; making consensus protocols robust to partial partitions; dependency-aware design tools; recovery-path testing at scale.
+
+\begin{exercises}
+  \item Construct a partial partition among three Raft nodes (A can reach B and C; B and C can't reach each other) that causes repeated leader elections and no progress. How does pre-vote or check-quorum help?
+  \item A Raft leader's disk becomes 100$\times$ slower but it keeps sending heartbeats. Describe the effect on throughput and propose a protocol change that bounds the damage.
+  \item Suppose 1 in 5{,}000 CPUs is mercurial. In a fleet of 200{,}000 machines with 3-way replicated computation of checksums, what's the expected number of mercurial machines, and what's the chance two of a random replica set's three machines are mercurial?
+\end{exercises}

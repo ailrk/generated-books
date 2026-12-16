@@ -1,0 +1,59 @@
+\chapter{Answers to Selected Exercises}
+\label{app:answers}
+
+\section*{Chapter \ref{ch:syntax2}}
+\textbf{3.1} $\fv = \{y, z\}$. The outer $\kw{let}$ binds $x$ in its body; the inner $\kw{let}$ binds $y$ in $x + y + z$, so the $y$ there is bound. The free $y$ is the one in the first definition $x = y$.
+
+\noindent\textbf{3.2} $\lam{f}{\lam{x}{f\,(f\,x)}}$ becomes $\lambda.\,\lambda.\,1\,(1\,0)$. $\lam{x}{(\lam{y}{x\,y})\,x}$ becomes $\lambda.\,(\lambda.\,1\,0)\,0$.
+
+\section*{Chapter \ref{ch:induction}}
+\textbf{4.1} Rules: $\kw{even}(\kw{z})$; from $\kw{even}(n)$ infer $\kw{even}(\kw{s}(\kw{s}(n)))$. Induction: for the axiom, $\kw{z} = 2\cdot 0$. For the rule, if $n = 2k$ then $\kw{s}(\kw{s}(n)) = 2k+2 = 2(k+1)$.
+
+\section*{Chapter \ref{ch:opsem}}
+\textbf{5.1} $\kw{succ}\ (\kw{if}\ \kw{iszero}\ 0\ \kw{then}\ \kw{true}\ \kw{else}\ 0)$ steps to $\kw{succ}\ (\kw{if}\ \kw{true}\ \ldots)$ and then to $\kw{succ}\ \kw{true}$, which is stuck.
+
+\section*{Chapter \ref{ch:lambda2}}
+\textbf{6.2} $\kw{or} = \lam{a\,b}{a\,\kw{tru}\,b}$, $\kw{not} = \lam{a}{a\,\kw{fls}\,\kw{tru}}$.
+
+\noindent\textbf{6.3} $(\lam{x}{y})\,\Omega$. Normal order (and call-by-name) finds $y$; call-by-value loops.
+
+\noindent\textbf{6.4} $\mathbf{S}\,\mathbf{K}\,\mathbf{K}\,x \to \mathbf{K}\,x\,(\mathbf{K}\,x) \to x$.
+
+\section*{Chapter \ref{ch:denot2}}
+\textbf{7.1} $\Phi^1(\bot)$ is defined only for $x \le 0$, where it is the identity. $\Phi^2(\bot)$ is additionally defined for $x\in\{1,2\}$, giving $x - 2$; $\Phi^3(\bot)$ adds $x\in\{3,4\}$ giving $x-4$; $\Phi^4(\bot)$ adds $x\in\{5,6\}$ giving $x-6$. The limit maps $x\le0$ to $x$, positive even $x$ to $0$, and positive odd $x$ to $-1$.
+
+\section*{Chapter \ref{ch:stlc}}
+\textbf{8.2} $x\,x$ requires, by \rn{T-App}, that $x : \tau_1\to\tau_2$ and $x : \tau_1$. Since $x$ has a single type $\tau$ in the context, $\tau = \tau\to\tau_2$, which no finite type satisfies.
+
+\noindent\textbf{8.5} The wrong evaluation rule breaks neither progress nor preservation (both branches have the same type), so type safety still holds, but determinacy fails (and the language is useless). The wrong typing rule breaks progress: $\kw{true}\ \kw{false}$ would be well typed and stuck.
+
+\section*{Chapter \ref{ch:poly}}
+\textbf{9.1} $(\beta\to\gamma)\to(\alpha\to\beta)\to\alpha\to\gamma$.
+
+\noindent\textbf{9.4} For any $m$ of that type: whenever $b\circ f = f'\circ a$, we have $\mathit{map}\,b\circ m\,f = m\,f'\circ\mathit{map}\,a$. In words, $m$ commutes with relabelling the elements, so it can only apply its function argument elementwise and rearrange positions independently of the values.
+
+\section*{Chapter \ref{ch:subtyping}}
+\textbf{11.1} No. By \rn{S-Arrow}, we need $\ty{Cat}\to\ty{Animal} <: \ty{Animal}\to\ty{Cat}$ (the argument flips). That in turn needs $\ty{Animal} <: \ty{Cat}$, which is false.
+
+\section*{Chapter \ref{ch:logic2}}
+\textbf{13.2} Assume $h : \lnot(\phi\lor\lnot\phi)$. Then $\lnot\phi$ holds: given $p : \phi$, $h(\kw{inl}\ p) : \bot$. So $h(\kw{inr}(\lambda p.\,h(\kw{inl}\ p))) : \bot$. As a term: $\lam{h}{h\,(\kw{inr}\,(\lam{p}{h\,(\kw{inl}\,p)}))}$.
+
+\section*{Chapter \ref{ch:ch2}}
+\textbf{14.1} $\lam{f\,p}{f\,(\kw{fst}\,p)\,(\kw{snd}\,p)}$ and $\lam{g\,a\,b}{g\,(a,b)}$: currying, $(A\land B\to C)\leftrightarrow(A\to B\to C)$.
+
+\noindent\textbf{14.2} $\lam{h}{(\lam{a}{h\,(\kw{inl}\,a)},\ \lam{b}{h\,(\kw{inr}\,b)})}$.
+
+\section*{Chapter \ref{ch:hoare2}}
+\textbf{15.1} $\wpre(y := y\cdot x, y>10) = y\cdot x > 10$; then $\wpre(x := x+1, \ldots) = y\cdot(x+1) > 10$.
+
+\noindent\textbf{15.3} $\sepand$ requires the two cells to be in disjoint parts of the heap, but both are at address $x$. With $\land$ both describe the same one-cell heap.
+
+\section*{Chapter \ref{ch:auto}}
+\textbf{16.2} $x + y < x$ in 8-bit unsigned arithmetic is satisfiable, e.g.\ $x = 200, y = 100$ (sum wraps to 44). It captures integer overflow in a bounds or size check.
+
+\noindent\textbf{16.3} $x = -$, $y = +$ (since $-\times- = +$), $z = + \mathbin{\hat-} + = \top$. The analysis loses that $z = 4$.
+
+\section*{Chapter \ref{ch:conc2}}
+\textbf{18.1} Final values 1 or 2. Value 1 occurs when both threads read $x=0$ before either writes.
+
+\noindent\textbf{18.5} \texttt{Rc} updates its reference count non-atomically; sharing it across threads could race on the count. \texttt{Arc} uses atomic operations.

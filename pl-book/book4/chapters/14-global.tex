@@ -1,0 +1,79 @@
+\chapter{Languages Around the World}
+\label{ch:global}
+
+\epigraph{The limits of my language mean the limits of my world.}{Ludwig Wittgenstein}
+
+Programming is a global activity, but its languages are overwhelmingly English-based and its major platforms are controlled by a few countries. This chapter looks at the geography of language design, the dominance of English, national research cultures, and the growing role of geopolitics, sanctions and technological sovereignty.
+
+\section{Where languages come from}
+
+Although the largest platforms are American, many influential languages come from elsewhere:
+\begin{center}
+\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Language} & \textbf{Origin} & \textbf{Context} \\
+\midrule
+Plankalk\"ul & Germany & Konrad Zuse, 1940s \\
+ALGOL 60 & Europe and US & international committee \\
+Simula & Norway & Norwegian Computing Center \\
+Pascal, Modula, Oberon & Switzerland & Niklaus Wirth, ETH Zurich \\
+Prolog & France & Marseille \\
+ML, Standard ML & UK & Edinburgh \\
+OCaml, Coq/Rocq & France & INRIA \\
+Erlang & Sweden & Ericsson \\
+Python & Netherlands & CWI, Amsterdam \\
+Haskell & UK, US, Sweden & international committee \\
+Ruby & Japan & Yukihiro Matsumoto \\
+Lua & Brazil & PUC-Rio \\
+Elixir & Brazil & Jos\'e Valim \\
+Kotlin & Russia/Czechia & JetBrains \\
+Scala & Switzerland & EPFL \\
+Agda & Sweden & Chalmers \\
+Lean & US, then international & Microsoft Research, Lean FRO \\
+\bottomrule
+\end{tabular}
+\end{center}
+European public research (INRIA, CWI, ETH, EPFL, Edinburgh, Chalmers) has been disproportionately influential in language design and verification, while US companies dominate industrial platforms.
+
+\section{The dominance of English}
+
+Nearly all mainstream languages use English keywords (\texttt{if}, \texttt{while}, \texttt{return}), English-language standard libraries and documentation, and English-speaking communities. For the majority of the world's programmers who are not native English speakers, this is an extra barrier, especially for children and novices. Attempts to change this include:
+\begin{itemize}
+  \item Localised languages and keyword translations: ALGOL 68 had official translations; Excel translates function names; Scratch is translated into dozens of languages.
+  \item Non-English languages: Yi (a Chinese-keyword language for Windows programming, popular in China in the 2000s), Hedy (Felienne Hermans, 2020, a gradual teaching language available in many natural languages), and Ramsey Nasser's Arabic-script language Qalb (2012), an art project exploring how deeply programming assumes English.
+  \item Unicode identifiers: most modern languages allow non-ASCII identifiers, though conventions and tools still favour ASCII.
+\end{itemize}
+AI assistants that accept prompts in any language may lower the English barrier for writing code, though not for reading documentation and code written by others.
+
+\section{National programmes and sovereignty}
+
+Governments increasingly see software stacks as strategic.
+
+\paragraph{China.} Chinese companies and universities have become major contributors to open source and PL research. Huawei, facing US sanctions from 2019 that cut off access to Google's Android services, built its own HarmonyOS ecosystem with the ArkTS language (a TypeScript-derived language) and announced Cangjie (2024), a new general-purpose language for its platforms. Domestic code-hosting platforms (Gitee) and national open-source foundations (OpenAtom) support this ecosystem. Chinese firms are significant contributors to the Rust Foundation, LLVM, RISC-V and the Linux kernel.
+
+\paragraph{Russia.} JetBrains, founded by Russian engineers in Prague and with major development centres in Russia, closed its Russian operations in 2022 after the invasion of Ukraine, relocating staff. Sanctions led some Western companies to restrict access to tools and services; open-source communities debated whether and how to respond, and in 2024 several Russian-affiliated Linux kernel maintainers were removed from the maintainers list citing compliance requirements, an unusual intrusion of sanctions law into open-source governance.
+
+\paragraph{Europe.} The EU has pursued ``digital sovereignty'' through funding of open-source infrastructure (Germany's Sovereign Tech Agency; EU programmes like NGI), regulation (the Cyber Resilience Act), and research. European institutions remain world leaders in formal methods and verified software.
+
+\paragraph{United States.} US agencies fund much of the world's PL research (NSF, DARPA) and set influential security policy (\cref{ch:security}). US export controls on advanced chips and, in some cases, AI models affect the global distribution of the computing power on which modern software development increasingly depends.
+
+\paragraph{India and the Global South.} India has one of the world's largest developer populations and a huge IT services industry, much of it maintaining and modernising legacy systems for clients worldwide (\cref{ch:legacy}). Developer growth in Africa, Southeast Asia and Latin America is rapid; GitHub has projected India to have the largest developer population on its platform. These communities are increasingly producers, not just users, of languages and tools.
+
+\section{Open source as global commons and contested space}
+
+Open source makes language implementations available everywhere, regardless of nationality, which has been central to programming's global spread. But open-source projects are subject to the laws of where their organisations and contributors are based: US export rules (GitHub restricted some accounts in sanctioned regions in 2019 before obtaining licences to restore access for Iranian developers in 2021), sanctions compliance, and data rules. Foundations have relocated or created entities in neutral jurisdictions (e.g.\ RISC-V International moved from the US to Switzerland in 2020) to reassure global members. The tension between open collaboration and geopolitical competition is likely to grow.
+
+\begin{keyidea}
+  Programming languages are global infrastructure with an English accent and an American platform layer, built on substantial European and increasingly Asian research. Geopolitics is turning language and toolchain choices into questions of sovereignty and supply-chain risk.
+\end{keyidea}
+
+\begin{summarybox}
+\begin{itemize}
+  \item Influential languages come from many countries; European public research has been especially important.
+  \item English dominates keywords, libraries and communities, creating barriers for most of the world.
+  \item China, Europe, the US and others treat software stacks as strategic; sanctions have touched open-source governance.
+  \item Developer growth is fastest in the Global South; India is becoming the largest developer population.
+  \item Open source is a global commons under increasing geopolitical pressure.
+\end{itemize}
+\end{summarybox}

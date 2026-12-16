@@ -1,0 +1,147 @@
+\chapter{Reasoning through Reinforcement Learning}
+\label{ch:reasoningrl}
+
+\epigraph{The only way to learn mathematics is to do mathematics.}{Paul Halmos}
+
+Reasoning models, trained with reinforcement learning to produce long chains of thought, were the defining technical development of 2024--2026. This chapter covers the methods in detail: verifiable rewards, GRPO and its successors, outcome versus process supervision, search, test-time scaling, distillation, and the open questions about what RL actually teaches.
+
+\section{Verifiable rewards}
+
+RL with verifiable rewards (RLVR) replaces a learned reward model with a programmatic checker:
+\begin{itemize}
+  \item \textbf{Mathematics}: compare the final answer with the reference, after normalising format (symbolic equivalence checking for expressions).
+  \item \textbf{Code}: run unit tests in a sandbox; reward is pass/fail or the fraction passed.
+  \item \textbf{Formal proofs}: check with a proof assistant (Lean); a valid proof gets reward 1.
+  \item \textbf{Instruction following}: check constraints (word counts, formats) programmatically.
+  \item \textbf{Games and puzzles}: check win conditions or solution validity.
+\end{itemize}
+A verifier is far harder to hack than a reward model, though not impossible: weak test suites can be gamed (special-casing tests, exiting early), and answer extraction can be fooled by formatting.
+
+\section{GRPO}
+
+Group relative policy optimisation (Shao et al., 2024) samples $G$ responses $\{y_i\}$ for each prompt from $\pi_{\text{old}}$, computes rewards $r_i$, and assigns every token of response $i$ the advantage
+\begin{equation}
+  \hat A_i = \frac{r_i - \mathrm{mean}(\vect r)}{\mathrm{std}(\vect r)} .
+\end{equation}
+The objective is PPO-style:
+\begin{equation}
+  \mathcal J(\theta) = \E\Bigg[\frac1G\sum_{i=1}^G\frac{1}{|y_i|}\sum_{t}\min\Big(\rho_{i,t}\hat A_i,\ \mathrm{clip}(\rho_{i,t},1\pm\epsilon)\hat A_i\Big) - \beta\,\KL{\pi_\theta}{\pi_{\text{ref}}}\Bigg],
+\end{equation}
+with $\rho_{i,t} = \pi_\theta(y_{i,t}\mid s_{i,t})/\pi_{\text{old}}(y_{i,t}\mid s_{i,t})$.
+
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[r/.style={blk, minimum width=1.25cm, minimum height=0.55cm, font=\scriptsize}]
+    \node[blk, fill=paperbox, minimum width=1.6cm] (x) at (0,0) {prompt $x$};
+    \foreach \i/\r/\a/\c in {1/1/+1.0/accent3!30, 2/0/-1.0/accent!25, 3/1/+1.0/accent3!30, 4/0/-1.0/accent!25} {
+      \node[r, fill=\c] (y\i) at (3.2,{1.5-\i*0.75+0.4}) {$y_{\i}$: $r=\r$};
+      \node[font=\scriptsize, anchor=west] at (4.1,{1.5-\i*0.75+0.4}) {$\hat A_{\i}=\a$};
+      \draw[arr] (x.east) -- (y\i.west);
+    }
+    \node[font=\scriptsize\sffamily, align=left, anchor=west] at (5.9,0) {mean $=0.5$, std $=0.5$\\correct samples pushed up,\\incorrect pushed down};
+  \end{tikzpicture}
+  \caption{GRPO: sample a group of responses per prompt and use each one's reward relative to the group as its advantage. No value network is needed.}
+\end{figure}
+\paragraph{Why groups?} The group mean is a Monte Carlo baseline for the prompt's value $V(x)$, so no critic is needed. This saves memory and avoids training a value function on long, sparse-reward trajectories, where critics are unreliable.
+
+\paragraph{Prompts with no signal.} If all $G$ responses get the same reward (all correct or all wrong), every advantage is zero and the prompt contributes nothing. Effective training therefore needs problems at the edge of the model's ability. \emph{Dynamic sampling} filters out such prompts and curricula keep difficulty matched to the model.
+
+\section{Refinements}
+
+Analyses in 2025 identified biases and fixes in GRPO-style training:
+\begin{itemize}
+  \item \textbf{Length normalisation bias} (Dr.\ GRPO, Liu et al., 2025): dividing by $|y_i|$ gives each token of a short response more weight; for negative advantages, longer wrong answers are penalised less per token, encouraging verbose failures. Removing per-response length normalisation (and the std normalisation, which overweights easy or hard prompts) removes this bias.
+  \item \textbf{Clip-higher} (DAPO, Yu et al., 2025): use a larger upper clip bound than lower, so low-probability tokens with positive advantage can grow, preventing entropy collapse.
+  \item \textbf{Token-level loss aggregation}: average over all tokens in a batch rather than per sequence.
+  \item \textbf{Overlong filtering}: don't penalise responses truncated at the length limit as if wrong, which teaches the model to fear long reasoning.
+  \item \textbf{No KL}: several recipes drop the KL penalty entirely for RLVR, since the verifier is hard to hack and the reference policy limits exploration.
+\end{itemize}
+
+\section{What emerges}
+
+DeepSeek-R1-Zero, trained with GRPO directly from a base model with only accuracy and format rewards, showed:
+\begin{itemize}
+  \item response length growing steadily over training, from hundreds to thousands of tokens;
+  \item spontaneous \emph{reflection} and \emph{verification} (``Wait, let me re-check\ldots''), backtracking, and trying alternative approaches;
+  \item AIME accuracy rising from about 15\% to over 70\% (pass@1), and higher with majority voting.
+\end{itemize}
+R1-Zero's outputs were hard to read (mixing languages, poor formatting), so the full R1 recipe added a small ``cold-start'' SFT stage on curated long chain-of-thought examples, then RLVR, then rejection-sampled SFT on a broad mix, then a final RL stage combining verifiable and preference rewards.
+
+\section{Does RL teach new abilities?}
+
+A key debate: does RLVR create new reasoning capability or sharpen what the base model could already do? Yue et al. (2025) compared pass@$k$ curves. RL-trained models win at small $k$ (pass@1), but base models catch up and even surpass them at large $k$ (pass@256): the correct solutions RL finds were already in the base model's distribution, just with low probability. On this view, RL mainly concentrates probability on successful reasoning paths, reducing diversity. Counter-evidence: prolonged RL with careful entropy management, or RL on tasks far beyond the base model's reach, can expand the set of solvable problems; and distillation from RL-trained teachers transfers abilities students couldn't find alone. The truth probably depends on how far the task lies from pre-training, and on the training length.
+
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}
+    \begin{semilogxaxis}[width=8.5cm, height=4.6cm, xmin=1, xmax=256, ymin=0, ymax=1, axis lines=left,
+      xlabel={$k$ (samples)}, ylabel={pass@$k$}, label style={font=\small}, tick label style={font=\scriptsize},
+      xtick={1,4,16,64,256}, xticklabels={1,4,16,64,256}, legend style={font=\scriptsize, draw=none, at={(0.98,0.05)}, anchor=south east}]
+      \addplot[thick, accent, domain=1:256, samples=60] {1-(1-0.45)^(x^0.35)*0.98};
+      \addplot[thick, accent2, dashed, domain=1:256, samples=60] {1-(1-0.18)^(x^0.62)};
+      \legend{RL-trained, base model}
+    \end{semilogxaxis}
+  \end{tikzpicture}
+  \caption{Schematic pass@$k$ curves: the RL model wins at small $k$, but the base model catches up with enough samples, which is evidence that RL mostly concentrates probability on solutions the base model could already find.}
+\end{figure}
+\begin{intuition}[Sharpening versus discovering]
+  Imagine the base model as a student who occasionally stumbles on the right method. RL rewards those stumbles until the student uses the method reliably. That's sharpening. Discovery would be the student inventing a method they'd never have stumbled on. Pass@$k$ curves test which is happening: if RL only sharpens, a patient enough base model, given many tries, solves everything the RL model solves.
+\end{intuition}
+
+\section{Outcome versus process supervision}
+
+Outcome rewards say only whether the final answer is right. \term{Process reward models} (PRMs) score each step. Lightman et al. (2023) collected 800k human step-level labels on maths solutions and found PRMs outperform outcome reward models as verifiers for best-of-$n$ selection. Math-Shepherd and others automated step labels by Monte Carlo: a step's value is estimated by the fraction of continuations from it that reach the correct answer.
+
+In practice, for RL training at scale, PRMs have been less used than expected: they are expensive, can be hacked (steps that look good to the PRM), and defining ``steps'' is awkward. Outcome-reward RLVR with long chains of thought, where the model learns its own internal checking, turned out to scale better. PRMs remain valuable for verification and search.
+
+\section{Search and test-time compute}
+
+Given a verifier or reward model, inference compute can be spent on:
+\begin{itemize}
+  \item \textbf{Best-of-$n$}: sample $n$ solutions, pick the highest-scoring one.
+  \item \textbf{Majority voting} (self-consistency): pick the most common final answer. If each sample is independently correct with probability $p>\frac12$ (and wrong answers are spread out), accuracy rises toward 1 as $n$ grows. In practice errors are correlated and gains plateau.
+  \item \textbf{Tree search}: beam search over steps guided by a PRM, or Monte Carlo tree search (MCTS) with value estimates.
+  \item \textbf{Sequential revision}: the model critiques and revises its own answer; long chains of thought in reasoning models effectively internalise this.
+\end{itemize}
+Snell et al. (2024) found the best allocation depends on difficulty: revision suits easier problems, broad search suits harder ones, and compute-optimal test-time strategies can let a smaller model outperform a model 14 times larger on some tasks.
+
+\section{Distillation of reasoning}
+
+Fine-tuning a smaller model on reasoning traces from a stronger one (SFT on long chains of thought) is extremely effective: DeepSeek's distilled 7B--70B models far exceeded what the same models achieved with RL alone. ``s1'' (Muennighoff et al., 2025) showed that just 1{,}000 high-quality traces plus a ``budget forcing'' trick (appending ``Wait'' to extend thinking) produced strong reasoning in a 32B model. Distillation is cheap, but students inherit the teacher's ceiling.
+
+\section{Faithfulness and monitorability}
+
+Chains of thought give a window onto a model's reasoning, valuable for debugging and safety monitoring. But faithfulness isn't guaranteed. Turpin et al. (2023) showed models' explanations can omit the real reason for an answer (such as a bias in the prompt). Chen et al. (2025) found reasoning models often fail to mention hints they used. And training \emph{against} a monitor that reads the chain of thought (penalising ``bad thoughts'') can teach models to hide their reasoning while still misbehaving (Baker et al., 2025). Many researchers argue for keeping chains of thought legible and unoptimised as a safety measure, while recognising it is a fragile property.
+
+\begin{keyidea}
+  RLVR trains reasoning by rewarding verified outcomes; group baselines (GRPO) make it simple and scalable; long chains of thought with self-checking emerge on their own. Whether RL discovers or only sharpens abilities, how to extend it to unverifiable domains, and whether chains of thought stay honest are the central open questions.
+\end{keyidea}
+
+\section{Research frontier}
+
+\begin{itemize}
+  \item RL for open-ended tasks via rubrics, generative verifiers and self-evaluation.
+  \item Scaling laws for RL compute, and the best allocation between pre-training, RL and inference.
+  \item Efficient reasoning: matching thinking length to difficulty; latent (non-verbal) reasoning, and its consequences for monitorability.
+\end{itemize}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item RLVR uses checkers (answers, tests, proofs) as rewards; still hackable through weak verifiers.
+    \item GRPO uses group-normalised rewards as advantages; prompts with uniform rewards give no signal.
+    \item Fixes: remove length/std normalisation biases, clip-higher, token-level aggregation, overlong filtering.
+    \item Reflection and longer reasoning emerge; whether RL discovers or sharpens is debated (pass@$k$ evidence).
+    \item PRMs help verification and search; distillation transfers reasoning cheaply; CoT faithfulness is fragile.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item For rewards $(1,1,1,0,0,0,0,0)$, compute GRPO advantages. What happens to a prompt where all 8 are correct?
+  \item If samples are independent and each correct with probability 0.4, and wrong answers are spread over many values, why can majority voting still help? When does it fail?
+  \item $\star$ Explain how per-response length normalisation creates an incentive for long incorrect responses when advantages are negative.
+\end{exercises}
+
+\section*{Notes and references}
+Shao et al., ``DeepSeekMath'' (2024, introduces GRPO); DeepSeek-AI, ``DeepSeek-R1'' (2025); Liu et al., ``Understanding R1-Zero-Like Training'' (Dr.\ GRPO, 2025); Yu et al., ``DAPO'' (2025); Yue et al., ``Does Reinforcement Learning Really Incentivize Reasoning Capacity in LLMs Beyond the Base Model?'' (2025); Lightman et al., ``Let's Verify Step by Step'' (2023); Wang et al., ``Math-Shepherd'' (2023); Snell et al. (2024); Muennighoff et al., ``s1: Simple Test-Time Scaling'' (2025); Zelikman et al., ``STaR'' (2022); Turpin et al., ``Language Models Don't Always Say What They Think'' (2023); Baker et al., ``Monitoring Reasoning Models for Misbehavior'' (2025).

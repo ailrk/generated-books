@@ -1,0 +1,110 @@
+\chapter{System Models}
+\label{ch:models}
+
+\epigraph{All models are wrong, but some are useful.}{George Box}
+
+Before we can say whether an algorithm is correct, we must say what it assumes about the world. Does it assume messages arrive within a known time? That processes only crash, or that they may lie? That crashed processes come back? A \term{system model} is the precise statement of these assumptions. This chapter introduces the standard models, which recur in every later chapter.
+
+\section{Three dimensions}
+
+A system model makes assumptions along three dimensions:
+\begin{enumerate}
+  \item \textbf{Links}: what the network does with messages.
+  \item \textbf{Processes}: how processes can fail.
+  \item \textbf{Timing}: what we can assume about how long things take.
+\end{enumerate}
+An algorithm is correct \emph{with respect to} a model. Run it in a world that violates the model, and all bets are off.
+
+\section{Link models}
+
+\begin{description}[leftmargin=1.2em, style=nextline]
+  \item[Fair-loss links] Messages may be lost, duplicated or reordered, but if a message is sent infinitely often, it is delivered infinitely often. This models a real network: individual packets can vanish, but the network isn't permanently broken.
+  \item[Stubborn links] Built on fair-loss links by retransmitting forever: every message sent is eventually delivered (possibly many times).
+  \item[Reliable (perfect) links] Every message sent between two correct processes is delivered exactly once, and no message is delivered that wasn't sent. Built from stubborn links by numbering messages and discarding duplicates. TCP approximates this within a single connection.
+  \item[Authenticated links] Reliable links plus the guarantee that a receiver can verify who sent a message. Needed when processes may be malicious; implemented with cryptographic message authentication codes.
+\end{description}
+
+\begin{intuition}[Building up guarantees]
+  Notice the pattern: each stronger abstraction is built from a weaker one with a small mechanism (retransmission, sequence numbers, signatures). This layered style, from Cachin, Guerraoui and Rodrigues's textbook, is how most distributed algorithms are presented: assume a modest abstraction, build a stronger one on top.
+\end{intuition}
+
+A \term{network partition} in these models is simply a period during which some links lose every message. A model with fair-loss links tolerates partitions that eventually heal; no algorithm can make progress across a partition that never heals.
+
+\section{Process failure models}
+
+From most benign to most severe:
+
+\begin{description}[leftmargin=1.2em, style=nextline]
+  \item[Crash-stop (fail-stop)] A process executes correctly until it halts, and never recovers. Sometimes ``fail-stop'' additionally means other processes can reliably detect the crash; ``crash-stop'' does not.
+  \item[Crash-recovery] A process may crash and later recover, losing its volatile state (memory) but retaining whatever it wrote to stable storage. Algorithms must specify what is persisted and when, and a process that recovers must not contradict what it said before crashing.
+  \item[Omission] A process may fail to send or receive some messages but otherwise behaves correctly.
+  \item[Byzantine (arbitrary)] A faulty process may do anything: send conflicting messages to different peers, forge state, collude with other faulty processes. Covers both bugs and malice.
+\end{description}
+
+A process is \term{correct} in an execution if it never fails (or, in crash-recovery, if it eventually stays up forever). Algorithms are usually stated as tolerating up to $f$ faulty processes out of $n$.
+
+\begin{pitfall}[Crash-recovery isn't crash-stop with restarts]
+  An algorithm proved correct for crash-stop processes can break if processes restart with lost memory. A Raft node that forgets which candidate it voted for in the current term, because it didn't write the vote to disk before replying, can vote twice and allow two leaders in one term. Real systems live in the crash-recovery model, and every ``persist before replying'' rule in a protocol exists for this reason.
+\end{pitfall}
+
+\section{Timing models}
+
+\paragraph{Synchronous.} There are known upper bounds on message delay, on the time a process takes for a step, and on clock drift. Algorithms can use timeouts with certainty: if no reply arrives within the bound, the other process has failed. Many problems become easy, and some (like Byzantine agreement with signatures) can tolerate any number of faults. But real networks are not synchronous: queues fill, garbage collectors pause, and bounds are violated.
+
+\paragraph{Asynchronous.} No timing assumptions at all. Messages take finite but unbounded time; processes run at arbitrary relative speeds; there are no clocks, or clocks are useless. Algorithms that work here are extremely robust, but some problems, notably consensus, are impossible (\cref{ch:consensus}).
+
+\paragraph{Partially synchronous.} Introduced by Dwork, Lynch and Stockmeyer in 1988. Bounds exist but are not known, or the system is asynchronous until some unknown \term{global stabilisation time} (GST), after which bounds hold. This captures reality well: networks usually behave, occasionally misbehave for a while, and then recover. Most practical consensus algorithms (Paxos, Raft, PBFT) guarantee safety under asynchrony and liveness only after GST.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[width=9.5cm, height=4.2cm, axis lines=left, xlabel={time}, ylabel={\small message delay},
+      xmin=0, xmax=10, ymin=0, ymax=6, xtick=\empty, ytick=\empty, label style={font=\small}]
+      \addplot[only marks, mark=*, mark size=1.1pt, accent2] coordinates {
+        (0.3,1.2)(0.7,3.8)(1.1,0.9)(1.5,5.4)(1.9,2.2)(2.3,4.6)(2.7,1.1)(3.1,3.1)(3.5,5.7)(3.9,0.8)(4.3,2.9)
+        (4.9,0.9)(5.3,1.1)(5.7,0.7)(6.1,1.2)(6.5,0.8)(6.9,1.0)(7.3,1.3)(7.7,0.9)(8.1,1.1)(8.5,0.8)(8.9,1.2)(9.3,1.0)(9.7,0.9)};
+      \addplot[thick, dashed, accent] coordinates {(4.6,0) (4.6,6)};
+      \addplot[thick, accent3] coordinates {(4.6,1.5) (10,1.5)};
+    \end{axis}
+    \node[font=\scriptsize\sffamily, accent] at (4.55,3.25) {GST};
+    \node[font=\scriptsize\sffamily, accent3] at (7.3,1.15) {unknown bound $\Delta$};
+  \end{tikzpicture}
+  \caption{Partial synchrony: before the (unknown) global stabilisation time, delays are arbitrary; afterwards they stay below an (unknown) bound.}
+\end{figure}
+
+\section{Failure detectors}
+
+How does an algorithm in a partially synchronous system notice failures? Chandra and Toueg (1996) proposed an elegant abstraction: a \term{failure detector}, a local module at each process that outputs a list of processes it currently suspects have crashed. Failure detectors are allowed to make mistakes, and are classified by two properties:
+\begin{itemize}
+  \item \textbf{Completeness}: every crashed process is eventually suspected.
+  \item \textbf{Accuracy}: how often correct processes are wrongly suspected. \emph{Eventual} accuracy means that after some time, correct processes are not suspected (by some or all processes).
+\end{itemize}
+An \term{eventually perfect} failure detector, $\Diamond P$, eventually suspects exactly the crashed processes. It can be implemented in partial synchrony with heartbeats and timeouts that grow every time a suspicion turns out to be wrong. The weakest failure detector sufficient for consensus, called $\Omega$ (omega), simply outputs one process that is eventually the same correct process at everyone: an eventual leader.
+
+\begin{keyidea}[Leader election is the essence]
+  Chandra, Hadzilacos and Toueg proved in 1996 that $\Omega$, an eventually stable leader, is the weakest failure detector with which consensus can be solved. That is why every practical consensus protocol revolves around electing a leader.
+\end{keyidea}
+
+\section{Choosing a model in practice}
+
+Most systems inside one organisation assume: fair-loss links upgraded to reliable ones by retransmission; crash-recovery processes with stable storage; partial synchrony; and no Byzantine faults (though defences against corruption, such as checksums, are common). Blockchains and systems spanning untrusting organisations assume Byzantine processes and authenticated links. Hard real-time systems, such as flight control computers, assume synchrony, and enforce it with dedicated hardware and networks.
+
+\begin{worked}[How many failures does a model allow?]
+  A team runs a five-node Raft cluster. Raft tolerates $f$ crash failures with $n = 2f+1$ nodes, so $f = 2$. In the crash-recovery model, a node that reboots and comes back with its disk intact is not a lasting failure, so the cluster survives any number of reboots as long as at most two nodes are down \emph{at once}. But if one node's disk silently corrupts its log (a Byzantine-like fault), the model no longer holds, and Raft's guarantees can fail even with only one bad node. This is why production systems add checksums to persisted state: to turn silent corruption into a detectable crash.
+\end{worked}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item A system model fixes assumptions about links, process failures and timing; correctness is always relative to a model.
+    \item Links range from fair-loss to reliable and authenticated; each is built from the weaker one.
+    \item Process failures range from crash-stop through crash-recovery and omission to Byzantine.
+    \item Timing ranges from synchronous to asynchronous; partial synchrony, with an unknown stabilisation time, best fits reality.
+    \item Failure detectors abstract timeout-based suspicion; an eventual leader ($\Omega$) is the minimum needed for consensus.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Describe how to implement reliable links on top of fair-loss links. What state must each side keep, and what happens to that state if a process crashes and recovers?
+  \item Explain why, in a synchronous system, a timeout gives certain failure detection, but in a partially synchronous one it does not.
+  \item A failure detector suspects a process after 3 missed heartbeats at 100\,ms intervals, and doubles the timeout each time a suspicion is proved wrong. Starting from 300\,ms, what is the timeout after four false suspicions? Why does this scheme eventually stop making mistakes after GST?
+\end{exercises}

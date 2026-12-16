@@ -1,0 +1,43 @@
+\chapter{Preface}
+
+On the morning of 20 October 2025, millions of people found that things they had never thought of as connected had stopped working at the same moment. Banking apps would not log in. Smart doorbells went quiet. A popular language-learning app lost track of users' streaks, airline check-in kiosks froze, and some ``smart'' beds got stuck in an inclined position. The cause was a single fault in one region of one cloud provider: a race between two automated processes that managed DNS records for a database service in northern Virginia. One small piece of software wrote an empty answer where an address should have been, and the failure spread outward through layer after layer of systems that depended, directly or indirectly, on that one name resolving correctly.
+
+That is a distributed system: a set of computers, connected by a network, that cooperate to look like one thing. Almost every piece of software you touch today is one. Your email, your bank balance, the map on your phone, the video you stream and the chatbot you talk to are each served by hundreds or thousands of machines, scattered across buildings and continents, that have to agree on what is true even though any of them can crash, any message between them can be lost or delayed, and none of them can see the others directly.
+
+This book explains how that is possible, and why it is hard. It is written for a curious reader who wants the whole picture: the core ideas and a little of the mathematics, the history of how these ideas were discovered, the engineering of real systems, and the human story of the people who build and run them. You don't need to be a programmer. You do need some patience with a diagram now and then, and the occasional equation. Each one is explained in words, and the words matter more than the symbols.
+
+\section*{How this book is organised}
+
+\begin{description}[leftmargin=1.2em, style=nextline]
+  \item[Part I: Foundations] What a distributed system is, why we build them, and the fifty-year road from ARPANET to the cloud.
+  \item[Part II: The Hard Truths] The problems that make distributed computing different from ordinary programming: partial failure, unreliable networks, the absence of a shared clock, and the difficulty of getting machines to agree. Then the main tools for coping: replication, consensus, and consistency models.
+  \item[Part III: Building at Scale] How real systems split data across thousands of machines, store and process it, and how the cloud and microservices changed the way software is built and operated.
+  \item[Part IV: Distributed Systems and Society] The people who keep these systems running, the famous outages that taught the industry its lessons, and where things seem to be heading.
+\end{description}
+
+Throughout the text you'll find three kinds of boxes:
+
+\begin{intuition}
+  Blue boxes give the picture to keep in your head when the details fade.
+\end{intuition}
+\begin{keyidea}
+  Red boxes state the one thing from a section worth remembering.
+\end{keyidea}
+\begin{history}
+  Green boxes tell the story behind an idea: who had it, and why it mattered at the time.
+\end{history}
+
+\section*{About this series}
+
+This is the first of four books. The first three cover the same ground, each at a greater depth than the one before; the fourth steps back to look at the industry and the world around the technology.
+
+\begin{description}[leftmargin=1.2em, style=nextline]
+  \item[Book I: First Encounters] (this book) The whole landscape in a weekend's reading. Every important idea, with the intuition first and only the formulas you can't do without.
+  \item[Book II: The Working Picture] The same journey at roughly three times the length. More history, more mechanism, worked examples, exercises, and enough detail to follow a design review, read a database's documentation critically, or implement a simple consensus protocol.
+  \item[Book III: Foundations for Research] The deep version: formal models, impossibility proofs, the main research threads and their open problems, at the level of a first-year PhD student starting work in the field.
+  \item[Book IV: The Industry] The economics, politics and social consequences of the systems the first three books describe: cloud providers and their markets, data centres and energy, outages as a societal risk, data sovereignty, and regulation.
+\end{description}
+
+Each book stands on its own, but the first three are designed to be read in order. If an idea here feels too brief, it's waiting for you in the next one.
+
+A word on dates. The ideas in Parts~I--III have been stable for decades, and some of the most important papers in this book were written before the personal computer existed. Specific products, companies and figures in Part~IV are a snapshot from late 2026 and will age much faster.

@@ -1,0 +1,67 @@
+\chapter{Software: Making Machines Usable}
+\label{ch:software}
+
+\epigraph{Software is getting slower more rapidly than hardware is becoming faster.}{Niklaus Wirth, 1995}
+
+Hardware provides a universal machine that understands only a few hundred primitive instructions. Software turns that into word processors, search engines and self-driving cars. Between the two lie layers whose job is translation and management: compilers and interpreters that turn human-readable programs into machine instructions, and operating systems that share one machine among many programs and users. This chapter is a brief tour; the sibling volume in this series on programming languages goes much further.
+
+\section{From machine code to high-level languages}
+
+The first programmers wrote raw binary or decimal codes. Then came \term{assembly language}, where each instruction gets a mnemonic name (\texttt{ADD}, \texttt{LOAD}, \texttt{JUMP}) and a program called an assembler translates them into numbers. That's still one line per machine instruction, and still tied to one processor.
+
+The real leap was the \term{high-level language}. In 1957 a team at IBM led by John Backus released FORTRAN, which let scientists write formulas like \texttt{X = (A + B) * C} and have a \term{compiler} translate them into machine code. Many experts doubted a machine could generate code as good as an expert's; Backus' team spent much of their effort on optimisation to prove them wrong, and succeeded. Grace Hopper, who built one of the first compilers in 1952 and was a driving force behind COBOL (1959), had argued for years that programs should be written in something closer to English.
+
+Since then, thousands of languages have been invented, each a different set of trade-offs:
+\begin{itemize}
+  \item \textbf{C} (1972) stays close to the machine and gives the programmer direct control of memory; it and its descendant C++ underlie operating systems, browsers and game engines.
+  \item \textbf{Java} (1995) and \textbf{C\#} run on a virtual machine and manage memory automatically, trading some speed for safety and portability.
+  \item \textbf{Python} (1991) prioritises readability and is the lingua franca of data science and AI, even though it's often a hundred times slower than C, because the heavy lifting happens in libraries written in faster languages.
+  \item \textbf{Rust} (2015) offers C-like speed with compile-time guarantees against whole classes of memory bugs; it is now accepted in the Linux kernel and promoted by governments for security-critical code.
+\end{itemize}
+
+\section{Compilers and interpreters}
+
+A \term{compiler} translates a whole program into machine code ahead of time. An \term{interpreter} reads a program and carries it out step by step, like a simultaneous translator. Modern systems blur the line: JavaScript in your browser and Java on servers are first interpreted, then the hot spots are compiled to machine code while the program runs, a technique called \term{just-in-time compilation}.
+
+A modern compiler is a pipeline: it breaks source text into tokens, parses them into a tree, checks types, translates into an \emph{intermediate representation}, applies dozens of optimisation passes (removing redundant work, keeping values in registers, reordering instructions to keep the pipeline busy), and finally emits machine code for a particular processor. The LLVM project, started by Chris Lattner in 2000 as a graduate student, provides a shared middle and back end used by Swift, Rust, Clang (C/C++), and many GPU and AI compilers.
+
+\begin{industry}[Compilers for AI]
+  Neural networks are written in Python frameworks such as PyTorch and JAX, but the arithmetic runs on GPUs and accelerators with very different architectures. A new generation of compilers (XLA, Triton, TVM, MLIR-based stacks) translates graphs of tensor operations into efficient code for each chip, fusing operations so data stays in fast memory. For chip startups, a good compiler and software stack is often harder to build than the chip itself, and a major reason Nvidia's CUDA ecosystem has proved so hard to dislodge.
+\end{industry}
+
+\section{The operating system}
+
+When you turn on a computer, a small program in read-only memory starts, finds the \term{operating system} on disk, and loads it. The OS then takes charge of the hardware for good. Its jobs:
+
+\begin{itemize}
+  \item \textbf{Sharing the processor.} Dozens of programs appear to run at once. The OS switches between them many times a second (\term{time-sharing}, pioneered at MIT in the early 1960s), and spreads them across cores.
+  \item \textbf{Managing memory.} Each program gets its own private \term{virtual address space}, as if it had the whole memory to itself; the hardware translates its addresses into real ones and stops programs from reading each other's data.
+  \item \textbf{Files and devices.} The OS hides the differences between thousands of disks, keyboards, network cards and graphics chips behind uniform interfaces like ``open a file'' and ``send this data''.
+  \item \textbf{Protection.} Programs run in a restricted \emph{user mode}; only the OS \emph{kernel} runs with full privileges and can touch hardware directly.
+\end{itemize}
+
+\begin{history}[Unix and its children]
+  In 1969 Ken Thompson and Dennis Ritchie at Bell Labs, frustrated after the large Multics project collapsed, built a small operating system on a cast-off minicomputer. Unix introduced ideas that are now everywhere: a hierarchical file system, everything-is-a-file, small tools combined with pipes, and, after its rewrite in C in 1973, portability across machines. Because AT\&T was barred by antitrust rules from selling computer products, Unix spread cheaply to universities. Its descendants and imitators include BSD, macOS and iOS (via NeXT), and Linux, written by Linus Torvalds as a student in 1991, which now runs essentially all of the world's supercomputers, most servers and, inside Android, billions of phones.
+\end{history}
+
+\section{Virtualisation and the cloud}
+
+One more layer: a \term{virtual machine} is software that pretends to be a whole computer, so one physical server can run many operating systems at once, each believing it owns the hardware. IBM did this on mainframes in the 1960s; VMware brought it to ordinary PCs around 1999, and processor makers added hardware support in the mid-2000s. Virtualisation is what made the cloud economical: Amazon, Microsoft and Google can carve their servers into rentable slices, start them in seconds, and move them around. Lighter-weight \term{containers}, popularised by Docker in 2013, package a program with everything it needs to run anywhere.
+
+\section{Software's hidden cost}
+
+Software has grown phenomenally. The Apollo Guidance Computer's software was tens of thousands of lines; a modern car may contain on the order of a hundred million lines; Google's codebase is in the billions. Size brings bugs and security holes, and the history of software is partly a history of disasters: the Therac-25 radiation machine that killed patients in the 1980s because of a race condition, the Ariane 5 rocket destroyed in 1996 by an overflow when a 64-bit number was squeezed into 16 bits, the 2024 CrowdStrike update that crashed some 8.5~million Windows computers in a few hours. Wirth's quip that software gets slower faster than hardware gets faster is an exaggeration, but it points at a real dynamic: cheap hardware lets us trade machine efficiency for programmer convenience, and we usually do.
+
+\begin{keyidea}
+  Compilers and interpreters translate human-oriented programs into machine instructions; operating systems share and protect the hardware; virtual machines and containers turn physical computers into flexible, rentable resources. Each layer trades a little efficiency for a lot of convenience.
+\end{keyidea}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Programming moved from binary to assembly to high-level languages, starting with FORTRAN in 1957.
+    \item Compilers translate whole programs ahead of time, interpreters run them step by step; JIT compilers mix both.
+    \item Operating systems time-share the processor, give each program virtual memory, manage devices and enforce protection.
+    \item Unix and its descendants, especially Linux, dominate servers, supercomputers and phones.
+    \item Virtualisation and containers underpin cloud computing.
+  \end{itemize}
+\end{summarybox}

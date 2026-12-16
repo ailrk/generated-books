@@ -1,0 +1,99 @@
+\chapter{A Short History}
+\label{ch:history}
+
+\epigraph{The network is the computer.}{John Gage, Sun Microsystems, 1984}
+
+The ideas in this book were not invented all at once. They were discovered over about sixty years, often by people trying to solve very practical problems: keeping a telephone switch running, making an airline reservation system survive a power cut, or serving web pages to a billion people. This chapter tells that story in five eras.
+
+\section{Networks before computers (1960s)}
+
+In the early 1960s, Paul Baran at the RAND Corporation in the United States and Donald Davies at the National Physical Laboratory in Britain independently came up with the same idea: instead of reserving a dedicated circuit for each conversation, as telephone networks did, break data into small \term{packets} and send each one separately through a mesh of connected nodes. If a link failed, packets would simply route around it. Baran was worried about networks that could survive a nuclear attack; Davies wanted to share expensive computers more efficiently. Both arrived at \term{packet switching}.
+
+In 1969 the first message travelled over the ARPANET, a US research network built on these ideas, from UCLA to the Stanford Research Institute. The message was meant to be ``LOGIN.'' The system crashed after ``LO.''
+
+\begin{history}[TCP/IP]
+  By the early 1970s there were several incompatible packet networks. Vint Cerf and Bob Kahn designed a way to join them into a ``network of networks'': the Transmission Control Protocol and Internet Protocol, TCP/IP, published in 1974. Their key design choice was to keep the network itself simple and unreliable (it just tries to deliver packets) and to put reliability at the edges, in the computers at each end. On 1 January 1983 the ARPANET switched to TCP/IP. That date is often called the birthday of the internet.
+\end{history}
+
+\section{The theory takes shape (1970s--1980s)}
+
+Once computers could talk to each other, researchers started asking what they could and couldn't do together. Several of the most important answers came in a burst between 1978 and 1990.
+
+\begin{itemize}
+  \item In \textbf{1978}, Leslie Lamport published ``Time, Clocks, and the Ordering of Events in a Distributed System.'' He showed how to order events across machines without relying on physical clocks, using simple counters now called \term{Lamport clocks}. The paper is one of the most cited in computer science.
+  \item In \textbf{1982}, Lamport, Robert Shostak and Marshall Pease posed the \term{Byzantine Generals Problem}: how can loyal generals agree on a plan when some of their number may be traitors sending contradictory messages? The answer, that you need more than three times as many loyal generals as traitors, became the foundation of fault-tolerant computing and, decades later, of blockchains.
+  \item In \textbf{1985}, Michael Fischer, Nancy Lynch and Michael Paterson proved what is now called the \term{FLP impossibility result}: in a fully asynchronous system, where messages can be delayed arbitrarily, no algorithm can guarantee that machines will reach agreement if even one of them might crash. This sounds like a counsel of despair. In practice it told engineers exactly which assumption they would have to relax.
+  \item In \textbf{1989}, Lamport wrote a paper describing a consensus algorithm through the allegory of the parliament of an imaginary Greek island, Paxos. Reviewers found the allegory baffling and the paper was not published until 1998. \term{Paxos} went on to become the basis of much of the world's critical infrastructure.
+\end{itemize}
+
+At the same time, companies were building systems that had to keep running no matter what. Tandem Computers, founded in 1974, sold ``NonStop'' machines to banks and stock exchanges, with every component duplicated so that any single failure could be survived. Jim Gray, who worked at Tandem and IBM, developed much of the theory of \term{transactions}, the idea that a group of changes to a database should happen all together or not at all, and studied why real systems actually failed. His surprising finding, in 1985: most outages were caused not by hardware but by software bugs and operator mistakes.
+
+\section{The internet arrives (1990s)}
+
+With the World Wide Web, invented by Tim Berners-Lee in 1989 and opened to the public in 1991, the number of people using networked computers exploded. Companies like Yahoo, Amazon and eBay had to serve millions of users. The standard approach at first was to buy bigger and bigger servers from companies like Sun and IBM, an approach called \term{scaling up}.
+
+It didn't last. Big servers were enormously expensive, and when one failed, everything failed with it. In 1998, two Stanford graduate students named Larry Page and Sergey Brin started building a search engine on cheap, off-the-shelf PCs, accepting that the machines would break and designing the software to cope. This \term{scaling out} approach, many cheap machines with fault tolerance in software, became the defining idea of the next era.
+
+\section{The Google era (2000s)}
+
+Between 2003 and 2006, Google published a series of papers describing the systems it had built to run on its fleets of commodity machines. They had an enormous influence.
+
+\begin{itemize}
+  \item \textbf{The Google File System} (2003) stored huge files across thousands of unreliable disks by keeping three copies of everything.
+  \item \textbf{MapReduce} (2004) let ordinary programmers process terabytes of data across thousands of machines by writing two simple functions; the system handled distribution and failures automatically.
+  \item \textbf{Bigtable} (2006) was a distributed database for structured data, and \textbf{Chubby} (2006) was a small, highly reliable lock service built on Paxos that other systems used to coordinate.
+\end{itemize}
+
+In 2007 Amazon published \textbf{Dynamo}, describing the database behind its shopping cart. Dynamo made a deliberate choice: when the network misbehaved, it would always accept your order, even at the risk of temporarily disagreeing with itself, and sort out conflicts later. A customer adding an item to their basket should never see an error.
+
+These papers were read all over the world, and open-source projects re-implemented them: Hadoop (from GFS and MapReduce), HBase (from Bigtable), Cassandra (mixing Dynamo and Bigtable) and ZooKeeper (inspired by Chubby). A whole movement grew up under the label \term{NoSQL}, trading the strict guarantees of traditional databases for scale and availability.
+
+\begin{history}[The CAP theorem]
+  In 2000, Eric Brewer gave a keynote talk arguing that a distributed system can provide at most two of three properties: \emph{consistency}, \emph{availability}, and tolerance of network \emph{partitions}. In 2002 Seth Gilbert and Nancy Lynch proved a precise version. ``CAP'' became the most famous, and most misunderstood, idea in the field. We'll meet it properly in \cref{ch:consistency}.
+\end{history}
+
+\section{The cloud era (2006--today)}
+
+In 2006, Amazon began renting out its infrastructure: storage (S3) and then virtual machines (EC2), paid for by the hour. This was the start of \term{cloud computing}. Microsoft and Google followed. Instead of buying servers, a start-up could rent a thousand machines for an afternoon. By the 2020s most new software was built to run in the cloud, and the three largest providers were among the most valuable companies in the world.
+
+The cloud changed how distributed systems were built in several ways:
+\begin{itemize}
+  \item \textbf{Strong consistency came back.} Google's Spanner (2012) showed that a globally distributed database could offer the strict guarantees of a traditional one, helped by atomic clocks and GPS receivers in every data centre. In 2014, Diego Ongaro and John Ousterhout published \term{Raft}, a consensus algorithm designed above all to be understandable. It was adopted rapidly, and today runs inside etcd, CockroachDB, and many other systems.
+  \item \textbf{Containers and orchestration.} Docker (2013) packaged software into portable containers, and Kubernetes (2014), based on Google's internal Borg system, managed fleets of them automatically.
+  \item \textbf{Microservices.} Large applications were broken into many small services talking over the network. Each piece became simpler; the system as a whole became a distributed system with all the problems that brings.
+  \item \textbf{Streams.} Apache Kafka, built at LinkedIn around 2011, popularised the idea of the \term{log}: an ordered, durable record of events that many systems can read from.
+\end{itemize}
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[x=0.16cm]
+    \draw[timeline] (0,0) -- (64,0);
+    \foreach \y/\l/\h in {
+      5/{ARPANET}/0.5, 10/{TCP/IP}/-0.5, 14/{Lamport clocks}/1.2, 18/{Byzantine generals}/-1.2,
+      21/{FLP}/0.5, 27/{WWW}/-0.5, 34/{Google}/0.5, 39/{GFS, MapReduce}/-1.2,
+      42/{AWS}/1.2, 43/{Dynamo}/-0.5, 48/{Spanner}/0.5, 50/{Raft, Kubernetes}/-1.9, 62/{today}/0.5} {
+      \fill[accent] (\y,0) circle (1.4pt);
+      \draw[ink!30] (\y,0) -- (\y,\h);
+      \pgfmathparse{\h>0 ? 1 : 0}
+      \ifnum\pgfmathresult=1
+        \node[font=\scriptsize\sffamily, anchor=south] at (\y,\h) {\l};
+      \else
+        \node[font=\scriptsize\sffamily, anchor=north] at (\y,\h) {\l};
+      \fi
+    }
+    \foreach \y/\l in {1/1965, 16/1980, 36/2000, 56/2020} { \node[font=\tiny\sffamily, ink!60] at (\y,-2.7) {\l}; }
+  \end{tikzpicture}
+  \caption{Some milestones in the history of distributed systems (approximate positions).}
+\end{figure}
+
+Today the frontier has moved again. Training large AI models requires synchronising tens of thousands of specialised chips, which has revived old ideas about tightly coupled parallel computing. Meanwhile, a handful of cloud providers have become critical infrastructure for the whole economy, a development whose consequences are the subject of Book~IV.
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Packet switching (1960s) and TCP/IP (1970s) put reliability at the edges of an unreliable network.
+    \item The core theory (logical clocks, Byzantine agreement, FLP, Paxos) was worked out between 1978 and 1990.
+    \item The web forced a shift from scaling up to scaling out on cheap, unreliable machines.
+    \item Google's and Amazon's papers in the 2000s defined the architecture of large-scale systems and inspired open-source copies.
+    \item The cloud made distributed infrastructure a rentable utility, and brought back strong consistency through Spanner and Raft.
+  \end{itemize}
+\end{summarybox}

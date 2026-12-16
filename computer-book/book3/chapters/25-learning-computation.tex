@@ -1,0 +1,73 @@
+\chapter{Learning as Computation}
+\label{ch:learning}
+
+\epigraph{A computer would deserve to be called intelligent if it could deceive a human into believing that it was human.}{Alan Turing, 1950 (paraphrased)}
+
+Machine learning has become the dominant consumer of computation and a central object of theoretical study. This chapter looks at learning through the lens of computation theory: the complexity of learning, the expressive power of neural networks and Transformers as models of computation, scaling laws as empirical regularities in compute, the computational cost of training and inference, and the use of learned systems as algorithms. The companion series on large language models covers these systems in depth; here the emphasis is on connections to the rest of this book.
+
+\section{The complexity of learning}
+
+\paragraph{PAC learning} (Valiant, 1984): a concept class $\mathcal{C}$ is learnable if an algorithm, given $\poly(1/\varepsilon,1/\delta,n)$ samples from any distribution labelled by some $c\in\mathcal{C}$, outputs a hypothesis with error $\le\varepsilon$ with probability $\ge1-\delta$. Sample complexity is governed by the VC dimension (Vapnik and Chervonenkis, 1971; Blumer et al., 1989): $\Theta((d+\log(1/\delta))/\varepsilon)$ in the realisable case. Computational efficiency is a separate question.
+
+\paragraph{Hardness of learning.} Learning is tied to cryptography: if one-way functions exist, then polynomial-size circuits aren't efficiently PAC-learnable (pseudorandom functions can't be distinguished from random, so can't be learned; Valiant 1984, Kearns and Valiant 1994). Learning intersections of halfspaces, small-depth neural networks and DNF formulas is hard under various cryptographic or average-case assumptions (Klivans and Sherstov, 2006; Daniely and Shalev-Shwartz, 2016). Statistical query lower bounds (Kearns, 1998; Feldman et al.) show gradient-based methods can't learn parities efficiently: learning parity of $k$ out of $n$ bits needs $n^{\Omega(k)}$ SQ queries, and SGD on standard networks is subject to related limits (Abbe and Sandon, 2020).
+
+\paragraph{The learning--lower-bound connection.} Carmosino, Impagliazzo, Kabanets and Kolokolova (2016) showed natural proofs against a circuit class yield learning algorithms for it (with membership queries), so learning and lower bounds are dual (\cref{ch:lowerbounds}).
+
+\section{Generalisation puzzles}
+
+Classical theory predicts overfitting when parameters vastly exceed samples, yet overparameterised networks generalise (Zhang et al., 2017, showed networks can fit random labels, so capacity-based bounds are vacuous). Explanations under study: implicit regularisation of gradient descent (towards minimum-norm or max-margin solutions in linear and homogeneous models; Soudry et al., 2018); double descent (Belkin et al., 2019) and benign overfitting (Bartlett et al., 2020); the neural tangent kernel regime (Jacot et al., 2018) versus feature learning ($\mu$P, Yang and Hu, 2021); PAC-Bayes and compression bounds that are non-vacuous for some networks (Dziugaite and Roy, 2017); and simplicity biases.
+
+\section{Neural networks as models of computation}
+
+\paragraph{Universality.} Feed-forward networks with one hidden layer approximate any continuous function on a compact set (Cybenko, 1989; Hornik, 1991), but may need exponentially many neurons; depth separations (Telgarsky, 2016; Eldan and Shamir, 2016) show deeper networks can be exponentially more efficient.
+
+\paragraph{Circuits.} Threshold circuits ($\cc{TC}^0$) model constant-depth networks with bounded precision. Fixed-depth, log-precision Transformers lie in (uniform) $\cc{TC}^0$ (Merrill and Sabharwal, 2023); hence, unless $\cc{TC}^0=\cc{NC}^1$, they can't evaluate Boolean formulas or track composition of permutations (the word problem for $S_5$, NC$^1$-complete by Barrington) in a single forward pass. \emph{Chain of thought} changes the picture: a Transformer generating $T$ intermediate tokens can simulate $T$ steps of a Turing machine, so polynomial-length chain of thought gives $\cc{P}$ (Merrill and Sabharwal, 2024; Feng et al., 2023; Li et al., 2024). Recurrent networks with unbounded precision are Turing-complete (Siegelmann and Sontag, 1995), which says more about precision than learnability.
+
+\paragraph{Mechanistic interpretability} studies the algorithms networks actually learn: induction heads for in-context copying (Olsson et al., 2022), modular addition via Fourier features (Nanda et al., 2023), and superposition of features (Elhage et al., 2022). It treats trained networks as programs to be reverse-engineered.
+
+\section{Scaling laws}
+
+Empirically, loss falls as a power law in parameters $N$, data $D$ and compute $C$ over many orders of magnitude (Hestness et al., 2017; Kaplan et al., 2020). Hoffmann et al.\ (2022, ``Chinchilla'') found compute-optimal training scales $N$ and $D$ roughly equally ($D\approx20N$ tokens), with training compute $C\approx6ND$ FLOPs. Later practice over-trains smaller models for cheaper inference. Theories of scaling laws relate exponents to data manifold dimension (Sharma and Kaplan, 2022) or power-law spectra of the data (Bahri et al., 2021; Maloney, Roberts, Sully, 2022). Inference-time compute scaling (chain of thought, search, verification) has become a second axis since 2024, trading inference compute for capability.
+
+\begin{worked}[Training compute]
+  A 70-billion-parameter dense model trained on 15 trillion tokens needs about $6\times7\times10^{10}\times1.5\times10^{13}\approx6.3\times10^{24}$ FLOPs. At 40\% utilisation of accelerators delivering $10^{15}$ BF16 FLOP/s each, that's $1.6\times10^{10}$ accelerator-seconds, or about 180 days on 1{,}000 accelerators, or 18 days on 10{,}000. Inference costs roughly $2N$ FLOPs per token, $1.4\times10^{11}$ here, but is memory-bandwidth-bound at small batch.
+\end{worked}
+
+\section{The compute economy of learning}
+
+Epoch AI's analyses estimate training compute of frontier models grew about 4--5$\times$ per year from 2010 to the mid-2020s, far faster than hardware price-performance (roughly 1.3--1.4$\times$ per year in FLOP/s per dollar), with the gap filled by growing spending. Algorithmic efficiency (compute needed to reach a fixed performance) improved by perhaps 3$\times$ per year in language modelling (Ho et al., 2024). This makes AI the dominant force in hardware demand (\cref{ch:dataflow}), in data-centre construction, and in energy planning. The physics of \cref{ch:thermo} and devices of \cref{ch:devices} matter here directly: training energy per FLOP has fallen with each hardware generation, but total energy rises.
+
+\section{Learned algorithms and AI for computing}
+
+Learned systems increasingly act as algorithms or design them:
+\begin{itemize}
+  \item \textbf{Learned components}: learned index structures, learned cardinality estimation in databases, learned branch predictors and prefetchers (\cref{ch:quantarch}), learning-augmented online algorithms (\cref{ch:paradigms}).
+  \item \textbf{Algorithm discovery}: AlphaTensor's matrix-multiplication schemes (Fawzi et al., 2022); AlphaDev's sorting routines merged into LLVM's libc++ (Mankowitz et al., 2023); FunSearch (Romera-Paredes et al., 2024) finding new cap-set constructions by LLM-guided program search; AlphaEvolve (2025) improving data-centre scheduling heuristics, chip-design circuits and a $4\times4$ complex matrix multiplication with 48 multiplications.
+  \item \textbf{Theorem proving}: LLM-based provers in Lean reached International Mathematical Olympiad gold-medal-level performance in 2025; autoformalisation and proof search may change how lower bounds and verification proofs are produced.
+  \item \textbf{Code generation}: models writing substantial software, raising questions of verification (\cref{ch:verification}) and of what the right abstractions are when code is cheap.
+\end{itemize}
+
+\begin{frontier}[Learning and computation]
+  Central questions: a theory explaining why gradient descent on overparameterised networks finds generalising solutions on natural data; characterising what Transformers can \emph{learn} (not just represent) efficiently, e.g.\ length generalisation and compositional reasoning; the computational complexity of in-context learning; limits of scaling (data exhaustion, synthetic data, energy); verifying learned components; and whether learned systems will produce genuinely new algorithmic or complexity-theoretic insights, such as improved bounds on open problems.
+\end{frontier}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item PAC learning separates sample and computational complexity; cryptography implies hardness of learning; SQ bounds limit gradient methods.
+    \item Overparameterised generalisation is explained partly by implicit bias, benign overfitting and feature learning.
+    \item Fixed-depth Transformers lie in TC$^0$; chain of thought extends them to P.
+    \item Scaling laws are power laws in parameters, data and compute; training cost $\approx6ND$.
+    \item Learned systems now discover algorithms, prove theorems and write code.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Show that the class of axis-aligned rectangles in $\R^2$ has VC dimension 4.
+  \item Show that parity on $n$ bits is computable by a depth-2 threshold circuit with $\Oh(n)$ gates.
+  \item Using $C=6ND$ and $D=20N$, express compute-optimal $N$ as a function of $C$. What $N$ is optimal for $C=10^{25}$?
+  \item Explain why a fixed-depth Transformer without chain of thought plausibly can't compute the composition of $n$ permutations in $S_5$.
+  \item $\star$ Show that if pseudorandom functions computable by polynomial-size circuits exist, then polynomial-size circuits are not efficiently PAC-learnable.
+\end{exercises}
+
+\section*{Notes}
+Kearns and Vazirani, \emph{An Introduction to Computational Learning Theory} (1994); Shalev-Shwartz and Ben-David, \emph{Understanding Machine Learning} (2014); Strobl et al., ``What formal languages can Transformers express? A survey'' (TACL 2024); Kaplan et al.\ (2020); Hoffmann et al.\ (2022); Epoch AI's data on trends in machine learning compute.

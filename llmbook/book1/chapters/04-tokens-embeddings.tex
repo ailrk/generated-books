@@ -1,0 +1,79 @@
+\chapter{Tokens and Embeddings}
+\label{ch:tokens}
+
+\epigraph{The limits of my language mean the limits of my world.}{Ludwig Wittgenstein}
+
+Before a model can process text, the text has to become numbers. That happens in two steps. First the text is chopped into \term{tokens}, then each token is turned into a vector called an \term{embedding}.
+
+\section{Tokenisation: chopping text into pieces}
+
+Why not use whole words? There are too many of them (names, typos, new slang, every language), and a model can't have an entry for each. Why not single characters? Then sequences get very long and the model wastes effort reassembling words. The compromise is \term{subword tokenisation}: common words get their own token, and rare words are built from pieces.
+
+\begin{center}
+  \begin{tikzpicture}
+    \foreach \w [count=\i] in {Un,believ,ably,\textvisiblespace good,\textvisiblespace token,isation,!} {
+      \node[tok, fill=\ifodd\i accent2!15\else accent!15\fi] at (\i*1.45,0) {\w};
+    }
+  \end{tikzpicture}
+\end{center}
+
+The most common recipe is \term{byte-pair encoding} (BPE). Start with individual bytes. Find the pair of adjacent symbols that appears most often in the training text and merge it into a new symbol. Repeat until you have the vocabulary size you want, typically 50{,}000 to 250{,}000 tokens. Frequent strings like ``\texttt{\textvisiblespace the}'' become single tokens; rare words split into several.
+
+\begin{keyidea}[Rule of thumb]
+  In English, one token is about three-quarters of a word, so 1{,}000 tokens is roughly 750 words. Other languages, especially ones underrepresented in training data, often need more tokens per word. That makes them more expensive to process, a quiet source of inequality.
+\end{keyidea}
+
+Tokenisation explains some famous LLM blind spots. Asked how many r's are in ``strawberry,'' older models often got it wrong, because they never saw individual letters, only tokens like \texttt{straw} and \texttt{berry}. Arithmetic with long numbers suffers for a similar reason when digits are grouped in odd ways.
+
+\section{Embeddings: tokens as points in meaning-space}
+
+Each token ID is mapped to a vector by looking it up in an \term{embedding matrix} $E$, which has one row per token in the vocabulary. If the model's width is $d = 4096$, each token becomes a list of 4{,}096 numbers. These numbers start random and are learned during training, like every other parameter.
+
+Training pushes tokens that appear in similar contexts toward similar vectors. This is Firth's ``company it keeps'' principle turned into geometry. The result is a space where distance and direction carry meaning.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[scale=1.0]
+    \draw[->, ink!40] (-0.3,0) -- (6,0);
+    \draw[->, ink!40] (0,-0.3) -- (0,4);
+    \coordinate (man) at (1,0.8);
+    \coordinate (woman) at (1.6,2.6);
+    \coordinate (king) at (4,1.2);
+    \coordinate (queen) at (4.6,3.0);
+    \foreach \p/\n in {man/man, woman/woman, king/king, queen/queen} {
+      \fill[accent2] (\p) circle (2pt);
+      \node[font=\sffamily\small, anchor=west] at ($(\p)+(0.08,0.05)$) {\n};
+    }
+    \draw[arr, accent] (man) -- (woman);
+    \draw[arr, accent] (king) -- (queen);
+    \draw[arr, accent3, dashed] (man) -- (king);
+    \draw[arr, accent3, dashed] (woman) -- (queen);
+    \node[font=\scriptsize\sffamily, accent, rotate=72] at (0.95,1.8) {gender};
+    \node[font=\scriptsize\sffamily, accent3] at (2.6,0.75) {royalty};
+    \fill[ink!40] (1.2,3.5) circle (2pt) node[right, font=\sffamily\small, ink] {apple};
+    \fill[ink!40] (5.0,0.4) circle (2pt) node[right, font=\sffamily\small, ink] {Paris};
+  \end{tikzpicture}
+  \caption{A 2-D cartoon of embedding space. Real embeddings have thousands of dimensions, but consistent directions (like ``male $\to$ female'') really do appear.}
+\end{figure}
+
+\begin{intuition}[A map of meaning]
+  Imagine a map where every word has a location, and the location was chosen so that words used in similar ways live near each other. On this map, directions mean things: one direction might roughly mean ``plural,'' another ``past tense,'' another ``more formal.'' The model's first act on reading your prompt is to place each token on this map.
+\end{intuition}
+
+\section{Position matters}
+
+``Dog bites man'' and ``man bites dog'' contain the same tokens. The model needs to know the order, so position information is added. The original Transformer added fixed sine-wave patterns to each embedding. Most modern models use \term{rotary position embeddings} (RoPE), which rotate parts of each vector by an angle that depends on its position. Because of how rotations combine, the attention score between two tokens then depends on how far apart they are, which is usually what matters.
+
+\section{From static to contextual}
+
+The embedding table gives the word ``bank'' one vector, whether it means a riverbank or a financial institution. That's only the starting point. As the vector passes through the Transformer's layers (next chapter), it is repeatedly updated using information from surrounding tokens. By the upper layers, ``bank'' in ``we sat on the bank of the river'' and ``bank'' in ``the bank raised interest rates'' have become quite different vectors. These are \term{contextual embeddings}, and they're where most of the model's ``understanding'' lives.
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Text is split into subword tokens using algorithms like BPE.
+    \item Each token is looked up in a learned embedding matrix to get a vector.
+    \item Similar usage leads to similar vectors; directions in the space encode meaning.
+    \item Position is injected (today usually with RoPE) so word order is not lost.
+    \item Layer by layer, static embeddings become context-dependent representations.
+  \end{itemize}
+\end{summarybox}

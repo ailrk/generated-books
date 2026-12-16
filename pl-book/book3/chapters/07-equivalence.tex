@@ -1,0 +1,76 @@
+\chapter{Program Equivalence}
+\label{ch:equiv}
+
+\epigraph{Two programs are equivalent if no experiment can tell them apart.}{The definition of contextual equivalence, informally}
+
+When are two program fragments interchangeable? This question underlies compiler optimisation, refactoring, data abstraction, security (noninterference is an equivalence) and full abstraction. This chapter defines contextual equivalence and develops the main techniques for proving it: logical relations, applicative and environmental bisimulations, and their combinations.
+
+\section{Contextual equivalence}
+
+A \term{context} $C$ is a program with a hole. Two terms are \term{contextually equivalent}, written $\Gamma\vdash e_1\ctxeq e_2 : \tau$, if for every closing context $C$ of ground type, $C[e_1]$ terminates iff $C[e_2]$ does (or: they produce the same observable result). Morris (1968) introduced the idea.
+
+Contextual equivalence is the gold standard but hard to prove directly: it quantifies over all contexts. It is easier to \emph{disprove} (exhibit a distinguishing context). Proof techniques characterise $\ctxeq$ or a sound approximation of it by something more tractable.
+
+\paragraph{Context lemmas.} Milner's (1977) context lemma for PCF says it suffices to consider \emph{applicative} contexts $[\,]\,V_1\cdots V_n$: two closed terms are equivalent if applying them to the same arguments gives the same results. Context lemmas exist for many pure languages but fail with state or control.
+
+\section{Logical relations for equivalence}
+
+A binary logical relation relates pairs of terms at each type, built by induction on types:
+\[
+\begin{array}{rcl}
+\mathcal{V}\sem{\Bool} &=& \{(\kw{true},\kw{true}), (\kw{false},\kw{false})\} \\
+\mathcal{V}\sem{\tau\to\sigma} &=& \{(\lam{x}{e_1},\lam{x}{e_2}) \mid \forall (v_1,v_2)\in\mathcal{V}\sem{\tau}. \\ && \qquad (\subst{e_1}{v_1}{x},\subst{e_2}{v_2}{x})\in\mathcal{E}\sem{\sigma}\} \\
+\mathcal{E}\sem{\tau} &=& \{(e_1, e_2) \mid \exists v_1, v_2.\ e_1\steps v_1\land e_2\steps v_2 \\ && \qquad \land\ (v_1,v_2)\in\mathcal{V}\sem{\tau}\}
+\end{array}
+\]
+(for a terminating language; with divergence, use termination-preserving variants). Logical equivalence $\Gamma\vdash e_1\approx e_2:\tau$ means related substitutions give related results.
+
+\begin{theorem}
+  (1) Fundamental property: if $\Gamma\vdash e:\tau$ then $\Gamma\vdash e\approx e:\tau$. (2) $\approx$ is a congruence (closed under contexts), by compatibility lemmas. (3) Hence soundness: $e_1\approx e_2$ implies $e_1\ctxeq e_2$. (4) For many languages, completeness also holds: $\ctxeq\ \subseteq\ \approx$.
+\end{theorem}
+
+The method extends: to recursion and recursive types via step-indexing (\cref{ch:soundness}); to polymorphism via relational interpretation of type variables (\cref{ch:systemf}); to state via Kripke worlds with \term{local invariants} and \term{state transition systems} (Pitts and Stark, 1998; Ahmed, Dreyer and Rossberg, 2009; Dreyer, Neis and Birkedal, 2010); to concurrency via refinement and \term{logical atomicity} in Iris (Turon, Dreyer and Birkedal 2013; Frumin, Krebbers and Birkedal's ReLoC, 2018).
+
+\begin{worked}[Local state]
+These two counters are contextually equivalent in an ML-like language:
+\begin{lstlisting}[language=ML]
+let c1 = let x = ref 0 in (fun () -> x := !x + 1; !x)
+let c2 = let x = ref 0 in (fun () -> x := !x - 1; - !x)
+\end{lstlisting}
+Proof idea: choose a world containing the invariant $\exists n.\ x_1\mapsto n\sepand x_2\mapsto -n$ on the two private locations. Both functions preserve it and return equal results. Since the locations are never exposed, no context can violate the invariant. Classic examples of this kind, collected by Meyer and Sieber (1988) and Pitts and Stark, were benchmarks for semantic models for decades.
+\end{worked}
+
+\section{Bisimulation for higher-order languages}
+
+Bisimulation (\cref{ch:coind}) characterises equivalence of processes. For lambda calculi:
+\begin{itemize}
+  \item \textbf{Applicative bisimulation} (Abramsky, 1990): $e_1\mathrel{R}e_2$ if whenever $e_1$ evaluates to $\lam{x}{e_1'}$, $e_2$ evaluates to some $\lam{x}{e_2'}$ and for all closed $v$, $\subst{e_1'}{v}{x}\mathrel{R}\subst{e_2'}{v}{x}$; and symmetrically. Howe's method (1989, 1996) proves it is a congruence, which is the hard part.
+  \item \textbf{Normal-form bisimulation} (Sangiorgi 1994; Lassen 2005): compare the shapes of normal forms (B\"ohm trees, L\'evy--Longo trees), opening terms with fresh variables. Doesn't need quantification over arguments; sound and sometimes complete.
+  \item \textbf{Environmental bisimulation} (Sumii and Pierce, 2004--07; Sangiorgi, Kobayashi and Sumii, 2007): track the knowledge an observer has accumulated (the environment of values it has received), and allow it to combine them. Handles state, encryption and polymorphism.
+\end{itemize}
+Recent work unifies logical relations and bisimulation: Hur, Dreyer, Neis and Vafeiadis's \term{relation transition systems} (2012), Kripke open bisimulation (Hur et al.), and operational game semantics.
+
+\section{Equational theories and $\eta$}
+
+For pure languages, contextual equivalence validates $\beta$ and, depending on the language, $\eta$ laws for each type: for functions $e \ctxeq \lam{x}{e\,x}$ (when $e$ is a value or the language is call-by-name), for products $e\ctxeq(\kw{fst}\,e,\kw{snd}\,e)$, for sums the more subtle $C[e]\ctxeq\kw{case}\ e\ \kw{of}\ \kw{inl}\,x\Rightarrow C[\kw{inl}\,x]\mid\kw{inr}\,y\Rightarrow C[\kw{inr}\,y]$. With effects, which laws hold depends on the effect: CBV with divergence breaks $\eta$ for functions applied to non-values; state breaks commutativity of independent expressions only if they interfere. Deciding $\beta\eta$-equality for STLC with sums is surprisingly hard (Ghani 1995; Altenkirch, Dybjer, Hofmann and Scott 2001; Scherer 2017 using focusing).
+
+\section{Applications}
+
+\begin{itemize}
+  \item \textbf{Compiler optimisations}: each optimisation is an equivalence; logical relations prove them for higher-order and stateful languages; cross-language relations prove compilers correct (\cref{ch:compilation3}).
+  \item \textbf{Data abstraction}: representation independence is equivalence of ADT implementations at an existential type.
+  \item \textbf{Security}: noninterference is equivalence of a program run on inputs differing only in secrets; secure compilation is preservation of equivalence (full abstraction).
+  \item \textbf{Concurrency}: linearizability as contextual refinement (Filipovi\'c, O'Hearn, Rinetzky and Yang, 2010).
+\end{itemize}
+
+\begin{keyidea}
+  Contextual equivalence is easy to state and hard to prove. Logical relations (type-directed) and bisimulations (behaviour-directed) are the two families of proof techniques; modern work combines them with Kripke worlds, step-indices and separation logic to handle realistic languages.
+\end{keyidea}
+
+\begin{exercises}
+  \item Show that $\lam{x}{x}$ and $\lam{x}{(\lam{y}{y})\,x}$ are contextually equivalent using the logical relation.
+  \item Give a context that distinguishes \texttt{fun () -> ref 0} from \texttt{let r = ref 0 in fun () -> r}.
+  \item Why does Milner's context lemma fail for a language with references?
+  \item Prove that applicative bisimilarity is reflexive and transitive. Where does congruence require Howe's method?
+  \item State noninterference as a contextual equivalence for a language with high and low inputs.
+\end{exercises}

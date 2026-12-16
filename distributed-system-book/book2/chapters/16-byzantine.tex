@@ -1,0 +1,98 @@
+\chapter{Byzantine Fault Tolerance and Blockchains}
+\label{ch:byzantine}
+
+\epigraph{Reliable computer systems must handle malfunctioning components that give conflicting information to different parts of the system.}{Lamport, Shostak and Pease, 1982}
+
+Paxos and Raft assume that faulty processes stop. What if they lie? A process might be compromised by an attacker, run buggy software, suffer memory corruption, or simply be owned by someone with an incentive to cheat. \term{Byzantine fault tolerance} (BFT) handles arbitrary behaviour. This chapter explains why it needs more replicas, how the classic PBFT protocol works, how modern protocols improve on it, and how blockchains approach consensus among strangers.
+
+\section{The Byzantine generals}
+
+Lamport, Shostak and Pease framed the problem as generals of the Byzantine army surrounding a city, communicating by messenger. A commander sends an order (attack or retreat) to lieutenants; some generals, possibly including the commander, are traitors. Requirements: all loyal lieutenants obey the same order; if the commander is loyal, they obey the commander's order.
+
+\begin{theorem}
+  With unauthenticated (``oral'') messages, Byzantine agreement among $n$ generals tolerating $f$ traitors is possible if and only if $n \ge 3f+1$.
+\end{theorem}
+
+\begin{worked}[Why three generals can't tolerate one traitor]
+  Commander C, lieutenants L1 and L2. Scenario A: C is a traitor, tells L1 ``attack'' and L2 ``retreat.'' L2 relays ``C told me retreat'' to L1. Scenario B: C is loyal and says ``attack'' to both; L2 is a traitor and tells L1 ``C told me retreat.'' In both scenarios L1 receives exactly the same messages: ``attack'' from C, ``C said retreat'' from L2. In scenario B, L1 must attack (the loyal commander said so). So L1 attacks in scenario A too. By symmetry, in scenario A L2 retreats. Loyal L1 and L2 disagree. With one traitor among three, agreement is impossible.
+\end{worked}
+
+The general intuition for $3f+1$: to make progress you can wait for only $n - f$ replies (the $f$ faulty ones might stay silent). Among those $n-f$, up to $f$ might be lies. For the honest ones to outnumber the liars in any two such sets' overlap, we need $(n-f) + (n-f) - n > f$, i.e.\ $n > 3f$.
+
+With digital signatures, lieutenants can't forge relayed messages, and synchronous agreement is possible for any $f < n$ (Dolev--Strong). But in partially synchronous systems, $n \ge 3f+1$ is required even with signatures.
+
+\section{PBFT}
+
+For years BFT was thought too slow to be practical. In 1999 Miguel Castro and Barbara Liskov's \term{Practical Byzantine Fault Tolerance} implemented a replicated NFS file system that was only a few percent slower than an unreplicated one. PBFT is a state machine replication protocol for partial synchrony with $n = 3f+1$ replicas.
+
+In each \term{view}, one replica is the \term{primary}. For each client request:
+\begin{enumerate}
+  \item \textbf{Pre-prepare}: the primary assigns a sequence number and multicasts \textsc{Pre-prepare}(view, seq, digest).
+  \item \textbf{Prepare}: each backup that accepts it multicasts \textsc{Prepare}(view, seq, digest) to all. A replica is \emph{prepared} when it has the pre-prepare and $2f$ matching prepares from others (so $2f+1$ replicas agree on the order in this view).
+  \item \textbf{Commit}: a prepared replica multicasts \textsc{Commit}. When it has $2f+1$ commits, the request is committed; the replica executes it and replies to the client.
+  \item The client waits for $f+1$ matching replies: at least one is from an honest replica.
+\end{enumerate}
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[yscale=0.62, xscale=0.8]
+    \foreach \y/\n in {0/client, -1/primary, -2/R1, -3/R2, -4/R3} { \node[font=\sffamily\scriptsize, anchor=east] at (-0.1,\y) {\n}; \draw[ink!30] (0,\y) -- (10.5,\y); }
+    \draw[msg] (0.3,0) -- (1.0,-1);
+    \foreach \y in {-2,-3,-4} { \draw[msg, accent] (1.2,-1) -- (2.6,\y); }
+    \foreach \s in {-1,-2,-3,-4} { \foreach \t in {-1,-2,-3,-4} { \ifnum\s=\t\relax\else \draw[accent2!60, -{Stealth[length=1.3mm]}] (3.0,\s) -- (5.0,\t); \fi } }
+    \foreach \s in {-1,-2,-3,-4} { \foreach \t in {-1,-2,-3,-4} { \ifnum\s=\t\relax\else \draw[accent3!70, -{Stealth[length=1.3mm]}] (5.6,\s) -- (7.6,\t); \fi } }
+    \foreach \y in {-1,-2,-3,-4} { \draw[msg, ink!60] (8.1,\y) -- (9.8,0); }
+    \node[font=\scriptsize\sffamily, anchor=north west] at (0.35,-0.05) {request};
+    \foreach \x/\l in {1.9/pre-prepare, 4.0/prepare, 6.6/commit, 9.0/reply} { \node[font=\scriptsize\sffamily, anchor=south] at (\x,0.15) {\l}; }
+  \end{tikzpicture}
+  \caption{PBFT's normal case with $f=1$: three phases, two of them all-to-all.}
+\end{figure}
+
+Why two all-to-all phases? \textsc{Prepare} ensures that honest replicas agree on the order within a view: two different requests can't both gather $2f+1$ prepares for the same sequence number, since those quorums would overlap in at least $f+1$ replicas, at least one honest, and honest replicas prepare only one request per slot. \textsc{Commit} ensures the order survives a view change: once $2f+1$ replicas have committed, any $2f+1$ replicas in the next view include an honest one who knows.
+
+If the primary is faulty (silent, or assigning conflicting numbers), backups time out and run a \term{view change} to the next primary, transferring evidence (certificates of $2f+1$ signed messages) of what was prepared, so the new primary must respect it.
+
+The cost: $\Oh(n^2)$ messages per request, because of all-to-all phases, and $\Oh(n^3)$ for view changes in the original design. That's fine for $n = 4$ or 7, painful for $n = 100$.
+
+\section{Modern BFT protocols}
+
+\paragraph{HotStuff} (Yin, Malkhi, Reiter, Gueta and Abraham, 2019) achieves linear message complexity: replicas send votes only to the leader, which aggregates them into a compact \term{quorum certificate} using threshold signatures and broadcasts it. It adds one extra phase so that view changes are also linear and leaders can rotate every block. HotStuff was the basis for Facebook's (later abandoned) Libra/Diem blockchain and influenced many others.
+
+\paragraph{Tendermint} (Buchman, Kwon, Milosevic, 2016--2018) and its descendant CometBFT drive the Cosmos ecosystem. \textbf{DAG-based protocols} (Narwhal and Tusk, Bullshark, 2021--2022, and successors such as Mysticeti) separate the dissemination of transactions, done in parallel by all replicas into a directed acyclic graph, from ordering, which is then derived from the graph with little extra communication; they achieve very high throughput and are used by the Sui and Aptos blockchains.
+
+\section{Blockchains and Nakamoto consensus}
+
+Classical BFT assumes a known, fixed set of participants. Satoshi Nakamoto's Bitcoin (2008 white paper, launched January 2009) solved agreement in an \term{open} (permissionless) setting where anyone can join anonymously. The obstacle there is the \term{Sybil attack}: one attacker can create millions of identities and outvote everyone. Bitcoin's answer is to weight votes by computational work.
+
+\begin{itemize}
+  \item Transactions are grouped into blocks; each block contains the hash of the previous one, forming a chain.
+  \item To add a block, a miner must find a nonce such that the block's hash falls below a target: \term{proof of work}. This takes, across the whole network, about ten minutes on average; the difficulty adjusts to keep it so.
+  \item Honest nodes extend the longest (most-work) chain they know.
+  \item If two miners find blocks simultaneously, the chain \term{forks}; it resolves when one branch gets longer. A transaction is considered final, probabilistically, after several blocks (six, by convention, about an hour) have been built on top.
+\end{itemize}
+
+An attacker with less than half the total computing power falls exponentially further behind the honest chain; Nakamoto's white paper computed the probability of catching up from $z$ blocks behind. So Bitcoin is safe if honest miners control a majority of hash power, a weaker bound than BFT's two-thirds but with only \emph{probabilistic} finality and enormous energy cost.
+
+\begin{intuition}[Votes weighted by a scarce resource]
+  Classical BFT counts identities: ``two-thirds of the known replicas.'' Nakamoto consensus counts a scarce resource that can't be faked: computation. \term{Proof of stake}, which Ethereum switched to in September 2022 (``the Merge''), counts locked-up cryptocurrency instead, and typically runs a BFT-style protocol among stakers, with penalties (``slashing'') for provable misbehaviour. This cut Ethereum's energy use by more than 99.9\%.
+\end{intuition}
+
+\section{When to use BFT}
+
+Inside a single organisation, BFT is rarely used: the threat model doesn't justify $3f+1$ replicas and the extra complexity, and bugs that affect one replica usually affect all identical replicas (so BFT doesn't help unless replicas run diverse implementations). BFT is used where participants don't trust each other: blockchains, some inter-bank and supply-chain systems, and safety-critical systems like aircraft flight control (Boeing 777 and 787 flight computers use Byzantine-tolerant designs against hardware faults). Research continues on making it cheaper, for example using trusted hardware to reduce replica counts to $2f+1$.
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Byzantine faults are arbitrary, including lying; tolerating $f$ needs $n \ge 3f+1$ in partial synchrony.
+    \item PBFT uses pre-prepare, prepare and commit phases with $2f+1$ quorums and view changes; $\Oh(n^2)$ messages.
+    \item HotStuff achieves linear communication with threshold signatures; DAG-based protocols separate dissemination from ordering.
+    \item Nakamoto consensus defeats Sybil attacks with proof of work, giving probabilistic finality; proof of stake replaces work with stake.
+    \item BFT is worth its cost mainly among mutually distrustful parties or for safety-critical hardware faults.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item How many replicas does PBFT need to tolerate 2 Byzantine faults? What are the prepare and commit quorum sizes?
+  \item Show that two quorums of size $2f+1$ out of $3f+1$ intersect in at least $f+1$ replicas. Why does that guarantee an honest replica in the intersection?
+  \item Bitcoin targets one block per 10 minutes. If an attacker controls 10\% of hash power, roughly what fraction of blocks would it mine? Why doesn't that let it reverse transactions six blocks deep?
+\end{exercises}

@@ -1,0 +1,128 @@
+\chapter{What a Language Model Really Is}
+\label{ch:what}
+
+\epigraph{You shall know a word by the company it keeps.}{J.\,R. Firth, 1957}
+
+\section{The task, stated precisely}
+
+Book~I described a language model as a program that answers one question: \emph{given the text so far, what comes next?} Let's make that precise, because the precise version shows why such a simple goal produces such rich behaviour.
+
+Text is first broken into a sequence of \term{tokens} $x_1, x_2, \ldots, x_T$, small pieces of words drawn from a fixed vocabulary $\mathcal{V}$ of perhaps 100{,}000 entries (\cref{ch:tokens}). A language model is a function that takes any prefix $x_1,\ldots,x_{t-1}$ and returns a probability for every token in the vocabulary being the next one:
+\begin{equation}
+  P_\theta(x_t \mid x_1, \ldots, x_{t-1}), \qquad \text{for every } x_t \in \mathcal{V}.
+\end{equation}
+The symbol $\theta$ stands for the model's parameters, the billions of adjustable numbers that training sets. These probabilities are all non-negative and sum to one.
+
+Because of the chain rule of probability, a next-token predictor is automatically a model of whole texts:
+\begin{equation}
+  P_\theta(x_1, \ldots, x_T) = \prod_{t=1}^{T} P_\theta(x_t \mid x_{<t}),
+\end{equation}
+where $x_{<t}$ is shorthand for everything before position $t$. So a language model assigns a probability to \emph{every possible document}. A good one gives high probability to the kinds of text people actually write and low probability to gibberish.
+
+\begin{keyidea}
+  A language model is a probability distribution over all possible texts, built one token at a time. Generating text means sampling from that distribution; ``understanding'' a prompt means conditioning on it.
+\end{keyidea}
+
+\section{Prediction is compression}
+
+There's a deep connection, going back to Claude Shannon, between predicting and compressing. If you can predict the next symbol well, you can encode text in fewer bits: give short codes to likely continuations and long codes to unlikely ones. An ideal encoder spends exactly $-\log_2 p$ bits on an event of probability $p$. So the average number of bits a model needs per token is
+\begin{equation}
+  \text{bits per token} = -\frac{1}{T}\sum_{t=1}^{T} \log_2 P_\theta(x_t \mid x_{<t}),
+\end{equation}
+which is exactly the \term{cross-entropy loss} that LLMs are trained to minimise (measured in bits instead of the natural-log units usually used in training). \emph{Training a language model is literally training a compressor.}
+
+\begin{intuition}[Why compression requires understanding]
+  Imagine compressing a physics textbook. A compressor that knows only letter frequencies does poorly. One that knows English grammar does better. One that knows physics, that after ``$F =$'' comes ``$ma$'', and that a worked example ends with the answer implied by its setup, does much better still. The better the compressor understands the content, the fewer bits it needs. Pushing the loss down forces the model to capture structure at every level, from spelling to physics.
+\end{intuition}
+
+This is why researchers sometimes say ``compression is intelligence.'' That overstates it, but it captures something real: the training objective rewards every regularity in the data, including the deep ones.
+
+\section{What gets learned, layer by layer}
+
+What does a model actually learn when it gets better at prediction? Studies of models at different sizes and training stages suggest a rough order:
+
+\begin{enumerate}
+  \item \textbf{Surface statistics}: common words, spelling, which tokens tend to follow which. A tiny model learns these within minutes of training.
+  \item \textbf{Syntax}: agreement (``the dogs \emph{are}''), clause structure, punctuation, matching brackets and quotes.
+  \item \textbf{Facts and associations}: Paris is in France; water boils at 100\,\textdegree C at sea level; who wrote \emph{Hamlet}.
+  \item \textbf{Discourse and style}: staying on topic, the structure of an argument, the voice of a legal contract versus a children's story.
+  \item \textbf{Reasoning patterns}: arithmetic, simple logic, following the steps of a worked solution, writing code that runs.
+  \item \textbf{Models of agents}: predicting what a character in a story will say, what a person who believes X would argue, what an expert would write next.
+\end{enumerate}
+
+The last item is subtle and important. Much of the internet is text written by people with beliefs, goals and personalities. To predict it well, a model benefits from modelling the \emph{writer}: whether they're an expert or a novice, sincere or sarcastic, what they know.
+
+\section{The base model as a simulator}
+
+After pre-training, the model can continue any text in the style of whoever might plausibly have written it. Start with the opening of a scientific abstract and it continues like a scientist; start with a forum argument and it continues like an angry poster. One useful frame calls the base model a \term{simulator}: it doesn't have a single personality, but can play any character implied by the context.
+
+\begin{worked}[Same model, different authors]
+  Give a base model these two prompts:
+  \begin{itemize}[leftmargin=1em]
+    \item ``\texttt{Q: What causes the seasons? A:}'' (as on a quiz site)
+    \item ``\texttt{Abstract. We revisit the causes of seasonal variation in insolation and}''
+  \end{itemize}
+  The first tends to produce a short, simple answer about the tilt of Earth's axis. The second produces dense academic prose, possibly with invented citations. Nothing about the model changed, only the implied author.
+\end{worked}
+
+This frame explains several puzzling behaviours: why prompts that set up an expert persona can improve answers, why models sometimes mimic the errors in a prompt, and why a model can produce harmful text when the context implies a harmful author. It also explains why post-training is needed (\cref{ch:posttrain}): to make one particular character, the helpful assistant, the default.
+
+\section{From base model to assistant}
+
+A modern assistant is built in stages:
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[node distance=0.6cm]
+    \node[blk, fill=paperbox] (a) {Pre-training\\\scriptsize trillions of tokens};
+    \node[blk, fill=bluebox, right=of a] (b) {Supervised\\fine-tuning};
+    \node[blk, fill=bluebox, right=of b] (c) {Preference \&\\RL training};
+    \node[blk, fill=greenbox, right=of c] (d) {Deployed\\assistant};
+    \draw[arr] (a) -- (b); \draw[arr] (b) -- (c); \draw[arr] (c) -- (d);
+    \node[below=0.15cm of a, font=\scriptsize\sffamily, ink!70] {knowledge \& skills};
+    \node[below=0.15cm of b, font=\scriptsize\sffamily, ink!70] {format \& persona};
+    \node[below=0.15cm of c, font=\scriptsize\sffamily, ink!70] {judgement \& reasoning};
+  \end{tikzpicture}
+  \caption{The pipeline from raw text to assistant.}
+\end{figure}
+
+Pre-training uses the vast majority of the compute and supplies almost all the knowledge. Fine-tuning and reinforcement learning shape \emph{how} that knowledge is used: format, tone, honesty, refusing harmful requests, and, increasingly, extended reasoning. Since 2024 the reinforcement learning stage has grown from a light polish into a major investment in its own right (\cref{ch:reasoning}).
+
+\section{Capability versus reliability}
+
+LLMs are strange in one particular way: they can be brilliant and foolish in the same conversation. A model might write an elegant proof and then miscount the letters in a word, or explain tax law accurately and then invent a court case. Two reasons stand out.
+
+First, tokenisation hides some information (individual letters, exact digits) that humans find trivially visible. Second, and more fundamentally, the model produces \emph{plausible} continuations. On familiar ground, plausible and correct coincide. Off it, the model may produce something that merely sounds right. The gap between what a model \emph{can} do on its best attempt and what it does \emph{reliably} is one of the most important practical facts about LLMs, and much of the engineering in Part~V is about closing it.
+
+\begin{pitfall}[``It's just autocomplete'']
+  It's true that an LLM predicts the next token. It's misleading to conclude that it therefore can't reason, plan or understand. The training objective says nothing about the \emph{internal computation} the model uses to make its predictions. As we'll see in \cref{ch:safety}, researchers can observe models planning ahead (choosing a rhyme before writing the line that leads to it) and representing abstract concepts. ``Next-token predictor'' describes the interface, not the mechanism.
+\end{pitfall}
+
+\section{A small vocabulary}
+
+A few terms will recur throughout the book:
+
+\begin{description}[leftmargin=1.2em]
+  \item[Parameters (weights)] The learned numbers inside the model.
+  \item[Context window] The maximum number of tokens the model can take as input at once: thousands in 2020, routinely hundreds of thousands to millions by 2026.
+  \item[Inference] Running a trained model to produce output.
+  \item[Prompt] The input text, including any instructions, documents and conversation history.
+  \item[Open weights] Models whose parameters are published for anyone to download and run.
+  \item[Frontier model] One of the most capable models available at a given time.
+\end{description}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item A language model assigns a probability to every next token, and therefore to every text.
+    \item Minimising prediction loss is the same as compressing text, which rewards capturing deep structure.
+    \item Models learn in rough order: statistics, syntax, facts, style, reasoning, models of writers.
+    \item A base model simulates many possible authors; post-training selects the assistant.
+    \item LLMs can be highly capable yet unreliable; ``next-token predictor'' describes the interface, not the mechanism.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item A model assigns probability $0.25$ to the correct next token. How many bits does it ``spend'' on that token? What if the probability were $0.9$?
+  \item Write two different prompts that would lead a base model to answer ``What is a black hole?'' in very different styles. What implied author does each prompt set up?
+  \item Think of a task you'd expect an LLM to do brilliantly and one you'd expect it to fail at, despite being easy for people. Use the ideas in this chapter to explain the difference.
+\end{exercises}

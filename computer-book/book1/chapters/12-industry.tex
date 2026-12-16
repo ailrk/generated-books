@@ -1,0 +1,71 @@
+\chapter{The Computing Industry}
+\label{ch:industry}
+
+\epigraph{Only the paranoid survive.}{Andy Grove, Intel}
+
+Every computer you use is the end product of a global chain of companies, some household names and some known only to specialists, spread across a dozen countries. This chapter sketches who does what, how the industry makes money, and why a few chokepoints in that chain have become matters of national security. Book IV covers all of this in depth.
+
+\section{The value chain}
+
+Follow a chip backwards from your phone.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[node distance=0.25cm and 0.35cm, every node/.style={font=\sffamily\scriptsize}]
+    \node[unitbox, minimum width=2.1cm] (ip) {IP \& EDA\\{\tiny Arm, Synopsys, Cadence}};
+    \node[unitbox, minimum width=2.1cm, right=of ip] (des) {Chip design\\{\tiny Apple, Nvidia, Qualcomm}};
+    \node[unitbox, minimum width=2.1cm, right=of des, fill=accent!10, draw=accent] (fab) {Fabrication\\{\tiny TSMC, Samsung, Intel}};
+    \node[unitbox, minimum width=2.1cm, below=0.6cm of fab] (pkg) {Packaging \& test\\{\tiny ASE, Amkor, TSMC}};
+    \node[unitbox, minimum width=2.1cm, left=of pkg] (sys) {Systems\\{\tiny Foxconn, Dell, Apple}};
+    \node[unitbox, minimum width=2.1cm, left=of sys] (cust) {Customers\\{\tiny you, cloud, cars}};
+    \node[unitbox, minimum width=2.1cm, above=0.6cm of fab] (eq) {Equipment \& materials\\{\tiny ASML, AMAT, TEL, Shin-Etsu}};
+    \draw[arr] (ip) -- (des); \draw[arr] (des) -- (fab); \draw[arr] (eq) -- (fab);
+    \draw[arr] (fab) -- (pkg); \draw[arr] (pkg) -- (sys); \draw[arr] (sys) -- (cust);
+  \end{tikzpicture}
+  \caption{A simplified semiconductor value chain.}
+\end{figure}
+
+\begin{itemize}
+  \item \textbf{Design.} Companies like Apple, Nvidia, Qualcomm, AMD and Broadcom design chips but own no factories: they are \term{fabless}. They license building blocks (``IP''), such as processor core designs from Arm, and use EDA software from Synopsys, Cadence and Siemens.
+  \item \textbf{Fabrication.} \term{Foundries} manufacture chips for others. TSMC, in Taiwan, makes the large majority of the world's most advanced logic chips; Samsung and Intel are its main rivals at the leading edge. Older-generation ``mature node'' chips, used in cars and appliances, come from many firms, including China's SMIC.
+  \item \textbf{Equipment and materials.} Fabs buy machines from a few specialists: ASML (lithography, Netherlands), Applied Materials, Lam Research and KLA (USA), Tokyo Electron (Japan). Ultra-pure silicon wafers and chemicals come largely from Japan.
+  \item \textbf{Packaging and testing.} Chips are cut from wafers, tested, and mounted in packages, increasingly sophisticated ones that combine many dies. Much of this happens in Taiwan, China, Malaysia and South Korea.
+  \item \textbf{Memory.} DRAM is made by three companies: Samsung, SK hynix and Micron. NAND flash by a few more, including Kioxia and China's YMTC.
+  \item \textbf{Integrated device manufacturers}, such as Intel, Samsung and Texas Instruments, both design and make their own chips.
+\end{itemize}
+
+\section{How the money works}
+
+Semiconductors have brutal economics. A leading-edge fab costs \$20 billion or more; designing a top-end chip can cost hundreds of millions of dollars. But once you've paid, each extra chip is cheap. That means enormous fixed costs, steep learning curves, and huge rewards for volume, which push the industry towards concentration: at each stage, a few players dominate. It also means brutal cycles, especially in memory: when demand rises, companies build fabs, which take years to come online; by then demand may have fallen, and prices crash.
+
+\begin{industry}[Rock's law]
+  Moore's law has an expensive twin. \emph{Rock's law}, named after the venture capitalist Arthur Rock, says the cost of a chip fab doubles roughly every four years. In the 1970s a fab cost a few million dollars; today, \$20 billion or more. Only companies with enormous volume can afford to stay at the leading edge, which is why the number of firms making the most advanced logic chips has fallen from about twenty-five in the early 2000s to three.
+\end{industry}
+
+The industry's revenue was roughly \$600--700 billion in 2024--2025, growing fast on the back of AI. That's small next to the industries it enables: everything from smartphones to cloud computing to cars depends on chips. The 2021 chip shortage, when car factories around the world shut down for lack of cheap microcontrollers, showed how much.
+
+\section{The great disaggregation}
+
+In the 1970s and 80s, chip companies did everything themselves. Jerry Sanders of AMD reportedly said that ``real men have fabs.'' Then in 1987 Morris Chang founded TSMC to do only manufacturing, for anyone. Fabless companies could now compete without billions in factories. Nvidia (1993), Qualcomm's chip business and, eventually, Apple's chip designs all depend on this model. Meanwhile, Arm (founded 1990 in Cambridge, England) licensed processor designs rather than selling chips, and its low-power cores came to power almost every phone. The industry's structure turned from a few vertically integrated giants into a web of specialists, each world-class at one stage.
+
+\section{Chokepoints and geopolitics}
+
+Specialisation made the industry efficient and fragile. A handful of chokepoints matter disproportionately: EUV machines (only ASML), leading-edge logic manufacturing (mostly TSMC, in Taiwan), high-bandwidth memory (three firms), EDA software (three firms), certain Japanese chemicals. Governments have noticed. Since 2022 the United States has restricted exports of advanced AI chips and chip-making equipment to China; the Netherlands and Japan have joined many of these controls. China has responded with massive investment in domestic chip-making. The US CHIPS and Science Act (2022) committed about \$52 billion to bring manufacturing back to America; Europe, Japan, South Korea and India have their own programmes. TSMC is building fabs in Arizona, Japan and Germany.
+
+\begin{intuition}[Oil for the twenty-first century]
+  Chips have been called the new oil: a resource that every modern economy and military depends on, concentrated in a few places, and therefore a source of leverage and risk. The comparison isn't perfect, since oil is dug up while chips are made through knowledge that takes decades to accumulate, but it captures why semiconductors moved from the business pages to the front pages.
+\end{intuition}
+
+\section{Who benefits}
+
+The computing industry is among the most valuable in history. By the mid-2020s the world's largest companies by market value were dominated by computing firms: Nvidia, Microsoft, Apple, Alphabet, Amazon, Meta, Broadcom, TSMC. It created regional clusters with outsized influence: Silicon Valley, Hsinchu in Taiwan, Seoul's southern suburbs, Shenzhen, Bangalore. It also has costs: fabs consume large amounts of water and energy; data centres strain power grids; electronic waste is a growing problem; and the gains are unevenly distributed between and within countries. Book IV explores these trade-offs.
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item The chip industry splits into design, IP and EDA, fabrication, equipment, materials, packaging, and memory, each dominated by a few firms.
+    \item Huge fixed costs and learning curves drive concentration and boom--bust cycles.
+    \item The fabless--foundry model, pioneered by TSMC in 1987, reshaped the industry.
+    \item A few chokepoints (EUV, leading-edge foundry, HBM, EDA) have made chips a matter of geopolitics.
+    \item Computing companies are among the most valuable on Earth; the costs and benefits are unevenly spread.
+  \end{itemize}
+\end{summarybox}

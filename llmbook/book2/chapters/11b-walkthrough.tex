@@ -1,0 +1,116 @@
+\chapter{One Prompt, Start to Finish}
+\label{ch:walkthrough}
+
+\epigraph{God is in the details.}{Attributed to Ludwig Mies van der Rohe}
+
+The previous chapters took the Transformer apart. This one puts it back together by following a single short prompt through an 8-billion-parameter model, from raw text to the next token and beyond. Along the way we'll track shapes, count operations, estimate time, and see what interpretability research says is happening at each stage. The numbers use the Llama-3-8B-like configuration from \cref{ch:transformer}: $d=4096$, 32 layers, 32 query heads and 8 key/value heads of size 128, MLP width 14{,}336, vocabulary 128{,}256.
+
+The prompt is:
+\begin{center}
+  \texttt{The capital of France is}
+\end{center}
+
+\section{Step 1: Tokenisation}
+
+The tokeniser splits the text into subword pieces and maps them to IDs. For a typical modern tokeniser this sentence becomes five tokens:
+\begin{center}
+\begin{tikzpicture}
+  \foreach \w/\id [count=\i] in {The/791, \textvisiblespace capital/6864, \textvisiblespace of/315, \textvisiblespace France/9822, \textvisiblespace is/374} {
+    \node[tok] (t\i) at (\i*2.0,0) {\w};
+    \node[font=\scriptsize\ttfamily, ink!60] at (\i*2.0,-0.55) {\id};
+  }
+\end{tikzpicture}
+\end{center}
+(The IDs are illustrative.) Most common English words, with their leading space, are single tokens. In a chat product, special tokens marking the system prompt and user turn would be added around this text (\cref{ch:tokens}).
+
+\section{Step 2: Embedding}
+
+Each ID selects one row of the $128{,}256\times4096$ embedding matrix. The result is a $5\times4096$ array: five vectors of 4{,}096 numbers each, the starting points of five residual streams. No arithmetic happens here, just a table lookup.
+
+At this point, the vector for ``\textvisiblespace France'' carries general information about the token: that it's a country, a proper noun, associated with Europe, French, Paris and so on. But it knows nothing yet about the surrounding words.
+
+\section{Step 3: The 32 layers}
+
+Each of the 32 blocks does the same two things, with different learned weights.
+
+\paragraph{Attention.} Each of the five vectors is normalised and projected to queries (32 heads $\times$ 128 numbers), keys and values (8 heads $\times$ 128 each). RoPE rotates the queries and keys according to position. Every head computes scores between each token's query and the keys of itself and all earlier tokens (the causal mask), takes a softmax, and blends the values. The 32 head outputs are concatenated (4{,}096 numbers per token), multiplied by $W_O$, and added to each token's residual stream.
+
+\paragraph{MLP.} Each of the five vectors is normalised, expanded to 14{,}336 dimensions through the gated SwiGLU unit, compressed back to 4{,}096, and added to its residual stream.
+
+\paragraph{The KV cache.} As a side effect, each layer's keys and values for all five tokens are saved: $5\times2\times8\times128$ numbers per layer, about 1.3\,KB per token per layer at 16-bit precision, so roughly 128\,KB per token across all 32 layers (\cref{ch:variants}).
+
+\section{What's happening inside}
+
+Interpretability studies of factual recall in models like this one have pieced together a plausible story for prompts of exactly this shape (``The capital of X is''):
+\begin{enumerate}
+  \item \textbf{Early layers} assemble words from tokens and resolve local context: ``capital'' here means a city, not money or an upper-case letter, because of ``of France.''
+  \item \textbf{Early-to-middle MLP layers}, at the position of the \emph{subject} token ``France,'' enrich its residual stream with stored facts about France, including its capital. The MLPs act as the associative memory described in \cref{ch:transformer}.
+  \item \textbf{Middle-to-late attention heads} at the \emph{final} position (``is'') look back at ``France'' and copy the relevant attribute, the capital, into the last token's stream. The relation word ``capital'' helps determine which attribute gets moved.
+  \item \textbf{Late layers} turn the abstract representation (``the answer is the city Paris'') into a concrete prediction of the next token, ``\textvisiblespace Paris.''
+\end{enumerate}
+Applying the logit lens (\cref{ch:transformer}) to the last position would show something like this: early layers predict generic continuations (``\textvisiblespace a,'' ``\textvisiblespace the''), middle layers start to favour city names, and by the late layers ``\textvisiblespace Paris'' dominates.
+
+\begin{intuition}[Lookup, then transport]
+  Factual recall seems to happen in two moves. First, \emph{look up} facts about the subject where the subject appears. Second, \emph{transport} the needed fact to the position where the prediction is made. Attention is the transport system; MLPs are the warehouse.
+\end{intuition}
+
+\section{Step 4: From vector to probabilities}
+
+After the last layer, the final position's 4{,}096-number vector is normalised and multiplied by the $128{,}256\times4096$ unembedding matrix, producing 128{,}256 logits, one per vocabulary token. Softmax turns them into probabilities. Something like:
+
+\begin{table}[H]
+  \centering
+  \small
+  \begin{tabular}{@{}lr@{}}
+    \toprule
+    Next token & Probability \\
+    \midrule
+    \texttt{\textvisiblespace Paris} & 0.92 \\
+    \texttt{\textvisiblespace a} & 0.02 \\
+    \texttt{\textvisiblespace the} & 0.01 \\
+    \texttt{\textvisiblespace located} & 0.005 \\
+    \ldots & \ldots \\
+    \bottomrule
+  \end{tabular}
+  \caption{Illustrative next-token probabilities. The tail (``\textvisiblespace a beautiful city\ldots'') reflects other plausible continuations.}
+\end{table}
+
+With greedy decoding or low temperature, the model emits ``\textvisiblespace Paris.'' Only the final position's logits matter for generation; the logits at earlier positions are computed during training (where each position predicts its own next token) but discarded at inference.
+
+\section{Step 5: The next token, and the next}
+
+To continue, the model appends ``\textvisiblespace Paris'' and runs again, but now only for one new token. Its query attends to the cached keys and values of the five earlier tokens plus its own; nothing about the earlier tokens is recomputed. This is the \emph{decode} phase (\cref{ch:inference}). Each new token adds another 128\,KB to the KV cache.
+
+\section{Counting the cost}
+
+\begin{worked}[Operations and time]
+  \textbf{Prefill (5 tokens).} The matrix multiplications cost about $2N$ operations per token, with $N\approx8\times10^9$: $5\times1.6\times10^{10}=8\times10^{10}$ operations. Attention over five tokens adds a negligible amount. On a GPU sustaining $5\times10^{14}$ useful operations per second, that's about 0.16\,ms of arithmetic. In practice, overheads dominate prompts this short.
+
+  \textbf{Decode (each new token).} Still $\approx1.6\times10^{10}$ operations: trivial arithmetic. But every weight, 16\,GB at 16-bit precision, must be read from memory. At about 3.35\,TB/s, that takes about 5\,ms. So one user gets at most about 200 tokens per second from this GPU; serving 64 users in a batch costs almost the same memory traffic and gives each user nearly the same speed.
+
+  \textbf{Long prompts.} With a 100{,}000-token document in the prompt, prefill costs $10^5\times1.6\times10^{10}=1.6\times10^{15}$ operations for the matrices plus a substantial attention term, a few seconds of GPU time. The KV cache grows to about 12.5\,GB. Long prompts are expensive in time to first token and in memory, which is why providers price input tokens and offer discounts for cached prefixes.
+\end{worked}
+
+\section{Training on the same sentence}
+
+During pre-training, the same five tokens would be one tiny slice of a long sequence. The forward pass is identical, but logits are used at \emph{every} position: position 1 (``The'') is scored on predicting ``\textvisiblespace capital,'' position 2 on ``\textvisiblespace of,'' and so on. The loss is the average negative log-probability of the true next tokens. Backpropagation then sends gradients down through all 32 layers, nudging all eight billion parameters, including, perhaps, the MLP weights that store the fact that France's capital is Paris. The training cost is about $6N$ per token, three times the inference forward pass.
+
+\begin{keyidea}
+  One forward pass: look up embeddings, run 32 rounds of ``tokens exchange information, then each token thinks,'' and read off a distribution for the next token. Generation repeats this one token at a time, reusing cached keys and values. Arithmetic is cheap; moving weights and caches through memory is what costs time.
+\end{keyidea}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Text $\to$ token IDs $\to$ embedding rows: a $T\times d$ array of residual streams.
+    \item Each layer: attention moves information between positions; MLPs add stored knowledge; keys and values are cached.
+    \item Factual recall looks like lookup at the subject token, then transport to the final position.
+    \item The final vector is unembedded into logits and softmaxed into next-token probabilities.
+    \item Prefill is compute-bound; decode is memory-bound; long prompts cost time and cache memory.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item How large would the KV cache be after a 2{,}000-token conversation with this model?
+  \item If the model were quantised to 4 bits, what would the single-user decode speed limit become on the same GPU?
+  \item Explain why, during training, a single forward pass over a 4{,}096-token sequence yields 4{,}096 training signals.
+\end{exercises}

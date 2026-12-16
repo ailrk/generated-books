@@ -1,0 +1,99 @@
+\chapter{Type Soundness, Syntactic and Semantic}
+\label{ch:soundness}
+
+\epigraph{Well-typed programs cannot ``go wrong''.}{Robin Milner, 1978}
+
+Book~II proved type safety for the STLC by progress and preservation. This chapter examines type soundness more critically: what it means, the syntactic method and its limits, and the semantic method of logical relations, culminating in step-indexed models that handle recursive types, higher-order state and unsafe code.
+
+\section{What soundness means}
+
+Fix a language with a small-step semantics $\step$ and a type system. Milner's original theorem (1978) was \emph{denotational}: well-typed programs denote values other than a special $\mathit{wrong}$. Wright and Felleisen (1994) recast soundness \emph{syntactically}:
+
+\begin{definition}[Type safety]
+  For all closed $e$ with $\vdash e : \tau$, if $e\steps e'$ then $e'$ is a value or $\exists e''.\ e'\step e''$.
+\end{definition}
+
+Note the theorem is meaningful only relative to how ``stuck'' is defined: a semantics that steps every ill-formed term to an error value makes safety trivial. Good practice separates \emph{checked} errors (explicit error transitions, like array-bounds exceptions) from \emph{unchecked} ones (stuck states, corresponding to undefined behaviour).
+
+\section{The syntactic method}
+
+Progress and preservation (Wright and Felleisen 1994; Harper's formulation in \emph{PFPL}) scale remarkably well. For each feature one adds:
+\begin{itemize}
+  \item \textbf{Canonical forms}: values of each type have a particular shape.
+  \item \textbf{Substitution lemmas} for each kind of variable (term, type, location).
+  \item \textbf{Invariants on auxiliary state}: store typings for references, effect annotations for exceptions.
+\end{itemize}
+
+\paragraph{State.} For ML-style references, preservation is stated with a store typing $\Sigma$ that grows monotonically. Typing for locations is $\Gamma;\Sigma\vdash\ell : \ty{Ref}\,\Sigma(\ell)$.
+
+\paragraph{Polymorphism with effects.} The classic failure of naive let-polymorphism with references (Tofte, 1990) appears in the syntactic proof as the failure of type substitution through a store containing values at a generalised type. The value restriction restores it.
+
+\paragraph{Limits.} The syntactic method proves exactly one theorem: well-typed programs don't get stuck. It doesn't apply when:
+\begin{itemize}
+  \item the language has \emph{unsafe} features (Rust's \texttt{unsafe}, Haskell's \texttt{unsafeCoerce}, C FFI) whose correct use is a semantic property, not a syntactic one;
+  \item we want stronger properties: termination, parametricity, noninterference, contextual equivalence, representation independence;
+  \item we want to type terms that aren't syntactically well-typed but behave safely (e.g.\ hand-written assembly linked with typed code).
+\end{itemize}
+For these, we need semantic models.
+
+\section{Semantic type soundness}
+
+The semantic approach interprets each type $\tau$ as a set of values $\mathcal{V}\sem{\tau}$ that ``behave like $\tau$'', and extends this to expressions: $\mathcal{E}\sem{\tau} = \{e \mid \forall e'.\ e\steps e' \land e'\not\step\implies e'\in\mathcal{V}\sem{\tau}\}$ (an expression is safe at $\tau$ if whenever it stops, it stops at a value in $\mathcal{V}\sem{\tau}$). For STLC:
+\[
+\begin{array}{rcl}
+\mathcal{V}\sem{\Bool} &=& \{\kw{true}, \kw{false}\} \\
+\mathcal{V}\sem{\tau_1\to\tau_2} &=& \{\lam{x}{e} \mid \forall v\in\mathcal{V}\sem{\tau_1}.\ \subst{e}{v}{x}\in\mathcal{E}\sem{\tau_2}\}
+\end{array}
+\]
+Define semantic typing $\Gamma\models e:\tau$ iff for all substitutions $\gamma$ mapping each $x{:}\sigma\in\Gamma$ to a value in $\mathcal{V}\sem{\sigma}$, $\gamma(e)\in\mathcal{E}\sem{\tau}$.
+
+\begin{theorem}[Fundamental lemma]
+  If $\Gamma\vdash e:\tau$ then $\Gamma\models e:\tau$.
+\end{theorem}
+Proof: induction on the typing derivation, one \emph{compatibility lemma} per typing rule. Safety follows because $\mathcal{E}\sem{\tau}$ excludes stuck terms by definition.
+
+The payoff: any term, typed or not, that is \emph{semantically} well typed can be safely linked with typed code. RustBelt (Jung et al., 2018) proves that each Rust library using \texttt{unsafe} (e.g.\ \texttt{Vec}, \texttt{Rc}, \texttt{Mutex}, \texttt{Cell}) is semantically well typed, so programs combining them with safe Rust are safe. This is the ``semantic typing'' programme: syntactic typing is a sound but incomplete approximation of semantic typing.
+
+\section{Recursive types and step-indexing}
+
+For recursive types $\mu\alpha.\tau$, the naive definition $\mathcal{V}\sem{\mu\alpha.\tau} = \{\kw{fold}\,v \mid v\in\mathcal{V}\sem{\subst{\tau}{\mu\alpha.\tau}{\alpha}}\}$ is not well-founded: the type on the right is not smaller. Similarly, for general references, $\mathcal{V}\sem{\ty{Ref}\,\tau}$ must say ``the location holds a value in $\mathcal{V}\sem{\tau}$'', and $\tau$ may itself mention references, giving a circular definition of the set of possible worlds (the ``type-world circularity'').
+
+\term{Step-indexing} (Appel and McAllester, 2001; Ahmed, 2004, 2006) breaks the circularity by indexing relations with a natural number $k$, the number of steps for which the property must hold:
+\[
+\mathcal{V}_k\sem{\mu\alpha.\tau} = \{\kw{fold}\,v \mid \forall j<k.\ v\in\mathcal{V}_j\sem{\subst{\tau}{\mu\alpha.\tau}{\alpha}}\}
+\]
+Since unfolding takes a step, it suffices to know the unfolded value is good for fewer steps. The definition is by well-founded induction on $(k, \tau)$. A term is safe if it's safe for $k$ steps for every $k$.
+
+Step-indexing scales to impredicative polymorphism, general references and concurrency (Ahmed, Dreyer and Rossberg's ``State-Dependent Representation Independence'', 2009; Dreyer, Neis and Birkedal's Kripke logical relations with ``islands'', 2010). The cost is pervasive index arithmetic. The \term{later} modality (\cref{ch:coind}) hides it: LSLR (Dreyer, Ahmed and Birkedal, 2009) and Iris (\cref{ch:logics3}) state logical relations in a logic with $\triangleright$, where the indices are implicit.
+
+\section{Kripke logical relations}
+
+For state, the interpretation of types depends on the current \emph{world}: an assignment of invariants to locations. $\mathcal{V}\sem{\ty{Ref}\,\tau}(W) = \{\ell \mid W(\ell) = \mathcal{V}\sem{\tau}\}$. Worlds grow as locations are allocated, and all definitions must be monotone (\term{Kripke monotonicity}) with respect to world extension. For local state and abstraction (e.g.\ proving that a counter object with private state is equivalent to one counting downwards), worlds hold richer state-transition systems describing how private state may evolve (Ahmed, Dreyer, Rossberg 2009; Dreyer, Neis, Birkedal 2010; Turon et al.\ 2013).
+
+\section{Soundness proofs at scale}
+
+Real languages have been given soundness proofs, often mechanised:
+\begin{itemize}
+  \item \textbf{Standard ML}: syntactic soundness for the Definition (VanInwegen, 1996; Lee, Crary and Harper's mechanised Twelf proof of an internal language, 2007).
+  \item \textbf{Java}: Featherweight Java (1999); Drossopoulou and Eisenbach; Syme. Amin and Tate (2016) showed Java and Scala unsound via null and path-dependent types.
+  \item \textbf{Scala}: the DOT calculus (Amin, Gr\"utter, Odersky, Rompf and Stucki, 2016) with a mechanised proof; later semantic proofs (Giarrusso et al., 2020).
+  \item \textbf{WebAssembly}: Watt's Isabelle mechanisation (2018) and WasmCert.
+  \item \textbf{Rust}: RustBelt (2018), with later extensions to aliasing models (Stacked and Tree Borrows; Jung et al.\ 2020, Villani et al.\ 2025).
+  \item \textbf{OCaml}: ongoing efforts for the type system including GADTs and modules.
+\end{itemize}
+
+\begin{pitfall}[Soundness bugs in real languages]
+  Unsoundness bugs persist in production type systems. Java's 2016 hole came from null as an inhabitant of a path-dependent bound; TypeScript is deliberately unsound in places (bivariant method parameters); Rust's issue tracker has had long-standing soundness bugs in trait resolution and lifetimes, some open for years. A formal model of the full language is the only systematic defence.
+\end{pitfall}
+
+\begin{keyidea}
+  Syntactic soundness answers ``does the type checker prevent stuck states?''. Semantic soundness answers ``what does a type \emph{mean}?'', and that meaning lets you verify code the type checker can't, prove properties beyond safety, and give a specification to unsafe abstractions.
+\end{keyidea}
+
+\begin{exercises}
+  \item Add sums to the STLC logical relation and prove the compatibility lemma for $\kw{case}$.
+  \item Show that the naive definition of $\mathcal{V}\sem{\mu\alpha.\tau}$ fails to be well-founded. Give the step-indexed version for $\mathcal{E}$.
+  \item Prove semantically that the term $\lam{x}{\kw{if}\ \kw{true}\ \kw{then}\ x\ \kw{else}\ (x\ x)}$ is in $\mathcal{V}\sem{\Bool\to\Bool}$, although it is not syntactically well typed.
+  \item Explain why Kripke monotonicity is needed in the logical relation for references.
+  \item Mechanise progress and preservation for STLC with references in a proof assistant of your choice.
+\end{exercises}

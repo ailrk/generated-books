@@ -1,0 +1,178 @@
+\chapter{Answers to Selected Exercises}
+\label{app:answers3}
+
+Brief answers and hints. Exercises asking for designs or opinions are left open; the chapter text contains what you need.
+
+\newcommand{\ans}[1]{\subsection*{Chapter~\ref{#1}: \nameref{#1}}}
+\newcommand{\ex}[1]{\item[\sffamily\bfseries\color{accent}Ex.~#1]}
+
+\ans{ch:lmproblem}
+\begin{description}[leftmargin=1.2em]
+  \ex{1} $\E_p[-\log q] = H(p)+\KL{p}{q}\ge H(p)$ by Gibbs' inequality, with equality iff $q=p$.
+  \ex{2} $\mathrm{BPB}=1.8/(4.0\ln2)\approx0.65$. A 1\,MB file ($10^6$ bytes) compresses to about $0.65\times10^6$ bits $\approx81$\,KB.
+  \ex{3} Any model that never emits \texttt{eos}, or one whose stopping probabilities $q_t$ at step $t$ satisfy $\sum_tq_t<\infty$ (e.g.\ $q_t=1/(t+1)^2$), so that $\prod_t(1-q_t)>0$ and probability leaks to infinite strings.
+  \ex{4} $\E_y\|\hat{\vect p}-\vect e_y\|^2 = \|\hat{\vect p}-\vect p\|^2 + \text{const}$, minimised at $\hat{\vect p}=\vect p$. Log loss is preferred because it equals code length, punishes confident errors severely and keeps gradients informative for small probabilities.
+\end{description}
+
+\ans{ch:geometry}
+\begin{description}[leftmargin=1.2em]
+  \ex{2} $\|A\|_F^2=\tr(A^\top A)=\tr(V\Sigma^2V^\top)=\tr(\Sigma^2)=\sum_i\sigma_i^2$.
+  \ex{3} By symmetry each squared coordinate of a uniform unit vector has mean $1/d$; the cosine with a fixed unit vector is one such coordinate.
+  \ex{4} $\exp(0.25\times0.01\times4096)=e^{10.24}\approx2.8\times10^4$. The bound is loose; constructive codes do much better.
+\end{description}
+
+\ans{ch:infostats}
+\begin{description}[leftmargin=1.2em]
+  \ex{1} $\KL{p}{q}\approx0.51$ nats, $\KL{q}{p}\approx0.37$ nats. The first is larger because $p$ puts mass 0.5 where $q$ has only 0.1.
+  \ex{3} $\mathcal I(\theta)=1/(\theta(1-\theta))$, so the MLE's asymptotic variance is $\theta(1-\theta)/n$.
+\end{description}
+
+\ans{ch:optim}
+\begin{description}[leftmargin=1.2em]
+  \ex{2} $x\leftarrow(1-\eta\lambda)x$ converges iff $0<\eta<2/\lambda$; $\eta=1/\lambda$ converges in one step.
+  \ex{3} Scaling the loss by $c$ scales $\hat{\vect m}$ by $c$ and $\sqrt{\hat{\vect v}}$ by $c$; their ratio is unchanged.
+  \ex{4} $\langle M,O\rangle=\tr(\Sigma U^\top OV)\le\sum_i\sigma_i$ when $\|O\|_2\le1$, with equality at $O=UV^\top$. So $UV^\top$ is the unit-spectral-norm direction of steepest ascent.
+\end{description}
+
+\ans{ch:dynamics}
+\begin{description}[leftmargin=1.2em]
+  \ex{1} $1.05^{100}\approx131$; $0.95^{100}\approx0.006$.
+  \ex{3} If hidden-weight gradient entries scale as $1/n$, an SGD step changes entries by $\eta/n$; the coherent sum over $n$ inputs gives an $O(\eta)$ change in features, so a width-independent (constant) learning rate suffices.
+\end{description}
+
+\ans{ch:tokenization}
+\begin{description}[leftmargin=1.2em]
+  \ex{1} Merge \texttt{aa}$\to$Z: \texttt{ZabdZabac}; \texttt{ab}$\to$Y: \texttt{ZYdZYac}; \texttt{ZY}$\to$X: \texttt{XdXac}.
+\end{description}
+
+\ans{ch:attention3}
+\begin{description}[leftmargin=1.2em]
+  \ex{2} Direct softmax-weighted mean $\approx3.688$. Online: after block 1, $m=3$, $\ell=1.135$, $o=2.135$; after block 2, $m=5$, $\ell=1.203$, $o=4.438$; $o/\ell\approx3.688$.
+  \ex{3} The products $q_ik_i$ are independent with mean 0 and variance $1$, so the sum has variance $d_k$.
+\end{description}
+
+\ans{ch:transformer3}
+\begin{description}[leftmargin=1.2em]
+  \ex{2} Attention $\approx151$M per layer, MLP $\approx705$M, so $\approx856$M per layer; $\times80\approx68.5$B; embeddings $\approx2.1$B; $N\approx70.6$B. Crossover $n_{\text{ctx}}=2N/(4Lhd_h)\approx54{,}000$ tokens.
+\end{description}
+
+\ans{ch:efficient}
+\begin{description}[leftmargin=1.2em]
+  \ex{1} With $f=P$, minimise $E\sum_ef_e^2$ subject to $\sum f_e=1$: by Cauchy--Schwarz the minimum is at $f_e=1/E$, value 1.
+  \ex{3} $\nabla_S\frac12\|S\phi-\vect v\|^2=(S\phi-\vect v)\phi^\top$; a step of size $\beta$ gives $S+\beta(\vect v-S\phi)\phi^\top$.
+\end{description}
+
+\ans{ch:data}
+\begin{description}[leftmargin=1.2em]
+  \ex{1} Agreement in one band: $J^r$; no band agreeing: $(1-J^r)^b$. For $J=0.5$: $1-(1-1/32)^{20}\approx0.47$.
+  \ex{2} 4 epochs: $1+15(1-e^{-0.2})\approx3.7$ (vs 4). 16 epochs: $1+15(1-e^{-1})\approx10.5$ (vs 16).
+\end{description}
+
+\ans{ch:systems}
+\begin{description}[leftmargin=1.2em]
+  \ex{1} $400\text{B}\times16/2048\approx3.1$\,GB per GPU.
+  \ex{3} $7/(m+7)<0.05\Rightarrow m\ge134$.
+  \ex{4} $4\times10^6\times6\times4\times10^{11}/(16384\times10^{15})\approx0.59$, i.e.\ 59\% MFU (optimistic).
+\end{description}
+
+\ans{ch:scaling3}
+\begin{description}[leftmargin=1.2em]
+  \ex{1} With the published constants, $a\approx0.45$, $G\approx1.34$; at $C=10^{23}$, $N_{\text{opt}}\approx1.5\times10^{10}$, $D_{\text{opt}}\approx1.1\times10^{12}$: about 80 tokens per parameter, far from 20. This is the inconsistency of the published parametric fit noted in the text; corrected fits give $\sim20$.
+  \ex{3} Loss above the floor $\propto\sum_{k>n}k^{-(\gamma+1)}\propto n^{-\gamma}\propto N^{-\gamma}$.
+\end{description}
+
+\ans{ch:stability}
+\begin{description}[leftmargin=1.2em]
+  \ex{1} $\nabla_{\vect z}\lambda_z(\log Z)^2=2\lambda_z\log Z\cdot\softmax(\vect z)$.
+  \ex{2} $\vect v$ is a slow average of tiny past squared gradients, so $\vect m/\sqrt{\vect v}$ is huge when a large gradient arrives; lower $\beta_2$ lets $\vect v$ adapt faster.
+\end{description}
+
+\ans{ch:sft}
+\begin{description}[leftmargin=1.2em]
+  \ex{1} Per layer: $W_Q,W_O$: $16\times8192$ each; $W_K,W_V$: $16\times5120$ each; three MLP matrices: $16\times18432$ each; total $\approx1.31$M. Times 32 layers $\approx42$M.
+  \ex{2} $B=0$ makes the initial model exactly $W_0$. If both were zero, each factor's gradient would be proportional to the other (zero), so training could never start.
+\end{description}
+
+\ans{ch:rl}
+\begin{description}[leftmargin=1.2em]
+  \ex{1} $\E_\pi[\nabla\log\pi]=\sum_a\nabla\pi(a)=\nabla\sum_a\pi(a)=0$.
+  \ex{2} $\beta=1$: $\pi^\star\approx(0.18,0.29,0.53)$. $\beta=0.25$: $\pi^\star\approx(0.001,0.027,0.972)$.
+  \ex{3} For $\hat A>0$ and $\rho>1+\epsilon$ the $\min$ selects the clipped term, which is constant in $\theta$.
+  \ex{4} With $r=q/p$ and $x\sim p$: $\E[r]=1$ and $\E[-\log r]=\KL{p}{q}$; and $r-1-\log r\ge0$ since $\log r\le r-1$.
+\end{description}
+
+\ans{ch:reasoningrl}
+\begin{description}[leftmargin=1.2em]
+  \ex{1} Mean 0.375, std $\approx0.484$: correct responses get $+1.29$, incorrect $-0.77$. All correct: zero variance, no signal.
+\end{description}
+
+\ans{ch:decoding}
+\begin{description}[leftmargin=1.2em]
+  \ex{1} $\alpha=0.2+0.3+0.2=0.7$; residual $\max(0,p-q)=(0.3,0,0)$, so $r=(1,0,0)$.
+  \ex{3} $z=(130-100)/\sqrt{50}\approx4.2$: strong evidence of a watermark.
+\end{description}
+
+\ans{ch:infsys}
+\begin{description}[leftmargin=1.2em]
+  \ex{1} Ridge point $=2\times10^{15}/8\times10^{12}=250$ FLOP/byte; batch $\approx250$.
+  \ex{4} Step $s\approx2/16$, variance $s^2/12\approx1.3\times10^{-3}$; at 8 bits it's $256\times$ smaller ($\approx5\times10^{-6}$).
+\end{description}
+
+\ans{ch:longctx}
+\begin{description}[leftmargin=1.2em]
+  \ex{1} Weight $=e^\Delta/(e^\Delta+n)$; exceeds 0.5 iff $\Delta>\ln n\approx11.5$ for $n=10^5$.
+\end{description}
+
+\ans{ch:factuality}
+\begin{description}[leftmargin=1.2em]
+  \ex{1} $|0.62-0.80|=0.18$: overconfident.
+  \ex{2} Score $+1$ correct, $-k$ wrong, 0 abstain. Answering pays iff $c>k/(1+k)$; for 75\%, $k=3$.
+\end{description}
+
+\ans{ch:icl}
+\begin{description}[leftmargin=1.2em]
+  \ex{1} A random scorer gives uniform probabilities, so the loss is $\log B$; since $\mathcal L\ge0$, $\log B-\mathcal L\le\log B$.
+  \ex{3} 8 bytes per vector; versus 4096 bytes, a $512\times$ compression.
+\end{description}
+
+\ans{ch:multilingual}
+\begin{description}[leftmargin=1.2em]
+  \ex{1} $T=1$: $(0.990,0.0099,0.0001)$. $T=3$: $(0.79,0.17,0.04)$. $T=5$: $(0.64,0.26,0.10)$.
+\end{description}
+
+\ans{ch:agents3}
+\begin{description}[leftmargin=1.2em]
+  \ex{1} $0.8$, $0.41$, $0.17$.
+  \ex{2} $\sigma(\ln1-\ln4)=\sigma(-1.39)\approx0.20$.
+\end{description}
+
+\ans{ch:multimodal}
+\begin{description}[leftmargin=1.2em]
+  \ex{1} $64^2=4096$ tokens; $1024$ after $2\times2$ merging.
+\end{description}
+
+\ans{ch:embodied}
+\begin{description}[leftmargin=1.2em]
+  \ex{3} 1{,}000 bins per dimension: a large vocabulary per action dimension and many tokens per action, which motivates continuous action heads.
+\end{description}
+
+\ans{ch:eval3}
+\begin{description}[leftmargin=1.2em]
+  \ex{1} The probability that all $k$ samples drawn without replacement from $n$ are incorrect is $\binom{n-c}{k}/\binom{n}{k}$.
+  \ex{2} E.g.\ disagreement on 300 items split 165--135: SE $\approx1.7$ points, $z\approx1.7$: not significant.
+\end{description}
+
+\ans{ch:knowledge}
+\begin{description}[leftmargin=1.2em]
+  \ex{1} $10^9\times30/2=1.5\times10^{10}$ parameters (15B).
+\end{description}
+
+\ans{ch:alignment}
+\begin{description}[leftmargin=1.2em]
+  \ex{2} $(72-60)/(80-60)=0.6$.
+\end{description}
+
+\ans{ch:methods}
+\begin{description}[leftmargin=1.2em]
+  \ex{2} $5\times10^7\times2\times10^9=10^{17}$ FLOPs at $10^{14}$ effective FLOP/s $\approx1000$\,s, under an hour for rollouts alone (training updates and overheads add more).
+\end{description}

@@ -1,0 +1,105 @@
+\chapter{Tokenisation}
+\label{ch:tokens}
+
+\epigraph{The limits of my language mean the limits of my world.}{Ludwig Wittgenstein}
+
+Before a model sees any text, a \term{tokeniser} chops it into pieces and maps each piece to an integer ID. Tokenisation looks like a boring preprocessing step. In fact it quietly shapes what a model finds easy or hard, how much it costs to use in different languages, and several of its most famous failures.
+
+\section{Why not words, why not characters?}
+
+\paragraph{Words} seem natural, but there are too many: every name, typo, number, URL, hashtag and word in every language. A word-level vocabulary must be cut off somewhere, and anything outside it becomes an ``unknown'' token, losing information.
+
+\paragraph{Characters} (or bytes) solve the vocabulary problem, since any text can be spelled out, but they make sequences four to five times longer. Attention cost grows with the square of sequence length, and the model must spend capacity reassembling characters into meaningful units.
+
+\paragraph{Subwords} are the compromise used by all modern LLMs: frequent words get a single token, rare words are split into frequent pieces, and anything can still be represented down to individual bytes.
+
+\section{Byte-pair encoding}
+
+The most widely used subword algorithm is \term{byte-pair encoding} (BPE), adapted from a 1994 data-compression technique.
+
+\begin{enumerate}
+  \item Start with a vocabulary of the 256 possible bytes. Write the training text as a sequence of bytes.
+  \item Count every pair of adjacent symbols in the text.
+  \item Merge the most frequent pair into a new symbol and add it to the vocabulary.
+  \item Repeat steps 2--3 until the vocabulary reaches the target size.
+\end{enumerate}
+
+\begin{worked}[A few BPE merges]
+  Suppose the corpus is the words \texttt{low low low lower lowest newest newest} (with word boundaries kept).
+  \begin{itemize}[leftmargin=1em]
+    \item The most frequent pair is \texttt{l o} (in five words), so merge to \texttt{lo}.
+    \item Now \texttt{lo w} is most frequent: merge to \texttt{low}.
+    \item Then \texttt{e s} (in \texttt{lowest}, \texttt{newest}, \texttt{newest}) merges to \texttt{es}, and \texttt{es t} to \texttt{est}.
+  \end{itemize}
+  After a few merges, \texttt{lowest} is tokenised as \texttt{low} + \texttt{est}: the tokeniser has discovered a stem and a suffix purely from frequency, with no linguistic knowledge.
+\end{worked}
+
+To tokenise new text, the learned merges are applied in the order they were learned. Variants include WordPiece (used by BERT) and Unigram/SentencePiece (used by T5 and many multilingual models), which choose pieces by likelihood rather than raw frequency, but the outcome is similar.
+
+\section{Vocabulary size}
+
+Vocabulary sizes have grown over time: about 50{,}000 for GPT-2, 100{,}000 for GPT-4's tokeniser, and 128{,}000 to over 250{,}000 for many recent models. The trade-off:
+\begin{itemize}
+  \item \textbf{Larger vocabularies} make sequences shorter (cheaper attention, more text per context window) and give common multi-character strings their own token.
+  \item \textbf{Smaller vocabularies} mean fewer parameters in the embedding and output layers, and each token is seen more often in training, so its embedding is better learned.
+\end{itemize}
+In English, a modern tokeniser averages about four characters, or three-quarters of a word, per token.
+
+\section{The quirks tokenisation causes}
+
+\paragraph{Spelling and counting.} The model sees \texttt{strawberry} as perhaps two or three tokens, not ten letters. Questions about individual letters (``how many r's?'') require it to have learned each token's spelling indirectly. Models have improved at this, partly by being taught to spell words out before counting.
+
+\paragraph{Arithmetic.} Depending on the tokeniser, ``12345'' might become \texttt{123}+\texttt{45} while ``12346'' becomes \texttt{12}+\texttt{346}, so digits don't line up consistently for column arithmetic. Many recent tokenisers split numbers into individual digits or fixed groups of three to make arithmetic easier.
+
+\paragraph{Whitespace and code.} Early tokenisers handled runs of spaces poorly, wasting tokens on indented code. Modern ones include tokens for common whitespace patterns.
+
+\paragraph{Glitch tokens.} Strings that were frequent in the tokeniser's training data but rare in the model's training data, such as a Reddit username that appeared in a counting thread, end up with poorly trained embeddings. In 2023 researchers found that certain such tokens (the famous example was ``\texttt{SolidGoldMagikarp}'') made GPT-3 behave bizarrely.
+
+\section{Languages and fairness}
+
+Tokenisers are trained mostly on the languages that dominate their training data. A sentence in English might take 20 tokens, while the same sentence in Burmese, Amharic or Tamil might take 60 to 100. Since providers charge per token and context windows are measured in tokens, speakers of those languages pay more, get less context, and often get worse quality, because each word is spread across many poorly trained pieces. More balanced tokeniser training and larger vocabularies have narrowed but not closed this gap.
+
+\begin{keyidea}
+  The tokeniser decides what the model \emph{sees}. Information hidden inside a token (its letters, its digits) is available to the model only indirectly. Many apparent ``reasoning failures'' are really perception failures caused by tokenisation.
+\end{keyidea}
+
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[xbar, width=8.5cm, height=4.8cm, xmin=0, xmax=110, bar width=8pt, axis lines*=left,
+      symbolic y coords={English, Spanish, Chinese, Hindi, Amharic, Burmese}, ytick=data, y dir=reverse,
+      xlabel={tokens for the same sentence (illustrative)}, label style={font=\small}, tick label style={font=\scriptsize},
+      nodes near coords, nodes near coords style={font=\scriptsize}]
+      \addplot[fill=accent2!50, draw=accent2] coordinates {(20,English) (26,Spanish) (30,Chinese) (55,Hindi) (85,Amharic) (100,Burmese)};
+    \end{axis}
+  \end{tikzpicture}
+  \caption{Illustrative token counts for translations of one sentence with an English-centric tokeniser. Exact numbers vary by tokeniser, but the pattern of large gaps is robust.}
+\end{figure}
+\section{Special tokens and chat formats}
+
+Beyond pieces of text, vocabularies include \term{special tokens} that structure the input: markers for the beginning and end of a document, and, for chat models, tokens that mark where a system message, a user turn and an assistant turn begin and end. A conversation is therefore converted into one long token sequence such as
+\begin{center}
+  \texttt{<system>You are helpful.<end><user>Hi!<end><assistant>}
+\end{center}
+and the model simply continues from the last token. Tool calls, images and ``thinking'' sections are delimited in similar ways. Every capability that looks like a separate channel is, underneath, more tokens in one sequence.
+
+\section{Beyond tokenisers?}
+
+Tokenisers are a fixed, hand-designed component in an otherwise learned system, which bothers many researchers. Byte-level models that learn their own grouping of bytes into units (for example, dynamically sized ``patches'' based on how predictable the next byte is) have shown promising results and may eventually replace fixed tokenisers. For now, BPE-style tokenisers remain standard.
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Subword tokenisation balances vocabulary size and sequence length.
+    \item BPE builds a vocabulary by repeatedly merging the most frequent adjacent pair.
+    \item Vocabularies of 100k--250k tokens are typical; about 0.75 English words per token.
+    \item Tokenisation explains failures in spelling, counting and arithmetic, and unequal costs across languages.
+    \item Special tokens structure chats, tools and other inputs into a single sequence.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Continue the BPE worked example for two more merges. What tokens would \texttt{newest} and \texttt{lower} become?
+  \item Why might a model find it easier to reverse a list of words than to reverse the letters of a long word?
+  \item A provider charges \$3 per million input tokens. A document is 10{,}000 English words. Roughly what does it cost to process? What if the same content in another language takes three times as many tokens?
+\end{exercises}

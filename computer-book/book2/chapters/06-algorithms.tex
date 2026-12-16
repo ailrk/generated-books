@@ -1,0 +1,89 @@
+\chapter{Algorithms}
+\label{ch:algorithms}
+
+\epigraph{Premature optimization is the root of all evil.}{Donald Knuth, 1974}
+
+This chapter surveys the main ideas of algorithm design, with an eye on why they work and how their performance translates to real machines. We look at divide and conquer, dynamic programming, greedy algorithms, graphs, randomisation, approximation, and the hardware-aware algorithms that modern machines demand.
+
+\section{Divide and conquer, and recurrences}
+
+Merge sort sorts $n$ items by sorting two halves recursively and merging in linear time. Its running time satisfies $T(n) = 2T(n/2) + \Theta(n)$, which solves to $\Theta(n\log n)$: there are $\log_2 n$ levels of recursion, each doing $\Theta(n)$ total work. The general tool is the \term{master theorem}: for $T(n)=aT(n/b)+\Theta(n^c)$, the answer is $\Theta(n^c)$ if $c>\log_b a$, $\Theta(n^c\log n)$ if equal, and $\Theta(n^{\log_b a})$ if less.
+
+\begin{worked}[Multiplying faster than school]
+  School multiplication of two $n$-digit numbers takes $\Theta(n^2)$ digit operations. In 1960 Andrey Kolmogorov conjectured this was optimal; within a week of hearing the conjecture, the 23-year-old student Anatoly Karatsuba refuted it. Split each number into halves: $x = x_1B + x_0$, $y=y_1B+y_0$. Then $xy = x_1y_1B^2 + (x_1y_0+x_0y_1)B + x_0y_0$, and the middle term equals $(x_1+x_0)(y_1+y_0) - x_1y_1 - x_0y_0$. So three half-size multiplications suffice instead of four: $T(n)=3T(n/2)+\Theta(n) = \Theta(n^{\log_2 3})\approx\Theta(n^{1.585})$. In 2019 Harvey and van der Hoeven reached $\Oh(n\log n)$, believed optimal.
+\end{worked}
+
+The same trick works for matrices: Strassen (1969) multiplied $2\times2$ block matrices with 7 multiplications instead of 8, giving $\Oh(n^{2.807})$. The best known exponent $\omega$ has crept down to about 2.371 by 2024, though these ``galactic'' algorithms are useless in practice. In 2022 DeepMind's AlphaTensor used reinforcement learning to discover new small matrix-multiplication schemes, some improving on the best known for specific sizes.
+
+The \term{fast Fourier transform} (Cooley and Tukey, 1965, anticipated by Gauss in 1805) computes a discrete Fourier transform in $\Oh(n\log n)$ instead of $\Oh(n^2)$ by divide and conquer on even and odd indices. It underlies signal processing, audio and image compression, polynomial and large-integer multiplication, and wireless communications (OFDM in Wi-Fi, LTE and 5G).
+
+\section{Dynamic programming}
+
+When a recursive solution recomputes the same subproblems, store their answers. Richard Bellman named the technique in the 1950s, choosing ``dynamic programming'' partly, he said, because it sounded impressive and was hard to object to in budget meetings.
+
+\begin{worked}[Edit distance]
+  How many single-character insertions, deletions or substitutions turn ``kitten'' into ``sitting''? Let $D(i,j)$ be the distance between the first $i$ characters of one and the first $j$ of the other. Then
+  \[
+    D(i,j)=\min\{D(i-1,j)+1,\; D(i,j-1)+1,\; D(i-1,j-1)+[a_i\ne b_j]\}.
+  \]
+  Fill an $(m+1)\times(n+1)$ table row by row in $\Oh(mn)$ time. Here the answer is 3. Variants align DNA sequences (Needleman--Wunsch, Smith--Waterman), power spell checkers and \texttt{diff}. Under a standard hypothesis (SETH, see Book III), no algorithm does fundamentally better than $(mn)^{1-\varepsilon}$.
+\end{worked}
+
+Other classics: shortest paths in graphs with negative edges (Bellman--Ford), all-pairs shortest paths (Floyd--Warshall), knapsack in pseudo-polynomial time, Viterbi decoding of convolutional codes and hidden Markov models (used in every mobile phone of the 1990s), and parsing context-free grammars (CYK).
+
+\section{Greedy algorithms and matroids}
+
+A greedy algorithm builds a solution step by step, always taking the locally best option. It's optimal when the problem has the right structure, formalised by \term{matroids}. Kruskal's and Prim's minimum spanning tree algorithms, Dijkstra's shortest paths (non-negative edges), Huffman coding and interval scheduling are all greedy. For problems without that structure, greedy can be arbitrarily bad, but is often a good approximation, as in set cover, where greedy is within a factor $\ln n$ of optimal, and doing better is NP-hard.
+
+\section{Graphs}
+
+Graphs model road networks, social networks, the web, circuits and dependencies. Breadth-first and depth-first search run in linear time $\Oh(V+E)$ and underlie connectivity, cycle detection, topological sorting and strongly connected components. Dijkstra's algorithm with a binary heap runs in $\Oh((V+E)\log V)$. Network flow (Ford and Fulkerson, 1956), originally motivated by Cold War analyses of the Soviet rail network, solves matching, assignment and many scheduling problems; in 2022 Chen, Kyng, Liu, Peng, Probst Gutenberg and Sachdeva announced an almost-linear-time max-flow algorithm, a landmark.
+
+\begin{industry}[Graphs at scale]
+  Google's original PageRank (1998) treated the web as a graph and ranked pages by the stationary distribution of a random walk, computed by power iteration over billions of nodes. Route planners in navigation apps don't run plain Dijkstra on continental road networks (tens of millions of nodes); they precompute hierarchies of ``shortcuts'' (contraction hierarchies, 2008) so queries take milliseconds. At this scale, preprocessing and memory layout matter as much as asymptotic complexity.
+\end{industry}
+
+\section{Data structures}
+
+Algorithms are only as good as their data structures. Arrays give constant-time indexing; linked lists cheap insertion; balanced search trees (AVL 1962, red--black 1972, B-trees 1970) logarithmic search and update; heaps fast access to the minimum; \term{hash tables} expected constant-time lookup. B-trees, designed by Bayer and McCreight at Boeing for disk storage, read a whole disk block per node and remain the structure inside almost every database and file system. Probabilistic structures trade exactness for space: Bloom filters (1970) answer ``definitely not present'' or ``probably present'' using a few bits per element; count-min sketches and HyperLogLog estimate frequencies and distinct counts in streams of billions of items with kilobytes of memory.
+
+\section{Randomised algorithms}
+
+Randomness simplifies and speeds up many algorithms. Quicksort with a random pivot runs in expected $\Oh(n\log n)$ on every input. Randomised primality tests (Solovay--Strassen 1977, Miller--Rabin 1976--80) made RSA practical decades before a deterministic polynomial test was known. Hashing with random hash functions gives expected constant-time lookup and defeats adversaries who craft colliding inputs. Monte Carlo methods, born at Los Alamos in the 1940s (Ulam, von Neumann, Metropolis), estimate integrals and simulate physical systems. Karger's randomised min-cut algorithm contracts random edges until two vertices remain, and succeeds with probability at least $1/\binom{n}{2}$, boosted by repetition.
+
+\section{Approximation and heuristics}
+
+For NP-hard optimisation problems, \term{approximation algorithms} guarantee a solution within a factor of optimal. Vertex cover has a simple 2-approximation (take both endpoints of a maximal matching). Metric TSP has Christofides' 1.5-approximation (1976), improved in 2020 by Karlin, Klein and Oveis Gharan by a tiny $10^{-36}$, the first improvement in over forty years. Some problems admit approximation schemes to any factor $1+\varepsilon$ (knapsack, Euclidean TSP via Arora's 1996 algorithm); for others, the PCP theorem (Book III) shows approximation beyond a threshold is NP-hard. In practice, local search, simulated annealing, genetic algorithms, integer-programming solvers and SAT solvers attack hard instances with great success.
+
+\section{Algorithms meet hardware}
+
+The RAM model says memory access costs one step; real memory has a hierarchy (\cref{ch:memory}). Algorithms tuned to it can be many times faster than asymptotically identical ones.
+
+\begin{worked}[Matrix multiplication and caches]
+  The triple loop $C_{ij} \mathrel{+}= A_{ik}B_{kj}$ does $2n^3$ flops. For $n=4096$ in double precision, each matrix is 128~MB, far larger than cache. In the naive $i,j,k$ order, $B$ is accessed column-wise, so nearly every access misses cache. \emph{Blocking} (tiling) splits matrices into $b\times b$ tiles that fit in cache and multiplies tile by tile: each loaded element is reused $b$ times. Combined with SIMD and multithreading, tuned libraries (BLAS: OpenBLAS, Intel MKL) run 100--1000$\times$ faster than the naive loop on the same machine, at the same $\Oh(n^3)$ complexity. This is exactly the data-reuse principle that GPU tensor cores and TPU systolic arrays implement in hardware.
+\end{worked}
+
+The external-memory model (Aggarwal and Vitter, 1988) counts block transfers; sorting needs $\Theta(\frac{n}{B}\log_{M/B}\frac{n}{B})$ transfers for block size $B$ and memory $M$. \term{Cache-oblivious} algorithms (Frigo, Leiserson, Prokop and Ramachandran, 1999) achieve optimal transfers for every level of the hierarchy at once by recursive subdivision.
+
+\begin{keyidea}
+  Good algorithms come from a handful of design principles: divide and conquer, dynamic programming, greedy choice, randomisation, approximation. On real machines, data movement matters as much as operation counts; blocking and reuse turn asymptotically equal algorithms into vastly different ones.
+\end{keyidea}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Divide and conquer, analysed by recurrences, gives fast sorting, multiplication and the FFT.
+    \item Dynamic programming stores subproblem answers; greedy works on matroid-like structure.
+    \item Graph algorithms and data structures (B-trees, hash tables, sketches) underpin real systems.
+    \item Randomisation simplifies and defends; approximation tames NP-hard optimisation.
+    \item Memory-hierarchy-aware algorithms can be orders of magnitude faster than naive ones.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Solve $T(n)=4T(n/2)+n$ and $T(n)=T(n/2)+1$ using the master theorem.
+  \item Compute the edit distance between ``sunday'' and ``saturday'' by filling the table.
+  \item Give an example where Dijkstra's algorithm fails with a negative edge weight.
+  \item A Bloom filter uses $m$ bits and $k$ hash functions for $n$ items. Derive the approximate false-positive rate $(1-e^{-kn/m})^k$.
+  \item Explain why iterating over a 2D array in C row by row is faster than column by column.
+  \item $\star$ Show that the maximal-matching algorithm for vertex cover is a 2-approximation.
+\end{exercises}

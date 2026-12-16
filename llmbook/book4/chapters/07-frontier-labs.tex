@@ -1,0 +1,93 @@
+\chapter{The Frontier Labs and the Tech Giants}
+\label{ch:labs}
+
+\epigraph{We are going to build something that is going to change the world. We need to make sure it changes it for the better.}{A sentiment voiced, in some form, by the founders of nearly every frontier lab}
+
+A small number of organisations train the most capable models. In the United States, they fall into two groups: independent labs founded specifically to build advanced AI, and the existing technology giants. This chapter profiles the main players as of late 2026. Chinese labs get their own chapter (\cref{ch:china}).
+
+\section{OpenAI}
+
+\paragraph{Origins.} OpenAI was founded in December 2015 as a non-profit research lab, with backers including Sam Altman and Elon Musk (who later left and became a vocal critic and litigant). Its stated mission was to ensure that artificial general intelligence benefits all of humanity. In 2019, needing far more money for compute than donations could provide, it created a ``capped-profit'' subsidiary and took a \$1 billion investment from Microsoft, followed by about \$10 billion more in 2023.
+
+\paragraph{The ChatGPT era.} The launch of ChatGPT in November 2022 made OpenAI the best-known AI company in the world. In November 2023 its board briefly fired Altman, citing a lack of candour; within five days, after most employees threatened to leave, he was reinstated and the board replaced. The episode exposed how hard it is to govern a company with a non-profit mission and a commercial engine.
+
+\paragraph{Restructuring.} In October 2025, after long negotiations with Microsoft and state attorneys general, OpenAI completed a restructuring into a for-profit public benefit corporation controlled by a non-profit foundation. Microsoft received a stake of roughly 27\%, and the foundation a stake of around a quarter, making it one of the best-endowed charities in the world on paper.
+
+\paragraph{Strategy.} OpenAI pursues scale on every front: the largest consumer user base (ChatGPT), a developer platform, enterprise products, video generation (Sora), and a planned consumer device developed with former Apple designer Jony Ive, whose company it acquired in 2025. Above all, it has committed to unprecedented compute purchases: deals with Microsoft, Oracle, Nvidia, AMD, Broadcom, CoreWeave and others totalling well over a trillion dollars over several years. By late 2026 its annualised revenue was reported at close to \$70 billion, with a valuation of around \$850 billion and talk of more.
+
+\section{Anthropic}
+
+\paragraph{Origins.} Anthropic was founded in 2021 by former OpenAI staff, including siblings Dario and Daniela Amodei, who wanted to put more emphasis on safety research. It is a public benefit corporation with an unusual governance mechanism, a ``Long-Term Benefit Trust'' that elects a growing share of its board.
+
+\paragraph{Strategy.} Anthropic's Claude models are known for strength in writing, coding and long, agentic tasks. Its revenue is heavily weighted toward businesses and developers rather than consumers: API usage, enterprise deployments, and coding tools such as Claude Code. It pioneered techniques such as Constitutional AI and published a ``Responsible Scaling Policy'' tying model releases to safety evaluations, a template other labs later adapted.
+
+\paragraph{Partners and money.} Amazon and Google are both large investors and compute suppliers: Amazon through Trainium chips and Project Rainier, Google through TPUs at gigawatt scale. Microsoft and Nvidia also became investors in late 2025. Anthropic's growth through 2025 and 2026 was among the fastest in corporate history; it reported an annualised revenue run-rate around \$65 billion by mid-2026 (on a gross accounting basis) and raised money at a reported \$965 billion valuation in May 2026.
+
+\section{Google DeepMind}
+
+Google invented the Transformer (2017), and its researchers produced much of the foundational work of the deep-learning era. Yet it was widely seen as caught off guard by ChatGPT. In April 2023 Google merged its two AI research groups, Google Brain and DeepMind, into Google DeepMind under Demis Hassabis, who shared the 2024 Nobel Prize in Chemistry for AlphaFold's protein-structure predictions.
+
+Google's Gemini models (2023 onward) caught up with and at times led the frontier. Google's structural advantages are hard to match: its own chips (TPUs), its own cloud, enormous cash flow from search advertising, and distribution through Search, Android, Chrome, YouTube and Workspace, products used by billions of people. Its central strategic tension is that AI answers could erode the search-advertising business that funds everything else.
+
+\section{Meta}
+
+Meta took a different path: \term{open weights}. Its Llama models (from 2023) could be downloaded, modified and run by anyone, subject to a licence, and became the foundation of a large open ecosystem. Mark Zuckerberg argued openness would make Meta's AI the industry standard, as Linux became for servers.
+
+In 2025, after its Llama 4 models were received as disappointing relative to competitors, Meta reorganised aggressively. It invested about \$14 billion in the data-labelling company Scale AI, hired its chief executive to lead a new ``Superintelligence Labs'' unit, and recruited researchers from rival labs with pay packages reported in the hundreds of millions of dollars. Meta also raised its capital spending sharply, planning multi-gigawatt data centres. How much of its future frontier work will remain open has become uncertain.
+
+\section{Microsoft}
+
+Microsoft's early, large bet on OpenAI gave it a head start: exclusive cloud rights for years, access to OpenAI's models for products such as GitHub Copilot and Microsoft 365 Copilot, and a share of OpenAI's revenue. As the relationship loosened (OpenAI gained freedom to use other clouds, and the 2025 restructuring redefined terms), Microsoft built its own model team under Mustafa Suleyman, also used Anthropic's models in some products, and invested heavily in its own ``Fairwater'' AI data centres. Microsoft's strength is distribution into businesses: almost every large company already runs on its software.
+
+\section{xAI}
+
+Elon Musk founded xAI in 2023. It built its first giant cluster, Colossus in Memphis, in a matter of months, and its Grok models are integrated into X (formerly Twitter). xAI raised large sums quickly and in February 2026 was merged into SpaceX in a stock-for-stock deal valuing the combined company at around \$1.25 trillion; Musk framed the merger around space-based computing. Grok has repeatedly drawn controversy and regulatory investigations, including over the generation of sexualised images, and xAI was reported to be burning cash at roughly a billion dollars a month.
+
+\section{Amazon and Apple}
+
+\textbf{Amazon} has positioned itself mainly as an infrastructure provider: AWS hosts models from many labs (including Anthropic's), and its own Nova models serve cost-sensitive uses. \textbf{Apple} moved more slowly, emphasising privacy and on-device models. After delays to an upgraded Siri, it reportedly turned to a partnership with Google's Gemini to power parts of its assistant.
+
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[x=1.02cm, y=1.2cm, lab/.style={blk, fill=greenbox, minimum width=1.9cm, font=\sffamily\scriptsize\bfseries}, sup/.style={blk, fill=paperbox, minimum width=1.6cm, font=\sffamily\scriptsize}, cl/.style={blk, fill=bluebox, minimum width=1.6cm, font=\sffamily\scriptsize}]
+    \node[lab] (oai) at (0,0) {OpenAI};
+    \node[lab] (ant) at (6,0) {Anthropic};
+    \node[cl] (ms) at (-2.6,1.6) {Microsoft};
+    \node[cl] (orc) at (-2.6,0) {Oracle};
+    \node[sup] (sb) at (-2.6,-1.6) {SoftBank};
+    \node[sup] (nv) at (3,2.2) {Nvidia};
+    \node[sup] (amd) at (0,-2.2) {AMD};
+    \node[sup] (bc) at (1.8,-2.2) {Broadcom};
+    \node[cl] (amz) at (8.6,1.2) {Amazon};
+    \node[cl] (goog) at (8.6,-1.2) {Google};
+    \draw[ink!50] (oai) -- node[above, font=\tiny, sloped]{stake, cloud} (ms);
+    \draw[ink!50] (oai) -- node[above, font=\tiny]{compute} (orc);
+    \draw[ink!50] (oai) -- node[below, font=\tiny, sloped]{investment} (sb);
+    \draw[ink!50] (oai) -- node[above, font=\tiny, sloped]{chips, investment} (nv);
+    \draw[ink!50] (oai) -- node[left, font=\tiny]{chips, warrants} (amd);
+    \draw[ink!50] (oai) -- node[right, font=\tiny]{custom chips} (bc);
+    \draw[ink!50] (ant) -- node[above, font=\tiny, sloped]{investment, Trainium} (amz);
+    \draw[ink!50] (ant) -- node[below, font=\tiny, sloped]{investment, TPUs} (goog);
+    \draw[ink!50] (ant) -- node[above, font=\tiny, sloped]{investment} (nv);
+    \draw[ink!50] (ant.north west) .. controls (4,1.6) and (0,3.2) .. node[above, font=\tiny, pos=0.65]{investment, Azure} (ms.north);
+  \end{tikzpicture}
+  \caption{A simplified map of major partnerships around the two largest independent labs (as reported through 2025--2026). Many links are simultaneously investments, supply contracts and competitive relationships.}
+\end{figure}
+\section{The talent war}
+
+The frontier labs compete fiercely for a few thousand researchers and engineers with experience training large models. Compensation for top researchers reached levels previously seen only for star athletes and chief executives, and ``acqui-hires'' (licensing a start-up's technology and hiring its founders without a formal acquisition) became a common way for giants to absorb smaller labs while avoiding antitrust review. Several notable labs were founded in 2024--2025 by departing senior staff, such as Ilya Sutskever's Safe Superintelligence and Mira Murati's Thinking Machines Lab, raising billions before releasing any product.
+
+\begin{keyidea}
+  The frontier is a race between a few independent labs that move fastest and depend on partners for compute and distribution, and a few giants that own compute and distribution but must protect existing businesses. The partnerships between them (Microsoft--OpenAI, Amazon and Google--Anthropic) are simultaneously alliances and rivalries.
+\end{keyidea}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item OpenAI: largest consumer base, massive compute commitments, restructured into a benefit corporation in 2025.
+    \item Anthropic: enterprise- and coding-focused, safety-oriented, very rapid revenue growth.
+    \item Google DeepMind: deepest research bench and full-stack integration.
+    \item Meta: open-weights pioneer, reorganised around ``superintelligence'' in 2025.
+    \item Microsoft, xAI (now part of SpaceX), Amazon and Apple each play distinct roles; talent is fiercely contested.
+  \end{itemize}
+\end{summarybox}

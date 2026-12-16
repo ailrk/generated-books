@@ -1,0 +1,126 @@
+\chapter{Agents, Tools and Multimodality}
+\label{ch:agents}
+
+\epigraph{The question of whether a computer can think is no more interesting than the question of whether a submarine can swim.}{Edsger Dijkstra}
+
+A chatbot answers. An \term{agent} acts: it uses tools, takes steps in the world, observes results and keeps going until a task is done. Agents became the main focus of the industry in 2025--2026, led by coding agents. This chapter explains how tool use works, how agents are built, what makes them hard, and how models learned to see and hear.
+
+\section{Tool use}
+
+A model can't do exact arithmetic reliably, can't know today's weather, and can't send an email. But it can \emph{ask} for those things in a structured way. In \term{tool use} (also called function calling):
+\begin{enumerate}
+  \item The developer describes available tools in the prompt: name, purpose, and parameters (usually as a JSON schema).
+  \item When useful, the model outputs a structured call instead of ordinary text, for example \texttt{get\_weather(\{"city": "Oslo"\})}.
+  \item The application executes the call and returns the result as a new message.
+  \item The model continues, using the result.
+\end{enumerate}
+Models are trained to do this in post-training, on many examples of when and how to call tools. Common tools include web search, code execution, calculators, databases, file systems and arbitrary company APIs.
+
+\section{The agent loop}
+
+Put tool use in a loop and you get an agent:
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[node distance=1.0cm]
+    \node[blk, fill=bluebox] (t) {Reason about\\the next step};
+    \node[blk, fill=paperbox, right=1.6cm of t] (a) {Call a tool /\\take an action};
+    \node[blk, fill=greenbox, below=0.9cm of $(t)!0.5!(a)$] (o) {Observe the result};
+    \node[blk, left=1.6cm of t, fill=white] (g) {Goal};
+    \node[blk, below=0.9cm of g, fill=white] (d) {Done: report};
+    \draw[arr] (g) -- (t);
+    \draw[arr] (t) -- (a);
+    \draw[arr] (a) |- (o);
+    \draw[arr] (o) -| (t);
+    \draw[arr, accent] (t) -- (d);
+  \end{tikzpicture}
+  \caption{The agent loop: reason, act, observe, repeat until the goal is met.}
+\end{figure}
+
+This pattern (often called ReAct, for ``reason + act,'' after a 2022 paper) is the core of almost every agent. The surrounding software, sometimes called the \term{harness} or scaffold, manages the loop: executing tools, enforcing permissions, keeping the context within limits, and deciding when to stop.
+
+\section{Coding agents}
+
+Coding has been the breakthrough domain. A coding agent can read a repository, search for relevant files, make edits across many files, run the code and tests, read error messages, and iterate. Coding suits agents unusually well: the environment is digital, actions are cheap and reversible (with version control), and feedback is fast and objective (tests pass or fail). Benchmarks such as SWE-bench, built from real bug reports in open-source projects, went from single-digit success rates in 2023 to the large majority of tasks solved by 2025--2026. By 2026, coding agents working autonomously for hours on substantial tasks had become routine for many developers.
+
+\section{Computer use and browsing}
+
+Some agents operate graphical interfaces: they take screenshots, decide where to click and what to type, and act through a virtual mouse and keyboard. This lets them use any software a person can, without a dedicated API. It's slower and more error-prone than tool APIs, but it has improved rapidly. Browser agents navigate websites to research, fill forms or make purchases.
+
+\section{Connecting tools: protocols}
+
+Every application used to wire up tools in its own way. The \term{Model Context Protocol} (MCP), introduced by Anthropic in late 2024 and widely adopted across the industry in 2025, standardised how models connect to tools and data sources. A tool is built once as an MCP ``server'' and can then be used by any compatible assistant. Protocols for agents to communicate with \emph{other agents} followed.
+
+\section{Why agents are hard}
+
+\paragraph{Compounding errors.} If each step succeeds with probability 95\%, a 20-step task succeeds with probability $0.95^{20}\approx 36\%$. Long tasks need either very reliable steps or the ability to notice and recover from mistakes, and the second has improved markedly.
+
+\paragraph{Context limits.} Long tasks generate more history (tool outputs, files, logs) than fits in a context window. Agents must summarise, take notes, and decide what to keep: context engineering again (\cref{ch:prompting}).
+
+\paragraph{Judgement.} Knowing when a task is truly done, when to ask the user, and when an approach isn't working requires judgement that remains weaker than raw problem-solving skill, especially on open-ended tasks without clear feedback.
+
+\paragraph{Safety and security.} An agent with access to email, files, money or production systems can do real damage through mistakes or through prompt injection (\cref{ch:prompting}). Good harnesses restrict permissions, require confirmation for consequential actions, sandbox code execution and log everything.
+
+\begin{keyidea}[Measuring agents by task length]
+  The research group METR measures agents by the length of tasks they can complete, in terms of how long the same tasks take skilled humans. By this measure the frontier ``time horizon'' has grown exponentially, doubling roughly every seven months over 2019--2025, and faster since according to its later updates. If the trend continues, agents will soon handle tasks that take people days or weeks, which is why many people see agents as the main channel through which AI will affect the economy.
+\end{keyidea}
+
+\section{Multi-agent systems}
+
+Complex jobs can be split among several agents: an orchestrator that plans and delegates, with sub-agents that research, code or review in parallel, each with its own context window. This can speed up work and keep each agent's context focused, at the cost of coordination overhead and more tokens.
+
+\section{Seeing: vision-language models}
+
+Modern assistants accept images, and many accept video and audio. The most common design for \term{vision}:
+\begin{enumerate}
+  \item An image encoder, usually a Vision Transformer, cuts the image into patches (say $14\times14$ pixels), turns each into a vector, and processes them with a Transformer.
+  \item A small \emph{projection} maps these patch vectors into the language model's embedding space.
+  \item The language model receives them as if they were tokens, interleaved with text, and attends to them normally.
+\end{enumerate}
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}
+    \node[draw=ink!50, fill=ink!5, minimum width=2.4cm, minimum height=2.4cm] (img) at (0,0) {};
+    \foreach \x in {-0.9,-0.3,0.3,0.9} \foreach \y in {-0.9,-0.3,0.3,0.9} \draw[ink!35] (\x-0.3,\y-0.3) rectangle (\x+0.3,\y+0.3);
+    \fill[accent!40] (-0.6,0) rectangle (0,0.6);
+    \node[font=\scriptsize, below] at (0,-1.3) {image $\to$ $4\times4$ patches};
+    \foreach \i in {0,...,7} \node[draw=ink!40, fill=bluebox, minimum width=0.42cm, minimum height=0.42cm] (t\i) at (2.4+\i*0.5,0) {};
+    \node[draw=ink!40, fill=accent!40, minimum width=0.42cm, minimum height=0.42cm] at (3.4,0) {};
+    \node[font=\scriptsize] at (6.6,0) {$\cdots$};
+    \draw[arr] (1.3,0) -- (2.1,0);
+    \node[font=\scriptsize, below] at (4.2,-0.4) {one vector per patch};
+    \node[blk, fill=greenbox, minimum width=2cm] (llm) at (8.4,0) {Transformer};
+    \draw[arr] (6.9,0) -- (llm);
+  \end{tikzpicture}
+  \caption{A Vision Transformer cuts an image into patches and turns each into a vector, so the image becomes a sequence the Transformer can attend over, just like text tokens.}
+\end{figure}
+Image encoders are often pre-trained with a contrastive objective on image--caption pairs (as in OpenAI's CLIP, 2021), which aligns images and text in a shared space. The whole system is then trained on image--text data such as captions, charts, documents, screenshots and diagrams.
+
+\begin{intuition}[Everything becomes tokens]
+  The Transformer doesn't care what its tokens represent. Text pieces, image patches, snippets of audio and even robot actions can all be turned into vectors in the same space. That's why one architecture has absorbed so many modalities: the hard part is learning good encoders, not changing the core model.
+\end{intuition}
+
+\section{Hearing and speaking}
+
+Early voice assistants chained three systems: speech-to-text, an LLM, and text-to-speech. This works but is slow and loses tone, emotion and interruptions. Since 2024, \emph{native} speech models process audio tokens directly and generate speech directly, enabling natural, low-latency conversation in which the model can hear hesitation, laugh, change tone or be interrupted mid-sentence.
+
+\section{Generating images and video}
+
+Image and video \emph{generation} mostly uses a different family of models, \term{diffusion models}, which learn to turn random noise into an image by repeated small denoising steps, guided by a text description. Increasingly, Transformers serve as the denoising network, and some systems generate images natively within a multimodal LLM. Video generation models, which emerged as a major product category in 2024--2025, extend the same ideas through time.
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Tool use lets models request actions via structured calls executed by software.
+    \item Agents loop: reason, act, observe; a harness manages tools, permissions and context.
+    \item Coding agents are the clearest success; computer use and browsing are improving fast.
+    \item Errors compound over long tasks; reliability, judgement and security are the key challenges.
+    \item Vision and audio enter as tokens via encoders; image and video generation mostly use diffusion.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item If an agent's per-step success rate is 99\%, how many steps can it take before its chance of an error-free run drops below 50\%?
+  \item Design the tool list (names and parameters) for an agent that books meeting rooms.
+  \item What permissions would you refuse an agent that reads your email, and why?
+\end{exercises}

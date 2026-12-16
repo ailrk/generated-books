@@ -1,0 +1,50 @@
+\chapter{Where Programming Languages Are Heading}
+\label{ch:trends}
+
+\epigraph{The best way to predict the future is to invent it.}{Alan Kay, 1971}
+
+Predictions about programming are notoriously unreliable. In the 1980s many expected that ``fourth-generation languages'' would let managers write their own software; in the 2000s some expected that model-driven engineering would replace code with diagrams. Neither happened. With that caution, here are the trends visible in late 2026.
+
+\section{Memory safety by default}
+
+The case against writing new code in C and C++ has moved from academic argument to government policy. The US Cybersecurity and Infrastructure Security Agency, the NSA and allied agencies published guidance (2022--2024) urging memory-safe languages, and a White House report in February 2024 made the same point. Rust is now used in the Linux kernel, Windows, Android, Chrome and major cloud infrastructure; Android reported that memory-safety bugs fell from 76\% to 24\% of its vulnerabilities between 2019 and 2024 as new code moved to memory-safe languages. The C++ community is responding with proposals for ``profiles'' and safer subsets. Expect a long, mixed transition rather than a replacement: there are billions of lines of C and C++ in the world.
+
+\section{Richer types in the mainstream}
+
+Mainstream type systems keep absorbing ideas from research: pattern matching and algebraic data types (now in Java, C\#, Python, Swift, Kotlin, Rust), null safety (Kotlin, Swift, C\#, Dart), gradual typing (TypeScript, Python), and ownership (Rust, Swift's newer features, Mojo). Ideas still mostly in research languages, such as dependent types, effect systems and refinement types, are moving closer. OCaml 5 shipped effect handlers in 2022, and several new languages (Koka, Unison, Flix) are built around effects.
+
+\section{Verification goes industrial}
+
+Formal methods are no longer a niche. Amazon Web Services runs one of the largest teams of automated-reasoning experts, and its tools check access policies and storage systems on every change. Microsoft verifies parts of its cryptography and Hyper-V. Verified compilers and kernels are used in aerospace and defence. Languages such as Dafny, F* and Verus make it routine to write proofs next to code. At the same time, proof assistants have become an everyday tool for a growing group of mathematicians.
+
+\section{AI writes code}
+
+The biggest change of the 2020s is that large language models can write code. Tools such as GitHub Copilot (2021) and many successors, followed by agentic coding systems that edit whole repositories, are now used by a large share of professional developers. This raises new questions for PL:
+
+\begin{itemize}
+  \item \textbf{Will languages matter less?} If people describe what they want in English, do they still need Python? So far the answer appears to be that code remains the precise, checkable artifact, and natural language a convenient way of producing it.
+  \item \textbf{Will verification matter more?} If code is cheap to produce but hard to trust, then tools that check code (types, tests, static analysis, proofs) become more valuable. Several research groups and companies are combining language models with proof assistants so that generated code comes with a machine-checked proof.
+  \item \textbf{Which languages do models write well?} Models are best at languages with lots of training data, which strengthens the network effects of popular languages, but strong type systems and good error messages also help models correct themselves.
+\end{itemize}
+
+\section{New domains, new languages}
+
+Domain-specific languages keep appearing where new kinds of hardware or problems emerge: languages and compilers for machine-learning accelerators (Triton, JAX, Mojo), probabilistic programming languages for statistics (Stan, Pyro), quantum programming languages (Q\#, Qiskit, Silq), smart-contract languages for blockchains (Solidity, Move), and differentiable programming. Each brings new semantic questions, and PL theory is often called in when the first expensive bugs appear: smart-contract exploits have lost billions of dollars.
+
+\section{What lasts}
+
+Through all this change, the core ideas in this book have proved remarkably durable. Grammars from 1960, the lambda calculus from 1936, Hoare logic from 1969 and type inference from 1978 are taught and used today. New languages appear constantly, but they are usually new combinations of old ideas, and understanding the ideas lets you learn any language quickly.
+
+\begin{keyidea}
+  Learn ideas, not just languages. Languages come and go on a scale of decades, but the concepts behind them (scope, types, evaluation, effects, invariants, abstraction) change on a scale of generations.
+\end{keyidea}
+
+\begin{summarybox}
+\begin{itemize}
+  \item Memory safety is becoming a policy expectation; Rust leads but the transition will be long.
+  \item Research type-system features continue to flow into mainstream languages.
+  \item Formal verification is industrial practice in cloud, cryptography and aerospace.
+  \item AI code generation increases the value of precise languages and automated checking.
+  \item New domains bring new DSLs; the core concepts endure.
+\end{itemize}
+\end{summarybox}

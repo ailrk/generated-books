@@ -1,0 +1,105 @@
+\chapter{A History of Ideas}
+\label{ch:history2}
+
+\epigraph{I think that it's extraordinarily important that we in computer science keep fun in computing.}{Alan Perlis, dedication of \emph{SICP}}
+
+Book~I told the history of programming languages as a sequence of languages. Here we tell it as a history of \emph{ideas}, organised by era, with attention to how theory and practice influenced each other. A recurring theme is the long delay between an idea's invention and its adoption, and the occasions when a practical need forced theory forward.
+
+\section{Logical prehistory (1879--1945)}
+
+The story begins with logic. Gottlob Frege's \emph{Begriffsschrift} (1879) introduced the first fully formal language for logic, with quantifiers and variables, and the notion of a function as a basic concept. Bertrand Russell found a paradox in Frege's system (1901), and Russell and Whitehead's \emph{Principia Mathematica} (1910--13) avoided it with a hierarchy of \emph{types}, the origin of the word in our sense.
+
+David Hilbert's programme (1920s) asked for a finite, mechanical procedure to decide all of mathematics. Kurt G\"odel's incompleteness theorems (1931) showed that no consistent formal system containing arithmetic can prove all truths about arithmetic. Along the way G\"odel showed how to encode formulas and proofs as numbers, the first ``programs as data''. In 1936, Church (lambda calculus) and Turing (machines) independently showed that the \emph{Entscheidungsproblem} is unsolvable, and in the process gave the definition of computation we still use.
+
+Church's simply typed lambda calculus (1940) repaired the inconsistency of his original system by adding types; it is the ancestor of every typed functional language. Haskell Curry's combinatory logic (from 1930) studied computation without variables; his observation linking combinator types to logical axioms (1934) was the first glimpse of Curry--Howard.
+
+\section{Programming without theory (1945--1958)}
+
+The first stored-program computers (Manchester Baby 1948, EDSAC 1949) were programmed in machine code. Assemblers and subroutine libraries came first; Maurice Wilkes, David Wheeler and Stanley Gill's 1951 book described subroutine linkage, the beginnings of the procedure call.
+
+Konrad Zuse's Plankalk\"ul (1945) and Corrado B\"ohm's 1951 thesis (a compiler written in its own language) were remarkable and isolated. Grace Hopper's A-0 (1952) and FLOW-MATIC (1955), Heinz Rutishauser's work in Zurich, Alick Glennie's Autocode in Manchester and the Laning--Zierler system at MIT all explored automatic translation. FORTRAN (1957) proved it could be efficient. The theme of this era was \emph{automatic programming}: the radical idea that a machine could write its own instructions from a higher-level description.
+
+\section{The founding era (1958--1970)}
+
+Three events in two years set the field's direction.
+
+\textbf{Lisp (1958--60).} John McCarthy's ``Recursive Functions of Symbolic Expressions and Their Computation by Machine'' (1960) introduced conditional expressions, recursion as a basic control structure, list processing, garbage collection, and \texttt{eval}: an interpreter for Lisp written in Lisp, defining the language in itself. Steve Russell noticed that \texttt{eval} could be implemented directly, and so the first Lisp interpreter was born.
+
+\textbf{ALGOL 60.} The ALGOL 60 report (Naur ed., 1960, revised 1963) defined syntax with BNF and introduced block structure, lexical scope, recursion and call-by-name parameters. Its precise but informal semantics provoked the first attempts at formal semantics, and its call-by-name parameters taught everyone how subtle parameter passing could be.
+
+\textbf{COBOL (1959--60).} CODASYL's committee produced a business language with records and English-like syntax; the US government's purchasing power drove its adoption.
+
+The 1960s then produced the conceptual foundations:
+\begin{itemize}
+  \item \textbf{Formal syntax and parsing.} Knuth's LR parsing (1965) and the theory of context-free languages made parser construction systematic.
+  \item \textbf{Semantics.} Landin's SECD machine (1964) and ISWIM (1966) explained languages via the lambda calculus. McCarthy's ``Towards a Mathematical Science of Computation'' (1963) and IBM Vienna's VDL operational definitions of PL/I appeared. Strachey's lecture notes ``Fundamental Concepts in Programming Languages'' (1967) introduced l-values and r-values and coined ``parametric'' and ``ad hoc'' polymorphism.
+  \item \textbf{Program proofs.} Floyd's ``Assigning Meanings to Programs'' (1967) and Hoare's ``An Axiomatic Basis for Computer Programming'' (1969).
+  \item \textbf{Objects.} Simula 67 (Dahl and Nygaard) introduced classes, subclasses, virtual methods and coroutines.
+  \item \textbf{Structured programming.} Dijkstra's ``Go To Statement Considered Harmful'' (1968), and B\"ohm and Jacopini's theorem (1966) that sequence, selection and iteration suffice.
+  \item \textbf{The software crisis.} The 1968 NATO conference on Software Engineering named the problem: large programs were late, over budget and wrong.
+\end{itemize}
+
+ALGOL 68 (1968), defined with van Wijngaarden's two-level grammars, was ambitious and notoriously difficult to read. Several committee members, including Dijkstra and Hoare, published a minority report against it, and Wirth's simpler Pascal (1970) was in part a reaction.
+
+\section{The great flowering (1970--1990)}
+
+\textbf{Semantics matured.} Scott's domain theory (1969--72) gave denotational semantics its foundation. Plotkin's ``LCF Considered as a Programming Language'' (1977) defined PCF and raised the full abstraction problem. Plotkin's Aarhus notes (1981) established structural operational semantics. Milner's CCS (1980) and Hoare's CSP (1978) founded process calculi.
+
+\textbf{Types matured.} Jean-Yves Girard's System F (1972) and John Reynolds's polymorphic lambda calculus (1974) were discovered independently, one from logic, one from programming. Milner's ``A Theory of Type Polymorphism in Programming'' (1978) gave Hindley--Milner inference and the slogan ``well-typed programs cannot go wrong''. Per Martin-L\"of's intuitionistic type theory (1972--84) and Coquand and Huet's Calculus of Constructions (1985) unified programming and mathematics. Luca Cardelli and Peter Wegner's ``On Understanding Types, Data Abstraction, and Polymorphism'' (1985) organised the field. John Mitchell and Gordon Plotkin connected abstract types to existential quantifiers (1985).
+
+\textbf{Abstraction mechanisms.} Barbara Liskov's CLU (1974) introduced abstract data types, iterators and exceptions; David Parnas's papers (1972) on information hiding shaped modules. Liskov received the 2008 Turing Award largely for this work.
+
+\textbf{Languages.} C (1972), Smalltalk (1972--80), Prolog (1972), ML (1973), Scheme (1975), Modula-2 (1978), Ada (1983), C++ (1985), Miranda (1985), Erlang (1986), Eiffel (1986, with design by contract), Self (1987), Standard ML (1990, fully formally defined), Haskell (1990).
+
+\textbf{Verification and analysis.} Abstract interpretation (Cousot and Cousot, 1977), temporal logic for programs (Pnueli, 1977), model checking (Clarke and Emerson; Queille and Sifakis; 1981). LCF (Milner, 1972--79) introduced the trusted-kernel architecture of proof assistants, and its descendants HOL (Gordon, 1980s), Nuprl and Coq followed.
+
+\textbf{Implementation.} Graph-coloring register allocation (Chaitin, 1981), static single assignment form (Cytron et al., 1989--91), generational garbage collection (Lieberman and Hewitt 1983; Ungar 1984), and the Self project's adaptive optimisation (Chambers, Ungar, H\"olzle, late 1980s).
+
+\section{Consolidation and the managed runtime (1990--2005)}
+
+Moggi's monads (1989--91) and Wadler's adaptation for functional programming (1992) solved the problem of effects in pure languages. Wright and Felleisen's syntactic type soundness (1994) made safety proofs routine. Type classes (Wadler and Blott, 1989), the module calculi of ML (MacQueen, Harper, Leroy), and typed intermediate languages (TIL, FLINT) refined types.
+
+Java (1995) brought garbage collection, bytecode verification and a (mostly) safe type system to the mainstream. The JVM's bytecode verifier was formalised, and bugs were found. GJ (Bracha, Odersky, Stoutamire and Wadler, 1998) led to Java generics (2004). JavaScript (1995) and Python (1991) made dynamic languages ubiquitous. Microsoft's .NET (2002) and C\# followed, with Microsoft Research contributing generics to the runtime (Kennedy and Syme).
+
+Proof-carrying code (Necula and Lee, 1996) and typed assembly language (Morrisett et al., 1998) applied types to low-level code. Separation logic (Reynolds, O'Hearn, Ishtiaq, Yang; 1999--2002) transformed reasoning about pointers. SAT solving leapt forward with Chaff (2001), and SLAM (Ball and Rajamani, 2001) brought model checking to Windows device drivers.
+
+\section{Theory goes mainstream (2005--today)}
+
+Since the mid-2000s, the gap between research and industry has narrowed dramatically:
+\begin{itemize}
+  \item \textbf{Functional ideas everywhere}: lambdas in C\# 3 (2007), C++11, Java 8 (2014); LINQ (2007); Scala (2004) and F\# (2005) on industrial runtimes; Swift (2014), Kotlin (2016) and Rust (2015) with algebraic data types and pattern matching.
+  \item \textbf{Gradual typing}: Siek and Taha (2006) and Tobin-Hochstadt and Felleisen (2006, Typed Racket) founded the theory; TypeScript (2012), Hack (2014), Flow and mypy brought it to millions.
+  \item \textbf{Ownership}: Rust (2015) synthesised linear types, region-based memory management (Tofte and Talpin, 1994; Cyclone, 2002) and borrowing.
+  \item \textbf{Verification}: CompCert (2006--), seL4 (2009), CakeML (2014), Iris (2015), Everest/HACL* (2016--), AWS's automated reasoning (2014--), and the Lean mathematics community (2017--).
+  \item \textbf{New foundations}: homotopy type theory (2006--13) connected types with spaces; algebraic effects and handlers (Plotkin and Power 2002, Plotkin and Pretnar 2009) moved from theory into OCaml 5 (2022).
+\end{itemize}
+
+\begin{history}[Turing Awards to PL]
+  A large share of ACM Turing Awards have gone to PL and verification: Perlis (1966), McCarthy (1971), Dijkstra (1972), Knuth (1974), Backus (1977), Floyd (1978), Iverson (1979), Hoare (1980), Wirth (1984), Milner (1991), Dahl and Nygaard (2001), Kay (2003), Naur (2005), Allen (2006), Clarke, Emerson and Sifakis (2007), Liskov (2008), Lamport (2013), and Aho and Ullman (2020).
+\end{history}
+
+\section{Patterns in the history}
+
+A few patterns recur:
+\begin{enumerate}
+  \item \textbf{Ideas are often discovered twice}, once by logicians and once by computer scientists: System F (Girard/Reynolds), Hindley--Milner (Hindley/Milner), Curry--Howard itself.
+  \item \textbf{Adoption takes decades} and happens via a platform shift or a crisis (Java and the web; Rust and memory-safety vulnerabilities).
+  \item \textbf{Practice drives theory} as often as the reverse: ALGOL's ambiguities spurred semantics; pointer-heavy C code spurred separation logic; JavaScript spurred gradual typing.
+  \item \textbf{Simplicity wins over completeness}: Pascal over ALGOL 68, Scheme over Common Lisp in teaching, Go's minimalism.
+\end{enumerate}
+
+\begin{summarybox}
+\begin{itemize}
+  \item PL's foundations come from logic: Frege, Russell's types, G\"odel, Church and Turing.
+  \item 1958--1970 founded the field: Lisp, ALGOL, formal syntax, early semantics, program proofs, objects.
+  \item 1970--1990 produced the core theory of semantics, types, abstraction, verification and implementation.
+  \item 1990--2005 consolidated theory and brought managed runtimes to industry.
+  \item Since 2005, research ideas have flowed rapidly into mainstream languages and industrial verification.
+\end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Choose one feature of a language you use (e.g.\ generics, lambdas, pattern matching, async). Trace it back to its first appearance in research. How long did adoption take?
+  \item ALGOL 60's call-by-name passed parameters as unevaluated expressions. Look up ``Jensen's device''. Why did it make reasoning about programs harder?
+  \item Why do you think Standard ML's full formal definition did not lead other mainstream languages to adopt formal definitions?
+\end{exercises}

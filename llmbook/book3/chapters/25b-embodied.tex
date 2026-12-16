@@ -1,0 +1,74 @@
+\chapter{World Models and Embodiment}
+\label{ch:embodied}
+
+\epigraph{Intelligence is what you use when you don't know what to do.}{Jean Piaget}
+
+Do language models have models of the world? Can the same recipe (large Transformers trained on large data) produce agents that act in physical environments? This chapter examines evidence for internal world models in LLMs, the debate about grounding, video models as world simulators, and vision--language--action models for robotics.
+
+\section{What is a world model?}
+
+In the narrow sense used in reinforcement learning, a world model predicts how an environment's state changes in response to actions: $p(s_{t+1}\mid s_t, a_t)$. In the broader sense used in debates about LLMs, it means an internal representation of the entities, states and causal structure that generated the observed data, as opposed to surface statistics of the data itself.
+
+\section{Evidence from LLMs}
+
+\paragraph{Othello-GPT.} Li et al. (2022) trained a Transformer only on sequences of legal Othello moves (no board shown). Probes on its hidden states recovered the board state, and \emph{intervening} on those representations, editing the internal board, changed the model's predicted legal moves consistently with the edited board. Nanda et al. (2023) showed the board is represented \emph{linearly}, as ``mine versus theirs'' rather than black versus white.
+
+\paragraph{Space and time.} Gurnee and Tegmark (2023) found linear representations of geographic coordinates of places and dates of historical events in Llama-2's activations.
+
+\paragraph{Entity tracking.} Models track the states of entities through narratives (who has which object after a series of transfers), though with errors that grow with the number of updates, consistent with the serial-computation limits of \cref{ch:theory}.
+
+\paragraph{Limits.} Vafa et al. (2024) trained models on taxi routes in New York; they predicted valid next turns well, but the implied street map, reconstructed from their predictions, was incoherent, with impossible streets and flyovers. Good next-token prediction doesn't guarantee a coherent global world model. Models may learn a patchwork of locally valid heuristics.
+
+\section{The grounding debate}
+
+Bender and Koller (2020) argued with a thought experiment (an octopus listening to telegraph messages between two islanders) that a system trained only on form can't learn meaning, which requires connection to the world and communicative intent. Counter-arguments: meaning may be partly constituted by relations among words (inferential role semantics); text describes the world richly enough to induce structured world representations, as the Othello evidence suggests; and multimodal training adds perceptual grounding. The debate has shifted from ``can text-only models represent the world at all?'' to ``how complete, coherent and causally correct are the representations, and what does grounding add?''
+
+\section{Video models as world simulators}
+
+Large video generation models (OpenAI's Sora in 2024, Google's Veo, and others) produce physically plausible scenes with object permanence and 3D consistency over seconds to minutes, which led to claims that they learn ``world simulators.'' Interactive world models go further: Genie (Bruce et al., 2024) learned latent actions from unlabelled gameplay videos and generated controllable, playable environments; Genie~3 (2025) produced real-time navigable worlds from text prompts with minute-scale consistency. Such models could provide unlimited training environments for agents. Their physics is approximate (objects merge, gravity misbehaves, counts drift), and whether they learn causal dynamics or sophisticated pattern interpolation is debated, much as for LLMs.
+
+\section{Vision--language--action models}
+
+Robotics historically lacked the scale of data that drove LLMs. Two strategies emerged:
+\begin{itemize}
+  \item \textbf{Leverage web-pretrained models}: RT-2 (Brohan et al., 2023) fine-tuned a vision--language model to output robot actions as text tokens (discretised joint or end-effector commands), transferring web knowledge (``pick up the extinct animal'' $\to$ the toy dinosaur) to robotic control.
+  \item \textbf{Pool robot data}: Open X-Embodiment (2023) combined data from dozens of robot types and labs; models trained on the pool beat single-robot models.
+\end{itemize}
+Later VLAs (OpenVLA, Physical Intelligence's $\pi_0$, Google's Gemini Robotics) pair a VLM backbone with continuous action generation, often a flow-matching ``action expert'' producing smooth trajectories at high frequency, and show general dexterous skills such as folding laundry and clearing tables.
+
+\paragraph{Challenges.} Data remains scarce and expensive (teleoperation); the gap between simulation and reality persists; robots must act in real time under strict reliability and safety requirements; and evaluation is hard to standardise. Scaling laws for robot learning appear to exist but with less data per task than language.
+
+\begin{intuition}[Moravec's paradox, revisited]
+  In 1988 Hans Moravec observed that what's hard for humans (chess, algebra) is easy for computers, and what's easy for humans (walking, grasping) is hard. LLMs reinforced the paradox: they write proofs but can't fold a towel. The reason is largely data: there's an internet of text about mathematics, but no internet of motor experience. World models and robot data pooling are attempts to build one.
+\end{intuition}
+
+\begin{keyidea}
+  Next-token prediction can induce structured internal world representations (board states, geography, entity states), but not reliably coherent global models. Video world models and VLAs extend the scaling recipe to physical dynamics and action, limited mainly by data and by the demands of real-time, reliable control.
+\end{keyidea}
+
+\section{Research frontier}
+
+\begin{itemize}
+  \item Testing world models causally (by intervention), not just by probing.
+  \item Using generative world models as training environments for agents and robots.
+  \item Data scaling for robotics: simulation, video pre-training, cross-embodiment transfer.
+\end{itemize}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item World models predict how states evolve; LLMs show internal state representations (Othello, space, time).
+    \item Interventions confirm some representations are causally used; incoherent maps show limits.
+    \item The grounding debate has moved from ``whether'' to ``how complete and causal.''
+    \item Video and interactive world models simulate plausible dynamics with imperfect physics.
+    \item VLAs transfer web knowledge to robot control; data scarcity is the main bottleneck.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Why is a successful \emph{intervention} on an internal representation stronger evidence of a world model than a successful \emph{probe}?
+  \item Describe an experiment to test whether a video model has learned object permanence rather than short-range pixel continuity.
+  \item $\star$ Discretising continuous robot actions into tokens loses precision. How many bins per dimension would you need for 1\,mm resolution over a 1\,m workspace, and what are the costs?
+\end{exercises}
+
+\section*{Notes and references}
+Ha and Schmidhuber, ``World Models'' (2018); Li et al., ``Emergent World Representations'' (Othello-GPT, 2022); Nanda et al., ``Emergent Linear Representations in World Models'' (2023); Gurnee and Tegmark, ``Language Models Represent Space and Time'' (2023); Vafa et al., ``Evaluating the World Model Implicit in a Generative Model'' (2024); Bender and Koller, ``Climbing towards NLU'' (2020); Brooks et al., ``Video Generation Models as World Simulators'' (2024); Bruce et al., ``Genie'' (2024); Brohan et al., ``RT-2'' (2023); Open X-Embodiment Collaboration (2023); Black et al., ``$\pi_0$'' (2024).

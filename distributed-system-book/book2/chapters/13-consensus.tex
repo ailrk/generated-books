@@ -1,0 +1,97 @@
+\chapter{The Consensus Problem}
+\label{ch:consensus}
+
+\epigraph{We show that every protocol for this problem has the possibility of nontermination, even with only one faulty process.}{Fischer, Lynch and Paterson, 1985}
+
+Consensus is the central problem of fault-tolerant distributed computing. Leader election, atomic commit, total-order broadcast, linearizable compare-and-swap and replicated state machines are all equivalent to it, or reducible to it. This chapter defines the problem, shows why it's equivalent to these others, explains the FLP impossibility result and its proof idea, and describes how practical systems get around it.
+
+\section{Definition}
+
+Each of $n$ processes starts with an input value and must output a decision. A protocol solves consensus, tolerating up to $f$ crash failures, if every execution satisfies:
+\begin{description}[leftmargin=1.2em, style=nextline]
+  \item[Agreement] No two correct processes decide differently. (\emph{Uniform agreement}: no two processes, even ones that later crash, decide differently. Most practical protocols provide this.)
+  \item[Validity] Any decided value is the input of some process.
+  \item[Integrity] Each process decides at most once.
+  \item[Termination] Every correct process eventually decides.
+\end{description}
+
+\section{Equivalent problems}
+
+\paragraph{Total order broadcast.} Also called atomic broadcast: every process delivers the same messages in the same order. Given consensus, run a sequence of consensus instances, each deciding the next batch of messages to deliver. Given total order broadcast, solve consensus: everyone broadcasts their input, and everyone decides the first one delivered. So the two are equivalent.
+
+\paragraph{State machine replication.} A replicated log is total order broadcast of commands. Any deterministic service can be replicated this way, which is why consensus libraries are general-purpose building blocks.
+
+\paragraph{Linearizable compare-and-swap.} Given a linearizable CAS register initialised to ``empty,'' each process does CAS(empty, my input) and then reads: everyone sees the first successful CAS. Conversely, a replicated state machine implements CAS. So a linearizable CAS (or a lock service, or a unique-ID allocator) is as hard as consensus.
+
+\paragraph{Leader election and atomic commit.} Electing exactly one leader that everyone agrees on, and deciding commit-or-abort for a distributed transaction (non-blocking atomic commit), both reduce to consensus.
+
+\begin{keyidea}[One problem, many faces]
+  If your design requires that nodes agree on something that can't be merged after the fact (who holds a lock, whether a username is taken, the order of operations), you need consensus, whether you call it that or not. Recognising this early avoids building a homegrown, subtly broken consensus protocol.
+\end{keyidea}
+
+\section{Consensus in synchronous systems}
+
+If message delays and processing times are bounded and known, consensus with $f$ crash failures is solvable by a simple \term{flooding} algorithm: each process repeatedly broadcasts the set of all values it has seen, for $f+1$ rounds, then decides (say) the minimum. Why $f+1$ rounds? In each round at most one new crash can ``hide'' a value from some processes; among $f+1$ rounds at least one is crash-free, and after it, everyone has the same set. A matching lower bound (Fischer and Lynch, 1982; Dolev and Strong, 1983) shows $f+1$ rounds are necessary in the worst case.
+
+\section{The FLP impossibility}
+
+\begin{theorem}[Fischer, Lynch, Paterson 1985]
+  In an asynchronous message-passing system in which at most one process may crash, there is no deterministic protocol that solves consensus.
+\end{theorem}
+
+The proof is a masterpiece of short reasoning. Here is the idea.
+
+\paragraph{Configurations and valence.} A \term{configuration} is the global state: all processes' states plus messages in transit. Call a configuration \term{0-valent} if every possible continuation decides 0, \term{1-valent} if every continuation decides 1, and \term{bivalent} if both outcomes are still possible.
+
+\paragraph{Step 1: some initial configuration is bivalent.} Line up the initial configurations so that adjacent ones differ in one process's input: $(0,0,\ldots,0)$, $(1,0,\ldots,0)$, $(1,1,0,\ldots,0)$, \ldots, $(1,1,\ldots,1)$. The first must decide 0 and the last 1 (by validity). Suppose, for contradiction, that every initial configuration is univalent. Then somewhere two adjacent configurations $C_0$ (0-valent) and $C_1$ (1-valent) differ only in process $p$'s input. Now consider an execution from $C_0$ in which $p$ crashes at the start. The other processes can't tell this from the same execution starting at $C_1$, so they must decide the same value in both, contradicting that one is 0-valent and the other 1-valent. So some initial configuration is bivalent.
+
+\paragraph{Step 2: from any bivalent configuration, the adversary can reach another bivalent one.} Take a bivalent configuration $C$ and any pending event $e$ (delivery of some message to some process $p$). The proof shows that among the configurations reachable by delaying $e$ for a while and then applying it, at least one is bivalent. The argument considers two configurations that differ by one step, one leading to a 0-valent and one to a 1-valent configuration after $e$; a case analysis on whether those steps involve $p$ shows that crashing or delaying $p$ makes them indistinguishable to everyone else, a contradiction.
+
+\paragraph{Conclusion.} The adversary (a scheduler controlling message delays) starts at a bivalent initial configuration and repeatedly applies step 2, always delivering the oldest pending message eventually, so the execution is fair. It stays bivalent forever: no process ever decides.
+
+\begin{intuition}[The crux: crashed or slow?]
+  The whole proof turns on one fact: in an asynchronous system, a process that has crashed is indistinguishable from one whose messages are merely delayed. At the critical moment, the protocol must either wait for the possibly-crashed process (and wait forever if it really crashed) or proceed without it (and risk it having made a decision that conflicts).
+\end{intuition}
+
+\begin{pitfall}[What FLP does not say]
+  FLP doesn't say consensus is impossible in practice. It says no \emph{deterministic} protocol \emph{guarantees} termination in \emph{every} execution of an \emph{asynchronous} system. Relax any of those words, and consensus becomes possible: use randomisation, assume partial synchrony, or accept that termination is only probable.
+\end{pitfall}
+
+\section{Getting around FLP}
+
+\paragraph{Partial synchrony.} Dwork, Lynch and Stockmeyer (1988) showed consensus is solvable with $n \ge 2f+1$ if the system is eventually synchronous. Protocols guarantee safety always and termination after GST. This is the route taken by Paxos, Raft, Viewstamped Replication and Zab.
+
+\paragraph{Failure detectors.} Equivalently, assume an eventually accurate failure detector ($\Diamond S$ or $\Omega$, \cref{ch:models}). Chandra and Toueg's protocol (1996) solves consensus with $\Diamond S$ and a majority of correct processes using a rotating coordinator.
+
+\paragraph{Randomisation.} Ben-Or's protocol (1983) has processes flip coins when undecided; it terminates with probability 1 in a fully asynchronous system, though possibly slowly. Modern asynchronous Byzantine protocols, such as HoneyBadgerBFT, use cryptographic ``common coins'' to terminate quickly in expectation.
+
+\section{Why majorities are necessary}
+
+Any crash-tolerant consensus protocol in partial synchrony needs $n \ge 2f+1$. Suppose $n = 2f$. Split the processes into two groups of $f$. If a partition separates them for a long time (allowed before GST), each group must eventually decide on its own, since from its perspective the other $f$ processes might have crashed. Give the groups different inputs, and they decide differently. Majorities prevent this: only one side of any partition can contain a majority.
+
+\section{The shape of practical protocols}
+
+All the leader-based protocols in the next chapters share a structure:
+\begin{enumerate}
+  \item \textbf{Epochs}: time is divided into numbered epochs (ballots, terms, views), each with at most one leader.
+  \item \textbf{Leader election}: a candidate wins an epoch by getting promises from a majority, and in doing so learns about any value that may already have been decided.
+  \item \textbf{Replication}: the leader proposes values; a value is decided once a majority accepts it in the leader's epoch.
+  \item \textbf{Quorum intersection} between the election quorum of epoch $e'$ and the replication quorum of any earlier epoch $e$ ensures that a value decided in $e$ is discovered by the leader of $e'$, and re-proposed.
+\end{enumerate}
+In 2014 Robbert van Renesse, Nicolas Schiper and Fred Schneider compared Paxos, Viewstamped Replication and Zab and showed they were variations on this common template, differing in details such as how a new leader catches up.
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Consensus requires agreement, validity, integrity and termination.
+    \item It is equivalent to total order broadcast, state machine replication and linearizable compare-and-swap.
+    \item Synchronous systems solve it in $f+1$ rounds; asynchronous deterministic protocols can't guarantee termination (FLP).
+    \item FLP's crux is that crashed and slow processes are indistinguishable; partial synchrony, failure detectors or randomisation circumvent it.
+    \item Crash-tolerant consensus needs $n \ge 2f+1$; practical protocols use epochs, leaders and intersecting quorums.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Show how to implement a distributed lock service using total order broadcast. What happens if the lock holder crashes?
+  \item In the flooding algorithm with $n=4$ and $f=2$, construct a schedule with 2 rounds in which two correct processes end with different sets of values.
+  \item Why does validity require that the decided value be someone's input? What would go wrong in applications if a protocol could decide a fixed default?
+\end{exercises}

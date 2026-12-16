@@ -1,0 +1,109 @@
+\chapter{Microarchitecture: Making Processors Fast}
+\label{ch:microarch}
+
+\epigraph{There's no sense in being precise when you don't even know what you're talking about.}{John von Neumann}
+
+Between the ISA, which says what each instruction does, and the transistors lies \term{microarchitecture}: the organisation that makes instructions run quickly. From the 1960s to the 2000s, processor performance grew roughly a thousandfold beyond what faster transistors alone provided, thanks to pipelining, superscalar issue, out-of-order execution, branch prediction and speculation. This chapter explains each, and why the gains eventually ran out.
+
+\section{Pipelining}
+
+Break instruction execution into stages, the classic five being \textbf{IF} (fetch), \textbf{ID} (decode and read registers), \textbf{EX} (ALU), \textbf{MEM} (memory access) and \textbf{WB} (write back), and put registers between stages. Each cycle, every stage works on a different instruction.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[x=0.95cm, y=0.5cm]
+    \foreach \c in {1,...,9} \node[font=\scriptsize] at (\c,0.8) {\c};
+    \node[font=\scriptsize\sffamily, anchor=east] at (0.4,0.8) {cycle};
+    \foreach \i/\n in {0/add,1/lw,2/sub,3/and,4/or} {
+      \node[font=\ttfamily\scriptsize, anchor=east] at (0.4,-\i) {\n};
+      \foreach \s [count=\k from 0] in {IF,ID,EX,MEM,WB} {
+        \pgfmathsetmacro{\x}{\i+\k+1}
+        \node[draw=ink!50, fill=accent!\the\numexpr 8+\k*8\relax, minimum width=0.9cm, minimum height=0.42cm, font=\tiny\sffamily, inner sep=0] at (\x,-\i) {\s};
+      }
+    }
+  \end{tikzpicture}
+  \caption{A five-stage pipeline. Once full, one instruction completes per cycle, though each still takes five cycles.}
+\end{figure}
+
+Ideally, throughput rises by the number of stages, since the clock can be roughly that much faster. But \term{hazards} interfere:
+
+\begin{itemize}
+  \item \textbf{Data hazards}: an instruction needs a result not yet written back. \emph{Forwarding} (bypassing) routes results directly from later stages back to the ALU input. A load followed immediately by a use still needs a one-cycle \emph{stall}.
+  \item \textbf{Control hazards}: after a branch, which instruction comes next? Waiting for the branch to resolve wastes cycles; predicting it (below) avoids that.
+  \item \textbf{Structural hazards}: two instructions need the same hardware unit in the same cycle.
+\end{itemize}
+
+\begin{history}[Deep pipelines and the megahertz war]
+  Intel's Pentium~4 (2000) had a 20-stage pipeline, deepened to 31 stages in its 2004 ``Prescott'' revision, chasing clock frequency because consumers bought processors by gigahertz. Deep pipelines raise the cost of mispredicted branches and burn power in pipeline registers. Prescott ran hot, and its planned 4~GHz-plus successors were cancelled in 2004. Intel's next design, Core (2006), descended from the more efficient Pentium~M mobile line with a 14-stage pipeline. AMD had made a similar case with its Athlon 64. Marketing ended its fixation on megahertz.
+\end{history}
+
+\section{Superscalar and out-of-order execution}
+
+A \term{superscalar} processor fetches, decodes and issues several instructions per cycle into multiple execution units. Programs are full of dependences, though, and in-order issue stalls whenever the next instruction isn't ready. \term{Out-of-order execution} lets later independent instructions go first. The essential ideas come from Robert Tomasulo's 1967 floating-point unit for the IBM System/360 Model 91:
+
+\begin{itemize}
+  \item \textbf{Register renaming}: map the few architectural registers onto a larger pool of physical registers, eliminating false dependences where two instructions merely reuse the same register name.
+  \item \textbf{Reservation stations / issue queue}: instructions wait until their operands are ready, then dispatch to an execution unit.
+  \item \textbf{Reorder buffer} (Smith and Pleszkun, 1985): instructions \emph{complete} out of order but \emph{retire} in program order, preserving precise exceptions and the illusion of sequential execution.
+\end{itemize}
+
+A modern high-end core (Apple's, AMD's Zen~5, Intel's latest P-cores, Arm's Cortex-X) decodes 6--10 instructions per cycle, keeps several hundred in flight in a reorder buffer of 500--600 or more entries, and has a dozen or more execution ports. Yet typical programs achieve an average of only 2--4 instructions per cycle, limited by dependences, cache misses and branch mispredictions.
+
+\section{Branch prediction}
+
+Roughly one instruction in five is a branch. With hundreds of instructions in flight, the processor must guess branch outcomes far ahead. Prediction evolved from simple 2-bit saturating counters per branch (1981), through two-level predictors that correlate a branch with the recent history of all branches (Yeh and Patt, 1991), to perceptron predictors (Jim\'enez and Lin, 2001, learning a tiny linear model per branch) and TAGE predictors (Seznec, 2006), which consult tables indexed by geometrically increasing lengths of history. Modern predictors are correct over 95--99\% of the time on typical code. Each misprediction costs roughly the pipeline depth, 15--20 cycles, flushing all younger speculative work.
+
+\begin{worked}[The cost of mispredictions]
+  A core issues 4 instructions per cycle at best. 20\% of instructions are branches, the misprediction rate is 3\%, and each misprediction costs 16 cycles. Per 100 instructions: 20 branches, 0.6 mispredictions, $0.6\times16\approx10$ lost cycles. The ideal is 25 cycles per 100 instructions, so actual is 35: a 40\% slowdown from a 97\%-accurate predictor. This is why predictor accuracy is fought over to fractions of a percent.
+\end{worked}
+
+\section{Speculation and its security cost}
+
+Out-of-order engines execute speculatively past predicted branches and even past loads whose addresses haven't been checked for permission. If speculation was wrong, architectural state is rolled back. But \emph{microarchitectural} state, notably cache contents, is not. \term{Spectre} (2018) tricks a victim into speculatively loading secret-dependent addresses; the attacker then measures which cache lines became fast. \term{Meltdown} exploited the fact that some processors performed a privilege check only at retirement, so user code could speculatively read kernel memory. Mitigations include kernel page-table isolation, speculation barriers, retpolines (a compiler trick for indirect branches), and hardware changes; they cost performance (sometimes 5--30\% on system-call-heavy workloads at first) and the stream of new variants hasn't stopped.
+
+\section{Multithreading and multicore}
+
+\term{Simultaneous multithreading} (SMT; Intel calls it Hyper-Threading, 2002) lets two or more threads share one core's execution units, filling slots one thread leaves idle; typical gains are 15--30\%. \term{Multicore} chips put several complete cores on one die (IBM POWER4 in 2001, mainstream x86 from 2005). Today desktop chips have 8--24 cores and server chips 64--192 or more. \term{Heterogeneous} designs mix large ``performance'' and small ``efficiency'' cores (Arm big.LITTLE, 2011; now in Apple, Intel and phone chips), since a small core can be several times more energy-efficient for background work.
+
+\section{Why single-thread performance slowed}
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[width=10cm, height=5.2cm, ymode=log, xmin=1975, xmax=2025, ymin=1, ymax=1e5,
+      xlabel={year}, axis lines=left, legend pos=north west, legend style={font=\scriptsize, draw=none},
+      x tick label style={/pgf/number format/1000 sep=}, label style={font=\small}, tick label style={font=\scriptsize}]
+      \addplot[thick, accent, mark=*, mark size=1pt] coordinates {(1978,1) (1986,9) (1990,40) (1995,250) (2000,1500) (2004,5000) (2008,9000) (2012,14000) (2016,19000) (2020,26000) (2024,36000)};
+      \addlegendentry{single-thread perf.}
+      \addplot[thick, accent2, mark=square*, mark size=1pt] coordinates {(1978,5) (1986,16) (1990,33) (1995,133) (2000,1000) (2004,3600) (2008,3200) (2012,3500) (2016,4000) (2020,4700) (2024,5700)};
+      \addlegendentry{clock (MHz)}
+      \addplot[thick, ink!60, mark=triangle*, mark size=1pt] coordinates {(1978,1) (2004,1) (2006,2) (2008,4) (2012,8) (2016,16) (2020,64) (2024,192)};
+      \addlegendentry{cores per chip (max)}
+    \end{axis}
+  \end{tikzpicture}
+  \caption{Microprocessor trends, schematic and approximate. Clock frequency flattened around 2004; single-thread performance growth slowed from about 50\% per year to well under 10\%; core counts rose.}
+\end{figure}
+
+Three walls converged around 2005: the \emph{power wall} (no more voltage scaling, so higher frequency meant unacceptable heat), the \emph{ILP wall} (diminishing returns from wider issue and deeper speculation: doubling the out-of-order window gives perhaps 10--20\% more), and the \emph{memory wall} (\cref{ch:memory}). Pollack's rule, an empirical observation from Intel's Fred Pollack, says single-core performance grows roughly with the square root of core area, so doubling a core's transistors buys only about 40\% more speed. Multiple simpler cores, or specialised accelerators, use transistors more efficiently, if software can use them.
+
+\begin{keyidea}
+  Pipelining, superscalar issue, register renaming, out-of-order execution and branch prediction let a core run several instructions per cycle while appearing sequential. By the mid-2000s the power, ILP and memory walls made further single-core gains expensive, and the industry turned to multicore, heterogeneity and specialisation.
+\end{keyidea}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Pipelines overlap instructions; forwarding, stalls and prediction handle hazards.
+    \item Tomasulo-style renaming and reorder buffers enable out-of-order execution with precise exceptions.
+    \item Branch predictors exceed 95\% accuracy; each miss costs a pipeline flush.
+    \item Speculation leaks through microarchitectural state, as Spectre and Meltdown showed.
+    \item SMT, multicore and heterogeneous cores followed the end of rapid single-thread gains.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item A non-pipelined processor takes 5~ns per instruction. A 5-stage pipeline adds 0.1~ns of register overhead per stage. What's the speedup for a long program with no hazards?
+  \item Identify the data hazards in: \texttt{lw t0,0(a0); add t1,t0,t2; sub t3,t1,t0}. Which need stalls with forwarding?
+  \item Explain how register renaming removes the dependence between \texttt{add t0,t1,t2} followed later by \texttt{sub t0,t3,t4}.
+  \item Repeat the worked example with a 99\% accurate predictor and a 25-cycle penalty.
+  \item $\star$ Using Pollack's rule, compare one big core of area 4 with four small cores of area 1 on a perfectly parallel workload and on a fully serial one.
+\end{exercises}

@@ -1,0 +1,56 @@
+\chapter{The CPU Wars}
+\label{ch:cpuwars}
+
+\epigraph{Only the paranoid survive.}{Andy Grove}
+
+For three decades the central processing unit was the most valuable chip in computing, and the contest over it shaped the industry. This chapter follows the CPU business: Intel and AMD's long rivalry, the RISC workstation era, Arm's rise from phones to laptops and servers, Apple's move to its own silicon, and the arrival of RISC-V.
+
+\section{Intel and AMD}
+
+AMD began as Intel's licensed second source: IBM required two suppliers for the PC's processor, so Intel licensed AMD to make the 8086 and 80286 (1982). When Intel refused to license the 386 and later designs, a long legal battle followed (settled 1995), and AMD built compatible processors independently.
+
+\begin{history}[Athlon, Opteron and AMD64]
+  AMD's K7 Athlon (1999), designed by a team including veterans of DEC's Alpha, beat Intel's Pentium III to 1~GHz in 2000. In 2003 AMD's Opteron introduced the 64-bit extension to x86 (AMD64) with an integrated memory controller, while Intel's 64-bit bet, Itanium, faltered. Intel adopted AMD64 (as EM64T, later Intel 64) in 2004, a rare case of Intel following AMD's architecture. AMD briefly won substantial server share. Intel's response combined a better architecture (Core, 2006) with business practices that the European Commission fined \texteuro1.06 billion in 2009 (rebates to PC makers conditional on excluding AMD; the fine was later annulled in part on appeal and re-imposed in reduced form). Intel paid AMD \$1.25 billion in a 2009 settlement.
+\end{history}
+
+AMD's next decade was difficult: the Bulldozer architecture (2011) disappointed, it sold its fabs (GlobalFoundries, 2009), and its share fell below 10\% in servers. Under Lisa Su (CEO from 2014) and with Jim Keller's return, AMD's Zen architecture (2017) and chiplet-based EPYC server processors, made at TSMC, turned this around. By 2025 AMD held around 40\% of server CPU revenue and its market value exceeded Intel's.
+
+Intel, after dominating with ``tick-tock'' cadence from 2007 to 2014, lost manufacturing leadership with its 10~nm delays (\cref{ch:foundry}). It responded with hybrid architectures (Alder Lake, 2021), disaggregated tile designs, and, under IDM 2.0, using TSMC for some tiles. Its revenue fell from about \$79 billion (2021) to about \$53 billion (2024), with large losses.
+
+\section{The RISC workstation era}
+
+In the late 1980s and 1990s, RISC processors (Sun's SPARC, MIPS, HP PA-RISC, IBM POWER, DEC Alpha) powered workstations and servers at the high end, each tied to its vendor's Unix. Intel's volume economics and its Pentium Pro (1995), which matched RISC performance, eroded them: by the late 2000s, x86 servers running Linux and Windows dominated. Survivors are IBM's POWER and mainframe processors. Itanium, Intel and HP's attempt to replace both x86 and RISC with a new architecture, was discontinued in 2021.
+
+\section{Arm: from phones to everything}
+
+Arm's model is licensing: chipmakers pay an upfront fee for a core design or an architecture licence, then royalties per chip, typically 1--2\% of chip price for older cores and higher for newer ones. Arm's low-power designs won the phone market (essentially 100\% of smartphones), embedded systems (Cortex-M microcontrollers), and increasingly everything else. By 2024, over 300 billion Arm-based chips had shipped cumulatively.
+
+\paragraph{Laptops.} Apple's transition from Intel to its own Arm-based M1 (November 2020) delivered major gains in battery life and performance per watt, using Rosetta 2 binary translation for compatibility. Qualcomm's Snapdragon X Elite (2024) brought competitive Arm chips to Windows laptops, building on its 2021 acquisition of Nuvia, a startup of former Apple chip architects.
+
+\paragraph{Servers.} Amazon's Graviton (2018; Graviton4 in 2024), Ampere Computing (acquired by SoftBank in 2025), Nvidia's Grace (paired with its GPUs), Google's Axion and Microsoft's Cobalt (2024) brought Arm to the data centre. By some estimates a substantial fraction of new AWS CPU capacity was Graviton. Hyperscalers value designing their own CPUs to tune cost and power.
+
+\begin{industry}[Arm versus Qualcomm]
+  In 2022 Arm sued Qualcomm, arguing that Nuvia's architecture licence didn't transfer after the acquisition and that Qualcomm must destroy Nuvia-derived designs. Qualcomm argued its own architecture licence covered them. In December 2024 a US jury found in Qualcomm's favour on key claims. The case exposed tensions in Arm's model as it sought to raise royalties and considered making its own chips, potentially competing with licensees; in 2025 Arm moved further toward selling complete chip designs and reportedly its own silicon.
+\end{industry}
+
+\section{RISC-V}
+
+RISC-V, created at Berkeley in 2010 as an open ISA, is free of licence fees and can be extended freely. It's governed by RISC-V International (based in Switzerland since 2020). Adoption first came in embedded controllers inside other chips (Western Digital's storage controllers, Nvidia's GPU management cores), then in microcontrollers and IoT, and in Chinese processors where it offers independence from Western-controlled ISAs (Alibaba's T-Head XuanTie cores; Chinese government support). SiFive, founded by RISC-V's creators, licenses cores; Tenstorrent uses RISC-V in AI chips; Google, Qualcomm and others contribute. High-performance RISC-V application processors competitive with Arm and x86 had not yet reached the mass market by 2026, and the software ecosystem was maturing. US lawmakers debated restricting American participation in RISC-V because of China's use, but the open standard proved hard to control.
+
+\section{The CPU's changing role}
+
+The CPU's share of data-centre spending fell as AI accelerators took over. In AI servers, a pair of CPUs feeds four to eight GPUs costing ten times as much. The CPU's role becomes orchestration, data preparation and general-purpose work, and it's increasingly designed together with accelerators (Nvidia's Grace Hopper and Grace Blackwell superchips; AMD's MI300A combining CPU and GPU chiplets). x86's grip has loosened: Arm in phones, Macs and cloud, RISC-V in embedded and China, while x86 remains dominant in PCs and on-premises servers by installed base.
+
+\begin{keyidea}
+  The CPU wars were fought over standards, manufacturing and architecture. x86 won PCs and servers through Intel's volume and AMD's persistence; Arm won mobile with low power and licensing, then advanced into laptops and cloud; RISC-V offers an open alternative. As accelerators take a growing share of computing spending, the CPU is becoming one component in co-designed systems.
+\end{keyidea}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item AMD went from second source to rival; AMD64 defined 64-bit x86; Zen and chiplets revived AMD.
+    \item Intel lost manufacturing leadership and share in the late 2010s and 2020s.
+    \item RISC workstations and Itanium fell to x86 volume economics.
+    \item Arm dominates mobile and is growing in laptops (Apple M-series, Snapdragon X) and cloud (Graviton, Grace, Axion).
+    \item RISC-V is open and spreading in embedded and China; the CPU's share of data-centre spending is falling.
+  \end{itemize}
+\end{summarybox}

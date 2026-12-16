@@ -1,0 +1,115 @@
+\chapter{The Toolkit: Inductive Definitions and Proofs}
+\label{ch:induction}
+
+\epigraph{Induction is the proof technique of programming languages. If in doubt, induct.}{Advice given to every PL graduate student}
+
+Almost everything in PL theory is defined inductively (syntax, typing judgements, evaluation relations) and proved by induction. This chapter is the mathematical toolkit for the rest of the book. If you've seen mathematical induction on natural numbers, you already know the core idea; we generalise it.
+
+\section{Sets, relations and functions}
+
+We use basic set notation: $x \in S$, $S \subseteq T$, $S \cup T$, $S \cap T$, $S \times T$ (pairs). A \term{relation} $R$ between $A$ and $B$ is a subset of $A \times B$; we write $a\,R\,b$ for $(a,b) \in R$. A binary relation on $A$ may be
+\begin{itemize}
+  \item \term{reflexive}: $a\,R\,a$ for all $a$;
+  \item \term{symmetric}: $a\,R\,b$ implies $b\,R\,a$;
+  \item \term{transitive}: $a\,R\,b$ and $b\,R\,c$ imply $a\,R\,c$.
+\end{itemize}
+An \term{equivalence} is all three; a \term{preorder} is reflexive and transitive; a \term{partial order} is a preorder that is antisymmetric ($a\,R\,b$ and $b\,R\,a$ imply $a = b$). The \term{reflexive transitive closure} $R^*$ of $R$ is the smallest reflexive, transitive relation containing $R$: $a\,R^*\,b$ if you can get from $a$ to $b$ in zero or more $R$-steps. We write $\steps$ for the closure of the step relation $\step$.
+
+A \term{partial function} $f : A \rightharpoonup B$ is a relation in which each $a$ is related to at most one $b$. Evaluation of programs is a partial function from programs to values: some programs loop and have no value.
+
+\section{Inductive definitions}
+
+An \term{inductively defined set} is the smallest set closed under some rules. The natural numbers:
+\begin{mathpar}
+  \inferrule{ }{\kw{z} \in \Nat} \and
+  \inferrule{n \in \Nat}{\kw{s}(n) \in \Nat}
+\end{mathpar}
+Rules with no premises are \term{axioms}. ``Smallest'' means: nothing is in $\Nat$ unless it is forced in by finitely many rule applications. That is exactly what licenses induction.
+
+Syntax trees are inductively defined in the same way. The BNF $e ::= n \mid e_1 + e_2$ abbreviates the rules ``every numeral is an expression'' and ``if $e_1$ and $e_2$ are expressions, so is $e_1 + e_2$''.
+
+\section{Judgements and derivations}
+
+PL definitions work with \term{judgements}: assertions such as ``$e$ is an expression'', ``$e$ evaluates to $v$'' ($e \bigstep v$), or ``$e$ has type $\tau$'' ($\vdash e : \tau$). A judgement is defined inductively by \term{inference rules}. Here is a big-step evaluation judgement for arithmetic:
+\begin{mathpar}
+  \inferrule{ }{n \bigstep n}\;\rulename{E-Num} \and
+  \inferrule{e_1 \bigstep n_1 \\ e_2 \bigstep n_2 \\ n = n_1 + n_2}{e_1 + e_2 \bigstep n}\;\rulename{E-Add}
+\end{mathpar}
+A \term{derivation} is a tree of rule applications ending in the judgement:
+\[
+\inferrule*[right=\rn{E-Add}]{
+  \inferrule*[right=\rn{E-Add}]{\inferrule*{ }{1 \bigstep 1} \\ \inferrule*{ }{2 \bigstep 2}}{1 + 2 \bigstep 3}
+  \\
+  \inferrule*{ }{4 \bigstep 4}
+}{(1 + 2) + 4 \bigstep 7}
+\]
+A judgement holds exactly when it has a derivation.
+
+\begin{intuition}
+  Inference rules are like the moves of a game; a derivation is a record of a game won. To show a judgement holds, exhibit a derivation. To show something holds of \emph{every} derivable judgement, use induction on derivations: check that every rule preserves the property.
+\end{intuition}
+
+\section{Structural induction}
+
+To prove that property $P$ holds for every expression, it suffices to prove it for each form, assuming it for immediate subexpressions:
+\begin{itemize}
+  \item $P(n)$ for every numeral $n$;
+  \item if $P(e_1)$ and $P(e_2)$, then $P(e_1 + e_2)$.
+\end{itemize}
+This is \term{structural induction}. It is valid because expressions are finite trees, so every expression is built by finitely many rule applications.
+
+\begin{worked}[Every expression evaluates]
+\textbf{Claim.} For every expression $e$ there is an $n$ with $e \bigstep n$.
+
+\textbf{Proof} by structural induction on $e$.
+\begin{itemize}
+  \item Case $e = n$: by \rn{E-Num}, $n \bigstep n$.
+  \item Case $e = e_1 + e_2$: by the induction hypothesis, $e_1 \bigstep n_1$ and $e_2 \bigstep n_2$ for some $n_1, n_2$. Let $n = n_1 + n_2$. By \rn{E-Add}, $e \bigstep n$. \hfill$\square$
+\end{itemize}
+\end{worked}
+
+\section{Rule induction}
+
+Often we want to prove something about all derivable judgements rather than all syntax. \term{Rule induction} (or induction on derivations) says: to prove that $P$ holds whenever $e \bigstep n$ is derivable, show for each rule that if $P$ holds of the premises, it holds of the conclusion.
+
+\begin{worked}[Evaluation is deterministic]
+\textbf{Claim.} If $e \bigstep n$ and $e \bigstep n'$, then $n = n'$.
+
+\textbf{Proof} by induction on the derivation of $e \bigstep n$.
+\begin{itemize}
+  \item Case \rn{E-Num}: $e = n$. The only rule that concludes $n \bigstep n'$ is \rn{E-Num}, so $n' = n$.
+  \item Case \rn{E-Add}: $e = e_1 + e_2$, with $e_1 \bigstep n_1$, $e_2 \bigstep n_2$, $n = n_1 + n_2$. The derivation of $e \bigstep n'$ must also end in \rn{E-Add} (the only rule for $+$), so $e_1 \bigstep n_1'$, $e_2 \bigstep n_2'$, $n' = n_1' + n_2'$. By the induction hypothesis $n_1 = n_1'$ and $n_2 = n_2'$, so $n = n'$. \hfill$\square$
+\end{itemize}
+The step ``the derivation must end in \rn{E-Add}'' is called \term{inversion}: reading a rule backwards when it's the only one that could apply.
+\end{worked}
+
+\section{Well-founded induction}
+
+Structural and rule induction are instances of \term{well-founded induction}. A relation $\prec$ is well-founded if there is no infinite descending chain $x_1 \succ x_2 \succ \cdots$. Then to prove $P(x)$ for all $x$, it suffices to prove $P(x)$ assuming $P(y)$ for all $y \prec x$. Choosing the right measure (term size, derivation height, a lexicographic pair) is often the key creative step in a proof. Termination arguments are well-founded induction in disguise: a program terminates if each loop iteration decreases some measure in a well-founded order.
+
+\section{Fixed points}
+
+There is another way to view inductive definitions. A set of rules defines an operator $F$ on sets: $F(S)$ is everything you can conclude by applying one rule to premises in $S$. The inductively defined set is the \term{least fixed point} of $F$: the smallest $S$ with $F(S) = S$. The Knaster--Tarski theorem (1955) guarantees that it exists when $F$ is monotone. It can be built from below as $\emptyset \cup F(\emptyset) \cup F(F(\emptyset)) \cup \cdots$.
+
+The \term{greatest} fixed point gives \term{coinductive} definitions, which allow infinite objects: infinite streams, non-terminating executions, bisimilar processes. The corresponding proof principle is \term{coinduction}. Book~III develops this.
+
+\begin{keyidea}
+  Least fixed points give finite, inductive objects and proofs by induction. Greatest fixed points give possibly infinite, coinductive objects and proofs by coinduction. Recursion in programs (\cref{ch:denot2}) is also explained by least fixed points.
+\end{keyidea}
+
+\begin{summarybox}
+\begin{itemize}
+  \item Relations, closures and partial functions are the basic vocabulary.
+  \item Judgements are defined by inference rules; a judgement holds iff it has a derivation.
+  \item Structural induction proves properties of syntax; rule induction proves properties of derivations.
+  \item Inversion reasons backwards from conclusions to premises.
+  \item Inductive definitions are least fixed points; coinductive definitions are greatest fixed points.
+\end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Define by rules a judgement $\kw{even}(n)$ on $\Nat$. Prove by rule induction that if $\kw{even}(n)$ then $n = 2k$ for some $k$.
+  \item Add multiplication to the arithmetic language with a rule \rn{E-Mul}. Re-prove determinism.
+  \item Define $\mathit{size}(e)$ and $\mathit{height}(e)$ for arithmetic expressions. Prove $\mathit{height}(e) \le \mathit{size}(e)$.
+  \item Show that the reflexive transitive closure $R^*$ can be defined by two inference rules.
+\end{exercises}

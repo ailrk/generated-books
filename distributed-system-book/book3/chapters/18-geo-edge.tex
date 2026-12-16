@@ -1,0 +1,79 @@
+\chapter{Geo-Distribution, Edge and Local-First}
+\label{ch:geo}
+
+\epigraph{You can't beat the speed of light.}{Every distributed-systems engineer, eventually}
+
+When replicas are separated by thousands of kilometres, the speed of light dominates design. This chapter studies geo-distributed protocols, the theory of latency-optimal replication, systems at the network edge, and the local-first vision in which user devices are first-class replicas.
+
+\section{The geography of latency}
+
+Between regions, round-trip times range from about 10\,ms (nearby regions) to 300\,ms (antipodal). A protocol's wide-area latency is best expressed in terms of which round trips it waits for. For a leader-based protocol with $n$ replicas in different regions, a client co-located with the leader waits for the leader's round trip to the $\lceil n/2 \rceil$-th closest other replica; a client elsewhere adds a round trip to the leader.
+
+\begin{definition}[Optimal commit latency]
+  For a client at site $c$ and a quorum system $\mathcal{Q}$, the minimum latency of any protocol that must contact a quorum is $\min_{Q \in \mathcal{Q}} \max_{q \in Q} \textit{rtt}(c, q)$. Leaderless protocols (EPaxos, Atlas, Tempo) can approach this in the absence of conflicts; leader-based ones pay extra unless the leader is co-located with the client.
+\end{definition}
+
+\section{Placement and quorum design}
+
+\paragraph{Leader placement.} Spanner lets operators choose a leader region per database; CockroachDB offers \emph{regional} tables (leaseholder pinned to a home region, fast local reads and writes there) and \emph{global} tables (fast reads everywhere using future-timestamped writes that wait out clock uncertainty, slow writes).
+
+\paragraph{Flexible quorums for geo.} WPaxos uses grid quorums with Phase-2 quorums inside a region and Phase-1 quorums across regions, plus object stealing so ownership follows access. Analyses (Ailijiang, Charapko and Demirbas, 2017; ``Dissecting the performance of strongly-consistent replication protocols,'' SIGMOD 2019) show no protocol dominates: the best choice depends on locality and conflict rate.
+
+\paragraph{Moving data to users.} Akkio (Annamalai et al., OSDI 2018) at Facebook migrates \emph{u-shards} (groups of data accessed together) to the region where they're used most, reducing cross-region traffic. Placement is an online optimisation problem balancing latency, migration cost and capacity.
+
+\section{Weakly consistent geo-replication}
+
+Systems that don't coordinate across regions on every operation:
+\begin{itemize}
+  \item \textbf{Causal+ systems}: COPS, Eiger, ChainReaction, Occult (\cref{ch:moderntx}). The research question has been how to keep dependency metadata small and to avoid a slow region blocking visibility everywhere (Okapi, Contrarian, PaRiS, with hybrid clocks and stabilisation protocols).
+  \item \textbf{Mixed consistency}: RedBlue consistency (Li et al., OSDI 2012) classifies operations as blue (commutative, executed locally) or red (needing total order); \emph{shadow operations} make more operations blue. Indigo and IPA (Balegas et al., 2015--2018) automatically derive coordination needed to preserve invariants, using reservations.
+  \item \textbf{Bounded inconsistency}: TACT (Yu and Vahdat, 2002) bounded numerical error, staleness and order error, an early framework for quantifying ``how inconsistent.''
+\end{itemize}
+
+\section{The edge}
+
+Edge platforms run code in hundreds of points of presence close to users. They face classic problems at new scale:
+\begin{itemize}
+  \item \textbf{Many small replicas}: full replication to every site is too costly; partial replication raises the question of which data to place where, and how causal consistency works when no site has everything (partial-replication causal consistency is known to need more metadata; Xiang and Vaidya, 2019).
+  \item \textbf{Single-location objects}: Cloudflare's Durable Objects give each object one active location (which can migrate), providing strong consistency per object with local latency for nearby users, essentially a dynamically placed single-leader design.
+  \item \textbf{CDN consistency}: purging cached content globally within seconds is itself a distributed broadcast problem; Fastly and others have described purge systems based on gossip and bimodal multicast.
+\end{itemize}
+
+\section{Local-first software}
+
+Kleppmann, Wiggins, van Hardenberg and McGranaghan (Onward! 2019) set out seven ideals for \term{local-first software}: no spinners (fast local operations), work across devices, network optional, seamless collaboration, long-term preservation, privacy and security by default, and user ownership and control. Technically, this means each device holds a full replica of the user's data, operations apply locally, and replicas sync via servers or peer-to-peer using CRDTs (\cref{ch:crdt}).
+
+Research problems:
+\begin{itemize}
+  \item \textbf{Sync protocols}: efficiently determining which operations a peer lacks, given large histories. Approaches include version-vector exchange, Bloom-filter-based reconciliation (Kleppmann and Howard, 2020), and range-based set reconciliation with fingerprints (Meyer, 2023), all variations on classic anti-entropy.
+  \item \textbf{Access control and encryption}: end-to-end encrypted sync where servers see only ciphertext; group key management under concurrent membership changes (adapted from secure messaging, e.g.\ MLS); revoking access in the presence of concurrent operations (Keyhive, Ink \& Switch, 2024--2025).
+  \item \textbf{Schema evolution}: devices running different app versions must interoperate; Cambria (Litt et al., 2020) proposed bidirectional lenses between schema versions.
+  \item \textbf{Intent preservation and conflicts}: automatic merges always succeed, but users sometimes need to see and resolve semantic conflicts; version-control-like interfaces for documents (``Upwelling,'' 2023) explore this.
+\end{itemize}
+
+\section{Mobile and intermittent connectivity}
+
+Earlier systems anticipated local-first: Coda (Satyanarayanan et al., 1990) supported disconnected operation of a distributed file system with reintegration and conflict detection; Bayou (Terry et al., SOSP 1995) introduced tentative writes, application-specific merge procedures and dependency checks, eventually committed by a primary in a total order. Bayou's split between \emph{tentative} and \emph{committed} state is a recurring pattern: Google Docs, multiplayer games (client-side prediction with server reconciliation) and blockchain rollups all use it.
+
+\section{Satellites and interplanetary networks}
+
+Low-earth-orbit constellations (Starlink and others) change wide-area latency geography: inter-satellite laser links can beat terrestrial fibre over long distances because light is faster in vacuum than in glass (Handley, HotNets 2018). Research has begun to examine consensus and data placement over such dynamic topologies. \emph{Delay-tolerant networking} for interplanetary links (minutes to hours of delay, scheduled contacts) is the extreme case where only eventual, store-and-forward semantics are possible.
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Wide-area latency is determined by which round trips a protocol waits for; optimal latency is a min--max over quorums.
+    \item Leader placement, flexible quorums, regional/global tables and data migration trade latency against coordination.
+    \item Weakly consistent geo-replication uses causal+ consistency, mixed consistency and bounded inconsistency.
+    \item Edge systems need partial replication and per-object placement; local-first makes devices first-class replicas with CRDT sync.
+    \item Tentative-versus-committed state (Bayou) is a durable pattern for intermittent connectivity.
+  \end{itemize}
+\end{summarybox}
+
+\section*{Research directions}
+Latency-optimal protocols that adapt to changing access locality; partial-replication causal consistency with small metadata; decentralised access control for local-first; consensus over dynamic satellite topologies; principled user-facing conflict resolution.
+
+\begin{exercises}
+  \item Five replicas in regions with RTTs from a client in region A: A 0\,ms, B 15, C 70, D 80, E 150. What's the minimum commit latency with majority quorums for a leaderless protocol? For a leader-based protocol with the leader in C?
+  \item Explain why partial replication makes causal consistency harder: give an example where a site must track dependencies on data it doesn't store.
+  \item Compare Bayou's tentative/committed model with CRDT-based local-first sync. What does each guarantee about the final state?
+\end{exercises}

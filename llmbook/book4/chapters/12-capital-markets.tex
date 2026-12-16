@@ -1,0 +1,84 @@
+\chapter{Capital, Stocks and the Bubble Question}
+\label{ch:capital}
+
+\epigraph{The four most dangerous words in investing are: `This time it's different.'}{Sir John Templeton}
+
+\section{The AI trade}
+
+From 2023 onward, AI became the dominant story in global stock markets. A handful of very large US technology companies (often called the ``Magnificent Seven'': Apple, Microsoft, Alphabet, Amazon, Meta, Nvidia and Tesla) drove a large share of the market's gains. By mid-2026, technology stocks made up more than a third of the S\&P~500 by one measure, above the peak concentration of the late-1990s dot-com bubble. Beyond the giants, the ``AI trade'' lifted chip makers (Broadcom, AMD, TSMC, SK hynix, Micron), equipment makers (ASML), power and electrical-equipment companies, data-centre developers, and the cloud provider Oracle, whose shares swung sharply on its massive contracts with OpenAI.
+
+\section{Circular deals}
+
+A distinctive feature of the 2025--2026 boom was a web of deals in which money flowed in loops:
+
+\begin{itemize}
+  \item Nvidia announced plans to invest up to \$100 billion in OpenAI over time, money that would in large part flow back to Nvidia as chip purchases.
+  \item AMD gave OpenAI warrants to buy up to about 10\% of AMD in exchange for multi-gigawatt chip commitments.
+  \item Cloud providers invested billions in labs that then committed to spend those billions, and more, on the same providers' cloud services (Microsoft with OpenAI; Amazon and Google with Anthropic).
+  \item Nvidia invested in neoclouds such as CoreWeave, which buy Nvidia chips and rent them to labs, and agreed in some cases to buy back unused capacity.
+\end{itemize}
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[node distance=2.2cm, c/.style={blk, minimum width=2.1cm}]
+    \node[c, fill=paperbox] (nv) {Chip maker};
+    \node[c, fill=greenbox, right=2.6cm of nv] (lab) {AI lab};
+    \node[c, fill=bluebox, below=1.3cm of $(nv)!0.5!(lab)$] (cloud) {Cloud / neocloud};
+    \draw[arr, accent] (nv.north east) to[bend left=20] node[above, font=\scriptsize]{equity investment} (lab.north west);
+    \draw[arr] (lab.south) to[bend left=15] node[right, font=\scriptsize]{compute contracts} (cloud.east);
+    \draw[arr] (cloud.west) to[bend left=15] node[left, font=\scriptsize]{chip purchases} (nv.south);
+  \end{tikzpicture}
+  \caption{A stylised ``circular'' deal: investment flows one way and comes back as revenue.}
+\end{figure}
+
+Supporters say these are normal strategic partnerships that secure supply and align incentives. Critics compare them to the vendor financing of the late-1990s telecom bubble, when equipment makers lent money to customers so they could buy equipment, inflating apparent demand. When the customers failed, both sides suffered. The key question is whether \emph{end demand}, from people and businesses paying for AI, is growing fast enough to support the whole chain.
+
+\section{Debt enters the picture}
+
+The early boom was funded mostly from the giants' enormous cash flows. By 2025--2026, the scale of spending pushed companies toward borrowing: record corporate bond issues by technology giants, private-credit funds financing data centres, and off-balance-sheet structures in which a data centre is owned by a separate vehicle and leased to the tech company. Debt doesn't make a boom unsound by itself, but it changes what happens in a downturn: equity investors can absorb losses quietly, while debt has to be repaid or restructured.
+
+\section{Market shocks}
+
+The AI trade has been volatile:
+\begin{itemize}
+  \item \textbf{January 2025}: DeepSeek's R1 wiped about \$590 billion off Nvidia in a day (\cref{ch:china}).
+  \item \textbf{Early 2026}: worries about the size of capex plans hit the giants. Amazon's shares fell about 10\% after it forecast \$200 billion of 2026 spending, and a broader sell-off erased well over a trillion dollars of value in weeks. A parallel ``AI disruption'' sell-off hit companies seen as vulnerable to AI, in sectors from software and services to insurance brokerage.
+  \item \textbf{June and October 2026}: further sharp tech sell-offs as investors oscillated between ``productivity boom'' and ``bubble'' narratives.
+  \item \textbf{November 2026}: Nvidia's CEO resigned suddenly; its shares fell as much as 14\% intraday before recovering much of the loss as record results followed days later.
+\end{itemize}
+
+\section{Is it a bubble?}
+
+There's no consensus, and anyone who claims certainty is selling something. Here are the strongest arguments on each side.
+
+\paragraph{Reasons for concern.}
+\begin{itemize}
+  \item Investment (close to a trillion dollars a year) far exceeds current AI revenue.
+  \item Market concentration exceeds the dot-com peak.
+  \item Circular deals and rising debt resemble past bubbles.
+  \item AI chips depreciate fast. A GPU may be economically obsolete in three to five years, so the investment must pay back quickly.
+  \item Prices for AI capability fall about tenfold a year, which could compress margins.
+\end{itemize}
+
+\paragraph{Reasons for confidence.}
+\begin{itemize}
+  \item Unlike many dot-com companies, the biggest spenders are hugely profitable and can fund much of the spending from cash flow.
+  \item Demand for compute has consistently exceeded supply; chips and memory are sold out.
+  \item Lab revenues have grown faster than almost any companies in history.
+  \item Valuation multiples for the leading firms, while high, are below dot-com extremes.
+  \item Capability is still improving rapidly, opening new markets such as coding agents.
+\end{itemize}
+
+\begin{history}[Booms that built things]
+  Bubbles and real technological revolutions often go together. The British railway mania of the 1840s ruined many investors but left a national rail network. The telecom bubble of the late 1990s bankrupted companies but laid fibre-optic cable that carried the internet for decades. It's possible for AI to be both a transformative technology \emph{and} overinvested in the short term. The question for investors is not only ``is AI real?'' but ``who will capture the returns, and when?''
+\end{history}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item AI became the dominant force in stock markets; concentration exceeds the dot-com peak.
+    \item Circular deals among chip makers, clouds and labs raise vendor-financing concerns.
+    \item Debt and off-balance-sheet structures increasingly fund the build-out.
+    \item The trade has seen repeated sharp sell-offs, from DeepSeek in 2025 to several in 2026.
+    \item Whether it's a bubble is genuinely uncertain; transformative technologies are often overbuilt first.
+  \end{itemize}
+\end{summarybox}

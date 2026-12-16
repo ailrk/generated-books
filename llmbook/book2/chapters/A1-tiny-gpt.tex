@@ -1,0 +1,147 @@
+\chapter{A Tiny GPT in Code}
+\label{app:code}
+
+This appendix gives a complete, minimal GPT-style language model in about a hundred lines of Python using the PyTorch library. It's small enough to read in one sitting and to train on a laptop on a few megabytes of text, and every line corresponds to something explained in Part~III. Real models differ mostly in scale and in efficiency tricks, not in kind.
+
+The code uses character-level tokens (each character is a token) to keep things self-contained. Swapping in a BPE tokeniser (\cref{ch:tokens}) is a small change.
+
+\section*{1. Data and tokenisation}
+
+\begin{lstlisting}[language=Python]
+import torch, torch.nn as nn, torch.nn.functional as F
+
+text  = open("input.txt", encoding="utf-8").read()
+chars = sorted(set(text))                 # the vocabulary
+stoi  = {c: i for i, c in enumerate(chars)}
+itos  = {i: c for c, i in stoi.items()}
+encode = lambda s: [stoi[c] for c in s]
+decode = lambda ids: "".join(itos[i] for i in ids)
+
+data = torch.tensor(encode(text), dtype=torch.long)
+n = int(0.9 * len(data))
+train, val = data[:n], data[n:]
+
+def get_batch(split, block=256, batch=32):
+    d = train if split == "train" else val
+    ix = torch.randint(len(d) - block - 1, (batch,))
+    x = torch.stack([d[i:i+block] for i in ix])        # inputs
+    y = torch.stack([d[i+1:i+block+1] for i in ix])    # targets: shifted by one
+    return x, y
+\end{lstlisting}
+
+The key line is the last one in \texttt{get\_batch}: the target for each position is simply the next character. Every position in every sequence is a training example, the parallel training enabled by causal masking (\cref{ch:attention}).
+
+\section*{2. One attention head and multi-head attention}
+
+\begin{lstlisting}[language=Python]
+class MultiHeadAttention(nn.Module):
+    def __init__(self, d, n_heads, block):
+        super().__init__()
+        self.h, self.dk = n_heads, d // n_heads
+        self.qkv  = nn.Linear(d, 3 * d, bias=False)   # W_Q, W_K, W_V together
+        self.proj = nn.Linear(d, d, bias=False)       # W_O
+        mask = torch.tril(torch.ones(block, block)).bool()
+        self.register_buffer("mask", mask)
+
+    def forward(self, x):
+        B, T, D = x.shape
+        q, k, v = self.qkv(x).split(D, dim=2)
+        # reshape to (B, heads, T, dk)
+        q, k, v = (t.view(B, T, self.h, self.dk).transpose(1, 2) for t in (q, k, v))
+        att = (q @ k.transpose(-2, -1)) / self.dk ** 0.5    # scores: (B, h, T, T)
+        att = att.masked_fill(~self.mask[:T, :T], float("-inf"))  # causal mask
+        att = F.softmax(att, dim=-1)
+        out = att @ v                                     # blend values
+        out = out.transpose(1, 2).reshape(B, T, D)        # concatenate heads
+        return self.proj(out)
+\end{lstlisting}
+
+This is exactly $\softmax(QK^\top/\sqrt{d_k}+M)V$ from \cref{ch:attention}, computed for all heads at once. (Production code calls a fused, FlashAttention-style function instead of materialising \texttt{att}.)
+
+\section*{3. The Transformer block}
+
+\begin{lstlisting}[language=Python]
+class MLP(nn.Module):
+    def __init__(self, d):
+        super().__init__()
+        self.up   = nn.Linear(d, 4 * d)
+        self.down = nn.Linear(4 * d, d)
+    def forward(self, x):
+        return self.down(F.gelu(self.up(x)))
+
+class Block(nn.Module):
+    def __init__(self, d, n_heads, block):
+        super().__init__()
+        self.ln1, self.ln2 = nn.LayerNorm(d), nn.LayerNorm(d)
+        self.attn = MultiHeadAttention(d, n_heads, block)
+        self.mlp  = MLP(d)
+    def forward(self, x):
+        x = x + self.attn(self.ln1(x))   # read, compute, add to residual stream
+        x = x + self.mlp(self.ln2(x))
+        return x
+\end{lstlisting}
+
+The two lines in \texttt{forward} are the pre-norm residual block of \cref{ch:transformer}.
+
+\section*{4. The full model}
+
+\begin{lstlisting}[language=Python]
+class TinyGPT(nn.Module):
+    def __init__(self, vocab, d=384, n_layers=6, n_heads=6, block=256):
+        super().__init__()
+        self.block = block
+        self.tok = nn.Embedding(vocab, d)          # token embeddings
+        self.pos = nn.Embedding(block, d)          # learned positions (simpler than RoPE)
+        self.blocks = nn.Sequential(*[Block(d, n_heads, block) for _ in range(n_layers)])
+        self.ln_f = nn.LayerNorm(d)
+        self.head = nn.Linear(d, vocab, bias=False)  # unembedding -> logits
+
+    def forward(self, idx, targets=None):
+        B, T = idx.shape
+        x = self.tok(idx) + self.pos(torch.arange(T, device=idx.device))
+        x = self.blocks(x)
+        logits = self.head(self.ln_f(x))
+        loss = None
+        if targets is not None:
+            loss = F.cross_entropy(logits.view(-1, logits.size(-1)), targets.view(-1))
+        return logits, loss
+
+    @torch.no_grad()
+    def generate(self, idx, n_new, temperature=1.0):
+        for _ in range(n_new):
+            logits, _ = self(idx[:, -self.block:])        # crop to context window
+            probs = F.softmax(logits[:, -1, :] / temperature, dim=-1)
+            nxt = torch.multinomial(probs, 1)             # sample
+            idx = torch.cat([idx, nxt], dim=1)            # append and repeat
+        return idx
+\end{lstlisting}
+
+\texttt{F.cross\_entropy} is the negative log-likelihood loss of \cref{ch:prob}. \texttt{generate} is the autoregressive loop from Book~I, with temperature sampling from \cref{ch:inference} (and no KV cache, for simplicity).
+
+\section*{5. Training}
+
+\begin{lstlisting}[language=Python]
+model = TinyGPT(vocab=len(chars))
+opt = torch.optim.AdamW(model.parameters(), lr=3e-4, weight_decay=0.1)
+
+for step in range(5000):
+    x, y = get_batch("train")
+    _, loss = model(x, y)
+    opt.zero_grad()
+    loss.backward()                 # backpropagation
+    torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
+    opt.step()                      # AdamW update
+    if step % 500 == 0:
+        print(step, loss.item())
+
+start = torch.tensor([encode("\n")])
+print(decode(model.generate(start, 500)[0].tolist()))
+\end{lstlisting}
+
+With these settings the model has about 10 million parameters. Trained on a few megabytes of Shakespeare, its loss falls from about $\ln 65\approx4.2$ (uniform guessing over 65 characters) to around 1.5 nats per character within a few thousand steps on a modern GPU, and it produces text that looks convincingly like Shakespeare at a glance (character names, verse structure, archaic words) while making little sense on close reading. That's GPT, in miniature.
+
+\begin{intuition}[From here to a frontier model]
+  To get from this to a frontier LLM you'd change: the tokeniser (BPE), positions (RoPE), norms (RMSNorm), the MLP (SwiGLU, perhaps MoE), attention (GQA, FlashAttention), and the scale, multiplying width, depth, data and compute by factors of a thousand to a million, spread across thousands of GPUs. Then you'd add post-training. The skeleton stays the same.
+\end{intuition}
+
+This code follows the spirit of Andrej Karpathy's widely used \emph{nanoGPT} and his ``Let's build GPT'' lecture, which are excellent next steps.

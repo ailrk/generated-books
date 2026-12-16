@@ -1,0 +1,52 @@
+\chapter{Glossary}
+\label{app:glossary}
+
+\begin{description}[leftmargin=1.2em, style=nextline, itemsep=3pt]
+  \item[Abstract interpretation] A theory of sound static analysis: run the program on abstract values that over-approximate sets of concrete values (\cref{ch:auto}).
+  \item[Abstract syntax tree (AST)] The tree structure of a program, without concrete details like parentheses (\cref{ch:syntax2}).
+  \item[Adequacy] A denotational model is adequate if equal denotations imply equal observable behaviour of programs (\cref{ch:denot2}).
+  \item[Algebraic data type] A type defined as a sum of products, possibly recursive (\cref{ch:data}).
+  \item[Algebraic effect] An effect described by operations; handlers give them meaning (\cref{ch:effects2}).
+  \item[$\alpha$-equivalence] Equality up to renaming of bound variables.
+  \item[$\beta$-reduction] Applying a function by substituting the argument for the parameter (\cref{ch:lambda2}).
+  \item[Bisimulation] A coinductive equivalence on processes: each can match the other's steps (\cref{ch:conc2}).
+  \item[Blame] In gradual typing, identifying which side of a typed/untyped boundary caused a cast failure.
+  \item[Call-by-value/name/need] Evaluation strategies: evaluate arguments first; substitute unevaluated; substitute and share.
+  \item[Closure] A function value paired with the environment of its definition.
+  \item[Confluence] Different reduction orders can always be rejoined (Church--Rosser).
+  \item[Continuation] The rest of the computation from a given point (\cref{ch:effects2}).
+  \item[Contravariance] Subtyping that flips direction, as in function arguments (\cref{ch:subtyping}).
+  \item[Curry--Howard correspondence] Propositions are types, proofs are programs (\cref{ch:ch2}).
+  \item[Data race] Unsynchronised concurrent accesses to a location, at least one a write.
+  \item[Dependent type] A type that depends on a value, e.g.\ vectors of length $n$ (\cref{ch:advtypes}).
+  \item[Domain] A complete partial order used as a semantic space (\cref{ch:denot2}).
+  \item[Existential type] $\exists\alpha.\,\tau$; the type of an abstract data type implementation (\cref{ch:modules}).
+  \item[Fixed point] A value $x$ with $f(x) = x$; recursion denotes a least fixed point.
+  \item[Frame rule] The separation-logic rule allowing local reasoning (\cref{ch:hoare2}).
+  \item[Full abstraction] A semantics or compiler that preserves and reflects contextual equivalence.
+  \item[Gradual typing] Mixing static and dynamic typing with run-time casts (\cref{ch:advtypes}).
+  \item[Hindley--Milner] The type inference system of ML and Haskell, with let-polymorphism (\cref{ch:poly}).
+  \item[Hoare triple] $\hoare{P}{c}{Q}$: if $P$ holds before $c$ and $c$ terminates, $Q$ holds after.
+  \item[Hygiene] Macro expansion that respects lexical scope (\cref{ch:meta}).
+  \item[Inference rule] Premises above a line, a conclusion below.
+  \item[JIT] Just-in-time compilation at run time (\cref{ch:runtime}).
+  \item[Linear type] A type whose values must be used exactly once.
+  \item[Logical relation] A type-indexed relation used to prove normalisation, parametricity and equivalence.
+  \item[Loop invariant] An assertion preserved by every iteration of a loop.
+  \item[Memory model] The rules for which values concurrent reads may see (\cref{ch:conc2}).
+  \item[Model checking] Exhaustive exploration of a system's states to check a property.
+  \item[Monad] A type constructor with return and bind satisfying three laws; structures effects.
+  \item[Parametricity] Polymorphic functions behave uniformly across types; yields free theorems.
+  \item[Partial evaluation] Specialising a program to some of its inputs (\cref{ch:meta}).
+  \item[Progress and preservation] The two halves of syntactic type safety (\cref{ch:stlc}).
+  \item[Refinement type] A type refined by a logical predicate, checked by SMT.
+  \item[Separation logic] A logic for reasoning about heaps with the separating conjunction $\sepand$.
+  \item[SMT solver] A decision procedure for formulas over theories such as arithmetic and arrays.
+  \item[SSA] Static single assignment form: each variable assigned once (\cref{ch:compilers}).
+  \item[Stuck term] A non-value with no possible step; models a run-time error.
+  \item[Subtyping] A relation $S <: T$ allowing $S$ values where $T$ is expected.
+  \item[System F] The polymorphic lambda calculus (\cref{ch:poly}).
+  \item[Type class] A Haskell interface with instances resolved by type.
+  \item[Type safety] Well-typed programs do not get stuck.
+  \item[Weakest precondition] The weakest assertion guaranteeing a postcondition after a command.
+\end{description}

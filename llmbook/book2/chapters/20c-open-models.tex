@@ -1,0 +1,97 @@
+\chapter{Open Models and Running Them Yourself}
+\label{ch:open}
+
+\epigraph{Given enough eyeballs, all bugs are shallow.}{Eric S. Raymond}
+
+Not every language model lives behind an API. Thousands of capable models can be downloaded and run on your own computer or servers. This chapter explains what ``open'' means for models, why it matters, and how people actually run and adapt them.
+
+\section{Degrees of openness}
+
+``Open'' covers a spectrum:
+\begin{description}[leftmargin=1.2em]
+  \item[Closed] Accessible only through the developer's API or app. Weights, data and most training details are private.
+  \item[Open weights] The trained parameters are downloadable, usually under a licence that may restrict some uses (for example, very large commercial deployments). Training data and full recipes are typically not released.
+  \item[Fully open] Weights, training code, data (or a precise description of it), and intermediate checkpoints are all released, so others can study and reproduce the work. Examples include AI2's OLMo family and several research models.
+\end{description}
+Most models people call ``open source'' are, more precisely, open-weight.
+
+\section{The ecosystem}
+
+Meta's Llama models (from 2023) launched the modern open-weight ecosystem. By 2026 it had become crowded and global: Alibaba's Qwen, DeepSeek, Mistral, Google's Gemma, Microsoft's Phi, OpenAI's gpt-oss, Moonshot's Kimi, Zhipu's GLM and many others, in sizes from under a billion parameters (for phones) to over a trillion (MoE models needing a server rack). The Hugging Face hub hosts the models along with countless fine-tuned variants, and leaderboards track their performance. Open models have typically trailed the best closed models by months rather than years.
+
+\section{Why use open models?}
+
+\begin{itemize}
+  \item \textbf{Privacy and control}: data never leaves your infrastructure, which matters in health, finance, law and government.
+  \item \textbf{Cost at scale}: for high, steady volumes, running your own model can be cheaper than paying per token.
+  \item \textbf{Customisation}: full fine-tuning, changes to decoding, and integration at any level.
+  \item \textbf{Stability}: the model doesn't change unless you change it, unlike APIs, which are updated and retired.
+  \item \textbf{Research}: interpretability, safety and training research need access to weights.
+\end{itemize}
+The downsides: you run the infrastructure, you're responsible for safety measures, and the very best capabilities are often available only through closed APIs.
+
+\section{What hardware do you need?}
+
+The first question is memory: the weights must fit, with room for the KV cache.
+
+\begin{table}[H]
+  \centering
+  \small
+  \begin{tabular}{@{}lccc@{}}
+    \toprule
+    Model size & 16-bit & 8-bit & 4-bit \\
+    \midrule
+    3B & 6\,GB & 3\,GB & $\sim$2\,GB \\
+    8B & 16\,GB & 8\,GB & $\sim$5\,GB \\
+    32B & 64\,GB & 32\,GB & $\sim$18\,GB \\
+    70B & 140\,GB & 70\,GB & $\sim$40\,GB \\
+    \bottomrule
+  \end{tabular}
+  \caption{Approximate memory needed just for weights (4-bit includes some overhead).}
+\end{table}
+
+A 4-bit 8B model runs comfortably on a recent laptop; a 4-bit 70B model needs a high-end workstation, a large-memory Mac, or a couple of data-centre GPUs. Speed depends mainly on memory bandwidth (\cref{ch:inference}): Apple silicon and data-centre GPUs, with their high bandwidth, generate tokens much faster than ordinary CPUs with standard RAM.
+
+\section{Software for running models}
+
+\begin{itemize}
+  \item \textbf{Local runners} such as llama.cpp, Ollama and LM Studio make it a one-line command (or a click) to download a quantised model and chat with it, using formats like GGUF designed for efficient local inference.
+  \item \textbf{Serving engines} such as vLLM, SGLang and TensorRT-LLM run models at high throughput on GPU servers, with continuous batching, paged KV caches and prefix caching, behind an API compatible with the major providers'.
+  \item \textbf{Libraries} such as Hugging Face Transformers give programmatic access for research and fine-tuning.
+\end{itemize}
+
+\section{Adapting open models}
+
+Open weights can be fine-tuned freely. The common path:
+\begin{enumerate}
+  \item Choose a base or instruction-tuned model of suitable size.
+  \item Prepare a dataset of examples of the desired behaviour (often thousands of examples, sometimes generated with help from a stronger model, within the licence terms).
+  \item Fine-tune with LoRA or QLoRA (LoRA on a 4-bit quantised base model), which lets a 70B model be fine-tuned on a single large GPU.
+  \item Optionally apply preference tuning (DPO) for style and quality.
+  \item Evaluate against the original on your own test set.
+\end{enumerate}
+\term{Model merging}, averaging or combining the weights of several fine-tuned versions of the same base model, turned out to work surprisingly well and is widely used in the open community to combine skills.
+
+\section{The safety debate}
+
+Open weights are dual-use. They enable privacy, research, competition and access for those who can't afford frontier APIs. They also mean safety training can be removed by fine-tuning, misuse can't be monitored, and released weights can never be recalled. The debate turns on the marginal risk: does releasing a given model meaningfully increase someone's ability to cause serious harm, beyond what's already available? For most models the consensus is that benefits outweigh risks; for the most capable models, especially in areas like biology and cybersecurity, many labs and governments are more cautious. Several developers run dangerous-capability evaluations before deciding whether to release weights.
+
+\begin{keyidea}
+  Open models keep capable AI widely available, cheap and adaptable, and they make independent research possible. They also shift responsibility for safe use from the developer to everyone who downloads them. Both facts matter.
+\end{keyidea}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item ``Open'' ranges from open weights with licence limits to fully open data and code.
+    \item A large global ecosystem of open models trails the closed frontier by months.
+    \item Memory decides what you can run; 4-bit quantisation brings 8B models to laptops and 70B to workstations.
+    \item Local runners, serving engines and libraries cover hobby to production use; LoRA/QLoRA make adaptation cheap.
+    \item Openness brings privacy, control and research access, and irreversible misuse risk.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Which model sizes could you run on a laptop with 16\,GB of memory, and at what precision?
+  \item List the factors you would weigh in deciding between an open model on your own servers and a frontier API for a hospital's note-summarisation tool.
+  \item Why can't released weights be ``recalled,'' and how does that affect release decisions?
+\end{exercises}

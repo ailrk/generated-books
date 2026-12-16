@@ -1,0 +1,98 @@
+\chapter{CRDTs and Convergent Replication}
+\label{ch:crdts}
+
+\epigraph{Conflict-free replicated data types \ldots{} a principled approach to eventual consistency.}{Marc Shapiro et al., 2011}
+
+If replicas accept writes independently, they will diverge, and someone must merge them. Most merge strategies either lose data (last-write-wins) or push the problem onto application developers. \term{Conflict-free replicated data types} (CRDTs) are a third way: data structures designed so that any two replicas can always be merged automatically and deterministically, and replicas that have seen the same updates are always in the same state.
+
+\section{The goal: strong eventual consistency}
+
+Recall from \cref{ch:consistency} that \term{strong eventual consistency} requires: every update delivered to a correct replica is eventually delivered to all; and any two replicas that have received the same set of updates are in the same state, regardless of the order in which they received them. No coordination, no consensus, no conflicts to resolve by hand.
+
+There are two styles of CRDT, which turn out to be equivalent in power.
+
+\section{State-based CRDTs}
+
+In a \term{state-based} (convergent) CRDT, replicas periodically send their entire state to each other, and the receiver \emph{merges} it into its own. Convergence is guaranteed if the merge function is:
+\begin{itemize}
+  \item \textbf{commutative}: $\text{merge}(a,b) = \text{merge}(b,a)$;
+  \item \textbf{associative}: $\text{merge}(a,\text{merge}(b,c)) = \text{merge}(\text{merge}(a,b),c)$;
+  \item \textbf{idempotent}: $\text{merge}(a,a) = a$;
+\end{itemize}
+and every local update moves the state ``upward'' (makes it larger in the order defined by merge). Mathematically, the states form a \term{join semilattice} and merge is the least upper bound. These three properties are exactly what make the scheme robust to the network: messages can be reordered (commutativity, associativity) and duplicated (idempotence) without harm.
+
+\begin{worked}[A grow-only counter (G-Counter)]
+  Three replicas, A, B, C. Each keeps a vector of counts, one entry per replica, and increments only its own entry. The counter's value is the sum. Merge takes the element-wise maximum.
+  \begin{itemize}[leftmargin=1.2em]
+    \item A increments twice: A $= [2,0,0]$. B increments once: B $= [0,1,0]$.
+    \item A sends its state to B: B $= \max([0,1,0],[2,0,0]) = [2,1,0]$, value 3.
+    \item C increments once: C $= [0,0,1]$. B sends to C: C $= [2,1,1]$, value 4.
+    \item A receives a delayed duplicate of its own old state from somewhere: $\max([2,0,0],[2,0,0])$ is unchanged.
+  \end{itemize}
+  However messages are ordered or duplicated, every replica that has seen all increments has $[2,1,1]$.
+\end{worked}
+
+Why not just keep a single integer and add incoming values? Because adding isn't idempotent: receiving the same state twice would double-count. The per-replica vector makes merge a maximum, which is idempotent.
+
+A \term{PN-Counter} supports decrements by keeping two G-Counters, one for increments and one for decrements, and reporting the difference.
+
+\section{Operation-based CRDTs}
+
+In an \term{operation-based} (commutative) CRDT, replicas broadcast operations (``increment by 1'') rather than state. This needs much less bandwidth, but places requirements on the network: operations must be delivered exactly once to every replica, and in causal order if they don't commute otherwise. Concurrent operations must commute. A counter is trivially op-based: increments commute.
+
+\section{Sets}
+
+Sets are more interesting, because add and remove don't commute: is $x$ in the set if one replica added it while another concurrently removed it?
+
+\begin{description}[leftmargin=1.2em, style=nextline]
+  \item[G-Set] Grow-only: add only; merge is union.
+  \item[2P-Set] Two G-Sets, one of additions and one of removals (``tombstones''). An element is present if added and not removed. Once removed, it can never be re-added.
+  \item[LWW-Element-Set] Each add and remove carries a timestamp; the latest wins. Depends on clocks.
+  \item[OR-Set (observed-remove)] Each add creates a unique tag. A remove deletes only the tags it has \emph{observed}. If one replica adds $x$ (new tag) while another concurrently removes $x$ (deleting the old tags), the new tag survives: \term{add wins}. This matches what users usually expect.
+\end{description}
+
+\begin{worked}[OR-Set: concurrent add and remove]
+  Both replicas start with $\{x^{\,a1}\}$ ($x$ with tag $a1$). Replica 1 removes $x$, deleting tag $a1$. Concurrently, replica 2 adds $x$ again, creating tag $b1$: $\{x^{\,a1}, x^{\,b1}\}$. After exchanging, replica 1 applies ``add $x^{\,b1}$''; replica 2 applies ``remove tags $\{a1\}$.'' Both end with $\{x^{\,b1}\}$: $x$ is present. The remove only affected the instance it had seen.
+\end{worked}
+
+\section{Registers, maps and sequences}
+
+\paragraph{Registers.} A \term{LWW-Register} keeps the value with the highest timestamp. A \term{multi-value register} (MV-Register) keeps all concurrently written values, tracked with version vectors, and lets the application pick: exactly Dynamo's ``siblings.''
+
+\paragraph{Maps.} CRDT maps nest CRDTs as values: a map from keys to counters, sets or registers, merging each value with its own rule. With maps, sets, counters and registers, you can build JSON-like documents. Riak's data types and the Automerge library are examples.
+
+\paragraph{Sequences and text.} Collaborative text editing needs an ordered list that supports concurrent inserts and deletes. Sequence CRDTs (RGA, Logoot, LSEQ, YATA, Fugue) give every character a unique, stable identifier and define a deterministic order among concurrent inserts at the same position. The libraries Yjs and Automerge implement such CRDTs efficiently, and are used in collaborative editors and local-first applications.
+
+\begin{history}[CRDTs and operational transformation]
+  Google Docs and its predecessors used \term{operational transformation} (OT), developed from 1989 onward: when concurrent edits arrive, transform each operation against the others so it still makes sense (``insert at position 5'' becomes ``insert at position 7'' if someone inserted two characters earlier). OT is notoriously hard to get right without a central server, and several published OT algorithms were later shown to be incorrect. CRDTs, formalised by Shapiro, Pregui\c{c}a, Baquero and Zawirski in 2011, offered a cleaner foundation, and by the 2020s many new collaborative tools were built on them.
+\end{history}
+
+\section{Costs and limits}
+
+CRDTs are not free.
+\begin{itemize}
+  \item \textbf{Metadata}: OR-Sets keep tags, sequences keep identifiers for every character ever inserted, and deletions often leave tombstones. Without garbage collection, which requires some coordination to know that every replica has seen a deletion, metadata grows without bound. Modern implementations compress heavily.
+  \item \textbf{Semantics}: automatic merging always produces \emph{a} result, but not always the one users want. Two people concurrently changing a meeting time to 2 p.m.\ and 3 p.m.\ produce either both values or one, not a negotiated answer.
+  \item \textbf{Invariants}: CRDTs cannot maintain invariants that require coordination. A bank balance that must never go negative can't be a plain PN-Counter, because two replicas might each approve a withdrawal that together overdraw the account.
+\end{itemize}
+
+\begin{keyidea}[What needs coordination?]
+  The CALM theorem (Hellerstein and Alvaro) states that a program has a consistent, coordination-free implementation if and only if it is \emph{monotonic}: its output only grows as it learns more input. Counting increments, accumulating sets, and computing reachability are monotonic. Checking that something is \emph{absent}, or enforcing an upper or lower bound, is not, and requires coordination.
+\end{keyidea}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item CRDTs guarantee strong eventual consistency: same updates, same state, no coordination.
+    \item State-based CRDTs need a commutative, associative, idempotent merge (a join semilattice); op-based CRDTs need commuting operations and reliable causal delivery.
+    \item G-Counters, PN-Counters, OR-Sets, registers, maps and sequence CRDTs cover most needs; OR-Sets give add-wins semantics.
+    \item Sequence CRDTs power collaborative editing as an alternative to operational transformation.
+    \item CRDTs carry metadata costs and can't enforce non-monotonic invariants; CALM characterises what needs coordination.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Show that element-wise maximum on vectors is commutative, associative and idempotent.
+  \item A PN-Counter has P $= [3,1,0]$ and N $= [1,0,2]$. What is its value? After merging with P $= [2,4,0]$, N $= [1,1,0]$?
+  \item In a 2P-Set, a user removes an item from their shopping list, then wants to add it back. What happens? How does an OR-Set behave differently?
+  \item Which of these are monotonic in the CALM sense: (a) ``has anyone voted yes?''; (b) ``has everyone voted?''; (c) ``is the count below 10?''; (d) ``the set of all users who have logged in.''
+\end{exercises}

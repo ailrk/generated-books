@@ -1,0 +1,95 @@
+\chapter{Time and Order}
+\label{ch:time}
+
+\epigraph{Time is what keeps everything from happening at once.}{Ray Cummings, 1922}
+
+``Which happened first?'' is one of the most important questions a distributed system has to answer. Did the customer cancel the order before or after it shipped? Did the second write to this record overwrite the first, or the other way round? On one computer the answer is easy: look at the order the instructions ran in. Across many computers, there is no single clock to look at. This chapter explains why, and introduces the clever idea that lets systems order events without one.
+
+\section{Why physical clocks are not enough}
+
+Every computer has a clock, usually driven by a small quartz crystal. Quartz clocks drift: a typical server clock might gain or lose a few seconds per week, and the rate changes with temperature. So computers synchronise their clocks over the network using the \term{Network Time Protocol} (NTP), asking a more accurate time server what time it is.
+
+But NTP can only be as accurate as the network delay is predictable. On the open internet, clocks synchronised by NTP typically agree to within a few milliseconds, sometimes tens of milliseconds. Things also go wrong: a misconfigured server can send the wrong time, and a clock that is corrected may suddenly jump backwards.
+
+\begin{intuition}[Two letters, two postmarks]
+  Imagine two letters postmarked 10:00:01 and 10:00:02 at two different post offices. Did the first really get posted before the second? Only if the two post offices' clocks agree to within a second. If one office's clock is three seconds fast, the order could be the reverse. Timestamps from different clocks can only be compared if you trust the clocks.
+\end{intuition}
+
+A few milliseconds might seem negligible, but a busy database handles thousands of writes per millisecond. If two machines write to the same record a millisecond apart, and their clocks disagree by five milliseconds, the system may decide the wrong write was the latest and silently throw away the real one. This exact bug, ``last write wins'' with untrustworthy clocks, has lost data in real systems.
+
+\section{Lamport's insight: causality}
+
+In 1978 Leslie Lamport pointed out that we usually don't need to know the \emph{actual} time of events. What we need is to respect \term{causality}: if one event could have influenced another, the first must be ordered before the second.
+
+He defined the \term{happened-before} relation, written $a \happens b$, with three rules:
+\begin{enumerate}
+  \item If $a$ and $b$ happen on the same machine and $a$ comes first, then $a \happens b$.
+  \item If $a$ is sending a message and $b$ is receiving that same message, then $a \happens b$.
+  \item If $a \happens b$ and $b \happens c$, then $a \happens c$.
+\end{enumerate}
+
+If neither $a \happens b$ nor $b \happens a$, the events are \term{concurrent}: neither could have known about the other, and there is no meaningful answer to ``which came first?''
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}
+    \foreach \y/\n in {0/P,-1.4/Q,-2.8/R} {
+      \node[font=\sffamily\small] at (-0.5,\y) {\n};
+      \draw[timeline] (0,\y) -- (8,\y);
+    }
+    \node[ev, label={above:\scriptsize $a$}] (a) at (1,0) {};
+    \node[ev, label={above:\scriptsize $b$}] (b) at (2.2,0) {};
+    \node[ev, label={below:\scriptsize $c$}] (c) at (3.4,-1.4) {};
+    \node[ev, label={below:\scriptsize $d$}] (d) at (5,-1.4) {};
+    \node[ev, label={below:\scriptsize $e$}] (e) at (6.5,-2.8) {};
+    \node[ev, label={above:\scriptsize $f$}] (f) at (4.5,0) {};
+    \node[ev, label={below:\scriptsize $g$}] (g) at (1.6,-2.8) {};
+    \draw[msg] (b) -- (c);
+    \draw[msg] (d) -- (e);
+  \end{tikzpicture}
+  \caption{Three machines. $a \happens b \happens c \happens d \happens e$ through messages. Event $f$ is concurrent with $c$, $d$ and $e$; event $g$ is concurrent with everything on P and Q.}
+\end{figure}
+
+\section{Lamport clocks}
+
+Lamport then showed how to give every event a number that respects happened-before, using nothing but counters:
+
+\begin{enumerate}
+  \item Each machine keeps a counter, starting at 0.
+  \item Before each event, the machine adds 1 to its counter and stamps the event with it.
+  \item Every message carries the sender's counter.
+  \item On receiving a message, the machine sets its counter to the larger of its own value and the message's value, then adds 1.
+\end{enumerate}
+
+The result is that if $a \happens b$, then $a$'s number is smaller than $b$'s. Ties can be broken by machine name, which gives a single \term{total order} of all events that every machine agrees on, consistent with causality. That is enough to build surprisingly powerful things, such as a fair distributed lock where every machine agrees on whose turn it is.
+
+\begin{pitfall}[]
+  The reverse isn't true. A smaller Lamport timestamp does \emph{not} mean an event happened before another. Concurrent events still get different numbers, and the order between them is arbitrary.
+\end{pitfall}
+
+\section{Vector clocks}
+
+Sometimes we need to know whether two events are concurrent, for example to detect that two people edited the same document at the same time and their changes conflict. Lamport clocks can't tell us that. \term{Vector clocks} can.
+
+Instead of one counter, each machine keeps a list with one counter per machine: ``how many events have I seen from P, from Q, from R?'' When messages arrive, the lists are merged by taking the larger value in each position. Comparing two vectors then tells you exactly what you need: if every entry in $a$'s vector is less than or equal to the corresponding entry in $b$'s, then $a \happens b$. If some entries are bigger and some are smaller, the events are concurrent.
+
+\begin{keyidea}[Order without clocks]
+  Lamport clocks give a total order consistent with causality. Vector clocks capture causality exactly, so they can also detect concurrency. Neither needs synchronised physical clocks.
+\end{keyidea}
+
+The price of vector clocks is size: one entry per machine, which becomes unwieldy in systems with thousands of participants. Many practical variants exist that trim or compress them.
+
+\section{Making physical time trustworthy}
+
+Logical clocks don't tell you when something happened in the real world, and sometimes you need that. Google's Spanner database took a different approach: make physical clocks trustworthy enough to use. Every Google data centre has GPS receivers and atomic clocks, and Spanner's \term{TrueTime} interface doesn't return a single time but an interval: ``it is now somewhere between 10:00:00.003 and 10:00:00.010.'' When Spanner commits a transaction, it deliberately waits until the uncertainty interval has passed, so that any transaction that starts later is guaranteed to get a later timestamp. With good hardware the wait is a few milliseconds.
+
+A popular compromise in systems without atomic clocks is the \term{hybrid logical clock}, which combines a physical timestamp with a small logical counter. It stays close to real time but still respects causality when clocks disagree.
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Physical clocks drift and NTP only synchronises them to within milliseconds, so timestamps from different machines can't be fully trusted.
+    \item What usually matters is causality: the happened-before relation.
+    \item Lamport clocks give a total order consistent with causality; vector clocks capture causality exactly and detect concurrent events.
+    \item Spanner's TrueTime makes physical time usable by measuring and waiting out clock uncertainty; hybrid logical clocks combine both approaches.
+  \end{itemize}
+\end{summarybox}

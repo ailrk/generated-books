@@ -1,0 +1,125 @@
+\chapter{Designing a Tiny Processor}
+\label{app:tinycpu}
+
+This appendix designs a complete, if minimal, 8-bit processor, to make the chapters on logic and processors concrete. It can be implemented in a few hundred lines of Verilog and run on an inexpensive FPGA board, or simulated with free tools such as Icarus Verilog or Verilator.
+
+\section{The instruction set}
+
+Our machine, \textsc{Grain}, has:
+\begin{itemize}
+  \item four 8-bit registers \texttt{r0}--\texttt{r3};
+  \item an 8-bit program counter and 256 bytes of instruction memory;
+  \item 256 bytes of data memory;
+  \item a zero flag \texttt{Z} set by arithmetic results.
+\end{itemize}
+Instructions are 16 bits: a 4-bit opcode, two 2-bit register fields, and an 8-bit immediate or address.
+
+\begin{table}[H]
+  \centering\small
+  \begin{tabular}{llll}
+    \toprule
+    Opcode & Mnemonic & Meaning & Notes \\
+    \midrule
+    0000 & \texttt{li rd, imm} & $rd \leftarrow imm$ & \\
+    0001 & \texttt{add rd, rs} & $rd \leftarrow rd + rs$ & sets Z \\
+    0010 & \texttt{sub rd, rs} & $rd \leftarrow rd - rs$ & sets Z \\
+    0011 & \texttt{and rd, rs} & $rd \leftarrow rd \wedge rs$ & sets Z \\
+    0100 & \texttt{ld rd, [rs]} & $rd \leftarrow M[rs]$ & \\
+    0101 & \texttt{st rd, [rs]} & $M[rs] \leftarrow rd$ & \\
+    0110 & \texttt{jmp addr} & $PC \leftarrow addr$ & \\
+    0111 & \texttt{jz addr} & if Z: $PC \leftarrow addr$ & \\
+    1111 & \texttt{halt} & stop & \\
+    \bottomrule
+  \end{tabular}
+  \caption{The \textsc{Grain} instruction set.}
+\end{table}
+
+\section{A program}
+
+Multiply \texttt{r1} by \texttt{r2} by repeated addition, leaving the result in \texttt{r0}. Assuming \texttt{r2} $>0$:
+
+\begin{lstlisting}[language=RISCV]
+0:  li  r0, 0        # result = 0
+1:  li  r3, 1        # constant 1
+2:  add r0, r1       # result += r1
+3:  sub r2, r3       # counter -= 1, sets Z when it reaches 0
+4:  jz  6            # done?
+5:  jmp 2            # loop
+6:  halt
+\end{lstlisting}
+
+\section{The datapath and control}
+
+A single-cycle implementation needs: the PC register with an incrementer and a multiplexer choosing between PC+1 and the jump target; the instruction ROM; a register file with two read ports and one write port; an ALU supporting add, subtract and AND; data memory; a multiplexer choosing the value written back (ALU result, immediate, or memory data); and the Z flag register.
+
+The control unit is a combinational decoder from the opcode to control signals:
+
+\begin{table}[H]
+  \centering\small
+  \begin{tabular}{lccccc}
+    \toprule
+    Instr. & RegWrite & WBsrc & MemWrite & ALUop & PCsrc \\
+    \midrule
+    \texttt{li} & 1 & imm & 0 & -- & +1 \\
+    \texttt{add/sub/and} & 1 & ALU & 0 & add/sub/and & +1 \\
+    \texttt{ld} & 1 & mem & 0 & -- & +1 \\
+    \texttt{st} & 0 & -- & 1 & -- & +1 \\
+    \texttt{jmp} & 0 & -- & 0 & -- & imm \\
+    \texttt{jz} & 0 & -- & 0 & -- & Z ? imm : +1 \\
+    \bottomrule
+  \end{tabular}
+  \caption{Control signals for \textsc{Grain}.}
+\end{table}
+
+\section{The Verilog}
+
+\begin{lstlisting}[language=Verilog, caption={\textsc{Grain} in Verilog (single-cycle, simplified).}]
+module grain(input wire clk, input wire rst, output reg halted);
+  reg  [7:0]  pc;
+  reg  [15:0] imem [0:255];
+  reg  [7:0]  dmem [0:255];
+  reg  [7:0]  r [0:3];
+  reg         z;
+
+  wire [15:0] ins = imem[pc];
+  wire [3:0]  op  = ins[15:12];
+  wire [1:0]  rd  = ins[11:10];
+  wire [1:0]  rs  = ins[9:8];
+  wire [7:0]  imm = ins[7:0];
+
+  reg  [7:0]  alu;
+  always @* case (op)
+    4'b0001: alu = r[rd] + r[rs];
+    4'b0010: alu = r[rd] - r[rs];
+    4'b0011: alu = r[rd] & r[rs];
+    default: alu = 8'h00;
+  endcase
+
+  always @(posedge clk) begin
+    if (rst) begin pc <= 0; z <= 0; halted <= 0; end
+    else if (!halted) begin
+      pc <= pc + 1;
+      case (op)
+        4'b0000: r[rd] <= imm;
+        4'b0001, 4'b0010, 4'b0011: begin r[rd] <= alu; z <= (alu == 0); end
+        4'b0100: r[rd] <= dmem[r[rs]];
+        4'b0101: dmem[r[rs]] <= r[rd];
+        4'b0110: pc <= imm;
+        4'b0111: if (z) pc <= imm;
+        4'b1111: halted <= 1;
+      endcase
+    end
+  end
+endmodule
+\end{lstlisting}
+
+\section{Extensions}
+
+\begin{enumerate}
+  \item Pipeline it into three stages (fetch, decode/execute, write-back). Which hazards appear? Add forwarding.
+  \item Add a carry flag and an \texttt{adc} instruction to support 16-bit arithmetic.
+  \item Add a stack pointer, \texttt{call} and \texttt{ret}.
+  \item Write an assembler in Python that turns mnemonics into hex for \texttt{\$readmemh}.
+  \item Synthesise it for an FPGA and report the maximum clock frequency and number of LUTs used.
+\end{enumerate}
+The ``Nand2Tetris'' course and book (Nisan and Schocken) go through a similar exercise in far more depth, building a complete computer, compiler and operating system from NAND gates up.

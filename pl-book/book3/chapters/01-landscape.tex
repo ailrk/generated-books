@@ -1,0 +1,89 @@
+\chapter{The Research Landscape}
+\label{ch:landscape}
+
+\epigraph{A programming language is low level when its programs require attention to the irrelevant.}{Alan Perlis}
+
+This chapter is a map of programming-languages research as practised in the mid-2020s: its subfields, venues, methods and standards of evidence. It is meant to orient a new researcher, and to make explicit some conventions that are usually absorbed slowly.
+
+\section{What counts as a PL contribution}
+
+PL papers typically make one or more of the following contributions:
+\begin{enumerate}
+  \item \textbf{A calculus or language} capturing a feature, with metatheory (soundness, decidability, normalisation, parametricity).
+  \item \textbf{A semantics} for an existing language or feature, often revealing bugs or ambiguities (memory models, JavaScript, Rust's aliasing rules).
+  \item \textbf{A type system or logic} that rules out a class of errors or proves a class of properties, with a soundness proof.
+  \item \textbf{An analysis or verification technique}, with soundness or precision arguments and an implementation evaluated on benchmarks.
+  \item \textbf{A compiler or runtime technique}, evaluated by performance, often with correctness arguments.
+  \item \textbf{A verified artefact}: a compiler, kernel, library or proof, mechanised in a proof assistant.
+  \item \textbf{An empirical study} of programs, programmers, or tools.
+  \item \textbf{A new foundation}: a reformulation that unifies or simplifies (e.g.\ algebraic effects, Iris, cubical type theory).
+\end{enumerate}
+
+\section{Subfields}
+
+\begin{center}
+\small
+\begin{tabular}{@{}p{3.3cm}p{7.2cm}@{}}
+\toprule
+\textbf{Area} & \textbf{Representative topics} \\
+\midrule
+Semantics & operational, denotational, game, axiomatic semantics; program equivalence; full abstraction \\
+Type theory & polymorphism, dependent types, HoTT, substructural types, effects, inference \\
+Logic and proof & proof theory, Curry--Howard, proof assistants, mechanised metatheory \\
+Verification & program logics, separation logic, model checking, SMT, refinement types \\
+Static analysis & abstract interpretation, dataflow, pointer analysis, Datalog \\
+Compilers and runtimes & optimisation, IRs, GC, JITs, verified compilation \\
+Concurrency & memory models, process calculi, session types, linearizability \\
+Language design & DSLs, metaprogramming, gradual typing, usability \\
+Security & information flow, secure compilation, memory safety, sandboxing \\
+Emerging & probabilistic, differentiable, quantum programming; synthesis; ML for code \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{Venues}
+
+The core ACM SIGPLAN conferences are \textbf{POPL} (principles, theory-leaning), \textbf{PLDI} (design and implementation), \textbf{ICFP} (functional programming) and \textbf{OOPSLA/SPLASH} (broad, including empirical work). Since 2017, POPL, ICFP and OOPSLA papers are published in the journal \emph{Proceedings of the ACM on Programming Languages} (PACMPL). European venues include \textbf{ECOOP} and \textbf{ESOP} (part of ETAPS). Logic-oriented venues include \textbf{LICS}, \textbf{FSCD} and \textbf{CSL}. Verification venues include \textbf{CAV}, \textbf{TACAS}, \textbf{VMCAI}, \textbf{FM} and \textbf{SAS}. Proof assistants have \textbf{ITP} and \textbf{CPP}. \textbf{CC} and \textbf{CGO} focus on compilers. Journals include \emph{TOPLAS}, \emph{JFP} and \emph{LMCS}. Workshops (ML Family, Haskell Symposium, TyDe, PLATEAU, HOPE, PriSC, CoqPL) are where much early work appears.
+
+\section{Methodology and evidence}
+
+\paragraph{Proofs.} Metatheory proofs in PL are typically long, mostly routine inductions with a few critical cases. Errors in pen-and-paper proofs are common: well-known published soundness results have been found wrong after mechanisation. The community therefore values mechanised proofs, and many papers ship a Rocq, Agda, Isabelle or Lean development as an artefact. The POPLmark challenge (Aydemir et al., 2005) catalysed this by asking for mechanised metatheory of $F_{<:}$.
+
+\paragraph{Artefacts.} Since 2011, conferences run artefact evaluation committees that check software, proofs and benchmarks for availability and reproducibility, awarding badges.
+
+\paragraph{Benchmarks.} Performance work uses suites such as SPEC CPU, DaCapo (Java), Renaissance (JVM concurrency), the Computer Language Benchmarks Game, SV-COMP (verification), SMT-COMP and SAT Competition. Georges, Buytaert and Eeckhout's ``Statistically Rigorous Java Performance Evaluation'' (2007) and Mytkowicz et al.'s ``Producing Wrong Data Without Doing Anything Obviously Wrong!'' (2009) are required reading: measurement bias from link order or environment size can exceed the effect being measured.
+
+\paragraph{Empirical work.} Studies of programmers (controlled experiments, surveys, field studies) and of code (repository mining) face confounding and threats to validity; the replication of Ray et al.\ by Berger et al.\ (2019) is a cautionary tale. The SIGPLAN empirical evaluation checklist (Berger et al., 2019) summarises best practice.
+
+\section{The shape of a typical theory paper}
+
+A POPL-style theory paper typically:
+\begin{enumerate}
+  \item motivates a problem with examples;
+  \item presents a core calculus (syntax, typing, semantics) in figures of inference rules;
+  \item states the main theorems (soundness, perhaps decidability or completeness), with proof sketches and a pointer to a mechanisation or appendix;
+  \item shows how the calculus scales to a real language or implementation;
+  \item compares extensively with related work.
+\end{enumerate}
+Reading such papers efficiently is a skill: read the introduction and examples, skim the rules, read the theorem statements carefully, and return to the proofs when needed.
+
+\section{Skills a PL researcher needs}
+
+\begin{itemize}
+  \item \textbf{Fluency with inference rules and induction}, including the less common forms: induction on derivations with mutual definitions, well-founded induction on lexicographic measures, step-indexed reasoning, coinduction.
+  \item \textbf{One proof assistant, well}. The choice matters less than depth.
+  \item \textbf{One functional language for implementation} (OCaml, Haskell, Lean, Scala, or Racket), plus a systems language for implementation work.
+  \item \textbf{Basic category theory} for semantics and type theory (\cref{ch:cat3}).
+  \item \textbf{Logic}: proof theory, model theory basics, decidability.
+  \item \textbf{Familiarity with industrial languages}: much of the impact of PL research comes from understanding real languages and their problems deeply.
+\end{itemize}
+
+\begin{keyidea}
+  The strongest PL work combines elegance and relevance: a clean formal idea that solves a real problem in real languages. Separation logic, Hindley--Milner, SSA, Rust's borrow checker, abstract interpretation and algebraic effects all did both.
+\end{keyidea}
+
+\begin{exercises}
+  \item Pick a recent POPL paper. Identify its core calculus, main theorem and how the theorem is proved. Is there a mechanisation?
+  \item Read Mytkowicz et al.\ (2009). Design a benchmarking protocol for evaluating a new garbage collector.
+  \item List three widely used language features whose formal semantics remains unsettled.
+\end{exercises}

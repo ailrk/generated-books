@@ -1,0 +1,91 @@
+\chapter{Global State, Snapshots and Membership}
+\label{ch:globalstate}
+
+\epigraph{The state of a distributed system is like the shape of a cloud: by the time you've drawn it, it has changed.}{Anonymous}
+
+No process can see the whole system at once. Yet many tasks require a global view: taking a consistent backup, detecting that a computation has finished, detecting a deadlock, checkpointing a stream processor so it can recover. This chapter explains what a ``consistent'' global state is, how to capture one without stopping the system, and how processes keep track of who is in the system at all.
+
+\section{Cuts}
+
+Imagine drawing a line across a space-time diagram, cutting each process's timeline at some point. Everything to the left of the line is ``before the snapshot.'' Such a line is a \term{cut}. A cut is \term{consistent} if, whenever it includes the receipt of a message, it also includes the sending of that message. Formally, a cut $C$ is consistent if for all events $e, f$: $f \in C$ and $e \happens f$ implies $e \in C$.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[yscale=0.9]
+    \foreach \y/\n in {0/P, -1.3/Q, -2.6/R} { \node[font=\sffamily\small] at (-0.4,\y) {\n}; \draw[timeline] (0,\y) -- (8,\y); }
+    \node[ev] (a) at (2,0) {}; \node[ev] (b) at (3.6,-1.3) {};
+    \node[ev] (c) at (5,-1.3) {}; \node[ev] (d) at (4.0,-2.6) {};
+    \draw[msg] (a) -- (b); \draw[msg] (c) -- (d);
+    \draw[thick, accent3] plot[smooth] coordinates {(2.6,0.4) (4.2,-1.3) (3.5,-3.0)};
+    \node[font=\scriptsize\sffamily, accent3] at (2.6,0.65) {consistent};
+    \draw[thick, accent, dashed] plot[smooth] coordinates {(5.6,0.4) (4.6,-1.3) (4.6,-3.0)};
+    \node[font=\scriptsize\sffamily, accent] at (5.6,0.65) {inconsistent};
+  \end{tikzpicture}
+  \caption{The dashed cut includes the receipt of Q's message at R but not its sending at Q: a message from the future.}
+\end{figure}
+
+An inconsistent cut records an effect without its cause, like a bank snapshot showing money arriving in one account without having left another. A consistent cut corresponds to a state the system \emph{could} have been in, even if no instant of real time saw exactly that state.
+
+\section{The Chandy--Lamport snapshot}
+
+In 1985 Mani Chandy and Leslie Lamport gave an algorithm for recording a consistent global state, including messages in transit, without pausing the system. It assumes FIFO channels.
+
+\begin{enumerate}
+  \item The initiator records its own state and sends a special \term{marker} message on every outgoing channel.
+  \item When a process receives a marker on channel $c$ for the first time, it records its own state, records channel $c$'s state as empty, and sends markers on all its outgoing channels. It then starts recording messages arriving on each of its other incoming channels.
+  \item When a process that has already recorded its state receives a marker on channel $c$, it stops recording $c$; the messages recorded on $c$ since its own snapshot are the channel's state.
+\end{enumerate}
+
+The algorithm terminates when every process has received a marker on every incoming channel. The recorded process states plus channel states form a consistent global state.
+
+\begin{intuition}[Why markers work]
+  Because channels are FIFO, a marker separates the messages a sender sent before its snapshot from those it sent after. Anything that arrives on a channel before the marker was sent before the sender's snapshot, so if the receiver had already snapshotted, that message was ``in flight'' at the cut and belongs in the channel's state. Anything after the marker belongs to the future and is excluded.
+\end{intuition}
+
+\begin{worked}[Money in transit]
+  Two bank branches, A and B, start with \$500 each. A sends \$100 to B (message $m$), so A has \$400. Now A initiates a snapshot: records \$400, sends a marker to B. B receives $m$ (now \$600), and then the marker. B records \$600 and channel A$\to$B as empty. Total recorded: \$1{,}000. Correct.
+
+  Alternative timing: B initiates a snapshot before $m$ arrives, recording \$500, and sends a marker to A. A receives it, recording \$400, and sends a marker back. Meanwhile B receives $m$ before A's marker, so B records $m$ (\$100) as channel A$\to$B's state. Total: $\$500 + \$400 + \$100 = \$1{,}000$. Also correct, and the \$100 is correctly shown as in transit.
+\end{worked}
+
+\paragraph{In practice.} Apache Flink's checkpointing is a direct descendant: \term{barriers} injected into data streams play the role of markers, and each operator snapshots its state when barriers have arrived on all its inputs. This is how Flink offers exactly-once state semantics after failures. Without FIFO channels or with many processes, alternatives include coordinated checkpointing with a brief pause, or snapshots at a consistent timestamp in a database with multi-version storage.
+
+\section{Stable properties and termination detection}
+
+A property is \term{stable} if, once true, it stays true: ``the computation has terminated,'' ``there is a deadlock,'' ``this object is garbage.'' Stable properties can be detected by taking a consistent snapshot and evaluating the property on it: if it holds in the snapshot, it holds now. Termination detection in particular has an elegant literature (Dijkstra and Scholten's algorithm, 1980; Safra's token-based algorithm) used in distributed garbage collection and parallel computations.
+
+\section{Group membership}
+
+Most algorithms in this book refer to ``the processes.'' But in real systems, machines join, leave and fail. A \term{membership service} maintains the current list of members and tells processes when it changes.
+
+\paragraph{Heartbeats.} The simplest approach: each process periodically sends a heartbeat to a central monitor or to all others. All-to-all heartbeating costs $\Oh(n^2)$ messages per period, which becomes expensive for large clusters.
+
+\paragraph{Gossip.} In \term{gossip} (or epidemic) protocols, each process periodically picks a random peer and exchanges information with it. A piece of news reaches all $n$ processes in $\Oh(\log n)$ rounds with high probability, like a rumour spreading through a town. Gossip is robust, since there is no central point of failure, and its load per process is constant. Cassandra, Consul and many others use gossip for membership and failure detection.
+
+\begin{worked}[How fast does gossip spread?]
+  In ``push'' gossip, each informed process tells one random peer per round. When few processes know the news, the number informed roughly doubles each round; when most know, the remaining uninformed ones each have a good chance of being told. A classic analysis gives about $\log_2 n + \ln n$ rounds to inform everyone. For $n = 1{,}000$: $\approx 10 + 7 = 17$ rounds. With rounds every second, the whole cluster knows within about 17 seconds.
+\end{worked}
+
+\paragraph{SWIM.} The SWIM protocol (Das, Gupta and Motivala, 2002) combines efficient failure detection with gossip dissemination. Each period, a process pings one random member. If no reply, it asks $k$ other members to ping that member on its behalf (\term{indirect probing}), which avoids blaming a member for a problem on the prober's own network path. Members that fail all probes are first marked \emph{suspect}, giving them a chance to refute, then declared dead; membership changes piggyback on ping messages. HashiCorp's memberlist library, used in Consul and Nomad, is based on SWIM with extensions.
+
+\paragraph{Consensus-based membership.} When membership must be agreed exactly, for example which replicas form a Raft group, it is stored in a consensus system and changed through it (\cref{ch:raft}). Gossip gives fast, approximate, scalable views; consensus gives slow, exact, small ones. Large systems often use both.
+
+\begin{keyidea}[Approximate versus exact views]
+  Gossip-based membership scales to thousands of nodes but different processes may briefly disagree on who is a member. Consensus-based membership gives everyone the same view but doesn't scale beyond a few nodes per group. Choose according to what disagreement would cost.
+\end{keyidea}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item A consistent cut never includes a message receipt without its send; it represents a state the system could have been in.
+    \item Chandy--Lamport snapshots record a consistent global state, including in-flight messages, without stopping the system; Flink checkpoints descend from it.
+    \item Stable properties such as termination and deadlock can be detected on a consistent snapshot.
+    \item Membership is tracked by heartbeats, gossip (scalable, approximate) or consensus (exact, small).
+    \item SWIM combines randomised probing, indirect pings and suspicion with gossip dissemination.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Draw a three-process execution and two cuts, one consistent and one not. Explain what anomaly the inconsistent cut shows.
+  \item Why does Chandy--Lamport require FIFO channels? Construct a counterexample with a non-FIFO channel.
+  \item Using the approximation $\log_2 n + \ln n$, how many gossip rounds does it take to inform 10{,}000 processes? 100{,}000?
+\end{exercises}

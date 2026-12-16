@@ -1,0 +1,158 @@
+\chapter{Operational Semantics}
+\label{ch:opsem}
+
+\epigraph{The meaning of a program is the sequence of steps it causes.}{Paraphrasing Gordon Plotkin, 1981}
+
+Operational semantics defines meaning by describing execution. It is the workhorse of modern PL research: almost every new language feature is presented with operational rules, and almost every type-safety proof is about an operational semantics. We develop it for two small languages, one of expressions and one of imperative commands, and then look at abstract machines.
+
+\section{A language of booleans and numbers}
+
+Consider a tiny language, close to the one in Pierce's \emph{Types and Programming Languages}:
+\[
+\begin{array}{rcl}
+e &::=& \kw{true} \mid \kw{false} \mid \kw{if}\ e\ \kw{then}\ e\ \kw{else}\ e \mid 0 \mid \kw{succ}\ e \mid \kw{pred}\ e \mid \kw{iszero}\ e \\
+v &::=& \kw{true} \mid \kw{false} \mid nv \\
+nv &::=& 0 \mid \kw{succ}\ nv
+\end{array}
+\]
+The values $v$ are the possible final results.
+
+\section{Small-step semantics}
+
+A \term{small-step} (or structural operational) semantics defines a relation $e \step e'$, ``$e$ reduces to $e'$ in one step''. There are two kinds of rule: \term{computation rules} that do real work, and \term{congruence rules} that say where work may happen.
+\begin{mathpar}
+  \inferrule{ }{\kw{if}\ \kw{true}\ \kw{then}\ e_2\ \kw{else}\ e_3 \step e_2}\;\rulename{If-T}
+  \and
+  \inferrule{ }{\kw{if}\ \kw{false}\ \kw{then}\ e_2\ \kw{else}\ e_3 \step e_3}\;\rulename{If-F}
+  \and
+  \inferrule{e_1 \step e_1'}{\kw{if}\ e_1\ \kw{then}\ e_2\ \kw{else}\ e_3 \step \kw{if}\ e_1'\ \kw{then}\ e_2\ \kw{else}\ e_3}\;\rulename{If}
+  \and
+  \inferrule{e \step e'}{\kw{succ}\ e \step \kw{succ}\ e'}\;\rulename{Succ}
+  \and
+  \inferrule{ }{\kw{pred}\ 0 \step 0}\;\rulename{Pred-Z}
+  \and
+  \inferrule{ }{\kw{pred}\ (\kw{succ}\ nv) \step nv}\;\rulename{Pred-S}
+  \and
+  \inferrule{e \step e'}{\kw{pred}\ e \step \kw{pred}\ e'}\;\rulename{Pred}
+  \and
+  \inferrule{ }{\kw{iszero}\ 0 \step \kw{true}}\;\rulename{IsZ-Z}
+  \and
+  \inferrule{ }{\kw{iszero}\ (\kw{succ}\ nv) \step \kw{false}}\;\rulename{IsZ-S}
+  \and
+  \inferrule{e \step e'}{\kw{iszero}\ e \step \kw{iszero}\ e'}\;\rulename{IsZ}
+\end{mathpar}
+Note that \rn{If} only reduces the condition. The branches are not evaluated until a branch is chosen. That is the semantics of a conditional.
+
+\begin{worked}[A reduction sequence]
+\[
+\begin{array}{rll}
+& \kw{if}\ (\kw{iszero}\ (\kw{pred}\ (\kw{succ}\ 0)))\ \kw{then}\ 0\ \kw{else}\ \kw{succ}\ 0 \\
+\step & \kw{if}\ (\kw{iszero}\ 0)\ \kw{then}\ 0\ \kw{else}\ \kw{succ}\ 0 & \text{by \rn{If}, \rn{IsZ}, \rn{Pred-S}} \\
+\step & \kw{if}\ \kw{true}\ \kw{then}\ 0\ \kw{else}\ \kw{succ}\ 0 & \text{by \rn{If}, \rn{IsZ-Z}} \\
+\step & 0 & \text{by \rn{If-T}}
+\end{array}
+\]
+Each step has a derivation; the first step's derivation is three rules deep.
+\end{worked}
+
+\subsection{Stuck terms}
+
+What about $\kw{succ}\ \kw{true}$, or $\kw{if}\ 0\ \kw{then}\ \kw{true}\ \kw{else}\ \kw{false}$? No rule applies, and they aren't values. Such terms are \term{stuck}. Formally, $e$ is stuck if it is not a value and there is no $e'$ with $e \step e'$. Stuck terms model run-time errors: the semantics has no answer for them. A type system (\cref{ch:stlc}) aims to rule out programs that can reach a stuck term.
+
+\subsection{Basic metatheory}
+
+\begin{theorem}[Determinacy]
+  If $e \step e'$ and $e \step e''$ then $e' = e''$.
+\end{theorem}
+The proof is by induction on the derivation of $e \step e'$; the key observation is that values never step, so at most one rule applies to any term.
+
+\begin{theorem}[Termination]
+  For every $e$ there is a normal form $e'$ (a term that cannot step) with $e \steps e'$.
+\end{theorem}
+Proof: every step decreases the size of the term (a measure argument). Of course, this is only true because the language has no recursion; general-purpose languages deliberately give it up.
+
+\section{Big-step semantics}
+
+A \term{big-step} (or natural) semantics, introduced by Gilles Kahn (1987), relates a term directly to its final value, $e \bigstep v$:
+\begin{mathpar}
+  \inferrule{ }{v \bigstep v} \and
+  \inferrule{e_1 \bigstep \kw{true} \\ e_2 \bigstep v}{\kw{if}\ e_1\ \kw{then}\ e_2\ \kw{else}\ e_3 \bigstep v} \and
+  \inferrule{e_1 \bigstep \kw{false} \\ e_3 \bigstep v}{\kw{if}\ e_1\ \kw{then}\ e_2\ \kw{else}\ e_3 \bigstep v} \and
+  \inferrule{e \bigstep \kw{succ}\ nv}{\kw{pred}\ e \bigstep nv}
+\end{mathpar}
+and so on. Big-step semantics is concise and close to a recursive interpreter. Its weakness is that it can't distinguish a program that loops from one that gets stuck: in both cases, there is simply no derivation. For type-safety proofs and for concurrency, small-step is usually preferred.
+
+\begin{theorem}[Agreement]
+  For all $e$ and values $v$: $e \bigstep v$ if and only if $e \steps v$.
+\end{theorem}
+Each direction is proved by induction; the ``if'' direction needs a lemma that big-step evaluation is closed under ``prepending'' a small step.
+
+\section{An imperative language: IMP}
+
+State changes things. The language IMP has arithmetic expressions $a$, boolean expressions $b$ and commands $c$:
+\[
+c ::= \kw{skip} \mid x := a \mid c_1 ; c_2 \mid \kw{if}\ b\ \kw{then}\ c_1\ \kw{else}\ c_2 \mid \kw{while}\ b\ \kw{do}\ c
+\]
+A \term{store} $\sigma$ maps variables to integers. Evaluation now relates configurations $\langle c, \sigma\rangle$. Expressions evaluate in a store: $\langle a, \sigma\rangle \bigstep n$, with $\langle x, \sigma \rangle \bigstep \sigma(x)$. Big-step rules for commands:
+\begin{mathpar}
+  \inferrule{ }{\langle \kw{skip}, \sigma\rangle \bigstep \sigma}
+  \and
+  \inferrule{\langle a, \sigma\rangle \bigstep n}{\langle x := a, \sigma\rangle \bigstep \sigma[x \mapsto n]}
+  \and
+  \inferrule{\langle c_1, \sigma\rangle \bigstep \sigma' \\ \langle c_2, \sigma'\rangle \bigstep \sigma''}{\langle c_1 ; c_2, \sigma\rangle \bigstep \sigma''}
+  \and
+  \inferrule{\langle b, \sigma\rangle \bigstep \kw{false}}{\langle \kw{while}\ b\ \kw{do}\ c, \sigma\rangle \bigstep \sigma}
+  \and
+  \inferrule{\langle b, \sigma\rangle \bigstep \kw{true} \\ \langle c, \sigma\rangle \bigstep \sigma' \\ \langle \kw{while}\ b\ \kw{do}\ c, \sigma'\rangle \bigstep \sigma''}{\langle \kw{while}\ b\ \kw{do}\ c, \sigma\rangle \bigstep \sigma''}
+\end{mathpar}
+The last rule is not structural: the conclusion's command appears again in a premise. Proofs about loops therefore use induction on derivations, not on syntax. A non-terminating loop has no derivation at all.
+
+\begin{worked}[Program equivalence]
+Claim: $\kw{while}\ b\ \kw{do}\ c$ is equivalent to $\kw{if}\ b\ \kw{then}\ (c ; \kw{while}\ b\ \kw{do}\ c)\ \kw{else}\ \kw{skip}$, meaning both relate the same initial stores to the same final stores. Proof: by inversion on the last rule used in each derivation, the two derivations decompose into the same premises. This ``unrolling'' law is the operational shadow of the fixed-point view of loops in \cref{ch:denot2}.
+\end{worked}
+
+\section{Evaluation contexts}
+
+Writing a congruence rule for every construct is tedious. Felleisen and Hieb (1992) introduced \term{evaluation contexts}: terms with a single hole $[\,]$ marking where the next step happens.
+\[
+E ::= [\,] \mid \kw{if}\ E\ \kw{then}\ e\ \kw{else}\ e \mid \kw{succ}\ E \mid \kw{pred}\ E \mid \kw{iszero}\ E
+\]
+Then a single rule lifts all computation rules (``reductions'' $\to_r$):
+\[
+  \inferrule{e \to_r e'}{E[e] \step E[e']}
+\]
+Evaluation contexts make the order of evaluation explicit in one grammar, and they make control operators (exceptions, continuations, \cref{ch:effects2}) easy to define: an exception discards the surrounding context; a continuation captures it.
+
+\section{Abstract machines}
+
+Small-step rules search the whole term for the next redex at each step, which is inefficient. An \term{abstract machine} makes the search explicit with a stack. Landin's SECD machine (1964) was the first; the \term{CK machine} (Felleisen and Friedman, 1986) is a modern minimal example. Its state is a pair $\langle e, K\rangle$ of the current expression and a \term{continuation} stack $K$ of pending work:
+\[
+\begin{array}{rcl}
+\langle \kw{succ}\ e, K\rangle &\mapsto& \langle e, \kw{succ}[\,] :: K\rangle \\
+\langle nv, \kw{succ}[\,] :: K\rangle &\mapsto& \langle \kw{succ}\ nv, K\rangle \\
+\langle \kw{if}\ e_1\ \kw{then}\ e_2\ \kw{else}\ e_3, K\rangle &\mapsto& \langle e_1, \kw{if}[\,]\,e_2\,e_3 :: K\rangle \\
+\langle \kw{true}, \kw{if}[\,]\,e_2\,e_3 :: K\rangle &\mapsto& \langle e_2, K\rangle
+\end{array}
+\]
+Each transition does a constant amount of work. Abstract machines are the bridge from semantics to implementation: an interpreter, a compiler's run-time model, and a semantics can all be derived from one another (Book~III discusses Danvy's ``functional correspondence'').
+
+\begin{keyidea}
+  Small-step semantics, big-step semantics, reduction with evaluation contexts and abstract machines are four presentations of one meaning. Choose the one that makes your current proof or implementation easiest, and prove them equivalent when it matters.
+\end{keyidea}
+
+\begin{summarybox}
+\begin{itemize}
+  \item Small-step semantics: computation rules plus congruence rules; stuck terms model errors.
+  \item Big-step semantics: concise, interpreter-like, but conflates looping and getting stuck.
+  \item For imperative languages, configurations pair a command with a store.
+  \item Evaluation contexts specify evaluation order once; they make control operators easy.
+  \item Abstract machines make the next step explicit and connect semantics to implementation.
+\end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Give a term of the boolean--number language that gets stuck after exactly two steps.
+  \item Write small-step rules for IMP, with configurations $\langle c, \sigma\rangle \step \langle c', \sigma'\rangle$.
+  \item Add a \texttt{repeat c until b} command to IMP with big-step rules. Show it is equivalent to $c;\ \kw{while}\ \lnot b\ \kw{do}\ c$.
+  \item Define the CK machine transitions for $\kw{pred}$ and $\kw{iszero}$.
+\end{exercises}

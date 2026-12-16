@@ -1,0 +1,87 @@
+\chapter{Interactive Proofs and PCPs}
+\label{ch:pcp}
+
+\epigraph{A proof is whatever convinces me.}{attributed to Shimon Even}
+
+What is a proof? Classically, a static string checked deterministically. Complexity theory generalised this in the 1980s and 90s: proofs can be interactive, randomised, zero-knowledge, checked by reading only a few bits, or verified by multiple provers. These generalisations led to some of the deepest results in the field, transformed the theory of approximation, and, decades later, became the basis of deployed cryptographic systems.
+
+\section{Interactive proofs}
+
+In an \term{interactive proof} a computationally unbounded prover $P$ and a randomised polynomial-time verifier $V$ exchange messages. $L\in\cc{IP}$ if for $x\in L$ some prover convinces $V$ with probability $\ge2/3$ (completeness) and for $x\notin L$ no prover convinces $V$ with probability $>1/3$ (soundness).
+
+\begin{worked}[Graph non-isomorphism]
+  Given graphs $G_0,G_1$, the prover wants to convince the verifier they are \emph{not} isomorphic (a coNP-type statement with no obvious short certificate). The verifier secretly picks $b\in\{0,1\}$, randomly permutes $G_b$, and sends the result $H$. The prover must say which graph $H$ came from. If $G_0\not\cong G_1$ the prover can always tell; if isomorphic, $H$ is distributed identically in both cases and the prover guesses correctly with probability $1/2$. Repeat to reduce error.
+\end{worked}
+
+\begin{theorem}[Lund--Fortnow--Karloff--Nisan; Shamir, 1990]
+  $\cc{IP}=\cc{PSPACE}$.
+\end{theorem}
+
+The key technique is \term{arithmetisation}: represent a Boolean formula as a low-degree polynomial over a large finite field, so that $\sum_{x\in\bits^n}\phi(x)$ counts satisfying assignments. The \term{sum-check protocol} verifies $\sum_{x\in\bits^n}g(x)=c$ for a low-degree polynomial $g$: the prover sends the univariate polynomial $g_1(X_1)=\sum_{x_2,\ldots,x_n}g(X_1,x_2,\ldots)$; the verifier checks $g_1(0)+g_1(1)=c$, picks random $r_1$, and recurses on $\sum g(r_1,x_2,\ldots)=g_1(r_1)$. A cheating prover is caught with high probability by Schwartz--Zippel at each round. Extending to quantified formulas (with degree-reduction operators) gives PSPACE. The proof does not relativise, overturning the expectation that relativising techniques were all we had.
+
+\section{Arthur--Merlin, zero knowledge}
+
+Babai's \term{Arthur--Merlin} games use public coins. Goldwasser and Sipser (1986) showed private coins can be simulated with public coins, so the distinction doesn't matter for $\cc{IP}$. $\cc{AM}$ (constant rounds) satisfies $\cc{NP}\subseteq\cc{AM}\subseteq\Pi_2^p$; graph non-isomorphism is in $\cc{AM}$, so graph isomorphism is not NP-complete unless PH collapses (Boppana, H\aa stad, Zachos, 1987).
+
+A \term{zero-knowledge} proof (Goldwasser, Micali, Rackoff, 1985) convinces the verifier without revealing anything beyond the truth of the statement: there's a simulator that produces transcripts indistinguishable from real ones without knowing the witness. Goldreich, Micali and Wigderson (1986) showed every NP language has a computational zero-knowledge proof, assuming one-way functions, via a protocol for graph 3-colouring with commitments. \term{Non-interactive zero knowledge} (Blum, Feldman, Micali, 1988) and the \term{Fiat--Shamir heuristic} (1986), which replaces verifier randomness with a hash of the transcript, are the basis of practical systems.
+
+\section{Multi-prover proofs}
+
+With two provers who can't communicate, the verifier can cross-examine. Ben-Or, Goldwasser, Kilian and Wigderson (1988) defined $\cc{MIP}$; Babai, Fortnow and Lund (1991) proved $\cc{MIP}=\cc{NEXP}$. Allowing provers to share quantum entanglement gives $\cc{MIP}^*$; Ji, Natarajan, Vidick, Wright and Yuen (2020) proved $\cc{MIP}^*=\cc{RE}$: entangled provers can convince a polynomial-time verifier of the halting of any Turing machine. Via Tsirelson's problem, this refutes Connes' embedding conjecture.
+
+\section{Probabilistically checkable proofs}
+
+A \term{PCP verifier} with randomness $r(n)$ and query complexity $q(n)$ reads $x$, tosses $r$ coins, and reads $q$ bits of a proof string $\pi$. $\cc{PCP}(r,q)$ is the class of languages with such verifiers: perfect completeness and soundness $1/2$.
+
+\begin{theorem}[PCP theorem; Arora--Safra, Arora--Lund--Motwani--Sudan--Szegedy, 1992]
+  $\cc{NP}=\cc{PCP}(\Oh(\log n),\Oh(1))$.
+\end{theorem}
+
+Every NP statement has a proof format that can be verified, with high confidence, by reading a constant number of randomly chosen bits. The original proof combined arithmetisation, low-degree testing, and proof composition (recursion of verifiers). Dinur (2006) gave a combinatorial proof by \emph{gap amplification}: start with a constraint graph whose unsatisfiability gap is $1/\poly(n)$, and repeatedly apply graph powering (using expanders) to double the gap and alphabet reduction to keep the alphabet constant, with only constant-factor size increase each round; after $\Oh(\log n)$ rounds the gap is constant.
+
+\section{Hardness of approximation}
+
+The PCP theorem is equivalent to: there is $\varepsilon>0$ such that distinguishing satisfiable 3-SAT formulas from those where at most a $(1-\varepsilon)$ fraction of clauses can be satisfied is NP-hard. This launched the field of hardness of approximation.
+
+\begin{itemize}
+  \item \textbf{MAX-3SAT}: random assignment satisfies $7/8$ of clauses; H\aa stad (2001) proved that beating $7/8+\varepsilon$ is NP-hard. Tight.
+  \item \textbf{MAX-CLIQUE}: inapproximable within $n^{1-\varepsilon}$ (H\aa stad 1999; Zuckerman 2007 derandomised).
+  \item \textbf{Set cover}: $(1-\varepsilon)\ln n$ is NP-hard (Feige 1998; Dinur and Steurer 2014), matching greedy.
+  \item \textbf{Label Cover} and the parallel repetition theorem (Raz, 1998) are the standard starting points for reductions.
+\end{itemize}
+
+\paragraph{Unique Games.} Khot's \term{Unique Games Conjecture} (2002) posits that for unique-label constraint systems (each constraint a permutation), distinguishing near-satisfiable from barely satisfiable instances is NP-hard. UGC implies optimal inapproximability for MAX-CUT (Goemans--Williamson's 0.878 ratio, Khot, Kindler, Mossel, O'Donnell 2007, via the Majority is Stablest theorem), vertex cover (2), and, per Raghavendra (2008), that a basic semidefinite program is optimal for every constraint satisfaction problem. The 2-to-2 Games theorem (Khot, Minzer, Safra, 2018, with Dinur and Kindler) proved a weaker variant, giving NP-hardness of vertex cover within $\sqrt2-\varepsilon$ and partial evidence for UGC. Subexponential algorithms for Unique Games (Arora, Barak, Steurer, 2010) show it isn't as hard as 3-SAT.
+
+\section{From theory to deployment: succinct arguments}
+
+Kilian (1992) combined PCPs with Merkle-tree commitments to get succinct arguments: a prover commits to a PCP via a hash tree, and the verifier opens only the queried positions, giving polylogarithmic communication for NP under collision-resistant hashing. Micali (1994) made it non-interactive with Fiat--Shamir in the random oracle model. Practical systems (2010s onward) replaced classical PCPs with more efficient \emph{interactive oracle proofs} and polynomial commitments: SNARKs (Groth16, PLONK), STARKs (Ben-Sasson et al., 2018, transparent and plausibly post-quantum), and folding schemes. These underpin privacy-preserving and scaling systems for blockchains (Zcash, 2016; Ethereum rollups) and are being explored for verifiable computation and machine-learning inference.
+
+\begin{industry}[Proof systems as hardware workloads]
+  Generating SNARK and STARK proofs is computationally heavy: large number-theoretic transforms, multi-scalar multiplications on elliptic curves, and hashing. By the mid-2020s, GPU implementations and dedicated ``ZK accelerator'' ASIC and FPGA projects targeted proof generation, a direct line from 1990 complexity theory to chip design.
+\end{industry}
+
+\begin{frontier}[PCPs and proofs in 2026]
+  Active directions: linear-size PCPs with constant query complexity (best known are quasi-linear; Ben-Sasson--Sudan 2005, Dinur 2006); high-dimensional expanders and their use for locally testable codes with constant rate, distance and locality ($c^3$-LTCs, Dinur, Evra, Livne, Lubotzky, Mozes 2022; Panteleev and Kalachev 2022, who simultaneously constructed good quantum LDPC codes); proving UGC; and concretely efficient proof systems with post-quantum security.
+\end{frontier}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Interactive proofs with randomised verifiers capture PSPACE via arithmetisation and sum-check.
+    \item Zero-knowledge proofs exist for all NP under one-way functions; Fiat--Shamir removes interaction.
+    \item $\cc{MIP}=\cc{NEXP}$ and $\cc{MIP}^*=\cc{RE}$.
+    \item The PCP theorem: NP proofs checkable with $\Oh(1)$ queries; Dinur's gap amplification gives a combinatorial proof.
+    \item PCPs yield tight hardness of approximation; UGC would settle many more; succinct arguments are deployed.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Show $\cc{IP}\subseteq\cc{PSPACE}$ by computing the optimal prover strategy in polynomial space.
+  \item Run the sum-check protocol by hand for $g(x_1,x_2)=x_1+2x_1x_2$ over $\F_7$ with claim $\sum g = 4$.
+  \item Give a zero-knowledge protocol for graph isomorphism and describe the simulator.
+  \item Show that MAX-3SAT has a randomised $7/8$-approximation, and derandomise it by conditional expectations.
+  \item Show that the PCP theorem implies NP-hardness of approximating MAX-3SAT within some constant.
+  \item $\star$ Show $\cc{NP}\subseteq\cc{PCP}(\poly(n),\Oh(1))$ using the Hadamard code and linearity testing (Blum--Luby--Rubinfeld).
+\end{exercises}
+
+\section*{Notes}
+Arora and Barak, chapters 8, 11, 22; O'Donnell, \emph{Analysis of Boolean Functions} (2014) for Fourier methods; Khot's ICM survey on UGC (2010); Thaler, \emph{Proofs, Arguments, and Zero-Knowledge} (2022) for practical systems.

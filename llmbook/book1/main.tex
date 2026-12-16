@@ -1,0 +1,66 @@
+\documentclass[11pt,twoside,openright]{book}
+\input{../preamble}
+
+\title{Thinking Machines of Words}
+\begin{document}
+
+% ---------------- title page ----------------
+\frontmatter
+\begin{titlepage}
+  \centering
+  \vspace*{2.2cm}
+  {\sffamily\color{accent}\large\scshape A Reader's Guide to Large Language Models\par}
+  \vspace{0.8cm}
+  {\sffamily\bfseries\fontsize{38}{44}\selectfont Thinking Machines\\[4pt] of Words\par}
+  \vspace{0.8cm}
+  {\color{accent}\rule{0.35\textwidth}{1.2pt}\par}
+  \vspace{0.8cm}
+  {\large\itshape Theory, mathematics, history, practice,\\ and the people on the other side of the screen\par}
+  \vfill
+  \begin{tikzpicture}
+    \foreach \i/\w in {0/the,1/cat,2/sat,3/on,4/the,5/\textbf{?}} {
+      \node[tok] (t\i) at (\i*1.15,0) {\w};
+    }
+    \foreach \i in {0,...,4} {
+      \draw[accent!60, thick, -{Stealth}] (t\i.north) to[out=60,in=120] (t5.north);
+    }
+  \end{tikzpicture}
+  \vfill
+  {\sffamily\large\color{accent}Book I \quad\textbullet\quad First Encounters\par}\vspace{4pt}
+  {\sffamily\small December 2026\par}
+\end{titlepage}
+
+\cleardoublepage
+\tableofcontents
+
+\input{chapters/00-preface}
+
+% ---------------- main matter ----------------
+\mainmatter
+
+\part{Foundations}
+\input{chapters/01-what-is-an-llm}
+\input{chapters/02-history}
+
+\part{The Machinery}
+\input{chapters/03-math-toolkit}
+\input{chapters/04-tokens-embeddings}
+\input{chapters/05-transformer}
+\input{chapters/06-training-scaling}
+
+\part{From Raw Model to Assistant}
+\input{chapters/07-post-training}
+\input{chapters/08-inference-reasoning}
+
+\part{Putting LLMs to Work}
+\input{chapters/09-applications}
+
+\part{LLMs and Society}
+\input{chapters/10-people}
+\input{chapters/11-society}
+\input{chapters/12-trends}
+
+\backmatter
+\input{chapters/99-further-reading}
+
+\end{document}

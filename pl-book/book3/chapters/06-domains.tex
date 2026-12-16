@@ -1,0 +1,84 @@
+\chapter{Domain Theory, Adequacy and Full Abstraction}
+\label{ch:domains}
+
+\epigraph{The role of a denotational semantics is to provide a mathematical model in which the programs are interpreted.}{Dana Scott}
+
+Denotational semantics interprets programs as elements of mathematical structures. For languages with recursion and higher-order functions, the structures are \emph{domains}. This chapter develops the core of domain theory, the semantics of PCF with its adequacy theorem, the full abstraction problem and its solutions, and the semantics of recursive types.
+
+\section{Directed-complete partial orders}
+
+\begin{definition}
+  A subset $D'$ of a poset $D$ is \term{directed} if it is nonempty and every pair in it has an upper bound in it. $D$ is a \term{dcpo} if every directed subset has a least upper bound $\bigsqcup D'$. It is \term{pointed} (a cppo or domain) if it has a least element $\bot$. A function $f : D\to E$ is \term{Scott-continuous} if it is monotone and preserves directed suprema.
+\end{definition}
+
+The \term{Scott topology} has as open sets those upper sets $U$ that are inaccessible by directed suprema: if $\bigsqcup D'\in U$ then some $d\in D'$ is in $U$. Scott-continuous functions are exactly the topologically continuous ones. The intuition: observable properties are those that can be confirmed after finite computation.
+
+\paragraph{Constructions.} Dcpos are closed under products, (separated or coalesced) sums, lifting $D_\bot$, and continuous function spaces $[D\to E]$ ordered pointwise. With these, the category $\mathbf{DCPO}$ is cartesian closed (\cref{ch:cat3}), so it models the simply typed lambda calculus.
+
+\begin{theorem}[Kleene / Tarski]
+  Every continuous $f : D\to D$ on a cppo has a least fixed point $\mathrm{fix}\,f = \bigsqcup_n f^n(\bot)$. Moreover $\mathrm{fix} : [D\to D]\to D$ is itself continuous.
+\end{theorem}
+
+\paragraph{Fixed-point induction.} A predicate $P\subseteq D$ is \term{admissible} if it contains $\bot$ and is closed under directed suprema. Scott induction: if $P$ is admissible and $P(x)\Rightarrow P(f(x))$, then $P(\mathrm{fix}\,f)$. Not all predicates are admissible (e.g.\ ``$x$ is not total'' on streams), which is a subtle source of errors.
+
+\section{The semantics of PCF}
+
+PCF: types $\tau ::= \ty{nat}\mid\ty{bool}\mid\tau\to\tau$; terms include numerals, $\kw{succ}$, $\kw{pred}$, $\kw{iszero}$, $\kw{if}$, $\lambda$, application and $\kw{fix}$. Interpret types:
+\[
+\sem{\ty{nat}} = \Nat_\bot \qquad \sem{\ty{bool}} = \mathbb{B}_\bot \qquad \sem{\tau\to\sigma} = [\sem{\tau}\to\sem{\sigma}]
+\]
+and terms by induction, with $\sem{\kw{fix}\,M}\rho = \mathrm{fix}(\sem{M}\rho)$. The operational semantics is call-by-name big-step evaluation to values.
+
+\begin{theorem}[Soundness]
+  If $M\bigstep V$ then $\sem{M} = \sem{V}$.
+\end{theorem}
+
+\begin{theorem}[Computational adequacy; Plotkin, 1977]
+  For closed $M:\ty{nat}$, $\sem{M} = n$ iff $M\bigstep\underline{n}$. In particular $\sem{M} = \bot$ iff $M$ diverges.
+\end{theorem}
+\begin{proof}[Proof idea]
+  The hard direction ($\sem{M}=n\Rightarrow M\bigstep\underline n$) needs a logical relation $\lhd_\tau$ between domain elements and closed terms: $d\lhd_{\ty{nat}}M$ iff $d = \bot$ or $M\bigstep\underline{d}$; $f\lhd_{\tau\to\sigma}M$ iff $d\lhd_\tau N$ implies $f(d)\lhd_\sigma M\,N$. Each $\lhd_\tau$ is admissible in its first argument, which handles $\kw{fix}$ by Scott induction. The fundamental lemma shows $\sem{M}\lhd_\tau M$.
+\end{proof}
+
+Adequacy implies that denotational equality is sound for \term{contextual equivalence}: if $\sem{M} = \sem{N}$ then $C[M]$ and $C[N]$ have the same observable behaviour for every context $C$. So the model can be used to prove program equivalences.
+
+\section{Full abstraction}
+
+The converse, \term{full abstraction}, would say contextually equivalent terms have equal denotations. For PCF in the Scott model, it fails (Plotkin, 1977). The \term{parallel or} function $\mathit{por}$ with $\mathit{por}(\mathit{tt}, \bot) = \mathit{por}(\bot, \mathit{tt}) = \mathit{tt}$ and $\mathit{por}(\mathit{ff},\mathit{ff}) = \mathit{ff}$ is continuous but not PCF-definable, since any PCF program must evaluate one argument first. Using it, one constructs two PCF terms (``testers'') that differ only on $\mathit{por}$: they are contextually equivalent, since no PCF context can supply $\mathit{por}$, but denotationally different. Adding $\mathit{por}$ to PCF restores full abstraction (Plotkin), and Milner (1977) showed a unique fully abstract model exists, built syntactically.
+
+The search for an extensional, non-syntactic fully abstract model drove much of semantics for two decades:
+\begin{itemize}
+  \item \textbf{Stable functions} (Berry, 1978) and \textbf{sequential algorithms} (Berry and Curien, 1982) capture more sequentiality, but not exactly PCF's.
+  \item \textbf{Game semantics} (Abramsky, Jagadeesan and Malacaria; Hyland and Ong; Nickau; 1994): types are two-player games between program (Player) and environment (Opponent); terms are strategies. Innocent, well-bracketed strategies give a fully abstract model of PCF (via an extensional quotient). Relaxing innocence models state (Abramsky and McCusker, 1997); relaxing bracketing models control. This gave the \term{semantic cube}: a systematic correspondence between combinations of effects and conditions on strategies.
+  \item \textbf{Loader's theorem} (2001): observational equivalence of finitary PCF (only booleans) is undecidable. So there can be no effectively presentable fully abstract model of PCF built from finite structures, explaining why the search was so hard.
+\end{itemize}
+Full abstraction remains an important lens for secure compilation (\cref{ch:compilation3}) and for operational game semantics (Laird; Jaber; Ghica and Tzevelekos), which apply game ideas to operational models of realistic languages.
+
+\section{Recursive domain equations}
+
+To model the untyped lambda calculus we need $D\cong[D\to D]$; for recursive types $\mu\alpha.\tau$ we need $D\cong F(D)$ for a functor $F$ built from domain constructors, where $F$ is mixed-variance (function space is contravariant in its first argument). Scott's $D_\infty$ (1969) solves $D\cong[D\to D]$ as an inverse limit of $D_0 = \Nat_\bot$, $D_{n+1} = [D_n\to D_n]$ with embedding-projection pairs. Smyth and Plotkin (1982) generalised this: in a category with suitable limits of embedding-projection pairs (an $\mathbf{O}$-category), every locally continuous functor has a canonical fixed point. Freyd's \term{algebraically compact} categories (1990--92) characterise it as simultaneously an initial algebra and a final coalgebra, giving induction and coinduction principles for recursive types (Pitts, ``Relational Properties of Domains'', 1996).
+
+\section{Effects in denotational semantics}
+
+\begin{itemize}
+  \item \textbf{State}: $\sem{\tau\to\sigma} = \sem{\tau}\times S\to(\sem{\sigma}\times S)_\bot$. Higher-order store with dynamic allocation requires functor categories or step-indexed or game models.
+  \item \textbf{Nondeterminism}: powerdomains (Plotkin, 1976; Smyth, 1978), with Hoare, Smyth and Plotkin variants for different notions of observation.
+  \item \textbf{Probability}: probabilistic powerdomains (Jones and Plotkin, 1989); the difficulty of combining them with function spaces (no known CCC of continuous domains closed under probabilistic powerdomain) led to quasi-Borel spaces (Heunen, Kammar, Staton and Yang, 2017). See \cref{ch:prob3}.
+  \item \textbf{General effects}: Moggi's monads (\cref{ch:effects3}) structure all of the above uniformly.
+\end{itemize}
+
+\section{Beyond domains}
+
+Other models of computation and types are important for PL: realisability models (Kleene, 1945; the effective topos, Hyland 1982) for type theory and parametricity; PER models for polymorphism; coherence spaces (Girard, 1987), whose structure led to linear logic; relational models; and presheaf models for concurrency, name generation and guarded recursion.
+
+\begin{keyidea}
+  Adequacy makes a denotational model a sound reasoning tool for program equivalence; full abstraction makes it complete. PCF's full abstraction problem drove the discovery of stable functions, sequential algorithms, game semantics, and ultimately linear logic, and Loader's theorem explained why it was hard.
+\end{keyidea}
+
+\begin{exercises}
+  \item Show that $[\Nat_\bot\to\Nat_\bot]$ contains non-monotone-looking but continuous functions that are not PCF-definable, other than parallel or.
+  \item Prove that $\mathrm{fix}$ is continuous.
+  \item Give a non-admissible predicate and a false conclusion reached by applying Scott induction to it.
+  \item Complete the proof of adequacy for the $\kw{fix}$ case.
+  \item Describe the game for the type $\ty{bool}\to\ty{bool}$ and the strategies for the constant function and for negation.
+\end{exercises}

@@ -1,0 +1,76 @@
+\chapter{The Stack, from Sand to Software}
+\label{ch:stack}
+
+\epigraph{Software is eating the world.}{Marc Andreessen, 2011}
+
+When someone opens a banking app, a long chain of industries is involved, most of them invisible. This chapter maps that chain as a \emph{stack} of layers, each built on the one below and each with its own economics, competitors and choke points. The rest of the book visits the layers one by one.
+
+\section{The layers}
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[every node/.style={font=\sffamily\small}]
+    \foreach \y/\l/\c/\e in {
+      6/Applications and SaaS/accent!10/{banks, retailers, Salesforce, Microsoft 365},
+      5/Platforms and managed services/accent!18/{databases, queues, AI APIs, Kubernetes},
+      4/Cloud providers (IaaS)/accent2!18/{AWS, Azure, Google Cloud, Oracle, Alibaba},
+      3/Data centres and colocation/accent2!10/{Equinix, Digital Realty, hyperscaler campuses},
+      2/Networks/accent3!15/{subsea cables, fibre, IXPs, CDNs},
+      1/Hardware/ink!10/{chips, memory, servers, switches},
+      0/Energy and land/ink!5/{grids, power plants, water, permits}} {
+      \fill[\c] (0,\y*0.72) rectangle (6,\y*0.72+0.62);
+      \node[anchor=west] at (0.15,\y*0.72+0.31) {\l};
+      \node[anchor=west, font=\sffamily\scriptsize, ink!70] at (6.15,\y*0.72+0.31) {\e};
+    }
+  \end{tikzpicture}
+  \caption{The stack underneath everyday software.}
+\end{figure}
+
+\paragraph{Energy and land.} Data centres need electricity, cooling water, fibre routes and planning permission. In 2025--2026 these became the binding constraints on growth in many regions, especially for AI campuses that draw hundreds of megawatts (\cref{ch:energy}).
+
+\paragraph{Hardware.} Processors (Intel, AMD, Arm-based designs, and the clouds' own chips), accelerators (Nvidia GPUs, Google TPUs, Amazon Trainium), memory, storage and network switches. Manufacturing is concentrated in a few places, above all TSMC's fabs in Taiwan (\cref{ch:hardware}).
+
+\paragraph{Networks.} Long-haul fibre, more than 500 submarine cable systems carrying almost all intercontinental traffic, internet exchange points where networks meet, and content delivery networks (CDNs) that cache content near users (\cref{ch:networks}).
+
+\paragraph{Data centres.} Buildings that house the hardware, either owned by the cloud providers themselves or rented from \term{colocation} companies such as Equinix and Digital Realty.
+
+\paragraph{Cloud providers.} Companies that turn hardware and buildings into rentable services, from virtual machines to managed databases. The three largest (Amazon Web Services, Microsoft Azure and Google Cloud) are called \term{hyperscalers} (\cref{ch:hyperscalers}).
+
+\paragraph{Platforms and managed services.} The higher-level services that developers actually use: databases, message queues, analytics, identity, and increasingly AI model APIs. Many are run by the cloud providers; others by independent companies (Snowflake, Databricks, MongoDB, Confluent, Cloudflare) that themselves often run on hyperscaler infrastructure.
+
+\paragraph{Applications.} Software-as-a-service (SaaS) products and the in-house software of every organisation that has moved to the cloud.
+
+\section{Who captures the value?}
+
+Profit in a stack tends to accumulate at layers that are hard to replicate. In the 2010s the cloud layer captured much of it: AWS has long been Amazon's most profitable division, with operating margins typically in the 30--40\% range in 2024--2026. Hardware suppliers with unique products (Nvidia above all) captured enormous value during the AI boom. Commodity layers (basic colocation, bandwidth) earn steadier, lower margins.
+
+\begin{keyidea}[Choke points]
+  A layer is a \emph{choke point} if many layers above depend on it and there are few alternatives: TSMC for advanced chips, a few subsea cable routes for some countries, three hyperscalers for most cloud computing, a handful of DNS, CDN and identity services for much of the web. Choke points are where both profits and systemic risk concentrate.
+\end{keyidea}
+
+\section{Dependencies run sideways too}
+
+The stack picture suggests each layer depends only on the one below. In reality, dependencies run in all directions. A SaaS company may rely on one cloud for computing, another for analytics, a CDN for delivery, an identity provider for login, a monitoring vendor for alerts and a security agent on every laptop. Any of these is a potential single point of failure. The 2024 CrowdStrike incident (\cref{ch:outages}) came not from a cloud provider at all, but from a security product installed on millions of Windows machines.
+
+\begin{intuition}[A distributed system the size of the economy]
+  Book~I described a distributed system as one in which a computer you didn't know existed can make yours unusable. At the scale of the economy, the same is true of companies: a provider you've never heard of, three layers down your supply chain, can stop your business. Mapping these dependencies is now a regulatory requirement for banks in Europe (\cref{ch:regulation}).
+\end{intuition}
+
+\section{From capital expense to operating expense}
+
+Before the cloud, a company that needed computing bought servers (a capital expense), installed them in its own or a rented data centre, and ran them for years. Cloud computing turned this into an operating expense: pay by the hour, or the second, for what you use. The shift had large economic effects:
+\begin{itemize}
+  \item \textbf{Lower barriers to entry}: start-ups no longer needed millions in hardware to launch.
+  \item \textbf{Elasticity}: capacity could follow demand, rather than being sized for the peak.
+  \item \textbf{Concentration}: the capital spending moved to a few providers, whose scale gave them purchasing power, operational expertise and the ability to build their own chips and networks.
+\end{itemize}
+The AI boom has partly reversed this logic at the top end: training frontier models requires such large, long-term commitments of capacity that AI labs sign multi-year, multi-billion-dollar contracts that look more like buying a power plant than renting a server (\cref{ch:capital}).
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Everyday software sits on a stack: energy, hardware, networks, data centres, cloud providers, platforms and applications.
+    \item Value and risk concentrate at choke points with few alternatives.
+    \item Dependencies run sideways as well as down; a security agent or DNS provider can be as critical as a cloud.
+    \item The cloud turned computing from capital into operating expense, lowering barriers to entry while concentrating infrastructure in a few providers.
+  \end{itemize}
+\end{summarybox}

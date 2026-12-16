@@ -1,0 +1,122 @@
+\chapter{The Science of Evaluation}
+\label{ch:eval3}
+
+\epigraph{What gets measured gets managed.}{Attributed to Peter Drucker}
+
+Evaluation determines what the field believes and builds. This chapter treats it as a scientific discipline: benchmark design and validity, item response theory, statistical inference for model comparisons, contamination detection, ranking from pairwise comparisons, the biases of LLM judges, and capability elicitation for safety evaluations.
+
+\section{Validity}
+
+A benchmark is a measuring instrument; the first question is what it measures.
+\begin{itemize}
+  \item \textbf{Construct validity}: does the score reflect the capability it claims to (``reasoning,'' ``coding ability'')? Multiple-choice knowledge tests may measure recognition rather than recall; coding benchmarks with weak tests may measure test-passing rather than correctness.
+  \item \textbf{Content validity}: does the task set cover the construct broadly?
+  \item \textbf{Ecological validity}: does performance predict real-world usefulness?
+\end{itemize}
+Label noise is a practical concern: audits found substantial fractions of errors in popular benchmarks (MMLU had subsets with many mislabelled or ambiguous questions), which caps meaningful accuracy and distorts comparisons near the ceiling.
+
+\section{Item response theory}
+
+Psychometrics models test responses with \term{item response theory} (IRT). In the two-parameter logistic model, the probability that model $m$ with ability $\theta_m$ answers item $i$ correctly is
+\begin{equation}
+  P(\text{correct}) = \sigma\big(a_i(\theta_m - b_i)\big),
+\end{equation}
+where $b_i$ is the item's difficulty and $a_i$ its discrimination (how sharply it separates abilities). Fitted to many models' results, IRT identifies uninformative items (very easy, very hard, or low discrimination), allows much smaller benchmark subsets with similar ranking power (tinyBenchmarks, Polo et al., 2024), and places models and items on a common scale. It assumes a single latent ability; LLM capabilities are multidimensional, so multidimensional IRT or factor analysis of benchmark matrices is more appropriate, and such analyses find a few dominant factors (general capability, reasoning, coding).
+
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[width=8.5cm, height=4.5cm, xmin=-4, xmax=4, ymin=0, ymax=1, axis lines=left,
+      xlabel={model ability $\theta$}, ylabel={P(correct)}, label style={font=\small}, tick label style={font=\scriptsize},
+      legend style={font=\scriptsize, draw=none, at={(0.02,0.98)}, anchor=north west}]
+      \addplot[thick, accent2, domain=-4:4, samples=80] {1/(1+exp(-2.5*(x+1.5)))};
+      \addplot[thick, accent, domain=-4:4, samples=80] {1/(1+exp(-2.5*(x-1)))};
+      \addplot[thick, ink!40, dashed, domain=-4:4, samples=80] {1/(1+exp(-0.5*(x-0)))};
+      \legend{easy item, hard item, low-discrimination item}
+    \end{axis}
+  \end{tikzpicture}
+  \caption{Item characteristic curves under the 2PL model. Difficulty shifts the curve; discrimination sets its steepness. Flat curves barely separate strong from weak models.}
+\end{figure}
+\section{Statistical inference}
+
+For a benchmark of $n$ independent items, accuracy has standard error $\sqrt{p(1-p)/n}$. Comparisons between two models on the same items should use \emph{paired} tests, which are far more powerful because item difficulty is shared:
+\begin{equation}
+  \mathrm{SE}(\hat p_A - \hat p_B) = \sqrt{\frac{\Var(x_{A,i} - x_{B,i})}{n}},
+\end{equation}
+where $x_{\cdot,i}\in\{0,1\}$. When models agree on most items, this is much smaller than the unpaired standard error.
+
+\begin{worked}[Paired versus unpaired]
+  On 1{,}000 items, model A scores 75\%, model B 72\%. Unpaired, each SE is about 1.4 points and the difference's SE about 2.0: not significant. Suppose the models disagree on only 100 items, A winning 65 and B winning 35. The per-item difference $d_i\in\{-1,0,1\}$ has mean 0.03 and variance $\approx0.1 - 0.03^2\approx0.099$, so the SE is $\sqrt{0.099/1000}\approx1.0$ point and $z\approx3$: significant. Pairing turns noise into signal.
+\end{worked}
+
+Further issues: items aren't independent (clusters of related questions inflate effective variance; cluster-robust standard errors fix this); sampling temperature adds variance (report means over several seeds); and reporting the best of many prompt variants or runs biases results upward (Miller, 2024, ``Adding Error Bars to Evals'').
+
+\paragraph{pass@$k$.} For code, with $n$ samples per problem of which $c$ are correct, the unbiased estimator of the probability that at least one of $k$ samples passes is
+\begin{equation}
+  \widehat{\text{pass@}k} = 1 - \binom{n-c}{k}\Big/\binom{n}{k} .
+\end{equation}
+
+\section{Contamination detection}
+
+\begin{itemize}
+  \item \textbf{Overlap analysis}: n-gram matches between test items and training data (requires data access).
+  \item \textbf{Likelihood-based}: test items that the model finds anomalously likely compared with perturbed or paraphrased versions; ``Min-K\% Prob'' uses the average of the lowest token probabilities.
+  \item \textbf{Guided completion}: prompt with the start of a test item and check for verbatim completion, or ask for the exact option order of a multiple-choice question.
+  \item \textbf{Temporal holdouts}: evaluate on items created after the training cutoff (LiveBench, LiveCodeBench, new competition problems). A sharp drop on post-cutoff items suggests contamination or overfitting.
+\end{itemize}
+
+\section{Ranking from pairwise comparisons}
+
+Arenas collect human votes between anonymous model pairs. Under Bradley--Terry, $P(i\succ j) = \sigma(\theta_i - \theta_j)$, and ratings are fitted by maximum likelihood (logistic regression on vote outcomes), with bootstrap confidence intervals. Elo is an online approximation. Known issues:
+\begin{itemize}
+  \item \textbf{Style confounds}: longer, more formatted answers win more votes; ``style control'' adds length and formatting features as covariates.
+  \item \textbf{Prompt distribution}: casual users' prompts differ from professional use.
+  \item \textbf{Gaming}: Singh et al. (2025, ``The Leaderboard Illusion'') documented private testing of many variants and selective disclosure distorting arena rankings.
+\end{itemize}
+
+\section{LLM-as-judge}
+
+LLM judges agree with humans about as often as humans agree with each other on many tasks (Zheng et al., 2023), but have systematic biases:
+\begin{itemize}
+  \item \textbf{Position bias}: preferring the first (or second) response; mitigated by evaluating both orders.
+  \item \textbf{Verbosity bias}: preferring longer responses.
+  \item \textbf{Self-preference}: favouring outputs from the same model family, linked to recognising its own style (Panickssery et al., 2024).
+  \item \textbf{Susceptibility to manipulation}: judges can be swayed by assertions in the evaluated text (``this answer is correct'').
+\end{itemize}
+Good practice: reference answers and rubrics, pairwise comparison with order swapping, calibration against human labels, and ensembles of judges.
+
+\section{Capability elicitation and safety evaluations}
+
+Dangerous-capability evaluations ask what a model \emph{can} do, not what it does by default. Under-elicitation (weak prompting, no tools, no fine-tuning) understates risk. Practices include providing realistic tools and scaffolds, best-of-$n$ attempts, fine-tuning on the task when assessing open-weight risk, and expert red-teaming. A further concern is \term{sandbagging}: a model strategically under-performing on evaluations. Studies showed models can be prompted or fine-tuned to sandbag selectively, and that models sometimes recognise evaluation settings (``evaluation awareness''), which complicates interpretation.
+
+\begin{keyidea}
+  Good evaluation is good measurement: valid constructs, clean labels, paired statistics with honest uncertainty, contamination controls, and awareness that judges, arenas and elicitation methods all have biases. As capabilities grow, the hardest problem is measuring what models can do when they, or their developers, have incentives that distort the measurement.
+\end{keyidea}
+
+\section{Research frontier}
+
+\begin{itemize}
+  \item Benchmarks that stay informative at frontier capability (expert-written, dynamic, adversarially collected).
+  \item Evaluating long-horizon agents economically and reproducibly.
+  \item Detecting sandbagging and evaluation awareness.
+\end{itemize}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Validity and label quality bound what benchmarks can tell us.
+    \item IRT models item difficulty and discrimination, enabling compact, informative test sets.
+    \item Use paired tests, cluster-robust errors and multiple seeds; report uncertainty.
+    \item Detect contamination by overlap, likelihood anomalies, guided completion and temporal holdouts.
+    \item Arenas use Bradley--Terry with style confounds; LLM judges have position, verbosity and self-preference biases; elicitation and sandbagging matter for safety.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Derive the unbiased pass@$k$ estimator.
+  \item In the worked example, what disagreement pattern would make a 3-point gap non-significant?
+  \item $\star$ Under the 2PL IRT model, which items are most informative for distinguishing two models with abilities $\theta_1<\theta_2$? (Hint: maximise the difference in success probability.)
+\end{exercises}
+
+\section*{Notes and references}
+Raji et al., ``AI and the Everything in the Whole Wide World Benchmark'' (2021); Polo et al., ``tinyBenchmarks'' (2024); Miller, ``Adding Error Bars to Evals'' (2024); Chen et al., ``Evaluating Large Language Models Trained on Code'' (2021, pass@$k$); Shi et al., ``Detecting Pretraining Data'' (Min-K\%, 2023); White et al., ``LiveBench'' (2024); Chiang et al., ``Chatbot Arena'' (2024); Singh et al., ``The Leaderboard Illusion'' (2025); Zheng et al., ``Judging LLM-as-a-Judge'' (2023); Panickssery et al., ``LLM Evaluators Recognize and Favor Their Own Generations'' (2024); van der Weij et al., ``AI Sandbagging'' (2024).

@@ -1,0 +1,66 @@
+\chapter{The Economics of the Cloud}
+\label{ch:economics}
+
+\epigraph{The cloud is cheaper, until it isn't.}{Common observation among CFOs}
+
+Why do companies use the cloud, what does it really cost, and why do customers and regulators complain about its pricing? This chapter covers the unit economics of cloud providers, how pricing works, egress fees and lock-in, the FinOps discipline, and the repatriation debate.
+
+\section{The provider's economics}
+
+A cloud provider's business resembles a utility with high fixed costs and low marginal costs. It invests up front in land, buildings, power, networks and servers, then sells capacity by the hour. Profitability depends on:
+\begin{itemize}
+  \item \textbf{Utilisation}: idle servers earn nothing. Pooling many customers' fluctuating demand (statistical multiplexing) lets a provider run hardware much busier than a single company could, the core economic advantage of the cloud.
+  \item \textbf{Scale}: purchasing power for hardware and energy; amortising the cost of custom chips, software and operations over millions of servers.
+  \item \textbf{Higher-level services}: managed databases, analytics and AI services carry much higher margins than raw virtual machines, so providers push customers up the stack.
+  \item \textbf{Depreciation schedules}: how long hardware is assumed to last (\cref{ch:hardware}).
+\end{itemize}
+
+\begin{worked}[Statistical multiplexing]
+  Suppose 100 companies each need between 0 and 100 servers, independently and uniformly over time. Each company alone must own 100 servers to cover its peak: 10{,}000 servers in total, with average utilisation 50\%. Pooled, total demand averages 5{,}000 with a standard deviation of about 290; a provider with 6{,}000 servers covers demand more than 99.9\% of the time, at about 83\% average utilisation. The provider needs 40\% fewer servers. Real demand is correlated (everyone is busy on Black Friday), which reduces the gain, but the principle drives cloud economics.
+\end{worked}
+
+\section{Pricing models}
+
+\begin{description}[leftmargin=1.2em, style=nextline]
+  \item[On-demand] Pay per second or hour, no commitment. The most expensive per unit.
+  \item[Commitments] Reserved instances, savings plans, or committed-use discounts: commit to a level of spending for one or three years in exchange for discounts of roughly 30--70\%.
+  \item[Spot or preemptible] Unused capacity at deep discounts (often 60--90\%), which the provider can reclaim with short notice. Suitable for fault-tolerant batch work, which is a direct commercial application of the fault-tolerance ideas in this series.
+  \item[Enterprise agreements] Large customers negotiate multi-year commitments (``committed spend'') worth tens or hundreds of millions of dollars, with discounts and credits; spending on third-party software through the cloud's marketplace often counts toward the commitment.
+  \item[Serverless and per-request] Pay per function invocation, per query, per token: closely aligned with usage, but hard to forecast.
+\end{description}
+
+\section{Egress fees and lock-in}
+
+Cloud providers typically charge little or nothing to bring data in (ingress), but charge for data leaving their network (\term{egress}) to the internet or to another provider: historically around \$0.05--0.09 per gigabyte at list prices in major regions, far above the providers' marginal cost of bandwidth by most estimates. Critics, including Cloudflare in a widely read 2021 analysis, argued egress fees function as a lock-in mechanism: once your data is in one cloud, moving it out, or using another provider's services on it, is expensive.
+
+Other sources of lock-in include proprietary managed services (a DynamoDB application can't simply move to another cloud), identity and networking integrations, staff skills, committed-spend contracts, and, in Microsoft's case, software licensing terms that made its products costlier on rival clouds.
+
+Regulators took notice (\cref{ch:regulation}). The EU Data Act, applying from September 2025, requires cloud providers to remove obstacles to switching and to phase out switching charges, including egress fees for switching, entirely by January 2027. In early 2024, ahead of the Data Act, Google, AWS and Microsoft announced free egress for customers leaving their clouds, with conditions. The UK's CMA secured commitments from AWS and Microsoft on egress fees and interoperability in 2026.
+
+\begin{keyidea}[Switching costs are the market's friction]
+  Competition among cloud providers works best at the moment of choice, when a customer picks a provider. Afterwards, switching costs (technical, contractual and financial) give the incumbent pricing power. Much of cloud competition policy aims to lower these costs.
+\end{keyidea}
+
+\section{FinOps: managing the bill}
+
+Cloud bills are notoriously complex, with thousands of line items and prices varying by region, instance type and commitment. Industry surveys repeatedly report that organisations believe a significant fraction (often estimated at a quarter to a third) of their cloud spending is wasted on idle or oversized resources. The discipline of \term{FinOps} (cloud financial operations), with its own foundation under the Linux Foundation, emerged to manage it: tagging resources by team, showing engineers the cost of what they deploy, rightsizing instances, buying commitments, shutting down idle environments, and architecting for cost. AI workloads, with expensive GPUs and per-token pricing, added new urgency.
+
+\section{Repatriation}
+
+Some companies concluded the cloud was too expensive for their workloads and moved back to owned or colocated hardware. Well-publicised examples include Dropbox, which moved most storage off AWS around 2016 and reported savings of tens of millions of dollars, and 37signals (makers of Basecamp and HEY), which left AWS in 2022--2023 and reported multi-million-dollar annual savings. Analysts at the venture firm Andreessen Horowitz argued in 2021 (``The Cost of Cloud, a Trillion Dollar Paradox'') that cloud costs could depress the market value of mature software companies substantially.
+
+The counterarguments: repatriation suits steady, predictable workloads with in-house operational expertise; the cloud's value lies in elasticity, managed services, global reach and speed of development; and for most companies the cost of hiring the people to run infrastructure well exceeds the savings. The pattern observed in surveys is \emph{selective} repatriation (some workloads move back) rather than wholesale exit, and \emph{hybrid} architectures that combine cloud and owned infrastructure.
+
+\section{The economics of AI on the cloud}
+
+AI shifted the cloud's economics in several ways. GPU capacity was scarce in 2023--2025, giving providers pricing power and creating long-term reservation contracts. Training clusters require huge, contiguous, dedicated capacity, closer to leasing a factory than renting a utility. Inference revenue, priced per token, grew rapidly as applications and agents scaled, while per-token prices for a given capability fell steeply. Providers bet that AI services would become the next high-margin layer of the stack; whether that happens, or AI capacity becomes a commodity with thin margins, is one of the central questions for the industry's next decade.
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Cloud providers profit from utilisation via statistical multiplexing, scale, and higher-margin managed services.
+    \item Pricing spans on-demand, commitments, spot, enterprise agreements and per-request models.
+    \item Egress fees, proprietary services and licensing create lock-in; the EU Data Act phases out switching charges by 2027.
+    \item FinOps manages complex bills and widespread waste; repatriation is selective, not wholesale.
+    \item AI turned parts of the cloud into long-term capacity leasing and per-token utilities, with uncertain long-run margins.
+  \end{itemize}
+\end{summarybox}

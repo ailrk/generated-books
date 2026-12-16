@@ -1,0 +1,122 @@
+\chapter{A Practitioner's Guide}
+\label{ch:building}
+
+\epigraph{In theory there is no difference between theory and practice. In practice there is.}{Attributed to many}
+
+The previous chapters described the parts. This one is about putting them together into something that works for real users. It's organised around the decisions every team building with LLMs faces.
+
+\section{Start with the task, not the technology}
+
+The most common mistake is starting from ``we should use AI'' rather than from a concrete problem. Good first questions:
+\begin{itemize}
+  \item \textbf{What exactly should the system do?} Write down five to ten real examples of inputs and ideal outputs before writing any code.
+  \item \textbf{What does failure cost?} A wrong product recommendation is cheap; a wrong drug dosage or legal citation is not. The cost of errors determines how much verification and human review you need.
+  \item \textbf{How will you know it's working?} Decide how you'll measure quality before you build (\cref{ch:eval}).
+\end{itemize}
+
+\section{The ladder of techniques}
+
+There's a natural order in which to try techniques, from cheapest and fastest to most expensive:
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[st/.style={blk, minimum width=3.2cm, text width=3.0cm, font=\sffamily\scriptsize}]
+    \node[st, fill=greenbox] (a) at (0,0) {1. Prompting\\\emph{hours}};
+    \node[st, fill=greenbox] (b) at (1.2,1.0) {2. Few-shot examples\\\emph{hours}};
+    \node[st, fill=bluebox] (c) at (2.4,2.0) {3. Retrieval (RAG)\\\emph{days}};
+    \node[st, fill=bluebox] (d) at (3.6,3.0) {4. Tools / agents\\\emph{days--weeks}};
+    \node[st, fill=paperbox] (e) at (4.8,4.0) {5. Fine-tuning\\\emph{weeks}};
+    \node[st, fill=paperbox] (f) at (6.0,5.0) {6. Training your own\\\emph{months, \$\$\$}};
+  \end{tikzpicture}
+  \caption{The ladder of techniques: each rung costs more effort than the last. Climb only as far as you need.}
+\end{figure}
+
+\begin{description}[leftmargin=1.2em]
+  \item[Prompting] Clear instructions with context. Solves more problems than people expect.
+  \item[Examples] Add demonstrations of tricky cases.
+  \item[Retrieval] When the model needs knowledge it doesn't have: your documents, recent events.
+  \item[Tools and agents] When it needs to act, calculate exactly, or gather information over several steps.
+  \item[Fine-tuning] When you need a consistent style or format at scale, a narrow skill the model lacks, or a cheaper small model that matches a big one on your task.
+  \item[Training from scratch] Almost never justified outside large labs and very specialised domains.
+\end{description}
+
+\begin{pitfall}[``Fine-tuning will teach it our facts'']
+  Fine-tuning is good at teaching \emph{behaviour} (format, style, how to approach a task) and poor at reliably teaching new \emph{facts}. A model fine-tuned on your product manual may still hallucinate details. For knowledge, use retrieval; for behaviour, consider fine-tuning.
+\end{pitfall}
+
+\section{Choosing a model}
+
+Model choice is a trade-off among quality, speed, cost, context length, privacy and control.
+\begin{itemize}
+  \item \textbf{Frontier closed models} (through an API): the highest capability, minimal infrastructure, data leaves your systems under the provider's terms.
+  \item \textbf{Smaller, cheaper tiers} from the same providers: often good enough for classification, extraction and simple drafting, at a fraction of the cost and latency.
+  \item \textbf{Open-weight models}: can run on your own hardware or a cloud of your choice, can be fine-tuned freely, keep data in-house; you bear the engineering and hosting.
+\end{itemize}
+A common architecture uses several: a small, fast model for routing and simple requests, and a large one for the hard cases.
+
+\section{Estimating cost}
+
+\begin{worked}[A support assistant's monthly bill]
+  A customer-support assistant handles 50{,}000 conversations a month. Each conversation averages 6 turns; each turn sends about 3{,}000 input tokens (system prompt, retrieved documents and history) and gets 300 output tokens back. Suppose input costs \$3 and output \$15 per million tokens.
+  \begin{align*}
+    \text{input} &= 50{,}000\times6\times3{,}000 = 9\times10^{8} \text{ tokens} \to \$2{,}700,\\
+    \text{output} &= 50{,}000\times6\times300 = 9\times10^{7} \text{ tokens} \to \$1{,}350.
+  \end{align*}
+  About \$4{,}000 a month. Caching the shared system prompt and using a cheaper model for simple turns could plausibly halve it. Note that input dominates: long prompts, not long answers, are often the main cost.
+\end{worked}
+
+\section{Designing for failure}
+
+Every LLM system will sometimes be wrong. Design so that errors are caught, contained or cheap:
+\begin{itemize}
+  \item \textbf{Ground and cite}: answer from retrieved sources and show them, so users can check.
+  \item \textbf{Validate outputs}: check structured outputs against schemas, run generated code in a sandbox, verify numbers and identifiers against databases.
+  \item \textbf{Keep humans in the loop} for consequential actions: sending money, deleting data, medical or legal decisions.
+  \item \textbf{Make uncertainty visible}: let the model say it doesn't know, and route those cases to people.
+  \item \textbf{Limit permissions}: give agents only the access they need (\cref{ch:agents}).
+\end{itemize}
+
+\section{Evaluation as a development loop}
+
+Treat evaluation as part of development, not a final exam. A typical loop:
+\begin{enumerate}
+  \item Build a test set of real examples with expected outputs or grading rubrics, starting small (20--50) and growing.
+  \item Make a change: prompt, model, retrieval settings.
+  \item Run the full test set automatically and compare with the previous version.
+  \item Look at the failures by hand. They tell you what to fix next.
+  \item Add new failure cases from production to the test set.
+\end{enumerate}
+Teams that do this improve steadily; teams that adjust prompts by feel tend to fix one case and break two others.
+
+\section{Monitoring in production}
+
+Real users do unexpected things. In production, log inputs and outputs (with appropriate privacy protections), track quality signals such as user ratings, escalations and task completion, watch costs and latency, and sample conversations for review. Providers update models; re-run your evaluations when they do, because behaviour can shift.
+
+\section{Privacy, security and compliance}
+
+\begin{itemize}
+  \item Know where data goes and how providers may use it; enterprise agreements typically exclude your data from training.
+  \item Strip unnecessary personal data before sending it to a model.
+  \item Treat all content the model reads from outside (web pages, emails, uploaded files) as potentially hostile: prompt injection (\cref{ch:prompting}).
+  \item Check sector rules (health, finance, education) and regional law such as the EU AI Act for high-risk uses.
+\end{itemize}
+
+\begin{keyidea}
+  Successful LLM products are mostly good engineering around a model: clear task definition, the simplest technique that works, grounding, validation, evaluation loops and careful handling of failure. The model is the engine; the rest is the car.
+\end{keyidea}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Start from concrete examples, the cost of errors, and a way to measure quality.
+    \item Climb the ladder: prompting, examples, retrieval, tools, fine-tuning; rarely train from scratch.
+    \item Choose models by quality, cost, latency, privacy and control; mix sizes.
+    \item Input tokens often dominate cost; caching and routing help.
+    \item Design for failure, evaluate continuously, monitor in production, and guard against injection.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Redo the cost estimate if half of all turns can be handled by a model ten times cheaper.
+  \item For a system that drafts replies to legal enquiries, list three safeguards you would add, and why.
+  \item When would you choose an open-weight model running on your own servers over a frontier API?
+\end{exercises}

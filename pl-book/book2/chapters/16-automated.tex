@@ -1,0 +1,103 @@
+\chapter{Automated Verification and Static Analysis}
+\label{ch:auto}
+
+\epigraph{Beware of bugs in the above code; I have only proved it correct, not tried it.}{Donald Knuth, 1977}
+
+Interactive proof is powerful but laborious. This chapter covers techniques that verify or analyse programs \emph{automatically}: model checking, SAT and SMT solving, symbolic execution and abstract interpretation. Each makes its own trade-off against undecidability, which can't be avoided: be incomplete, be unsound, restrict to finite systems, or sometimes not terminate.
+
+\section{Transition systems and model checking}
+
+Model a system as a \term{transition system}: a set of states $S$, initial states $I\subseteq S$, and a transition relation $\to\ \subseteq S\times S$. A concurrent program's states are combinations of program counters and variable values; a protocol's states include messages in flight.
+
+\term{Safety properties} say ``nothing bad ever happens'' (no two processes in the critical section; no assertion fails). They are violated by a finite execution. \term{Liveness properties} say ``something good eventually happens'' (every request is answered). They are violated only by infinite executions. In LTL (\cref{ch:logic2}), mutual exclusion is $\mathbf{G}\lnot(\mathit{crit}_1\land\mathit{crit}_2)$; starvation freedom is $\mathbf{G}(\mathit{try}_1\to\mathbf{F}\,\mathit{crit}_1)$.
+
+\paragraph{Explicit-state model checking} explores the reachable states by graph search, checking each. Gerard Holzmann's SPIN (1980s--) and Lamport's TLC for TLA+ work this way. For LTL, the property's negation is converted to a B\"uchi automaton, and the model checker searches the product of system and automaton for an accepting cycle (Vardi and Wolper, 1986).
+
+\begin{worked}[A broken mutual-exclusion protocol]
+Two processes each run: \texttt{while true: wait until not flag[other]; flag[me] := true; critical; flag[me] := false}. Exploring interleavings: both see the other's flag false, both set their own flags, and both enter the critical section. The model checker reports this four-step counterexample. Fixing it (setting the flag \emph{before} checking) introduces deadlock, also found automatically. Peterson's algorithm (1981) fixes both, and a model checker verifies it in milliseconds.
+\end{worked}
+
+\paragraph{State explosion.} $n$ processes with $k$ local states have up to $k^n$ global states. Remedies:
+\begin{itemize}
+  \item \textbf{Symbolic model checking} (McMillan, 1992): represent sets of states as \term{binary decision diagrams} (Bryant, 1986), handling $10^{20}$ states and beyond for regular hardware.
+  \item \textbf{Bounded model checking} (Biere, Cimatti, Clarke and Zhu, 1999): unroll the transition relation $k$ times into a SAT formula, ``is there a bad execution of length $\le k$?''.
+  \item \textbf{Partial-order reduction}: don't explore interleavings of independent actions separately.
+  \item \textbf{Abstraction and CEGAR} (Clarke et al., 2000): check a coarse abstraction; if a counterexample is spurious, refine the abstraction using it and repeat. SLAM (Microsoft, 2001) used this to verify Windows drivers and became the Static Driver Verifier.
+  \item \textbf{IC3/PDR} (Bradley, 2011): incrementally build an inductive invariant from small lemmas. Now the leading hardware model-checking algorithm.
+\end{itemize}
+
+\section{SAT solving}
+
+SAT asks whether a propositional formula in conjunctive normal form has a satisfying assignment. Although NP-complete, it is solved efficiently in practice by \term{conflict-driven clause learning} (CDCL): guess a variable, propagate consequences (unit propagation), and on a contradiction, analyse the conflict to learn a new clause that prevents the same mistake, then backjump. GRASP (1996), Chaff (2001), MiniSat (2003) and their successors routinely solve industrial instances with millions of variables. Modern solvers can emit proofs of unsatisfiability (DRAT format) that small verified checkers validate, so ``no bug found'' results can be trusted.
+
+\section{SMT solving}
+
+Program verification needs more than booleans. \term{Satisfiability modulo theories} (SMT) decides formulas over theories such as linear integer and real arithmetic, bit-vectors (machine integers), arrays, uninterpreted functions, algebraic data types and strings. The standard architecture (DPLL($T$)) pairs a CDCL SAT solver, which handles the boolean structure, with theory solvers for conjunctions of theory literals; the Nelson--Oppen method (1979) combines theories. Z3 (de Moura and Bj{\o}rner, 2008), cvc5, Yices and Bitwuzla are leading solvers; SMT-LIB is the common input language:
+\begin{lstlisting}
+(declare-const x Int) (declare-const y Int)
+(assert (and (> x 0) (> y 0) (= (+ x y) 10) (= (* 2 x) (* 3 y))))
+(check-sat) (get-model)        ; sat: x = 6, y = 4
+\end{lstlisting}
+Quantifiers make SMT undecidable; solvers use heuristics like \term{E-matching} with trigger patterns, which is why verifiers sometimes time out unpredictably.
+
+\section{Symbolic execution}
+
+\term{Symbolic execution} (King, 1976) runs a program on symbolic inputs. Each path accumulates a \term{path condition}, a formula over the inputs that must hold for that path to be taken. At each branch, a solver checks whether each side is feasible. Reaching an assertion failure with a satisfiable path condition gives a concrete crashing input.
+
+\term{Concolic} testing (DART, Godefroid, Klarlund and Sen, 2005; CUTE; KLEE, Cadar, Dunbar and Engler, 2008) mixes concrete and symbolic execution to handle code the solver can't model. Microsoft's SAGE found many security bugs in Windows file parsers this way. Symbolic execution suffers from \term{path explosion}, since loops create unboundedly many paths, so it is mostly used for bug finding. Coverage-guided \term{fuzzing} (AFL, libFuzzer) is a cheaper, unsound cousin that has found tens of thousands of bugs; hybrid fuzzers use symbolic execution to get past hard branches.
+
+\section{Abstract interpretation}
+
+\term{Abstract interpretation} (Cousot and Cousot, 1977) is the general theory of sound static analysis. Instead of running a program on concrete values, run it on \term{abstract values} that represent sets of concrete values.
+
+\paragraph{Abstract domains.} The \term{sign domain} $\{\bot, -, 0, +, \top\}$ tracks only signs; $+ \hat{\times} - = -$, but $+ \hat{+} - = \top$ (unknown). The \term{interval domain} tracks $[l, u]$ bounds. Relational domains such as \term{octagons} ($\pm x\pm y\le c$; Min\'e, 2001) and \term{polyhedra} (Cousot and Halbwachs, 1978) track relationships between variables, at higher cost.
+
+\paragraph{Galois connections.} Concrete sets of values and abstract values are linked by an \term{abstraction} function $\alpha$ and a \term{concretisation} $\gamma$ with $\alpha(C)\sqsubseteq A \iff C\subseteq\gamma(A)$. Each abstract operation must over-approximate the concrete one: $\gamma(\hat f(A))\supseteq f(\gamma(A))$. Then the analysis is \term{sound}: every concrete behaviour is covered by the abstract result.
+
+\paragraph{Fixed points and widening.} Loops require computing fixed points in the abstract domain. Intervals have infinite ascending chains ($[0,0]\sqsubseteq[0,1]\sqsubseteq[0,2]\cdots$), so analysis might not terminate. \term{Widening} jumps ahead: after seeing $[0,0]$ then $[0,1]$, widen to $[0,+\infty]$. Then \term{narrowing} recovers some precision using the loop condition.
+
+\begin{worked}[Interval analysis of a loop]
+\begin{lstlisting}
+i := 0; while i < 100 do i := i + 1
+\end{lstlisting}
+At the loop head: first $[0,0]$; after one iteration the join gives $[0,1]$; widening gives $[0,+\infty]$. Inside the loop, the condition refines to $[0,99]$; after the increment, $[1,100]$; join with entry gives $[0,100]$, so narrowing yields $[0,100]$ at the head. At exit, $i \ge 100$ meets $[0,100]$ to give $i = 100$. With this information an analyser can prove that an array access $a[i]$ inside the loop, for an array of size 100, is in bounds.
+\end{worked}
+
+Astr\'ee (Cousot, Cousot, Feret, Mauborgne, Min\'e, Monniaux, Rival; 2003--) used carefully designed domains to prove the absence of run-time errors in hundreds of thousands of lines of Airbus fly-by-wire C code with zero false alarms. Frama-C's Eva, Polyspace, IKOS (NASA) and Mopsa are other sound abstract interpreters.
+
+\section{Dataflow analysis and Datalog}
+
+Compilers have long used \term{dataflow analysis} (Kildall, 1973): liveness, reaching definitions, available expressions, constant propagation. These are abstract interpretations on finite lattices over the control-flow graph, solved by iterating to a fixed point.
+
+Pointer and call-graph analyses for large programs are often written in \term{Datalog}, logic programming without function symbols, which always terminates. Doop (Smaragdakis and Bravenboer) expresses Java points-to analyses in a few hundred Datalog rules; Souffl\'e compiles Datalog to fast parallel C++; GitHub's CodeQL (from Semmle, a spinout of Oxford's de Moor group) lets security engineers query code as a database.
+
+\section{The soundness trade-off in practice}
+
+Industrial tools choose their spot:
+\begin{itemize}
+  \item \textbf{Sound verifiers} (Astr\'ee, seL4's proofs, Dafny) never miss a bug in their scope but need effort or produce false alarms.
+  \item \textbf{Bug finders} (Coverity, Infer's later modes, Clang Static Analyzer, ErrorProne) deliberately accept missed bugs to keep false positives low. Bessey et al.'s ``A Few Billion Lines of Code Later'' (2010) describes the practical lessons from Coverity: developers don't trust a tool that is wrong too often, regardless of theory.
+  \item \textbf{Soundiness} (Livshits et al., 2015): many ``sound'' analyses are sound except for features like reflection, \texttt{eval} or native code, which they ignore. Making this explicit is better than pretending.
+\end{itemize}
+
+\begin{keyidea}
+  Rice's theorem forces every automatic analysis to give up something: completeness (false alarms), soundness (missed bugs), generality (finite models only) or full automation (human-supplied invariants). Each family of tools in this chapter makes a different choice, and the right one depends on the cost of a missed bug versus the cost of a false alarm.
+\end{keyidea}
+
+\begin{summarybox}
+\begin{itemize}
+  \item Model checking explores state spaces exhaustively; symbolic, bounded, abstraction-refinement and IC3 methods fight state explosion.
+  \item CDCL SAT solvers and DPLL($T$) SMT solvers are the engines of modern verification.
+  \item Symbolic and concolic execution find inputs that reach bugs; fuzzing is a cheaper cousin.
+  \item Abstract interpretation computes sound over-approximations with domains, Galois connections and widening.
+  \item Dataflow analysis and Datalog scale to large codebases; industry favours low false-positive rates.
+\end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Write a transition system for a traffic light and state in LTL that green and red are never on together, and that red is always eventually followed by green.
+  \item Encode ``$x$ and $y$ are 8-bit unsigned integers, $x + y < x$'' for an SMT solver. Is it satisfiable? What bug does this capture?
+  \item Run the sign analysis on \texttt{x := -3; y := x * x; z := y - 5}. What is lost?
+  \item Why does widening guarantee termination? Give a widening operator for intervals.
+  \item Find the path conditions for all paths of \texttt{if x > 10 then (if x * 2 < 15 then fail)}. Which paths are feasible?
+\end{exercises}

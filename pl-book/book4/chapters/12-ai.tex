@@ -1,0 +1,71 @@
+\chapter{Programming Languages in the Age of AI}
+\label{ch:ai}
+
+\epigraph{The hottest new programming language is English.}{Andrej Karpathy, 2023}
+
+Large language models that write code are the biggest change to programming practice since high-level languages. This chapter examines what has changed, what the evidence says about productivity, how AI affects which languages are used and how they're designed, the legal and labour questions, and why AI may make programming language theory more important rather than less.
+
+\section{A short history}
+
+Program synthesis is an old dream (Book~III covers its research history). The neural turn began with models of code's statistical regularity (``On the Naturalness of Software'', Hindle et al., 2012). OpenAI's Codex (2021) powered GitHub Copilot, released in preview in June 2021 and generally in 2022. ChatGPT (November 2022) made conversational code generation mainstream. From 2023 onwards, IDE-integrated assistants, AI-native editors, and agentic systems that plan, edit multiple files, run tests and iterate became widespread. By 2025, surveys such as Stack Overflow's reported that a large majority of developers used or planned to use AI tools, though trust in their output remained limited.
+
+\section{Productivity: what the evidence says}
+
+Evidence on productivity is mixed and depends heavily on the task:
+\begin{itemize}
+  \item A controlled experiment by GitHub researchers (Peng et al., 2023) found developers with Copilot completed a well-specified task (an HTTP server in JavaScript) about 55\% faster.
+  \item Field experiments at large companies (e.g.\ Cui et al., 2024, across Microsoft, Accenture and another firm) reported increases in completed tasks of roughly a quarter, with larger gains for less experienced developers.
+  \item A randomised controlled trial by METR (2025) with experienced open-source developers working on their own large, mature repositories found that AI tools made them about 19\% \emph{slower} on average, even though the developers believed they had been sped up by about 20\%.
+  \item Studies of code quality raise concerns about increased code churn, duplicated code and security weaknesses in generated code, though results vary with tools and practices.
+\end{itemize}
+The pattern: AI helps most with well-specified, self-contained, boilerplate-heavy tasks and with unfamiliar languages or libraries; it helps less, or hurts, with deep work in large, complex codebases where context and judgement dominate. Capabilities have improved rapidly, so measurements age quickly.
+
+\section{Effects on languages}
+
+\paragraph{Popularity and training data.} Models write best in languages abundant in their training data (Python, JavaScript/TypeScript, Java), which strengthens incumbents' network effects (\cref{ch:economics}). New languages face a new barrier: little training data means weak AI support, which discourages adoption.
+
+\paragraph{The return of types.} At the same time, types help AI. Type checkers catch model errors immediately and give precise feedback that agents use to repair code; type signatures communicate intent to models. GitHub's 2025 Octoverse report put TypeScript at the top of its rankings by contributors, and attributed part of the shift to AI-assisted development favouring typed languages. Rust's strict compiler, often a barrier for humans, gives models detailed error messages to iterate on.
+
+\paragraph{Natural language as a programming language?} Karpathy's quip captures a real shift: prompts are programs of a sort. But natural language is ambiguous, and the precise, checkable artefact remains code. ``Vibe coding'' (accepting generated code without reading it, a term popularised by Karpathy in 2025) works for prototypes and throwaway scripts; for systems that matter, someone must understand and check what was produced.
+
+\paragraph{Languages and frameworks for AI.} New DSLs and libraries structure interactions with models (DSPy for declarative prompting pipelines, LMQL, constrained-generation libraries), and protocols standardise how models call tools. Programming languages for ML itself (Python with PyTorch and JAX, Triton, Mojo) are a major area of language innovation.
+
+\section{Verification as the bottleneck}
+
+If generating code becomes cheap, checking it becomes the bottleneck. This is the strongest connection between AI and PL theory:
+\begin{itemize}
+  \item \textbf{Types and tests} as automatic filters on generated code.
+  \item \textbf{Static analysis} applied to AI output at scale.
+  \item \textbf{Verified code generation}: models produce code with specifications and proofs in Dafny, Verus, F* or Lean, and a verifier accepts or rejects them. The verifier, not the model, is trusted.
+  \item \textbf{AI for mathematics}: systems combining language models with the Lean proof assistant reached International Mathematical Olympiad medal-level performance in 2024--25, with every proof machine-checked. Mathematicians including Terence Tao have promoted Lean-based collaborations where AI and humans contribute proofs that the kernel checks.
+  \item \textbf{Specification as the human task}: if machines write code and proofs, humans must say what should be true. Writing and validating specifications becomes central.
+\end{itemize}
+Several companies and research groups now explicitly pursue ``verified AI-generated code''; DARPA programmes (e.g.\ on AI for math and on translation to Rust) fund related work.
+
+\section{Legal and ethical questions}
+
+\begin{itemize}
+  \item \textbf{Copyright and licences}: models are trained on public code, much of it under licences requiring attribution or reciprocal sharing. \emph{Doe v.\ GitHub} (filed November 2022) challenged Copilot on these grounds; most claims were dismissed by 2024, with some contract claims proceeding. Broader litigation over AI training continues in many jurisdictions.
+  \item \textbf{Security}: generated code may contain vulnerabilities; models can be manipulated through prompt injection; packages hallucinated by models (``slopsquatting'') can be registered by attackers.
+  \item \textbf{Accountability}: when AI-written code fails, who is responsible? Emerging liability regimes (\cref{ch:law}) apply to the product, regardless of how it was written.
+  \item \textbf{Knowledge commons}: traffic and new questions on Stack Overflow fell sharply after 2022, raising concerns about the public knowledge that trained the models in the first place.
+\end{itemize}
+
+\section{Work and education}
+
+Effects on employment are contested. Entry-level hiring fell in 2023--25, and some firms cited AI; others attribute the decline mainly to macroeconomics and post-pandemic correction. Historically, higher-level languages increased the demand for programmers by making software cheaper to produce (a version of the Jevons paradox); whether AI does the same is the central question. Education is adjusting: assignments must assume AI access, and many educators emphasise reading, specifying, testing and debugging code, along with the conceptual understanding that lets one judge generated code (\cref{ch:labour}).
+
+\begin{keyidea}
+  AI makes code cheap to produce but no easier to trust. The value of precise languages, strong types, good error messages, specifications and verification rises accordingly. The theory in Books~I--III is the toolkit for checking what machines write.
+\end{keyidea}
+
+\begin{summarybox}
+\begin{itemize}
+  \item AI coding tools went from Copilot (2021) to autonomous agents within a few years and are now widely used.
+  \item Productivity evidence is mixed: large gains on well-specified tasks, possible losses for experts in complex codebases.
+  \item AI strengthens popular languages' network effects but favours typed languages and good compilers.
+  \item Verification becomes the bottleneck; verified generation and AI theorem proving are advancing rapidly.
+  \item Copyright, security, accountability and the knowledge commons are open issues.
+  \item Effects on jobs are debated; the skills of specifying and checking code gain value.
+\end{itemize}
+\end{summarybox}

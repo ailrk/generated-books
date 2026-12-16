@@ -1,0 +1,54 @@
+\chapter{Other Ways to Compute}
+\label{ch:frontiers}
+
+\epigraph{Nature isn't classical, dammit, and if you want to make a simulation of nature, you'd better make it quantum mechanical.}{Richard Feynman, 1981}
+
+The digital, electronic, silicon CMOS computer is so dominant that it's easy to forget it is only one way to compute. The Church--Turing thesis says no physical computer can compute functions a Turing machine can't. It says nothing about speed, energy or size. This chapter surveys the alternatives: some old, some exotic, some already in products, and one, the quantum computer, that might genuinely change which problems are tractable.
+
+\section{Analog computing, then and now}
+
+An \term{analog computer} represents numbers by continuous physical quantities, such as voltages, shaft angles, or water levels, and computes by letting physics do the work. Wire a capacitor and an amplifier together and the voltage across the capacitor \emph{integrates} its input over time: you've solved a differential equation instantaneously, with no steps. From Lord Kelvin's tide-predicting machines (1870s) through Vannevar Bush's mechanical differential analyser (1931) to the electronic analog computers that designed aircraft and simulated reactors in the 1950s and 60s, analog machines were the fastest way to solve many engineering problems. They lost to digital because of the noise problem of \cref{ch:information}: their precision is limited to a few digits and errors accumulate.
+
+Analog is back for one niche: neural networks, which tolerate imprecision. In \term{in-memory computing}, a grid of memory cells stores a matrix of network weights as conductances; apply input voltages to the rows, and by Ohm's and Kirchhoff's laws the currents summing in each column are exactly the matrix--vector product, computed in one step without moving any weights. Several companies and research labs have built such chips, trading accuracy for large gains in energy efficiency.
+
+\section{Neuromorphic computing}
+
+The human brain runs on about 20 watts, roughly a dim light bulb, and does things that data centres drawing megawatts still struggle with. \term{Neuromorphic} chips try to borrow its tricks: many simple ``neurons'' communicating by brief spikes, computing only when something changes, with memory and processing intermingled rather than separated. Carver Mead coined the term in the late 1980s. IBM's TrueNorth (2014) and Intel's Loihi chips (2017 onward) are prominent examples. So far neuromorphic hardware has found niches, such as event-driven vision sensors and low-power signal processing, but not a killer application; the deep-learning revolution happened on conventional GPUs running a very un-brain-like algorithm.
+
+\section{Quantum computing}
+
+A classical bit is 0 or 1. A \term{qubit} can be in a \emph{superposition}, a combination of 0 and 1 described by two complex numbers called amplitudes. A collection of $n$ qubits can be in a superposition of all $2^n$ bit-strings at once, with an amplitude for each. Operations on qubits change all those amplitudes simultaneously, and measuring the qubits at the end gives one bit-string at random, with probabilities set by the amplitudes.
+
+\begin{pitfall}[Quantum computers don't try every answer at once]
+  It's often said that quantum computers are fast because they ``try all answers in parallel''. If that were true, you could solve any search problem instantly. In reality, measuring gives you just one random outcome, which is usually useless. The art of quantum algorithms is to choreograph \term{interference}, so that amplitudes for wrong answers cancel out and amplitudes for right answers reinforce, before you measure. Only problems with special structure allow this.
+\end{pitfall}
+
+Two algorithms made the field famous. In 1994 Peter Shor showed that a quantum computer could factor large numbers in polynomial time, which would break the RSA and elliptic-curve cryptography that secures the internet. In 1996 Lov Grover showed that a quantum computer could search an unstructured list of $N$ items in about $\sqrt{N}$ steps instead of $N$, a quadratic but not exponential speedup. Perhaps the most valuable application, as Feynman foresaw, is simulating quantum systems themselves, such as molecules and materials for chemistry and drug design, which are exponentially hard for classical computers.
+
+The obstacle is fragility. Qubits are disturbed by the tiniest interaction with their surroundings (\term{decoherence}), so today's machines make errors far too often to run Shor's algorithm at a useful scale. The remedy is \term{quantum error correction}: encode one reliable ``logical'' qubit in many physical qubits, continuously checked. In late 2024 Google reported that its Willow chip had crossed a key milestone, with errors \emph{falling} as the code grew larger. Estimates for breaking 2048-bit RSA have fallen from billions of physical qubits to around a million, but the largest machines in 2026 have physical qubits in the hundreds to low thousands. In anticipation, standards bodies published \term{post-quantum cryptography} standards in 2024, based on problems believed hard even for quantum computers, and migration has begun.
+
+\begin{industry}[Many ways to build a qubit]
+  There is no consensus on what a qubit should be made of. Google and IBM use superconducting circuits cooled to about 0.01 degrees above absolute zero in dilution refrigerators. Quantinuum and IonQ trap individual charged atoms in electromagnetic fields and manipulate them with lasers. QuEra, Atom Computing and Pasqal hold neutral atoms in arrays of laser ``tweezers''. PsiQuantum and Xanadu use photons. Microsoft pursues ``topological'' qubits, which would be intrinsically protected from errors but have proved extraordinarily hard to demonstrate. Billions of dollars of public and private money are riding on which approach scales first.
+\end{industry}
+
+\section{Light, molecules and stranger things}
+
+\term{Optical computing} uses light instead of electrons. Light is fast and different colours don't interfere, so it's already the medium for moving data between data-centre servers and, increasingly, between chips (``co-packaged optics''). Doing the computation itself optically is harder, because photons don't easily interact with one another, but optical matrix multiplication for neural networks is an active research and startup area.
+
+\term{DNA computing} began in 1994 when Leonard Adleman solved a tiny instance of a hard graph problem using strands of DNA in a test tube; trillions of molecules reacting at once gave massive parallelism. It proved impractical for general computing, but DNA is a superb storage medium: a gram could hold on the order of hundreds of petabytes, stable for thousands of years if kept cool and dry.
+
+Other ideas include \term{reversible computing}, which avoids Landauer's erasure cost by never throwing information away; \term{spintronics}, which stores and processes information in the magnetic spin of electrons; \term{memristors}, circuit elements whose resistance remembers past current; and \term{Ising machines} and \term{quantum annealers} that find low-energy states of physical systems to solve optimisation problems.
+
+\begin{keyidea}
+  No alternative computer can compute anything a Turing machine can't, but different physics gives different costs. Analog and neuromorphic designs trade precision for energy efficiency; optics excels at moving data; quantum computers could solve certain structured problems (factoring, quantum simulation) exponentially faster, if error correction can be made to work at scale.
+\end{keyidea}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Analog computers solve equations with physics; their imprecision suits neural networks, reviving them in in-memory computing.
+    \item Neuromorphic chips mimic spiking neurons for low-power, event-driven computing.
+    \item Quantum computers exploit superposition and interference; Shor's algorithm threatens current cryptography, prompting post-quantum standards.
+    \item Quantum error correction is the central engineering challenge; many competing qubit technologies exist.
+    \item Optical, DNA, reversible and other approaches each target specific advantages.
+  \end{itemize}
+\end{summarybox}

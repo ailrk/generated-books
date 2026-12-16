@@ -1,0 +1,60 @@
+\chapter{Notation}
+\label{app:notation}
+
+\section*{Asymptotics and sets}
+\begin{tabular}{p{3.6cm}p{8.2cm}}
+  $\Oh(f),\Omega(f),\Theta(f)$ & upper, lower and tight asymptotic bounds \\
+  $o(f),\omega(f)$ & strictly smaller/larger growth \\
+  $\tilde\Oh(f)$ & $\Oh(f\,\polylog f)$ \\
+  $\poly(n)$, $\polylog(n)$ & $n^{\Oh(1)}$, $(\log n)^{\Oh(1)}$ \\
+  $\bits^n$, $\bits^*$ & bit strings of length $n$; all finite bit strings \\
+  $[n]$ & $\{1,\ldots,n\}$ \\
+  $\F_q$ & finite field with $q$ elements \\
+  $\mathrm{negl}(\lambda)$ & function smaller than every inverse polynomial in $\lambda$ \\
+\end{tabular}
+
+\section*{Computability}
+\begin{tabular}{p{3.6cm}p{8.2cm}}
+  $\varphi_e$, $W_e$ & $e$-th partial computable function; its domain \\
+  $\varphi_e(x)\downarrow$ & computation halts \\
+  $K$, $\emptyset'$ & halting set; Turing jump of $\emptyset$ \\
+  $\le_m,\le_T$ & many-one and Turing reducibility \\
+  $\Sigma_n,\Pi_n,\Delta_n$ & levels of the arithmetical hierarchy \\
+  $K(x)$ & Kolmogorov complexity \\
+\end{tabular}
+
+\section*{Complexity classes}
+\begin{tabular}{p{3.6cm}p{8.2cm}}
+  $\cc{L},\cc{NL}$ & deterministic/nondeterministic log space \\
+  $\cc{P},\cc{NP},\cc{coNP}$ & polynomial time; nondeterministic; complements \\
+  $\Sigma_k^p,\Pi_k^p,\cc{PH}$ & polynomial hierarchy \\
+  $\cc{PSPACE},\cc{EXP},\cc{NEXP}$ & polynomial space; exponential time; nondeterministic \\
+  $\cc{BPP},\cc{RP},\cc{ZPP},\cc{PP}$ & randomised classes \\
+  $\#\cc{P}$, $\oplus\cc{P}$ & counting, parity \\
+  $\cc{P/poly}$ & polynomial-size circuits \\
+  $\cc{NC}^i,\cc{AC}^0,\cc{ACC}^0,\cc{TC}^0$ & circuit classes \\
+  $\cc{IP},\cc{AM},\cc{MIP},\cc{MIP}^*$ & interactive proof classes \\
+  $\cc{PCP}(r,q)$ & probabilistically checkable proofs \\
+  $\cc{BQP},\cc{QMA}$ & quantum polynomial time; quantum Merlin--Arthur \\
+  $\cc{VP},\cc{VNP}$ & Valiant's algebraic classes \\
+\end{tabular}
+
+\section*{Physics and hardware}
+\begin{tabular}{p{3.6cm}p{8.2cm}}
+  $\kB$, $T$, $q$ & Boltzmann constant, temperature, electron charge \\
+  $\kB T\ln 2$ & Landauer bound per erased bit \\
+  $\Vdd$, $\Vth$ & supply and threshold voltages \\
+  $SS$ & subthreshold swing (mV/decade) \\
+  $C_{ox}$, $t_{ox}$, EOT & oxide capacitance, thickness, equivalent oxide thickness \\
+  $\lambda$, NA, $k_1$ & wavelength, numerical aperture, lithography process factor \\
+  $D_0$ & defect density \\
+  $I$ (roofline) & arithmetic intensity (operations per byte) \\
+\end{tabular}
+
+\section*{Quantum}
+\begin{tabular}{p{3.6cm}p{8.2cm}}
+  $\ket\psi$, $\bra\psi$, $\braket{\phi}{\psi}$ & Dirac notation \\
+  $X,Y,Z,H,S,T$ & Pauli, Hadamard, phase and $\pi/8$ gates \\
+  $[[n,k,d]]$ & quantum code parameters \\
+  $p_{th}$, $p_L$ & threshold; logical error rate \\
+\end{tabular}

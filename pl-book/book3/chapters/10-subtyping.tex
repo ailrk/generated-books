@@ -1,0 +1,67 @@
+\chapter{Subtyping, Recursive Types and Objects}
+\label{ch:subtyping3}
+
+\epigraph{Inheritance is not subtyping.}{William Cook, Walter Hill and Peter Canning, 1990}
+
+This chapter covers the metatheory of subtyping: algorithmic subtyping and its decidability, bounded quantification and the undecidability of F$_{<:}$, recursive types and coinductive subtyping, object calculi, and the DOT calculus underlying Scala. It ends with the semantics of subtyping by coercions and by intersection types.
+
+\section{Declarative versus algorithmic subtyping}
+
+Declarative subtyping includes reflexivity, transitivity and subsumption. These rules are not syntax-directed: transitivity has a middle type that must be guessed, and subsumption applies anywhere. An algorithmic system eliminates them:
+\begin{enumerate}
+  \item Prove that transitivity is \term{admissible} in the system without it (a cut-elimination argument, \cref{ch:prooftheory}).
+  \item Replace subsumption by checking subtyping at application sites: $\Gamma\vdash e_1\Rightarrow\tau_1\to\tau_2$, $\Gamma\vdash e_2\Rightarrow\sigma$, $\sigma<:\tau_1$.
+  \item Prove the algorithmic system sound and complete, and that it computes \term{minimal types}.
+\end{enumerate}
+With subtyping, \texttt{if} needs a \term{join}: the least upper bound of the branch types. Joins may not exist (e.g.\ with bounded quantification) or may be expensive (with intersections and unions).
+
+\section{F$_{<:}$ and its undecidability}
+
+F$_{<:}$ combines System F with subtyping via bounded quantification $\forall\alpha<:\tau.\sigma$. The \term{kernel} rule for comparing quantifiers requires equal bounds; the \term{full} rule allows contravariant bounds:
+\[
+  \inferrule{\Gamma\vdash\tau_2<:\tau_1 \\ \Gamma,\alpha<:\tau_2\vdash\sigma_1<:\sigma_2}{\Gamma\vdash\forall\alpha<:\tau_1.\sigma_1<:\forall\alpha<:\tau_2.\sigma_2}
+\]
+\begin{theorem}[Pierce, 1992]
+  Subtyping in full F$_{<:}$ is undecidable.
+\end{theorem}
+The proof encodes two-counter machines, building on Ghelli's discovery of a non-terminating input to the natural algorithm. The key is that the contravariant bound comparison changes the context in which the bodies are compared, allowing ``rebounding''. Kernel F$_{<:}$ is decidable. F$_{<:}$ was the subject of the POPLmark challenge (2005).
+
+\section{Recursive types and coinductive subtyping}
+
+With equi-recursive types, $\mu\alpha.\tau$ equals its unfolding, so types denote possibly infinite trees. Subtyping is defined coinductively on trees (\cref{ch:coind}). Amadio and Cardelli (1991, 1993) gave the first algorithm; Brandt and Henglein (1997) gave an elegant coinductive axiomatisation, with a rule that allows using the goal as an assumption under a constructor (a guarded form of coinduction):
+\[
+  \inferrule{\Sigma, (\tau_1\to\tau_2 <: \sigma_1\to\sigma_2)\vdash\sigma_1<:\tau_1 \\ \Sigma,(\tau_1\to\tau_2<:\sigma_1\to\sigma_2)\vdash\tau_2<:\sigma_2}{\Sigma\vdash\tau_1\to\tau_2<:\sigma_1\to\sigma_2}
+\]
+Subtyping of equi-recursive types is decidable in $O(n^2)$ via automata. Iso-recursive subtyping uses the \term{Amber rule} ($\mu\alpha.\tau<:\mu\beta.\sigma$ if $\alpha<:\beta\vdash\tau<:\sigma$), whose metatheory was clarified only recently (Zhou, Oliveira, Zhao, 2020--22), with a simpler ``nominal unfolding'' characterisation.
+
+\section{Object calculi}
+
+Abadi and Cardelli's \emph{A Theory of Objects} (1996) takes objects as primitive: $[l_i = \varsigma(x_i)b_i]$ is an object whose methods bind \emph{self} $x_i$. Method invocation $o.l$ substitutes $o$ for self; method update $o.l\Leftarrow\varsigma(x)b$ replaces a method, so classes and inheritance can be encoded. Typing objects with self requires recursive types (``$\mathit{Self}$ types''), and with subtyping leads to the classic binary-methods problem (Bruce, Cardelli, Castagna, Leavens and Pierce, 1995). Encodings of objects into typed lambda calculi (Pierce and Turner's existential encoding, 1994; Bruce's, Abadi--Cardelli--Viswanathan's) explain objects as existential packages of hidden state and methods.
+
+\paragraph{Featherweight Java and friends.} Igarashi, Pierce and Wadler's FJ (1999) captured nominal class-based typing; Featherweight Generic Java modelled GJ; later calculi covered wildcards (Cameron, Drossopoulou and Ernst, 2008; Tate, Leung and Lerner's ``Taming Wildcards'', 2011, showing subtyping with Java wildcards is undecidable in general, later confirmed by Grigore's Turing-completeness result in 2017).
+
+\section{DOT and Scala}
+
+Scala combines objects, ML-style modules and path-dependent types: \texttt{x.T} is the type member \texttt{T} of object \texttt{x}. The \term{Dependent Object Types} calculus (Amin, Moors and Odersky, 2012; Amin, Gr\"utter, Odersky, Rompf and Stucki, 2016) is its core: types include type members with lower and upper bounds $\{A : S..U\}$, intersections, recursive self types $\mu(x{:}T)$, and path types $x.A$.
+
+The soundness proof was hard: \term{bad bounds} (a type member with $S..U$ where $S\not<:U$) make subtyping inconsistent in an inconsistent context (any type is a subtype of any other), but such contexts can't be realised by actual values. The proof therefore had to separate typing in arbitrary contexts from typing in contexts corresponding to runtime environments. Rompf and Amin (2016) also showed that both Java and Scala were unsound through null. Semantic proofs of DOT via logical relations in Iris (Giarrusso, Stefanesco, Timany, Birkedal, Krebbers, 2020) give a more modular account.
+
+\section{Semantics of subtyping}
+
+\paragraph{Subset interpretation.} In set-based models, $S<:T$ means $\sem{S}\subseteq\sem{T}$. This works for records with width subtyping under some models, but not when values are represented differently ($\Int$ vs.\ \texttt{Float}).
+
+\paragraph{Coercion interpretation.} Each derivation of $S<:T$ denotes a \term{coercion} function $\sem{S}\to\sem{T}$, and subsumption inserts it (Breazu-Tannen, Coquand, Gunter and Scedrov, 1991). Then \term{coherence} must be proved: different derivations of the same judgement give the same coercion. Coercions also explain implementation strategies (boxing, record re-layout).
+
+\paragraph{Intersection and union types.} Intersection types $A\land B$ (Coppo, Dezani-Ciancaglini, Sall\'e, Pottinger, 1978--80) give a type system in which typability characterises strong normalisation exactly; they yield filter models of the lambda calculus. In programming, intersection and union types underpin TypeScript, Ceylon, Scala 3 and Flow. \term{Semantic subtyping} (Frisch, Castagna and Benzaken, 2008; CDuce) defines subtyping set-theoretically for a rich language with unions, intersections and negation, decidable via a careful model construction; it now underpins the type system for Elixir (Castagna, Duboc and Valim, 2023--).
+
+\begin{keyidea}
+  Subtyping is easy to add and hard to get right: transitivity must be shown admissible, bounded quantification becomes undecidable, recursive types need coinduction, and interactions with null, mutation or path-dependent types have repeatedly broken soundness in real languages.
+\end{keyidea}
+
+\begin{exercises}
+  \item Prove transitivity admissible for the algorithmic subtyping of STLC with records and functions.
+  \item Show that joins don't always exist in F$_{<:}$.
+  \item Using the Brandt--Henglein rules, prove $\mu\alpha.\,\Int\to\alpha <: \mu\beta.\,\Int\to\beta$ and $\mu\alpha.\,\top\to\alpha<:\mu\beta.\,\Int\to\beta$.
+  \item Encode a class with a method calling another method through self in Abadi--Cardelli's $\varsigma$-calculus; show how overriding affects it.
+  \item Explain why bad bounds don't break DOT's soundness at runtime.
+\end{exercises}

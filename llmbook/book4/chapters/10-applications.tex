@@ -1,0 +1,67 @@
+\chapter{The Application Layer}
+\label{ch:applayer}
+
+\epigraph{AI is whatever hasn't been done yet.}{Tesler's theorem}
+
+\section{How AI is sold}
+
+Model capabilities reach customers through a few business models:
+
+\begin{itemize}
+  \item \textbf{Consumer subscriptions.} A free tier with limits, plus paid plans (typically about \$20 a month, with premium tiers of \$100--200 or more for heavy users). ChatGPT dominates consumer usage, with Google's Gemini, Anthropic's Claude, Meta AI, xAI's Grok and Chinese apps such as Doubao and DeepSeek as major competitors.
+  \item \textbf{API access.} Developers pay per token to call models from their own software. Prices are quoted per million tokens, separately for input (text the model reads) and output (text it writes), with output costing several times more.
+  \item \textbf{Enterprise licences.} Per-seat or usage-based contracts that add security, data-privacy guarantees, administration and integration with company systems.
+  \item \textbf{Bundling.} AI features built into products people already pay for (Microsoft 365, Google Workspace, Adobe, Salesforce, Notion), sometimes with a price increase, sometimes as an add-on.
+  \item \textbf{Advertising.} Experiments with ads and sponsored results inside AI assistants began in 2025--2026, raising questions about whether advertising incentives will distort the advice assistants give.
+\end{itemize}
+
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[m/.style={blk, minimum width=2.1cm, font=\sffamily\scriptsize}]
+    \node[blk, fill=greenbox, minimum width=2.0cm, minimum height=1cm, font=\sffamily\small\bfseries] (core) at (0,0) {model};
+    \foreach \a/\t/\c in {90/{consumer\\subscriptions}/accent2!20, 18/{API\\(per token)}/paperbox, -54/{enterprise\\licences}/bluebox, -126/{bundled in\\existing software}/paperbox, 162/{advertising\\(emerging)}/accent!15} {
+      \node[m, fill=\c, align=center] (n\a) at (\a:2.8) {\t};
+      \draw[arr, ink!50] (core) -- (n\a);
+    }
+  \end{tikzpicture}
+  \caption{The main ways model capability is turned into revenue.}
+\end{figure}
+\section{Coding: the first killer app}
+
+The clearest commercial success has been software development. GitHub Copilot (2021) introduced AI code completion to millions of developers. Then came AI-first editors such as Cursor, whose maker, Anysphere, was valued at around \$29 billion in late 2025, and command-line \emph{coding agents} that read a codebase, make changes across many files, run tests and fix their own errors: Anthropic's Claude Code, OpenAI's Codex, Google's offerings and many others.
+
+Coding suits AI unusually well. Code is abundant in training data, results can be checked automatically (does it compile, do the tests pass?), developers adopt tools quickly, and the value of saved engineering time is easy to measure. By 2026 coding tools were among the largest single sources of revenue for the frontier labs, and a large share of new code at many companies was being written with AI assistance.
+
+\section{Other early markets}
+
+\begin{itemize}
+  \item \textbf{Customer service}: AI agents handling chats and calls, with human escalation. This was one of the first areas with measurable job effects.
+  \item \textbf{Legal and professional services}: document review, drafting, research (Harvey and others), with the persistent risk of hallucinated citations.
+  \item \textbf{Healthcare}: medical scribes that listen to consultations and draft notes became widely adopted; diagnostic uses move more slowly under regulation.
+  \item \textbf{Search and research}: AI search engines (Perplexity, Google's AI Overviews and AI Mode, ChatGPT search) and ``deep research'' agents that read dozens of sources and write reports.
+  \item \textbf{Creative tools}: image, video, music and voice generation, accompanied by intense copyright disputes.
+  \item \textbf{Education}: tutoring products and AI features in learning platforms.
+\end{itemize}
+
+\section{The ``wrapper'' problem}
+
+Many AI start-ups build products on top of someone else's model. Critics call them ``wrappers'' and ask what stops the model provider, or the next model upgrade, from making them obsolete. The successful ones answer in a few ways: owning a workflow deeply (integrations, data, user habits), switching between model providers to get the best price and quality, and building proprietary data from usage. The model providers, meanwhile, keep moving up into applications themselves, launching their own coding tools, browsers, office features and agents. That creates the classic tension of platform businesses: the platform's partners are also its future competitors.
+
+\section{Adoption inside companies}
+
+Surveys through 2025--2026 consistently found that most large companies were \emph{experimenting} with generative AI, while a much smaller fraction reported large, measurable returns at the level of the whole company. Common obstacles included unreliable outputs on edge cases, difficulty integrating with old systems, data-privacy concerns, unclear ownership inside organisations, and the plain difficulty of redesigning work processes. The pattern resembles earlier general-purpose technologies such as electricity and computers, where productivity gains arrived years after adoption began, once organisations reorganised around the new tool.
+
+\begin{keyidea}
+  Demand for AI at the application layer is real and growing fast, led by coding. But turning model capability into reliable business value takes integration and organisational change, and that runs on a slower clock than model releases.
+\end{keyidea}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item AI is sold via subscriptions, per-token APIs, enterprise contracts, bundles and (increasingly) ads.
+    \item Coding is the standout application: checkable, valuable and quickly adopted.
+    \item Customer service, legal, healthcare documentation, search and creative tools are major markets.
+    \item ``Wrapper'' start-ups must defend against model providers moving into applications.
+    \item Enterprise adoption is broad but deep returns lag, as with past general-purpose technologies.
+  \end{itemize}
+\end{summarybox}

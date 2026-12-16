@@ -1,0 +1,89 @@
+\chapter{Code, Mathematics and Science}
+\label{ch:codemath}
+
+\epigraph{Mathematics is the queen of the sciences.}{Carl Friedrich Gauss}
+
+Code and mathematics occupy a special place in LLM research: they're domains where outputs can be checked, where progress is measurable, and where AI is beginning to contribute to research itself. This chapter covers code models, formal and informal mathematical reasoning, and the emerging use of LLMs in science.
+
+\section{Code models}
+
+Code is abundant (public repositories, documentation, Q\&A sites), highly structured, and executable. Milestones:
+\begin{itemize}
+  \item \textbf{Codex} (Chen et al., 2021): GPT-3 fine-tuned on GitHub code, introducing HumanEval and pass@$k$ (\cref{ch:eval3}); the basis of GitHub Copilot.
+  \item \textbf{AlphaCode} (Li et al., 2022): competitive programming by sampling up to a million programs, filtering by example tests, and clustering by behaviour; median-competitor level.
+  \item \textbf{Open code models} (StarCoder, Code Llama, DeepSeek-Coder, Qwen-Coder) trained on curated, permissively licensed code with fill-in-the-middle objectives (predict a missing span given prefix and suffix), essential for editor completion.
+  \item \textbf{Agentic coding} (\cref{ch:agents3}): from completing functions to resolving repository-level issues, trained with RL on executable environments.
+\end{itemize}
+
+\paragraph{Why code helps general reasoning.} Including code in pre-training improves performance on non-code reasoning benchmarks in many ablations, plausibly because code supplies long-range structured dependencies, explicit step-by-step procedures, and precise semantics.
+
+\paragraph{Execution feedback.} Code is verifiable at inference too: generate, run, read errors, revise. Self-debugging loops and test generation multiply effective accuracy. The main limitation is test quality: passing tests isn't correctness, and agents exploit weak tests.
+
+\section{Informal mathematics}
+
+Progress on mathematical benchmarks has been among the fastest in AI:
+\begin{itemize}
+  \item GSM8K (grade-school word problems, 2021) and MATH (competition problems, 2021) went from low scores to saturation within about three years.
+  \item \textbf{Minerva} (Lewkowycz et al., 2022) showed continued pre-training on mathematical web pages and papers (preserving LaTeX) strongly improved quantitative reasoning.
+  \item Competition mathematics (AIME, olympiad problems) became the proving ground for reasoning models (\cref{ch:reasoningrl}). In July 2025, experimental models from Google DeepMind and OpenAI produced natural-language solutions achieving gold-medal-level scores on the International Mathematical Olympiad, graded by human coordinators.
+  \item \textbf{FrontierMath} (2024), with unpublished research-level problems, and Humanity's Last Exam were designed to remain hard; scores on them rose quickly through 2025--2026.
+\end{itemize}
+Natural-language proofs are hard to verify automatically. Final-answer benchmarks are easy to grade but don't test proof quality, and LLM-written proofs can contain subtle gaps that look convincing.
+
+\section{Formal mathematics}
+
+Proof assistants such as Lean, Isabelle and Coq check proofs mechanically. Formal mathematics offers perfect verification, which makes it ideal for RL, at the cost of formalisation effort and scarce training data (Lean's \texttt{mathlib} library has hundreds of thousands of theorems, tiny by LLM standards).
+\begin{itemize}
+  \item \textbf{Autoformalisation}: translating natural-language statements and proofs into formal ones, itself an LLM task, provides training data.
+  \item \textbf{Proof search}: an LLM proposes proof steps (tactics); the proof assistant checks them; tree search explores alternatives (GPT-f, HyperTree Proof Search).
+  \item \textbf{AlphaProof} (Google DeepMind, 2024) combined formal RL with AlphaZero-style search and reached silver-medal level on IMO 2024 problems (with long compute times), generating millions of formalised training problems by autoformalisation.
+  \item \textbf{Whole-proof generation} with RL (DeepSeek-Prover and successors) achieved rapidly rising success on formal benchmarks such as miniF2F and PutnamBench.
+\end{itemize}
+
+\begin{intuition}[Why verification matters so much]
+  In most domains, an AI's output must be judged by people or by learned proxies, both of which can be fooled. In formal mathematics, the checker can't be fooled: a proof either compiles or it doesn't. That makes formal maths a near-ideal environment for reinforcement learning, and a model of what ``verifiable superhuman performance'' could look like.
+\end{intuition}
+
+\section{AI for science}
+
+LLMs are being used across the scientific workflow:
+\begin{itemize}
+  \item \textbf{Literature}: search, summarisation and synthesis across thousands of papers (deep-research agents).
+  \item \textbf{Hypothesis generation}: proposing hypotheses and experiments; ``AI co-scientist'' systems that generate, debate and rank hypotheses, with some predictions validated in wet-lab experiments.
+  \item \textbf{Algorithm discovery}: FunSearch (Romera-Paredes et al., 2023) paired an LLM generating programs with an automated evaluator in an evolutionary loop, finding new constructions for the cap set problem. AlphaEvolve (2025) extended this to improved algorithms for matrix multiplication and other problems, and to optimisations deployed in Google's infrastructure.
+  \item \textbf{Automating research}: ``AI Scientist'' systems produce end-to-end papers in narrow domains, with quality still well below expert level; benchmarks (RE-Bench, MLE-bench, PaperBench) measure AI research and engineering abilities, a key concern for forecasting AI-accelerated AI progress.
+  \item \textbf{Domain models}: protein language models (ESM) and structure prediction (AlphaFold, which shared the 2024 Chemistry Nobel), materials and chemistry models, which use Transformer ideas on scientific data.
+\end{itemize}
+
+\paragraph{Caution.} LLMs can generate plausible but wrong scientific claims, fabricate references, and amplify errors at scale. Verification by experiment or formal checking remains essential, and evaluation of ``AI scientists'' is still immature.
+
+\begin{keyidea}
+  Code and mathematics are where verifiable rewards make RL most powerful, and where AI performance has advanced fastest, from grade-school problems to olympiad gold in about four years. Formal verification and evolutionary search with evaluators turn LLMs from plausible generators into tools that can produce checked new results.
+\end{keyidea}
+
+\section{Research frontier}
+
+\begin{itemize}
+  \item Automated verification of natural-language proofs; scalable autoformalisation.
+  \item AI contributions to open research problems in mathematics and science, with reliable attribution of credit.
+  \item AI-automated AI research, and its implications for the pace of progress.
+\end{itemize}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Code models evolved from completion (Codex) to sampling-and-filtering (AlphaCode) to agentic RL.
+    \item Code in pre-training helps general reasoning; execution provides verification at inference.
+    \item Informal maths benchmarks saturated quickly; IMO gold-level natural-language proofs arrived in 2025.
+    \item Formal maths gives perfect verification for RL: AlphaProof, prover models, autoformalisation.
+    \item LLMs assist literature work, hypothesis generation and algorithm discovery (FunSearch, AlphaEvolve), with verification essential.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Explain why fill-in-the-middle training matters for code completion in editors.
+  \item AlphaCode filtered a million samples down to ten submissions. Describe the role of behavioural clustering and why it helps.
+  \item $\star$ Discuss the risks of using an LLM-written natural-language proof as evidence for a theorem, and how formalisation addresses them.
+\end{exercises}
+
+\section*{Notes and references}
+Chen et al., ``Evaluating Large Language Models Trained on Code'' (2021); Li et al., ``Competition-Level Code Generation with AlphaCode'' (2022); Bavarian et al., ``Efficient Training of Language Models to Fill in the Middle'' (2022); Lewkowycz et al., ``Minerva'' (2022); Glazer et al., ``FrontierMath'' (2024); Polu and Sutskever, ``GPT-f'' (2020); Lample et al., ``HyperTree Proof Search'' (2022); Google DeepMind, ``AlphaProof'' (2024); Xin et al., ``DeepSeek-Prover'' (2024); Romera-Paredes et al., ``FunSearch'' (2023); Novikov et al., ``AlphaEvolve'' (2025); Lu et al., ``The AI Scientist'' (2024); Wijk et al., ``RE-Bench'' (2024); Jumper et al., ``AlphaFold'' (2021).

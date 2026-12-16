@@ -1,0 +1,131 @@
+\chapter{Replication}
+\label{ch:replication}
+
+\epigraph{The purpose of replication is to make the failure of a single machine an event that nobody notices.}{Anonymous}
+
+Book~I introduced replication informally. This chapter looks at the mechanisms in detail: how changes are shipped from one replica to another, how failover works and fails, how to bring new replicas online, and the main architectural choices (single-leader, multi-leader, leaderless, chain replication) with their trade-offs.
+
+\section{What exactly is replicated?}
+
+A leader can send followers several different things.
+
+\begin{description}[leftmargin=1.2em, style=nextline]
+  \item[Statements] The original commands (``\texttt{UPDATE accounts SET balance = balance - 10 WHERE id = 7}''). Compact, but any non-determinism (\texttt{NOW()}, random numbers, triggers, the order of concurrent statements) can make replicas diverge. Early MySQL replication used this and suffered for it.
+  \item[Physical log] The low-level changes to disk pages, such as PostgreSQL's write-ahead log. Deterministic, but tied to the storage format, so leader and followers must run the same version, which complicates upgrades.
+  \item[Logical (row) log] A description of each changed row: ``row 7 in table accounts: balance changed from 50 to 40.'' Deterministic and independent of storage format. Also useful for \term{change data capture}: streaming a database's changes to other systems.
+  \item[Operations on a state machine] In consensus-based systems, the replicated log contains deterministic commands applied in the same order everywhere (\cref{ch:consensus}).
+\end{description}
+
+\section{Single-leader replication in detail}
+
+The leader orders all writes, appends them to its log, and streams the log to followers, each of which tracks its position (an offset or log sequence number).
+
+\paragraph{Durability on acknowledgement.} When does the leader reply ``committed''? Options form a spectrum:
+\begin{itemize}
+  \item After writing to its own log only (fully asynchronous): fast, but a leader crash can lose acknowledged writes.
+  \item After one follower confirms (semi-synchronous): survives any single failure.
+  \item After a majority confirms: the choice made by consensus-based systems. Survives $f$ failures out of $2f+1$ and allows safe automatic failover.
+  \item After all followers confirm: slowest; any follower failure stalls writes.
+\end{itemize}
+
+\paragraph{Adding a follower.} A new follower can't simply start reading the log from now, because it lacks the existing data, and the log from the beginning may be gone. The standard procedure: take a consistent snapshot of the leader's data at a known log position, copy it to the new follower, then have the follower request the log from that position onwards.
+
+\paragraph{Catch-up after a crash.} A follower that restarts knows from its own log the last position it applied, and asks the leader for everything after it. If the leader has already discarded that part of its log, the follower must take a fresh snapshot.
+
+\section{Failover, carefully}
+
+Automatic failover has four steps, each a source of trouble.
+\begin{enumerate}
+  \item \textbf{Detect leader failure}, by timeout. False positives cause unnecessary failovers, during which the system may be unavailable; false negatives prolong outages.
+  \item \textbf{Elect a new leader}. With asynchronous replication, the most up-to-date follower should win, to minimise lost writes. Electing correctly is a consensus problem.
+  \item \textbf{Reconfigure} clients and followers to use the new leader.
+  \item \textbf{Deal with the old leader}. If it comes back, it must step down and discard any writes it accepted that weren't replicated.
+\end{enumerate}
+
+\begin{pitfall}[Discarded writes can break other systems]
+  When an old leader's unreplicated writes are discarded, anything that depended on them breaks. In one incident described by GitHub (2012), an out-of-date MySQL follower was promoted; its auto-incrementing primary keys reused values the old leader had already assigned. Those keys were also used in a Redis cache, so some users briefly saw other users' private data.
+\end{pitfall}
+
+\paragraph{Split brain and fencing.} If the old leader didn't actually crash but was cut off, it may keep accepting writes. Two leaders means divergent data. Defences: use leases so the old leader stops serving when its lease expires; attach a monotonically increasing \term{epoch} (or term) number to every message, and have followers and storage reject messages from older epochs; or physically fence the old leader (STONITH, ``shoot the other node in the head'': cutting its power via a management interface).
+
+\section{Chain replication}
+
+\term{Chain replication} (van Renesse and Schneider, 2004) arranges replicas in a line. Writes enter at the \term{head}, pass along the chain, and are acknowledged by the \term{tail}. Reads go to the tail.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}
+    \node[draw=ink!50, rounded corners, font=\sffamily\scriptsize, fill=paperbox] (c) at (0,0) {client};
+    \node[proc] (h) at (2,0) {head};
+    \node[proc] (m) at (4,0) {mid};
+    \node[proc, fill=accent!15] (t) at (6,0) {tail};
+    \draw[msg] (c) -- node[above, font=\scriptsize\sffamily]{write} (h);
+    \draw[msg] (h) -- (m); \draw[msg] (m) -- (t);
+    \draw[msg, accent3] (t) to[bend left=35] node[below, font=\scriptsize\sffamily]{ack} (c);
+    \draw[msg, accent2] (c) to[bend left=40] node[above, font=\scriptsize\sffamily]{read} (t);
+  \end{tikzpicture}
+  \caption{Chain replication. Writes flow head to tail; reads are served by the tail.}
+\end{figure}
+
+Because a write is acknowledged only after reaching every replica, and reads come from the tail, which has only acknowledged writes, the scheme is linearizable. It spreads load (the head handles writes, the tail reads) and failure handling is simple: remove the failed node and splice the chain. Its weakness is latency proportional to chain length and sensitivity to any slow node. A separate configuration service (itself using consensus) manages chain membership. Variants such as CRAQ allow reads from any node, and chain replication is used in several storage systems, including parts of Microsoft Azure Storage and the FAWN and HyperDex research systems.
+
+\section{Multi-leader replication}
+
+With one leader per data centre, each data centre accepts writes locally and replicates asynchronously to the others. Writes are fast everywhere and survive the loss of a data centre. Offline-capable applications, such as calendar apps on phones, are an extreme case: each device is a leader.
+
+The cost is \term{write conflicts}. If two leaders concurrently modify the same record, both succeed locally, and the conflict is discovered only later. Strategies:
+\begin{itemize}
+  \item \textbf{Avoid}: route all writes for a given record to the same leader (e.g.\ by user's home region).
+  \item \textbf{Converge by rule}: last-write-wins by timestamp or replica ID (loses data).
+  \item \textbf{Merge}: application-specific merge code, run on write or on read.
+  \item \textbf{CRDTs}: data types designed to merge automatically (\cref{ch:crdts}).
+\end{itemize}
+
+Replication topology also matters. In a ring or star topology, a write passes through intermediate leaders, and one failure can break propagation; all-to-all topologies are more robust but can deliver causally related writes out of order, which must be handled with version vectors.
+
+\section{Leaderless replication}
+
+Dynamo-style systems let clients (or a coordinator node acting on their behalf) send each write to all $n$ replicas responsible for a key and consider it successful once $w$ acknowledge; reads query $r$ replicas. \Cref{ch:quorums} analyses quorums in depth. Here we note the repair mechanisms that keep replicas converging:
+\begin{itemize}
+  \item \textbf{Read repair}: when a read sees stale values at some replicas, it writes the newest value back to them.
+  \item \textbf{Hinted handoff}: if a replica is down, another node temporarily accepts its writes along with a hint, and forwards them when the replica recovers.
+  \item \textbf{Anti-entropy}: background processes compare replicas and copy missing data. Comparing terabytes naively is expensive, so replicas build \term{Merkle trees}, trees of hashes over ranges of keys; comparing roots and descending only into differing subtrees finds discrepancies with little data transferred.
+\end{itemize}
+
+\begin{worked}[Merkle tree comparison]
+  Two replicas each hold 1 million keys, hashed into a binary Merkle tree with 1{,}024 leaves (about 1{,}000 keys per leaf). Suppose 3 keys differ, in 3 different leaves. Comparing roots shows a difference. Descending, at each level at most 3 subtrees differ, so the replicas exchange at most $2\times3$ hashes per level over 10 levels: about 60 hashes. Then they exchange the contents of 3 leaves, about 3{,}000 keys, instead of a million.
+\end{worked}
+
+\section{Choosing}
+
+\begin{table}[H]
+  \centering\small
+  \begin{tabular}{p{2.3cm}p{3.6cm}p{4.2cm}}
+    \toprule
+    Scheme & Strengths & Weaknesses \\
+    \midrule
+    Single leader & Simple; easy strong consistency & Write bottleneck; failover is tricky \\
+    Consensus (Raft, Paxos) & Safe automatic failover; linearizable & Majority round trip per write \\
+    Chain & Linearizable; good throughput & Latency grows with chain; slow node stalls \\
+    Multi-leader & Local writes everywhere; offline & Conflicts; weak consistency \\
+    Leaderless & High availability; no failover & Weak consistency; repair needed \\
+    \bottomrule
+  \end{tabular}
+  \caption{Replication architectures compared.}
+\end{table}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Leaders can ship statements, physical logs, logical logs, or state machine commands; logical logs are the usual choice.
+    \item When to acknowledge a write determines what failures lose data; majority acknowledgement enables safe failover.
+    \item Failover requires detection, election, reconfiguration and fencing; epochs and leases prevent split brain.
+    \item Chain replication gives linearizability with a simple structure; multi-leader and leaderless replication trade consistency for availability and latency.
+    \item Read repair, hinted handoff and Merkle-tree anti-entropy keep leaderless replicas converging.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Why is statement-based replication dangerous for \texttt{UPDATE ... SET created = NOW()}? How does row-based replication avoid the problem?
+  \item In chain replication with three nodes, the middle node fails. What must happen to writes that the head had sent to the middle but that hadn't reached the tail?
+  \item A Merkle tree has $2^{16}$ leaves, and two replicas differ in exactly one key. About how many hashes must be compared to find the differing leaf?
+\end{exercises}

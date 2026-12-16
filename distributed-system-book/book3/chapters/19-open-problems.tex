@@ -1,0 +1,64 @@
+\chapter{Open Problems}
+\label{ch:open}
+
+\epigraph{The important thing is not to stop questioning.}{Albert Einstein}
+
+This final chapter collects open problems from across the book, with an attempt to say why each matters and what a solution might look like. Some are precise theoretical questions; others are broad systems challenges. All are areas where a new researcher can make a contribution.
+
+\section{Theory}
+
+\paragraph{1. Tight bounds for Byzantine agreement under realistic adversaries.} The Dolev--Reischuk $\Omega(n^2)$ bound applies to deterministic protocols; randomised protocols with committees beat it against static adversaries. Against \emph{adaptive} adversaries who corrupt processes based on what they see, the communication complexity of partially synchronous and asynchronous BFT is still not fully settled, especially combined with good-case latency. Abraham et al.\ and others have made progress; a unified picture of the latency--communication--resilience trade-off is missing.
+
+\paragraph{2. Consistency under heterogeneous trust.} Classical models assume a global threshold ($f$ of $n$). Open blockchains and federated systems have participants with different trust assumptions. What are the right definitions of agreement and consistency, and what can be achieved? Asymmetric quorum systems and federated Byzantine agreement give partial answers; a general theory (analogous to the threshold results of \cref{ch:lower}) is open.
+
+\paragraph{3. Dynamic membership.} Most impossibility and possibility results assume a fixed set of processes. Real systems have churn. What is solvable when processes join and leave continuously, perhaps with bounded churn rate? Results exist for registers (Aguilera, Keidar, Malkhi and Shraer's DynaStore, 2011; ``Dynamic atomic storage without consensus'') and some for consensus, but a comprehensive theory of reconfigurable systems, including Byzantine ones, is incomplete.
+
+\paragraph{4. The cost of clocks.} How much coordination can be replaced by clock synchronisation of a given precision? Spanner shows strict serializability with commit wait $\approx 2\varepsilon$. Are there lower bounds relating clock uncertainty $\varepsilon$, message delay uncertainty $u$, and the latency of strictly serializable transactions? Partial results exist for registers (\cref{ch:lower}); transactions and realistic failure models remain open.
+
+\paragraph{5. Metadata lower bounds for causality.} Charron-Bost's result says vector clocks of size $n$ are sometimes necessary. In practice, systems trade exact causality for smaller metadata (dependency pruning, stabilisation). What is the precise trade-off between metadata size, visibility latency and the consistency guarantee?
+
+\paragraph{6. Topological methods beyond wait-free.} Combinatorial topology characterises wait-free solvability in shared memory. Extending this to message passing with Byzantine faults, to partial synchrony, and to dynamic systems would unify many ad hoc impossibility proofs.
+
+\section{Protocols}
+
+\paragraph{7. Simple, fast, verified leaderless consensus.} EPaxos-style protocols promise optimal wide-area latency but have proved hard to get right. A leaderless protocol with a short, mechanically checked proof and competitive performance under realistic conflict rates would be valuable.
+
+\paragraph{8. Fail-slow and gray-failure tolerant consensus.} Consensus protocols tolerate crashes; they degrade badly with slow or partially failing nodes (\cref{ch:failures}). What failure model captures slowness usefully, and what protocols tolerate it with bounded performance loss? Copilot is one point in the design space.
+
+\paragraph{9. Consensus at the edge and in space.} Protocols for topologies that change predictably (satellite constellations) or unpredictably (mobile ad hoc networks), with intermittent connectivity, need new abstractions between consensus and eventual consistency.
+
+\paragraph{10. Fair ordering.} In blockchains and financial systems, the leader can reorder transactions for profit (MEV). \emph{Order-fairness} definitions (Kelkar, Zhang, Goldfeder and Juels, 2020) show strong forms are impossible (via Condorcet-style paradoxes); what forms are achievable and at what cost?
+
+\section{Systems}
+
+\paragraph{11. Metastability by design.} We can describe metastable failures after the fact. Can we design systems that provably have no bad stable states, or detect bistability in a model of the system before deployment? This needs models connecting queueing, retries and caching across services.
+
+\paragraph{12. Dependency-aware resilience.} The worst outages come from hidden dependencies and correlated failures (\cref{ch:failures}). Tools that discover real dependencies (including through third-party services), quantify correlated risk, and suggest architecture changes are largely missing. This is also a policy question (Book~IV).
+
+\paragraph{13. Recovery engineering.} Outage duration is dominated by recovery: cold caches, backlogs, thundering herds, circular dependencies. A discipline of designing, modelling and testing recovery paths, analogous to how we design for the steady state, is immature.
+
+\paragraph{14. Verification at production scale.} Inference of inductive invariants works for textbook protocols; production protocols with reconfiguration, snapshots, leases and optimisations are much larger. Closing the gap between verified models and implementations cheaply (trace validation, refinement checking, language-model-assisted proof) is a major opportunity.
+
+\paragraph{15. Testing coverage for distributed systems.} What does it mean to have tested a distributed system thoroughly? Code coverage says little about interleavings and failure combinations. Coverage notions over message orderings, failure scenarios and protocol states, with tools that drive toward uncovered behaviour, are open.
+
+\section{New workloads}
+
+\paragraph{16. Training across data centres.} Frontier AI training is limited by the power available at a single site. Training across sites with limited bandwidth needs new algorithms (low-communication optimisers), new systems (cross-site pipeline and data parallelism with failure handling), and possibly new consistency models for model state.
+
+\paragraph{17. Serving under uncertainty.} AI inference requests have unknown cost (output length), heavy state (KV caches) and strict latency targets. Scheduling, placement, caching and admission control with provable guarantees are open problems with immediate impact.
+
+\paragraph{18. Agents as distributed systems.} Long-running AI agents call tools, coordinate with each other, and act on the world. They need durable execution, idempotency, consistent shared state, and recovery from partial failure, with components that are themselves non-deterministic and sometimes wrong. What abstractions (transactions? sagas? CRDTs? consensus among agents?) are appropriate, and what guarantees can be given?
+
+\section{Local-first and decentralised}
+
+\paragraph{19. Decentralised access control.} Granting and revoking permissions without a central server, consistent with concurrent operations, under Byzantine participants.
+
+\paragraph{20. Usable conflict resolution.} CRDTs guarantee convergence, not intent. How should systems surface semantic conflicts to users, and how can intent be specified so that automatic merges preserve it?
+
+\begin{keyidea}[Where to look]
+  The richest problems lie at boundaries: between theory and systems (verified implementations, realistic failure models), between technical and human (operators, recovery, usability), and between old ideas and new workloads (AI training, agents, edge). The fundamentals of this book are the tools; the problems are waiting.
+\end{keyidea}
+
+\section*{How to start}
+
+Read a handful of foundational papers deeply (the annotated bibliography marks them). Reproduce a result: implement a protocol and test it with Jepsen-style fault injection, or check a protocol in TLA$^+$. Read recent proceedings of PODC, DISC, OSDI, SOSP, NSDI, EuroSys and VLDB, noting what problems recur. Talk to practitioners about what breaks. Many of the best papers in this field started from a production incident that theory didn't explain.

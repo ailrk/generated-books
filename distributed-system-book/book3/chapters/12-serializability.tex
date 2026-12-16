@@ -1,0 +1,113 @@
+\chapter{Serializability Theory}
+\label{ch:serializability}
+
+\epigraph{The theory of serializability \ldots{} provides a formal basis for reasoning about the correctness of concurrency control and recovery algorithms.}{Bernstein, Hadzilacos and Goodman, 1987}
+
+The theory of transactions is one of the most mature parts of computer science, developed mainly between 1976 and 1990, then revisited when snapshot isolation and distributed databases raised new questions. This chapter covers the classical theory (conflict and view serializability), recoverability, Adya's generalised isolation definitions, the theory of snapshot isolation and robustness, and deterministic and coordination-free alternatives.
+
+\section{Histories and conflicts}
+
+A \term{transaction} $T_i$ is a sequence of reads $r_i[x]$ and writes $w_i[x]$ ending in commit $c_i$ or abort $a_i$. A \term{history} (schedule) is an interleaving of the operations of several transactions, preserving each transaction's internal order. A history is \term{serial} if transactions don't interleave.
+
+Two operations \term{conflict} if they belong to different transactions, access the same item, and at least one is a write.
+
+\begin{definition}[Conflict equivalence and serializability]
+  Two histories are \term{conflict equivalent} if they contain the same operations and order every pair of conflicting operations the same way. A history is \term{conflict serializable} (CSR) if it is conflict equivalent to a serial history.
+\end{definition}
+
+\begin{theorem}[Serialization graph test]
+  The committed projection of a history $H$ is conflict serializable if and only if its serialization graph $SG(H)$ (nodes: committed transactions; edge $T_i \to T_j$ if an operation of $T_i$ precedes and conflicts with one of $T_j$) is acyclic. Any topological order gives an equivalent serial history.
+\end{theorem}
+
+\begin{definition}[View serializability]
+  Two histories are \term{view equivalent} if every read reads from the same write in both, and the final write to each item is the same. $H$ is \term{view serializable} (VSR) if view equivalent to a serial history.
+\end{definition}
+
+CSR $\subsetneq$ VSR: view serializability additionally admits histories with \emph{blind writes} that are overwritten. Papadimitriou (1979) proved that testing view serializability is NP-complete, while CSR is testable in polynomial time. This is one reason practical systems target conflict serializability.
+
+\section{Two-phase locking}
+
+\begin{theorem}[Eswaran, Gray, Lorie and Traiger 1976]
+  Every history produced by two-phase locking (no lock acquired after any lock is released) is conflict serializable.
+\end{theorem}
+\begin{proof}
+  Order transactions by their \emph{lock point} (when they acquire their last lock). If $T_i \to T_j$ in $SG$, $T_i$ released a lock on some item before $T_j$ acquired a conflicting one, so $T_i$'s lock point precedes $T_j$'s. Hence $SG$ edges respect lock-point order, and there are no cycles.
+\end{proof}
+
+\section{Recoverability}
+
+Serializability concerns committed transactions; aborts introduce other problems.
+\begin{itemize}
+  \item \textbf{Recoverable (RC)}: a transaction commits only after every transaction it read from has committed.
+  \item \textbf{Avoids cascading aborts (ACA)}: transactions read only committed data.
+  \item \textbf{Strict (ST)}: no transaction reads or overwrites an item until the last writer of that item has committed or aborted.
+\end{itemize}
+ST $\subset$ ACA $\subset$ RC. Strict 2PL (hold write locks until commit) yields strict, conflict-serializable histories, which is why it's the classical default. \term{Commit ordering} (Raz, 1992) shows that if each site in a distributed system produces CSR histories whose commit order is consistent with the serialization order, the global history is serializable without a global graph: the basis of serializability in many federated systems.
+
+\section{Multiversion theory}
+
+With multiple versions, a read may read an older version. Bernstein and Goodman (1983) defined \term{one-copy serializability}: a multiversion history is correct if it is equivalent to a serial history over a single-version database. The \emph{multiversion serialization graph} adds \emph{version order} edges; a history is one-copy serializable iff some version order makes the graph acyclic. MVCC schemes (multiversion timestamp ordering, multiversion 2PL) are proved correct by exhibiting such a version order.
+
+\section{Adya's generalised isolation levels}
+
+The ANSI SQL levels were defined by forbidden phenomena described in prose, implicitly assuming lock-based implementations. Adya (1999; Adya, Liskov and O'Neil, ICDE 2000) defined levels implementation-independently, on the \term{direct serialization graph} (DSG) with three edge types:
+\begin{itemize}
+  \item $T_i \xrightarrow{ww} T_j$: $T_j$ installs the next version of an item after $T_i$'s (write dependency);
+  \item $T_i \xrightarrow{wr} T_j$: $T_j$ reads a version installed by $T_i$ (read dependency, including predicate reads);
+  \item $T_i \xrightarrow{rw} T_j$: $T_i$ reads a version and $T_j$ installs the next version (anti-dependency).
+\end{itemize}
+Phenomena are cycles or other patterns:
+\begin{center}\small
+\begin{tabular}{p{3.0cm}p{4.6cm}p{2.6cm}}
+  \toprule
+  Phenomenon & Definition & Prevented by \\
+  \midrule
+  G0 (write cycles) & DSG cycle of ww edges & PL-1 (read uncommitted) \\
+  G1a (aborted reads) & reading an aborted transaction's write & PL-2 (read committed) \\
+  G1b (intermediate reads) & reading a non-final version & PL-2 \\
+  G1c (circular information flow) & cycle of ww/wr edges & PL-2 \\
+  G-single & cycle with exactly one rw edge & PL-SI (with G1), PL-2.99 \\
+  G2-item & cycle with $\ge 1$ item rw edges & PL-2.99 (repeatable read) \\
+  G2 & cycle with $\ge 1$ rw edges (incl.\ predicates) & PL-3 (serializable) \\
+  \bottomrule
+\end{tabular}
+\end{center}
+Snapshot isolation (PL-SI) forbids G1, G-single, and imposes a ``start-ordered'' condition, but allows cycles with two or more rw edges (write skew). These definitions are now the basis of isolation testing: Jepsen's Elle checker infers DSG edges from workloads (list appends make version orders recoverable from reads) and searches for the forbidden cycles.
+
+\section{The theory of snapshot isolation}
+
+\begin{theorem}[Fekete, Liarokapis, O'Neil, O'Neil and Shasha 2005]
+  Every non-serializable execution under SI contains a cycle in the DSG with two consecutive rw edges $T_1 \xrightarrow{rw} T_2 \xrightarrow{rw} T_3$, where $T_1$ and $T_2$ are concurrent and $T_2$ and $T_3$ are concurrent ($T_1$ and $T_3$ may be the same transaction).
+\end{theorem}
+
+This ``dangerous structure'' theorem has two applications. \emph{Static}: analyse an application's transaction programs; if no dangerous structure is possible (the application is \term{robust} against SI), SI is as good as serializable. Fekete et al.\ showed TPC-C is robust against SI. \emph{Dynamic}: serializable snapshot isolation (SSI; Cahill, R\"ohm and Fekete, SIGMOD 2008) tracks rw-dependencies at runtime and aborts a transaction that would be the pivot ($T_2$) of a dangerous structure, conservatively. PostgreSQL's implementation (Ports and Grittner, VLDB 2012) added read-only optimisations: a read-only transaction can be the pivot only if it's concurrent with a later-committing writer, and ``safe snapshots'' avoid tracking entirely.
+
+\paragraph{Robustness checking.} Deciding robustness of a set of transaction programs against SI, or against weaker levels like read committed, has been studied algorithmically: Beillahi, Bouajjani and Enea (2019--2021) reduced robustness to reachability in sequential programs; Vandevoort, Ketsman, Koch and Neven gave decidability results and tools for robustness of transaction templates against RC and SI.
+
+\section{Deterministic and coordination-free transactions}
+
+\paragraph{Determinism.} If all replicas agree on the order of transaction inputs in advance, concurrency control becomes a local, deterministic scheduling problem (Calvin, \cref{ch:moderntx}). Thomson and Abadi argued (2010) that this removes the need for 2PC and makes replication straightforward, at the cost of needing read/write sets in advance.
+
+\paragraph{Commutativity.} Weihl (1988) generalised conflicts to \emph{abstract operations}: two operations conflict only if they don't commute (two increments commute even though both write). \emph{Escrow} methods (O'Neil, 1986) let many transactions concurrently reserve portions of a numeric quantity. These ideas re-emerge in CRDTs and I-confluence (\cref{ch:consistency}).
+
+\paragraph{Transaction chopping.} Shasha, Llirbat, Simon and Valduriez (1995) showed when long transactions can be chopped into smaller ones without losing serializability, using an SC-graph of sibling and conflict edges: chopping is safe iff the graph has no cycle containing both. Lynx (Zhang et al., SOSP 2013) applied chopping to geo-distributed transactions to achieve low latency.
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Conflict serializability is tested by acyclicity of the serialization graph; view serializability is NP-complete to test.
+    \item 2PL yields CSR by lock-point ordering; strictness and recoverability handle aborts; commit ordering composes sites.
+    \item One-copy serializability extends the theory to multiversion databases.
+    \item Adya's DSG phenomena (G0, G1, G-single, G2) define isolation levels independently of implementation and underlie modern checkers.
+    \item SI anomalies need two consecutive rw edges; this enables static robustness analysis and SSI; commutativity, escrow and chopping reduce coordination.
+  \end{itemize}
+\end{summarybox}
+
+\section*{Research directions}
+Isolation for transactions spanning heterogeneous services (``microservice transactions''); efficient online isolation checking in production; robustness analysis integrated into ORMs and compilers; new isolation levels for geo-distribution (e.g.\ ``regular sequential serializability,'' Helt et al., SOSP 2021, which relaxes real-time order only where unobservable).
+
+\begin{exercises}
+  \item Give a history that is view serializable but not conflict serializable.
+  \item Prove that strict 2PL histories are strict.
+  \item For SI, show that the write-skew history (doctors on call) contains the dangerous structure. Which transaction is the pivot?
+  \item Using Shasha's SC-graph, decide whether $T_1 = r[x]\,w[x]\,r[y]\,w[y]$ can be chopped into $\{r[x]w[x]\}, \{r[y]w[y]\}$ when it runs concurrently with $T_2 = r[x]\,r[y]$.
+\end{exercises}

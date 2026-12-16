@@ -1,0 +1,65 @@
+\chapter{Corporate Languages}
+\label{ch:corporate}
+
+\epigraph{Developers, developers, developers, developers!}{Steve Ballmer, 2000}
+
+Most of today's widely used languages were created or adopted by large companies. Why do companies invest in languages they give away? This chapter looks at the strategic logic behind corporate languages, company by company, and at what happens to languages when their corporate sponsors change direction.
+
+\section{Why companies build languages}
+
+\begin{itemize}
+  \item \textbf{Platform control}: a language tied to your platform makes developers more productive on it and less likely to leave. Apple's Swift and Microsoft's C\# are examples.
+  \item \textbf{Internal productivity}: large companies have unusual scale problems. Google built Go for its servers, Meta built Hack to add types to its huge PHP codebase.
+  \item \textbf{Fixing an ecosystem they depend on}: Microsoft's TypeScript made JavaScript workable for large applications; Mozilla's Rust aimed to make a safer browser engine.
+  \item \textbf{Hiring and brand}: a respected language attracts engineers.
+  \item \textbf{Commoditising complements}: Joel Spolsky's observation (2002) that companies try to make the products complementary to their own cheap. A free language commoditises development tools and makes the platform more valuable.
+\end{itemize}
+
+\section{Sun and Oracle: Java}
+
+Sun Microsystems released Java in 1995 with the slogan ``write once, run anywhere'', aiming at set-top boxes and then at the web through applets. Applets failed, but Java became the dominant language for enterprise servers, and later for Android. Sun open-sourced Java as OpenJDK in 2006--07. Oracle acquired Sun in 2010 for about \$7.4 billion, gaining Java and its trademark, and soon sued Google over Android's use of Java APIs, a decade-long case that ended at the US Supreme Court in 2021 (\cref{ch:law}). Oracle moved Java to a six-monthly release cadence in 2017 and changed licensing of its own JDK builds several times, prompting many companies to switch to free OpenJDK distributions from Amazon (Corretto), Microsoft, Red Hat, Azul and the Eclipse Foundation's Adoptium.
+
+\section{Microsoft: C\#, TypeScript, F\# and more}
+
+Microsoft's language history includes BASIC (its first product, 1975), Visual Basic (1991), which made Windows programming accessible to millions, and Visual C++. After a dispute with Sun over Microsoft's Java implementation, Microsoft launched .NET and C\# (2000), led by Anders Hejlsberg, earlier the designer of Turbo Pascal and Delphi at Borland. Microsoft Research contributed generics to .NET (Kennedy and Syme), and F\# (Syme, 2005) brought ML-family functional programming to .NET. Under Satya Nadella, Microsoft open-sourced .NET (2014) and became the largest corporate contributor on GitHub, which it bought in 2018.
+
+TypeScript (2012, again led by Hejlsberg) added optional static types to JavaScript while compiling to plain JavaScript. It became one of the most widely used languages, adopted even by Google for Angular. In 2025 Microsoft announced a port of the TypeScript compiler to Go for roughly tenfold speedups, a striking example of a company choosing a competitor's language on engineering merits.
+
+\section{Google: Go, Dart, Kotlin and Carbon}
+
+Google's language strategy has been opportunistic. Go (2009), by Robert Griesemer, Rob Pike and Ken Thompson, aimed at fast compilation and simple concurrency for large server codebases; it became the language of cloud infrastructure (Docker, Kubernetes, Terraform). Dart (2011) was intended to replace JavaScript in browsers, failed at that, and found a second life with the Flutter UI framework. For Android, Google relied on Java (hence the Oracle lawsuit), then in 2017 endorsed JetBrains' Kotlin as an official language and in 2019 declared Android ``Kotlin-first''. Google has also invested heavily in Rust for Android and Chrome, and announced Carbon (2022) as an experimental successor to C++ for its large C++ codebase.
+
+\section{Apple: Objective-C and Swift}
+
+Apple inherited Objective-C from NeXT. Swift (2014), started by Chris Lattner (also the creator of LLVM), modernised Apple platform programming with type inference, optionals instead of null, algebraic data types and value semantics. Apple open-sourced Swift in 2015. Swift's evolution is driven largely by Apple's platform needs (SwiftUI, concurrency, recent ownership features), and outside Apple platforms its adoption has been limited.
+
+\section{Mozilla and Rust}
+
+Rust began as Graydon Hoare's personal project around 2006 and was sponsored by Mozilla from 2009 as part of the Servo browser-engine research. Rust 1.0 shipped in 2015. In August 2020, Mozilla laid off about a quarter of its staff, including much of the Servo team and many Rust contributors. The community and several large companies responded by founding the Rust Foundation in February 2021, with AWS, Google, Huawei, Microsoft and Mozilla as founding members. Rust's survival after losing its original sponsor is unusual and owed much to the breadth of corporate adoption by then.
+
+\section{Meta, Amazon and others}
+
+Meta (Facebook) built HHVM and Hack (2014) to add gradual types and performance to PHP, Flow for JavaScript types, Infer for static analysis (\cref{ch:formalindustry}), and React, whose design was influenced by functional programming. It also funds work on CPython performance (Cinder) and on the Python typing ecosystem. Amazon has no flagship language but is a major funder and user of Rust and Java, and its automated-reasoning group is among the largest industrial users of formal methods. Ericsson created Erlang (1986) for telephone switches; it briefly banned it internally in 1998, after which Erlang was open-sourced. Jane Street, a trading firm, is the largest industrial user and sponsor of OCaml. JetBrains, an IDE vendor, created Kotlin (2011) to improve its own productivity and sell more tools.
+
+\section{The risks of corporate stewardship}
+
+Corporate languages carry risks for their users:
+\begin{itemize}
+  \item \textbf{Abandonment or deprioritisation}: Microsoft's Visual Basic 6 users were left behind by .NET; Google's Dart nearly died before Flutter; Mozilla's retreat from Rust.
+  \item \textbf{Licensing and legal changes}: Oracle's Java licensing changes and its ownership of the ``JavaScript'' trademark (\cref{ch:law}).
+  \item \textbf{Platform-driven priorities}: the language evolves to serve the company's platform, not necessarily its users elsewhere.
+  \item \textbf{Fragmentation}: Microsoft's 1990s Java extensions led to litigation with Sun.
+\end{itemize}
+Users respond by favouring languages with neutral governance (foundations, multiple implementations, open standards), and companies respond by moving their languages to foundations to reassure users (\cref{ch:governance}).
+
+\begin{keyidea}
+  Companies give away languages because languages are complements to what they sell: platforms, clouds, devices, tools and talent. That makes corporate languages well funded but tied to corporate strategy, so neutral governance has become a selling point.
+\end{keyidea}
+
+\begin{summarybox}
+\begin{itemize}
+  \item Companies build languages for platform control, internal productivity, ecosystem repair, hiring, and to commoditise complements.
+  \item Java (Sun/Oracle), C\# and TypeScript (Microsoft), Go, Dart and Kotlin (Google), Swift (Apple) and Rust (Mozilla, then a foundation) illustrate different strategies.
+  \item Corporate sponsorship brings resources and risks: abandonment, licensing changes, platform-driven priorities.
+\end{itemize}
+\end{summarybox}

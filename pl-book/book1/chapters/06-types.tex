@@ -1,0 +1,93 @@
+\chapter{Types: Guarantees Before Running}
+\label{ch:types}
+
+\epigraph{Well-typed programs cannot ``go wrong''.}{Robin Milner, 1978}
+
+If you've used a spreadsheet you've met types: a cell holds a number, a date or some text, and adding a date to some text gives an error. Programming languages formalise this. A \term{type} is a classification of values (integers, strings, lists of booleans, functions from integers to strings) together with the operations that make sense on them. A \term{type system} is a set of rules that assigns types to the parts of a program and rejects programs that misuse values.
+
+Type systems are the most successful idea that PL theory has given to everyday programming. They are also the place where PL and logic meet most deeply (\cref{ch:logic}).
+
+\section{Static and dynamic checking}
+
+There are two broad ways to enforce types.
+
+\begin{itemize}
+  \item \term{Dynamic typing}: check at run time, just before each operation. Python, JavaScript, Ruby and Lisp work this way. \texttt{"a" - 1} runs and then fails with an error when that line is reached.
+  \item \term{Static typing}: check before the program runs, by analysing the source code. Java, C, Rust, Haskell, TypeScript and Go work this way. \texttt{"a" - 1} is rejected by the compiler, and the program never runs.
+\end{itemize}
+
+Static checking gives earlier error reports and a guarantee covering \emph{every} run of the program, including paths your tests never exercised. It also helps tools: autocompletion, refactoring and documentation all lean on types. Its cost is that some programs that would have run fine are rejected, because the checker is conservative (recall Rice's theorem from \cref{ch:lambda}), and the programmer may have to write type annotations.
+
+A separate axis is \term{strong} versus \term{weak} typing, roughly whether the language lets you get around the types. C is statically typed but weak: you can reinterpret any memory as any type. Python is dynamically typed but strong: it won't silently treat a string as a number.
+
+\section{Type safety}
+
+What exactly does a type system guarantee? The modern answer, made precise by Andrew Wright and Matthias Felleisen in 1994, is \term{type safety}, proved as two properties:
+
+\begin{description}[leftmargin=1.2em, style=nextline]
+  \item[Progress] A well-typed program is either finished (it's a value) or can take another step. It never gets stuck in a meaningless state like ``add a number to a function''.
+  \item[Preservation] If a well-typed program takes a step, the result is still well-typed, with the same type.
+\end{description}
+
+Put together: a well-typed program never reaches a stuck state, at any point in its execution. This is Milner's slogan made into a theorem. Note what it does \emph{not} say: the program might still loop forever, divide by zero (if the language defines that as an exception), or compute the wrong answer. Types rule out a precise class of errors, defined by the language.
+
+\begin{keyidea}
+  A type system is a lightweight proof system. When the compiler accepts your program, it has proved a theorem: this program will never perform certain kinds of illegal operation. The richer the type system, the more interesting the theorems it can prove.
+\end{keyidea}
+
+\section{Type inference}
+
+Early typed languages made you write every type: \texttt{int x = 5;}. In 1978 Robin Milner, building on work by Roger Hindley, published an algorithm that \emph{infers} types automatically, even for programs with no annotations at all. This \term{Hindley--Milner type inference} is the heart of ML, OCaml, Haskell and F\#. Given
+\begin{lstlisting}[language=ML]
+fun twice f x = f (f x)
+\end{lstlisting}
+the compiler works out the type \texttt{('a -> 'a) -> 'a -> 'a}: \texttt{twice} takes a function from some type \texttt{'a} to itself, and a value of type \texttt{'a}, and returns an \texttt{'a}. The \texttt{'a} is a \term{type variable}: \texttt{twice} works for any type. Modern mainstream languages adopted local versions of inference (\texttt{auto} in C++, \texttt{var} in Java, \texttt{let} in Rust and Swift).
+
+\section{Polymorphism}
+
+That \texttt{'a} illustrates \term{polymorphism}: one piece of code that works at many types. There are several flavours:
+
+\begin{itemize}
+  \item \term{Parametric polymorphism}: code that works uniformly at every type, like \texttt{twice} or a function that reverses a list of anything. In Java and C\# these are called generics.
+  \item \term{Ad-hoc polymorphism} (overloading): the same name with different code for different types, like \texttt{+} on integers and floats. Haskell's \term{type classes} (Wadler and Blott, 1989) organise this neatly, and Rust's traits follow the same idea.
+  \item \term{Subtype polymorphism}: a value of a more specific type can be used where a more general one is expected; a \texttt{Cat} can be passed where an \texttt{Animal} is required. This is the polymorphism of object-oriented languages.
+\end{itemize}
+
+A remarkable result by John Reynolds (1983), popularised by Philip Wadler as ``Theorems for free!'' (1989), shows that parametric polymorphism constrains behaviour strongly. A function of type \texttt{'a list -> 'a list} cannot inspect the elements; it can only rearrange, drop or duplicate them. You can deduce facts about it from its type alone.
+
+\section{Data types and pattern matching}
+
+Languages in the ML tradition let you define new types as alternatives:
+\begin{lstlisting}[language=Haskell]
+data Shape = Circle Double | Rect Double Double
+
+area (Circle r) = 3.14159 * r * r
+area (Rect w h) = w * h
+\end{lstlisting}
+A \texttt{Shape} is \emph{either} a circle with a radius \emph{or} a rectangle with two sides. These \term{algebraic data types} combined with \term{pattern matching} let the compiler check that every case is handled. If you add a \texttt{Triangle} and forget to update \texttt{area}, the compiler tells you. The \texttt{Option} or \texttt{Maybe} type, which says explicitly that a value might be missing, is the type-theoretic cure for what Tony Hoare called his ``billion-dollar mistake'': the null reference.
+
+\section{More powerful types}
+
+Research has pushed types far beyond ``integer'' and ``string''. A brief preview, all covered in Books~II and~III:
+
+\begin{description}[leftmargin=1.2em, style=nextline]
+  \item[Ownership and linear types] Track who owns a resource and ensure it is used exactly once or released exactly once. Rust's borrow checker uses this to prevent memory errors and data races without a garbage collector.
+  \item[Dependent types] Types that mention values: ``a list of length $n$'', ``a sorted array'', ``an integer between 0 and 255''. In Lean, Agda, Idris and Coq (now Rocq), types can express any mathematical statement.
+  \item[Effect types] Record what a function \emph{does} as well as what it returns: does it read files, throw exceptions, mutate state? Java's checked exceptions are a crude version; Koka and OCaml 5 explore richer ones.
+  \item[Gradual typing] Mix typed and untyped code in one program, as TypeScript and Python's type hints do, with checks at the boundary.
+\end{description}
+
+\begin{pitfall}[``Static types are just for catching typos'']
+  Types catch simple mistakes, but their bigger value is as machine-checked documentation and design. A function's type tells you what it needs and what it gives back, and the compiler guarantees the description is accurate. In large codebases this is what makes safe refactoring possible.
+\end{pitfall}
+
+\begin{summarybox}
+\begin{itemize}
+  \item Types classify values; type systems reject programs that misuse them, statically or dynamically.
+  \item Type safety (progress and preservation) guarantees well-typed programs never get stuck.
+  \item Hindley--Milner inference works out types automatically.
+  \item Polymorphism comes in parametric, ad-hoc and subtype flavours.
+  \item Algebraic data types and pattern matching make case analysis checkable.
+  \item Ownership, dependent, effect and gradual types extend what types can guarantee.
+\end{itemize}
+\end{summarybox}

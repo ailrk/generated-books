@@ -1,0 +1,59 @@
+\chapter{The People Who Run the Cloud}
+\label{ch:labour}
+
+\epigraph{The cloud is made of people.}{Paraphrasing many operations engineers}
+
+Behind every highly available service are people: engineers who design and operate it, technicians who replace failed disks at 3 a.m., construction workers who build data centres, and support staff in many countries. This chapter looks at the cloud's workforce, how its work has changed, and what automation and AI are doing to it.
+
+\section{Who works in the cloud}
+
+\begin{itemize}
+  \item \textbf{Software and site reliability engineers} who build and operate services, typically carrying on-call duty (Book~II, Chapter~25).
+  \item \textbf{Data-centre technicians}: install and replace hardware, run physical security, maintain power and cooling. A hyperscale data centre may employ only tens to a few hundred people once operational, despite costing billions to build.
+  \item \textbf{Construction and electrical trades}: building a large campus can employ thousands of workers for years; electricians became a bottleneck in the US data-centre boom.
+  \item \textbf{Support, sales and solutions architects}, often in large numbers.
+  \item \textbf{Outsourced and offshore workers}: IT services companies (in India above all, with firms such as TCS, Infosys, Wipro and HCLTech employing hundreds of thousands) handle migration, operations and support for enterprises moving to the cloud.
+\end{itemize}
+
+\section{From sysadmins to platform teams}
+
+In the pre-cloud era, companies employed system administrators who racked servers, installed operating systems and kept them running. The cloud eliminated much of that work inside customer companies, moving it to providers, and replaced it with new roles: cloud architects, DevOps and SRE engineers, platform engineers, and FinOps practitioners. The skills shifted from hardware and manual configuration to software, automation and distributed-systems knowledge. Certification programmes from AWS, Microsoft and Google became a significant credential market, and a career path for many in developing economies.
+
+\section{The cost of on-call}
+
+Running services around the clock means someone is always on call. Surveys of engineers repeatedly identify on-call load and incident stress as major contributors to burnout. The industry developed practices to make it more humane (Book~II): actionable alerts, follow-the-sun rotations across time zones, compensation, and blameless postmortems. But practices vary enormously between companies, and smaller teams often carry heavy burdens. Large outages, which can last many hours, put intense pressure on the people responding, under public scrutiny.
+
+\section{Automation and its ironies}
+
+Cloud operations have always been about automating human work away: configuration management, auto-scaling, self-healing orchestration, automated failover. In 1983 the psychologist Lisanne Bainbridge described the \term{ironies of automation}: automating routine tasks leaves humans with the rare, difficult ones, while depriving them of the practice that builds the skill to handle them. Many cloud outages fit her description: automation behaved unexpectedly, operators had to diagnose a system they rarely needed to touch, and tools designed to help (deployment systems, config pushers) amplified errors faster than humans could react.
+
+\section{AI and the operations workforce}
+
+From 2024, AI coding assistants and agents spread rapidly through software engineering. By 2026 they wrote a large share of new code at many companies, generated infrastructure configurations, summarised incidents, and suggested remediation steps; some organisations ran AI agents that could investigate alerts and propose or apply fixes. Effects on the workforce were contested:
+\begin{itemize}
+  \item Productivity gains were real for many tasks, though studies disagreed on their size, and some found experienced engineers slowed down on complex, unfamiliar codebases.
+  \item Hiring of junior engineers slowed at many technology companies in 2023--2026, for reasons that included the end of low interest rates and post-pandemic over-hiring as well as AI; layoffs at large tech firms continued even as they spent record sums on AI infrastructure.
+  \item Operations work changed rather than disappeared: someone still has to understand the system when the automation is wrong, and AI-generated code and configurations introduced new kinds of failure.
+\end{itemize}
+
+\begin{keyidea}[Bainbridge, again]
+  If AI agents handle routine operations, humans will be called in only for the hardest, strangest incidents, with less practice and less familiarity with systems that AI built. Designing human--AI operations so that people keep their understanding of the systems they're responsible for is an emerging challenge.
+\end{keyidea}
+
+\section{Geography of work}
+
+Cloud work is unusually globalised. Hyperscalers run engineering centres in India, Eastern Europe, Ireland, Israel, China (for domestic markets) and elsewhere; IT services firms run large delivery centres; follow-the-sun support spreads work across time zones. Data-centre jobs, by contrast, are local, few relative to investment, and often in rural areas where they are welcome but limited. Communities hosting data centres sometimes feel they bear the costs (land, power, water) while the high-paid jobs are elsewhere, a tension that shapes local politics (\cref{ch:energy}).
+
+\section{Labour organising}
+
+Technology workers have been less unionised than other industries, but organising increased in the 2020s: the Alphabet Workers Union (2021), protests by employees at several companies over contracts with militaries and governments (including over cloud and AI services provided to Israel's government, which led to firings at Google in 2024 and protests at Microsoft in 2025), and unionisation drives among data-centre and warehouse workers. Contract and temporary workers, who make up a large share of the workforce at some cloud companies, have campaigned for better conditions. Questions about what cloud and AI services are used for, and who decides, became a recurring source of internal conflict.
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item The cloud workforce spans engineers, technicians, construction trades, support staff and large offshore IT services firms.
+    \item The cloud moved sysadmin work to providers and created DevOps, SRE, platform and FinOps roles.
+    \item On-call is a real human cost; automation brings Bainbridge's ironies, now amplified by AI agents.
+    \item AI changed engineering and operations work and coincided with slower junior hiring; effects are contested.
+    \item Work is globalised; data-centre jobs are local and few; worker activism grew around conditions and the uses of cloud and AI.
+  \end{itemize}
+\end{summarybox}

@@ -1,0 +1,75 @@
+\chapter{Data Centres and Energy}
+\label{ch:energy}
+
+\epigraph{The constraint on AI is no longer chips; it's power.}{A common refrain among data-centre executives, 2025--2026}
+
+The cloud is made of buildings. This chapter looks at what data centres are, where they are, how much electricity and water they use, and how the AI boom turned energy from a line item into the central constraint on the industry's growth.
+
+\section{What a data centre is}
+
+A modern hyperscale data centre is a warehouse-sized building, or a campus of several, containing tens of thousands of servers in racks, plus the power and cooling equipment to run them. Key components:
+\begin{itemize}
+  \item \textbf{Power}: connections to the grid at high voltage, transformers, uninterruptible power supplies (batteries) and backup generators, usually diesel, sized to run the whole facility for days.
+  \item \textbf{Cooling}: chillers, evaporative cooling, or increasingly \emph{liquid cooling}, where coolant flows directly to the chips. AI accelerators draw so much power per rack (more than 100\,kW for the newest systems, versus 5--15\,kW for traditional servers) that air cooling no longer suffices.
+  \item \textbf{Networking}: fibre connections to other buildings in the same availability zone, to other regions, and to the internet.
+\end{itemize}
+Efficiency is measured by \term{power usage effectiveness} (PUE): total facility power divided by power delivered to IT equipment. Hyperscalers report fleet averages around 1.1--1.2, meaning 10--20\% overhead; older enterprise facilities often run at 1.5--2.0.
+
+\section{Where data centres are}
+
+Data centres cluster where land, power, fibre and favourable regulation coincide. The world's largest concentration is Northern Virginia (``Data Center Alley,'' around Ashburn in Loudoun County), which hosts the AWS us-east-1 region and a large fraction of the world's internet traffic; its history traces back to early internet exchange points in the 1990s. Other major hubs include Dallas, Phoenix, Chicago, Silicon Valley, Oregon and Ohio in the US; Frankfurt, London, Amsterdam, Paris and Dublin (the ``FLAP-D'' markets) in Europe; and Tokyo, Singapore, Sydney and Mumbai in Asia-Pacific. The AI boom created new giant campuses in places with available power: Texas, Louisiana, Wisconsin, the Nordic countries, and the Gulf states.
+
+\begin{intuition}[Geography is a failure domain]
+  Clusters create efficiency and risk at once. When much of the world's cloud capacity sits in a few counties, a regional power problem, a natural disaster, or an act of war affects a large fraction of everything. In March 2026 drone strikes linked to the war involving Iran hit AWS facilities in the United Arab Emirates and damaged another in Bahrain, disrupting more than a hundred services in AWS's ME-CENTRAL-1 region; AWS advised customers to move workloads to other regions. It was the first time a hyperscaler's data centres had been directly hit in armed conflict, and a vivid reminder that availability zones protect against fires and floods, not missiles.
+\end{intuition}
+
+\section{Electricity}
+
+The International Energy Agency (IEA) estimated in its 2025 \emph{Energy and AI} report that data centres used about 415\,TWh of electricity in 2024, roughly 1.5\% of global consumption, with the United States accounting for about 45\%, China 25\% and Europe 15\%. It projected roughly a doubling to about 945\,TWh by 2030, driven mainly by AI. A late-2026 IEA update reported that data-centre electricity consumption grew about 17\% in 2025 and raised its 2030 projection to around 1{,}000\,TWh. In the United States, data centres were expected to account for roughly half of all electricity demand growth to 2030.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[width=9cm, height=4.8cm, axis lines=left, xlabel={year}, ylabel={\small TWh},
+      xmin=2019, xmax=2030.5, ymin=0, ymax=1100, xtick={2020,2022,2024,2026,2028,2030},
+      xticklabel style={/pgf/number format/1000 sep=}, tick label style={font=\scriptsize}, label style={font=\small}]
+      \addplot[thick, accent2, mark=*, mark size=1.5pt] coordinates {(2020,290) (2022,340) (2024,415) (2025,485)};
+      \addplot[thick, accent, dashed] coordinates {(2025,485) (2028,750) (2030,1000)};
+    \end{axis}
+  \end{tikzpicture}
+  \caption{Global data-centre electricity use: estimates (solid) and IEA-style projection (dashed). Approximate and illustrative; see sources.}
+\end{figure}
+
+Locally, the effect is much larger than the global percentage suggests. In Ireland, data centres consumed over a fifth of national electricity by the mid-2020s, prompting the grid operator to restrict new connections in the Dublin area. In Northern Virginia, the utility Dominion Energy reported data-centre connection requests measured in tens of gigawatts. Grid interconnection queues, the waiting lists for connecting new loads and generators, stretched to many years in several US regions.
+
+\section{How operators get power}
+
+Faced with grid delays, operators pursued every option:
+\begin{itemize}
+  \item \textbf{Power purchase agreements} for wind and solar: hyperscalers became the world's largest corporate buyers of renewable energy.
+  \item \textbf{Nuclear}: in 2024 Microsoft agreed to buy the output of a restarted reactor at Three Mile Island (renamed the Crane Clean Energy Center); Amazon and Google signed agreements involving small modular reactors; several deals targeted existing nuclear plants.
+  \item \textbf{On-site gas generation}: where the grid couldn't deliver, some AI campuses installed gas turbines directly, a trend the IEA noted with concern for emissions.
+  \item \textbf{Co-location at power plants} and ``behind-the-meter'' arrangements, which raised regulatory disputes about who pays for grid costs; US federal regulators issued orders in 2026 directing grid operators to develop rules for such arrangements.
+\end{itemize}
+
+\begin{keyidea}[Power is the new scarcity]
+  Through the 2010s, data-centre growth was limited by demand. By 2025--2026, in many regions, it was limited by access to electricity. Whoever can secure gigawatts of reliable power, quickly, holds a strategic advantage, which is why energy companies, utilities and governments became central actors in the cloud industry.
+\end{keyidea}
+
+\section{Water, land and local politics}
+
+Evaporative cooling consumes water: a large data centre can use millions of litres a day in hot weather, and hyperscalers' disclosed water consumption grew substantially with AI. Operators increasingly use closed-loop and air-side cooling in water-stressed areas, trading water for electricity. Communities have pushed back over noise, land use, water, diesel generator emissions and electricity prices; several US counties and European cities imposed moratoria or stricter zoning, and data centres became a local election issue in Virginia and elsewhere. Supporters point to tax revenue (data centres pay large property taxes and employ few public services) and construction jobs; critics note that operational jobs are few relative to investment.
+
+\section{Emissions}
+
+Hyperscalers committed to ambitious climate targets (net-zero or carbon-negative by 2030 for Microsoft, 24/7 carbon-free energy by 2030 for Google, net-zero by 2040 for Amazon). AI-driven growth made these harder: both Google and Microsoft reported rising emissions in their 2024--2025 sustainability reports, attributing the increase largely to data-centre expansion and the emissions embodied in construction and hardware. The tension between AI growth and climate commitments is one of the defining issues of the industry.
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Data centres are power-and-cooling machines; AI racks need liquid cooling and far more power per rack.
+    \item Capacity clusters in a few regions (Northern Virginia above all), making geography a correlated failure domain, as the 2026 drone strikes in the Gulf showed.
+    \item Data centres used about 415\,TWh in 2024; consumption is projected to roughly double by 2030; local grids feel it most.
+    \item Operators turn to renewables contracts, nuclear, on-site gas and co-location; power access is the binding constraint.
+    \item Water, land, local politics and emissions are growing points of conflict.
+  \end{itemize}
+\end{summarybox}

@@ -1,0 +1,50 @@
+\chapter{An Intellectual History}
+\label{ch:history3}
+
+\epigraph{If I have seen further it is by standing on the shoulders of giants.}{Isaac Newton, 1675}
+
+Books~I and~II told the history of languages and of ideas era by era. This chapter traces a few \emph{lineages}: lines of thought that run through the field and that a researcher should be able to place new work within. Each lineage is the backstory to one or more later chapters.
+
+\section{Lineage 1: from logic to type theory}
+
+Frege's \emph{Begriffsschrift} (1879) $\to$ Russell's ramified types (1908) $\to$ Church's simple theory of types (1940) $\to$ Curry's combinator types (1934, 1958) and Howard's ``formulae-as-types'' notes (1969) $\to$ de Bruijn's AUTOMATH (1967), the first system to check mathematics by machine using dependent types $\to$ Martin-L\"of's intuitionistic type theory (1971 impredicative and inconsistent, then predicative versions 1972--1984) and Girard's System F (1972) $\to$ Coquand and Huet's Calculus of Constructions (1985--88) $\to$ Paulin-Mohring and Coquand's inductive types, CIC (1990) $\to$ Rocq, Lean, Agda. A parallel branch runs from Hofmann and Streicher's groupoid model (1994), showing that uniqueness of identity proofs is independent of MLTT, to Voevodsky's univalence and HoTT (2006--13) and cubical type theory (Cohen, Coquand, Huber and M\"ortberg, 2015). See \cref{ch:systemf,ch:dtt,ch:hott}.
+
+The striking feature of this lineage is the repeated rediscovery of the same structures from programming and from logic: Girard and Reynolds, Hindley and Milner, Howard and Curry, Lambek and Lawvere's categorical logic.
+
+\section{Lineage 2: the meaning of programs}
+
+McCarthy's ``Towards a Mathematical Science of Computation'' (1963) and the Vienna Definition Language (1960s) $\to$ Landin's SECD and ISWIM (1964--66) $\to$ Strachey's ``Fundamental Concepts'' (1967) $\to$ Scott's domain theory (1969--72) and Scott--Strachey denotational semantics $\to$ Milner's LCF and Plotkin's PCF (1977) with the full abstraction problem $\to$ Plotkin's SOS (1981) and Kahn's natural semantics (1987) $\to$ Felleisen and Hieb's reduction semantics (1992) $\to$ Wright and Felleisen's syntactic soundness (1994) $\to$ game semantics and full abstraction for PCF (1994) $\to$ step-indexing (Appel and McAllester, 2001; Ahmed, 2006) $\to$ Iris (2015--). See \cref{ch:soundness,ch:domains,ch:equiv}.
+
+A recurring tension: denotational semantics gives compositional, mathematical meaning but struggles with features (state, concurrency, control); operational semantics handles any feature but needs extra machinery (logical relations, bisimulation) for reasoning about equivalence. Much modern work, such as step-indexed models, operational game semantics and environmental bisimulations, combines the two.
+
+\section{Lineage 3: proving programs correct}
+
+Turing's ``Checking a Large Routine'' (1949), with assertions on a flow diagram $\to$ McCarthy (1962) and Naur (1966) $\to$ Floyd (1967) $\to$ Hoare (1969) $\to$ Dijkstra's weakest preconditions and \emph{A Discipline of Programming} (1975--76) $\to$ Cook's relative completeness (1978) and Clarke's incompleteness results for rich languages (1979) $\to$ Owicki--Gries (1976) and Jones's rely-guarantee (1981) for concurrency $\to$ Burstall's ``distinct nonrepeating tree systems'' (1972) and Reynolds, O'Hearn et al.'s separation logic (1999--2002) $\to$ concurrent separation logic (2004) $\to$ Iris (2015). Meanwhile mechanised verifiers: King's 1969 verifier $\to$ the Stanford Pascal Verifier and Gypsy (1970s) $\to$ ESC/Modula-3 and ESC/Java (1990s) $\to$ Spec\# and Boogie (2004) $\to$ Dafny (2009), Why3, VeriFast, Viper, Verus. See \cref{ch:logics3,ch:smt3}.
+
+\section{Lineage 4: automatic analysis}
+
+Kildall's dataflow framework (1973) $\to$ Cousot and Cousot's abstract interpretation (1977, 1979) $\to$ Shivers's $k$-CFA (1988) $\to$ Andersen's (1994) and Steensgaard's (1996) points-to analyses $\to$ Reps, Horwitz and Sagiv's IFDS (1995) $\to$ Astr\'ee (2003) $\to$ Datalog-based analysis (Whaley and Lam's bddbddb, 2004; Doop, 2009) $\to$ Infer (2013--) and CodeQL. In parallel, model checking: Pnueli's temporal logic (1977) $\to$ Clarke--Emerson and Queille--Sifakis (1981) $\to$ symbolic model checking (1990--92) $\to$ bounded model checking (1999) $\to$ CEGAR and SLAM (2000--01) $\to$ IC3 (2011). And automated reasoning: Davis--Putnam (1960) and DPLL (1962) $\to$ Nelson--Oppen (1979) $\to$ CDCL (1996--2001) $\to$ SMT (2000s), Z3 (2008). See \cref{ch:mc3,ch:absint3,ch:smt3}.
+
+\section{Lineage 5: implementation}
+
+FORTRAN I's optimiser (1957) $\to$ Frances Allen and John Cocke's control-flow and dataflow analysis at IBM (1960s--70s) $\to$ Aho, Sethi and Ullman's ``Dragon Book'' (1986) $\to$ SSA (1988--91) $\to$ LLVM (2000--) and MLIR (2019--). For functional languages: Landin's SECD (1964) $\to$ Steele's Rabbit Scheme compiler using CPS (1978) $\to$ Cardelli's ML compiler (1984) $\to$ Appel's \emph{Compiling with Continuations} (1992) $\to$ ANF (1993) $\to$ GHC's STG machine (Peyton Jones, 1992). For runtimes: Lisp GC (1959) $\to$ copying collection (1969--70) $\to$ generational GC (1983--84) $\to$ Self's adaptive optimisation (1989--94) $\to$ HotSpot (1999) $\to$ V8 (2008) $\to$ Truffle/Graal (2013). For verified compilation: McCarthy and Painter's correctness proof for an expression compiler (1967) $\to$ Milner and Weyhrauch (1972) $\to$ the CLI stack (Moore et al., 1989) $\to$ CompCert (2006) $\to$ CakeML (2014). See \cref{ch:compilation3,ch:memory3}.
+
+\section{Lineage 6: concurrency}
+
+Dijkstra's semaphores and cooperating sequential processes (1965--68) $\to$ Hoare and Brinch Hansen's monitors (1973--74) $\to$ Petri nets (1962) and Hewitt's actors (1973) $\to$ Hoare's CSP (1978) and Milner's CCS (1980) $\to$ Lamport's sequential consistency (1979) and happens-before (1978) $\to$ the $\pi$-calculus (1989--92) $\to$ Herlihy--Wing linearizability (1990) $\to$ session types (1993--98) $\to$ the Java (2005) and C++11 (2008) memory models $\to$ formalisations of hardware models (Sewell, Alglave, Maranget and others, 2009--). See \cref{ch:conc3}.
+
+\section{How the field changed}
+
+\paragraph{From languages to calculi to mechanisation.} Early PL research designed whole languages; from the 1970s the core-calculus method dominated; from the 2000s mechanised proof became expected for substantial metatheory.
+
+\paragraph{From isolation to industry.} The 1980s--90s saw a gulf between PL theory and industrial languages. The 2000s--2020s closed much of it: industrial languages adopted research features, companies built verification teams, and researchers increasingly worked on real languages (Rust, JavaScript, WebAssembly, C memory models).
+
+\paragraph{From proofs about languages to proofs about programs.} Metatheory was long the core of PL. Verified software (CompCert, seL4, Everest) and industrial verification shifted attention to proving individual large programs correct, using program logics built on that metatheory.
+
+\paragraph{Toward AI.} Since 2021, large language models have become a major topic: as tools for programmers, as subjects of analysis, and as engines for synthesis and theorem proving. The interaction between statistical generation and formal checking is a defining question for the coming decade (\cref{ch:synthesis,ch:open}).
+
+\begin{exercises}
+  \item Choose one lineage and read its two earliest papers. What problem were the authors trying to solve, and how does it differ from how the problem is framed today?
+  \item Identify a pair of independent discoveries not mentioned here (e.g.\ in concurrency or analysis).
+  \item The Scott--Strachey programme aimed to give every language a denotational semantics. Why did operational semantics come to dominate type-soundness proofs?
+\end{exercises}

@@ -1,0 +1,62 @@
+\chapter{The Environmental Footprint}
+\label{ch:environment}
+
+\epigraph{The cloud is made of coal, water and sand.}{paraphrase of many critics}
+
+Computing is often imagined as weightless: software, data, the ``cloud''. In reality it has a large and growing physical footprint: energy for fabs and data centres, water, chemicals, greenhouse gases, minerals, and electronic waste. This chapter quantifies that footprint and the efforts to reduce it.
+
+\section{Two kinds of emissions}
+
+A device's lifetime carbon footprint has two parts: \emph{embodied} (manufacturing, transport, end of life) and \emph{operational} (electricity during use). For phones and laptops, embodied emissions dominate, often 70--80\%, because devices use little power but are replaced every few years. For servers in data centres, operational emissions historically dominated, but as data centres switch to cleaner power, embodied emissions (chips, servers, buildings) become a larger share. Gupta et al.'s ``Chasing carbon'' (2021) argued that hardware designers should optimise for total carbon, not just energy efficiency.
+
+\section{Fabs}
+
+Chipmaking is energy-, water- and chemical-intensive.
+
+\paragraph{Energy.} A large leading-edge fab can use hundreds of megawatts; TSMC alone used roughly 8--9\% of Taiwan's electricity by 2024, and projected growth with EUV (each EUV tool draws about a megawatt) and new fabs. Most Asian fabs run on grids still dominated by fossil fuels. TSMC committed to 100\% renewable energy by 2040 and signed large offshore wind contracts.
+
+\paragraph{Water.} Fabs need ultra-pure water to rinse wafers. A large fab can use tens of thousands of cubic metres per day; TSMC's Taiwan operations used on the order of 100 million cubic metres a year. Recycling rates exceed 80\% in leading fabs, but water stress is real: Taiwan's 2021 drought forced rationing and trucked water; Arizona's fabs draw on a stressed Colorado River basin.
+
+\paragraph{Fluorinated gases.} Etch and chamber-cleaning use perfluorocarbons (CF$_4$, C$_2$F$_6$), SF$_6$ and NF$_3$, with global warming potentials thousands of times that of CO$_2$ and atmospheric lifetimes up to tens of thousands of years. Abatement systems destroy most, but emissions remain significant. Industry agreements (World Semiconductor Council) have set reduction targets since the 1990s.
+
+\paragraph{Chemicals and PFAS.} Photolithography uses per- and polyfluoroalkyl substances (``forever chemicals'') in resists and anti-reflective coatings; proposed EU restrictions on PFAS (from 2023) raised concerns about chipmaking, as substitutes for some uses don't yet exist. 3M announced in 2022 that it would exit PFAS manufacturing by 2025, affecting supplies.
+
+\begin{industry}[Imec's estimates]
+  Imec's sustainable semiconductor programme estimated that emissions per wafer rise substantially with each advanced node because of more process steps, EUV energy and gases, so that a 2~nm wafer may carry roughly two to three times the emissions of a 28~nm wafer. Per transistor, emissions still fall, but per chip, the trend depends on how many more transistors each product uses, which for AI accelerators is many more.
+\end{industry}
+
+\section{Data centres}
+
+Data centres used about 415~TWh in 2024, around 1.5\% of global electricity (IEA, 2025), with projections of roughly 945~TWh by 2030, driven by AI. In Ireland, data centres consumed over 20\% of national electricity by 2023; in Virginia, a quarter of the state's electricity. Grid connection queues, local opposition, and moratoria (Dublin, Amsterdam and Singapore paused new data centres for periods) became common.
+
+\paragraph{Power sources.} Hyperscalers are among the largest corporate buyers of renewable power, with ``100\% renewable'' claims based on annual matching via power purchase agreements and certificates. Critics note that annual matching doesn't mean clean power at every hour; Google and Microsoft pursued 24/7 carbon-free energy goals. AI's growth outran renewables in many places: Microsoft's and Google's reported emissions rose about 30\% and 50\% respectively from their baselines by 2023--24 despite net-zero pledges, and new gas plants were built to serve data centres. Nuclear deals followed: Microsoft's agreement to restart Three Mile Island Unit 1 (2024), Amazon's and Google's investments in small modular reactors, Meta's nuclear procurement.
+
+\paragraph{Water.} Evaporative cooling consumes water; Google reported over 20 billion litres in 2023. Siting data centres in arid regions (Arizona, parts of Spain, Chile) has drawn opposition. Liquid cooling to the chip can reduce or increase water use depending on how heat is ultimately rejected.
+
+\paragraph{Efficiency gains.} Data centres' energy use grew far more slowly than their computing output from 2010 to 2018, as virtualisation, hyperscale efficiency and better hardware offset demand (Masanet et al., \emph{Science}, 2020). AI broke that pattern: training and serving large models drove absolute growth. Yet efficiency per unit of AI work continued to improve rapidly, through better chips, lower precision, smaller distilled models and better software.
+
+\section{Materials and mining}
+
+Electronics depend on mined materials: copper, aluminium, tin, tantalum, tungsten, gold, cobalt, lithium (batteries), rare earths (magnets), gallium, germanium, indium, and high-purity quartz (a single area near Spruce Pine, North Carolina, supplies most of the high-purity quartz for crucibles used to grow silicon ingots; Hurricane Helene in 2024 briefly disrupted it). Mining causes local environmental damage and has been linked to conflict and child labour (cobalt in the Democratic Republic of Congo). China dominates refining of many critical minerals, a geopolitical lever (\cref{ch:geopolitics}).
+
+\section{E-waste}
+
+The world generated about 62 million tonnes of electronic waste in 2022, only about 22\% documented as properly collected and recycled (UN Global E-waste Monitor, 2024). Much is shipped informally to places like Agbogbloshie (Ghana) or Guiyu (China, historically), where open burning to recover copper and gold exposes workers and residents to toxic substances. Regulations (EU WEEE directive; right-to-repair laws in the EU and several US states from 2023; the EU's common charger rule, USB-C, 2024) aim to extend device life and improve recovery. Servers are often refurbished and resold, but AI accelerators' rapid obsolescence raises new e-waste questions.
+
+\begin{intuition}[Efficiency is not the same as sustainability]
+  Each generation of chips does more computing per joule and per gram of CO$_2$. But cheaper computation invites more of it, Jevons' paradox, and total footprint depends on growth as much as efficiency. Sustainability requires both making each operation cleaner and asking which operations are worth doing.
+\end{intuition}
+
+\begin{keyidea}
+  Computing's footprint includes embodied emissions from energy-, water- and chemical-intensive fabs, operational emissions from data centres whose electricity demand is surging with AI, mining for critical materials, and e-waste. Efficiency per operation improves rapidly, but total impact grows with demand; clean power, longer device lives and better recycling are the main levers.
+\end{keyidea}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Embodied emissions dominate for personal devices; operational for servers, though shifting.
+    \item Fabs use large amounts of electricity, ultra-pure water, potent fluorinated gases and PFAS.
+    \item Data centres used about 1.5\% of global electricity in 2024, set to roughly double by 2030 with AI.
+    \item Mining of critical minerals carries environmental, human-rights and geopolitical costs.
+    \item About 62 million tonnes of e-waste per year, mostly not formally recycled.
+  \end{itemize}
+\end{summarybox}

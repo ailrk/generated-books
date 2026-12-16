@@ -1,0 +1,101 @@
+\chapter{Distributed Systems for Machine Learning}
+\label{ch:ml}
+
+\epigraph{The biggest lesson that can be read from 70 years of AI research is that general methods that leverage computation are ultimately the most effective.}{Richard Sutton, \emph{The Bitter Lesson}, 2019}
+
+Training and serving large neural networks has become the most demanding distributed computing workload in history. It differs from classic distributed systems: computation is bulk-synchronous and tightly coupled, communication is dominated by collective operations on huge tensors, and failures are handled by restarting from checkpoints rather than by replication. This chapter develops the cost models, parallelism strategies, fault-tolerance techniques and serving architectures, and identifies where classic distributed-systems ideas apply.
+
+\section{The communication cost model}
+
+The standard model for collectives is the $\alpha$--$\beta$ model: sending a message of $m$ bytes costs $\alpha + \beta m$, where $\alpha$ is latency and $\beta$ the inverse bandwidth.
+
+\begin{center}\small
+($p$ processes, $m$ bytes)\\[3pt]
+\begin{tabular}{lll}
+  \toprule
+  Collective & Algorithm & Cost per process \\
+  \midrule
+  Broadcast & binomial tree & $\log p\,(\alpha + \beta m)$ \\
+  Reduce-scatter & ring & $(p-1)\alpha + \frac{p-1}{p}\beta m$ \\
+  All-gather & ring & $(p-1)\alpha + \frac{p-1}{p}\beta m$ \\
+  All-reduce & ring (RS + AG) & $2(p-1)\alpha + 2\frac{p-1}{p}\beta m$ \\
+  All-reduce & recursive doubling/halving & $2\log p\,\alpha + 2\frac{p-1}{p}\beta m$ \\
+  All-to-all & pairwise & $(p-1)\alpha + \frac{p-1}{p}\beta m$ \\
+  \bottomrule
+\end{tabular}
+\end{center}
+
+Ring all-reduce is bandwidth-optimal (Patarasuk and Yuan, 2009): its bandwidth term $2\frac{p-1}{p}\beta m$ is independent of $p$ asymptotically and matches the lower bound. Its latency term grows linearly with $p$, so large clusters use hierarchical or tree-based algorithms (e.g.\ NCCL's double binary trees) and topology-aware schedules that exploit fast intra-node links (NVLink) and slower inter-node fabrics (InfiniBand, RoCE). Research systems synthesise collective algorithms for specific topologies (SCCL/TACCL, Microsoft, 2021--2023) and co-design topologies with workloads (TopoOpt, NSDI 2023; Google's optical circuit switches in TPU v4 pods).
+
+\section{Parallelism strategies}
+
+Let a model have $\Psi$ parameters and process a global batch of $B$ sequences.
+
+\paragraph{Data parallelism (DP).} Each of $p$ replicas holds the full model, processes $B/p$ samples, and all-reduces gradients ($\approx 2\Psi$ bytes in 16-bit). Synchronous DP is bulk-synchronous parallel computation (Valiant's BSP, 1990), and the slowest replica sets the pace. Memory per device: parameters, gradients and optimiser state, about $16\Psi$ bytes with Adam in mixed precision.
+
+\paragraph{Sharded data parallelism.} ZeRO (Rajbhandari et al., SC 2020) partitions optimiser states (stage 1), gradients (stage 2) and parameters (stage 3) across DP ranks, replacing all-reduce by reduce-scatter plus all-gather of parameters just before use. Memory per device falls to $\approx 16\Psi/p$ at stage 3 with about 1.5$\times$ the communication of plain DP. PyTorch FSDP implements the same idea.
+
+\paragraph{Tensor parallelism (TP).} Megatron-LM (Shoeybi et al., 2019) splits each transformer layer's matrix multiplications across $t$ devices: the first MLP matrix by columns, the second by rows, so each layer needs one all-reduce forward and one backward. Communication volume is proportional to activations, every layer, so TP is confined to high-bandwidth domains (a server or an NVLink rack). \emph{Sequence parallelism} additionally splits activations along the sequence dimension for operations outside the matrix multiplications.
+
+\paragraph{Pipeline parallelism (PP).} Layers are split into $s$ stages on different devices; micro-batches flow through. GPipe (Huang et al., 2019) runs all forwards then all backwards, with a \emph{bubble} fraction $\frac{s-1}{m + s - 1}$ for $m$ micro-batches. 1F1B schedules (PipeDream, Narayanan et al., SOSP 2019) bound activation memory; interleaved schedules reduce the bubble by assigning several non-contiguous stages per device; zero-bubble schedules (2023--2024) split backward computation to fill bubbles.
+
+\paragraph{Expert parallelism (EP).} Mixture-of-experts layers route each token to $k$ of $E$ experts. Experts are distributed across devices; dispatch and combine require two all-to-all collectives per layer, sensitive to load imbalance (some experts get more tokens). GShard (2020), Switch Transformer (2021) and DeepSeek's systems (2024--2025, with custom all-to-all kernels and load-balancing strategies) shaped practice.
+
+\paragraph{Context parallelism.} For very long sequences, attention is computed across devices holding different sequence chunks, e.g.\ ring attention (Liu et al., 2023), passing key--value blocks around a ring overlapped with computation.
+
+\begin{worked}[Choosing a 3D layout]
+  A 400B-parameter dense model on 16{,}384 GPUs with 8 GPUs per NVLink node. A typical configuration: TP $= 8$ (within a node), PP $= 16$ (across nodes), DP $= 128$ (with ZeRO-1 sharding of optimiser state). Each TP group all-reduces activations every layer over NVLink; each pipeline stage holds 1/16 of layers; each DP all-reduce covers 1/128 of parameters in a reduce-scatter/all-gather pair over InfiniBand, overlapped with backward computation. Meta's Llama~3 405B training used a 4D variant (TP 8, CP, PP 16, DP) of this kind.
+\end{worked}
+
+Automatic parallelisation systems (Alpa, OSDI 2022; GSPMD and pjit in JAX; nnScaler) search the space of shardings using cost models and integer programming, treating parallelism as a compiler problem.
+
+\section{Synchrony, staleness and decentralisation}
+
+Before transformers, \term{parameter servers} (Li et al., OSDI 2014; earlier DistBelief, 2012) used asynchronous updates: workers push gradients and pull parameters without global barriers, tolerating stragglers at the cost of \emph{staleness}. Bounded staleness (Stale Synchronous Parallel, Ho et al., 2013) trades consistency for throughput, a direct analogue of consistency models for replicated data. Large-model training today is overwhelmingly synchronous, because staleness harms convergence at scale and hardware is homogeneous. Research on \emph{low-communication} training (Local SGD; DiLoCo, Douillard et al., 2023, synchronising only every few hundred steps) aims to train across data centres or loosely connected clusters.
+
+\section{Fault tolerance}
+
+Synchronous training is a single job across all devices; any failure stops it. At 16{,}384 GPUs, Meta observed 419 unexpected interruptions in 54 days (about one per 3 hours), 78\% from hardware (GPU, HBM, host). Techniques:
+\begin{itemize}
+  \item \textbf{Checkpointing}: Young's formula gives the optimal interval $\sqrt{2 \delta M}$ for checkpoint cost $\delta$ and mean time between failures $M$. Asynchronous checkpointing snapshots state to host memory and writes in the background (CheckFreq, FAST 2021); in-memory checkpointing to peers (Gemini, SOSP 2023) enables recovery in seconds.
+  \item \textbf{Fast detection and restart}: health checks, hot spare nodes, and avoiding the dominant cost of re-initialising communicators and reloading data.
+  \item \textbf{Straggler mitigation}: detecting slow GPUs or links (fail-slow, \cref{ch:failures}) is a major operational problem at scale.
+  \item \textbf{Elastic and redundant training}: continue with fewer data-parallel replicas (Oobleck, SOSP 2023, uses pipeline templates to reconfigure around failures; Bamboo uses redundant computation to run on preemptible instances).
+  \item \textbf{Silent data corruption}: mercurial cores and memory errors can corrupt gradients; large operators report detecting loss spikes and NaNs traced to faulty hardware.
+\end{itemize}
+
+\section{Serving}
+
+Inference serving is a latency-sensitive, multi-tenant distributed system.
+\begin{itemize}
+  \item \textbf{Batching}: \emph{continuous} (iteration-level) batching (Orca, OSDI 2022) adds and removes requests from the batch at every decoding step.
+  \item \textbf{Memory management}: the KV cache dominates GPU memory; PagedAttention (vLLM, SOSP 2023) manages it in fixed-size pages like virtual memory, eliminating fragmentation and enabling sharing.
+  \item \textbf{Disaggregation}: prefill (compute-bound) and decode (memory-bandwidth-bound) run on separate GPU pools with KV transfer between them (Splitwise, DistServe, Mooncake, 2024), improving goodput under latency SLOs.
+  \item \textbf{Caching and routing}: prefix caches shared across requests and machines; routing requests to replicas that hold relevant cached prefixes (a consistent-hashing problem with load bounds, \cref{ch:performance}).
+  \item \textbf{Speculative decoding} and parallel decoding reduce latency per token.
+  \item \textbf{Scheduling}: unknown output lengths make shortest-job-first impossible; predicting lengths or using preemptive schedulers (FastServe, 2023) reduces head-of-line blocking.
+\end{itemize}
+
+\begin{keyidea}[Old ideas in new clothes]
+  Collectives are the reliable broadcast and aggregation of HPC; ZeRO is partitioning plus on-demand replication; parameter-server staleness is a consistency model; checkpoint intervals come from 1970s reliability theory; PagedAttention is virtual memory; prefill/decode disaggregation is resource-specialised scheduling. The scale and the hardware are new; much of the reasoning is not.
+\end{keyidea}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item The $\alpha$--$\beta$ model prices collectives; ring all-reduce is bandwidth-optimal; topology-aware algorithms matter at scale.
+    \item DP, ZeRO/FSDP, TP, PP, EP and context parallelism combine in multi-dimensional layouts, increasingly chosen automatically.
+    \item Synchronous training dominates; low-communication methods target cross-data-centre training.
+    \item Failures every few hours require fast checkpointing, detection, restart and straggler handling.
+    \item Serving relies on continuous batching, paged KV caches, prefill/decode disaggregation and cache-aware routing.
+  \end{itemize}
+\end{summarybox}
+
+\section*{Research directions}
+Training across geographically distributed data centres with limited bandwidth; fault tolerance without full restarts; formal cost models for multi-dimensional parallelism; serving systems with SLO guarantees under unknown request costs; distributed systems for AI agents with many concurrent tool calls.
+
+\begin{exercises}
+  \item Derive the ring all-reduce cost by composing reduce-scatter and all-gather. Why is it bandwidth-optimal?
+  \item For GPipe with $s = 8$ stages, how many micro-batches are needed to keep the bubble below 10\%?
+  \item A 70B-parameter model is trained with Adam in mixed precision on 64 GPUs with 80\,GB each. Can it fit with plain DP? With ZeRO-1? ZeRO-3? (Ignore activations.)
+  \item With MTBF of 3 hours for the whole job and checkpoint cost of 2 minutes, compute the optimal interval and the expected fraction of time lost to checkpointing and rework.
+\end{exercises}

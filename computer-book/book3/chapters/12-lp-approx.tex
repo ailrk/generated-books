@@ -1,0 +1,108 @@
+\chapter{Convex Relaxations and Approximation}
+\label{ch:lpapprox}
+
+\epigraph{The tragedy of approximation is that the best approximation ratio is often a mathematical constant nobody expected.}{folklore}
+
+Most optimisation problems of practical importance are NP-hard. Approximation algorithms give polynomial-time solutions with provable guarantees, and the dominant technique is to relax a discrete problem to a convex one (a linear or semidefinite program), solve it, and round. This chapter develops linear programming duality, rounding techniques, semidefinite programming and its hierarchies, and the remarkable match between algorithmic relaxations and hardness results.
+
+\section{Linear programming and duality}
+
+A linear program minimises $c^\top x$ subject to $Ax\ge b$, $x\ge0$. Its dual maximises $b^\top y$ subject to $A^\top y\le c$, $y\ge0$. \term{Weak duality}: every dual feasible value lower-bounds every primal feasible value. \term{Strong duality}: optima coincide when finite. \term{Complementary slackness} characterises optimal pairs.
+
+Algorithms: the simplex method (Dantzig, 1947) walks vertices of the polytope, exponential in the worst case but fast in practice and in the smoothed sense; the ellipsoid method (Khachiyan, 1979) is polynomial and, crucially for theory, needs only a \emph{separation oracle}, so LPs with exponentially many constraints can be solved if violated constraints can be found efficiently (Gr\"otschel, Lov\'asz, Schrijver, 1981); interior point methods (Karmarkar, 1984) are polynomial and practical, and now run in matrix-multiplication time. Whether a strongly polynomial algorithm for LP exists (running time polynomial in the number of variables and constraints, independent of numerical magnitudes) is one of Smale's problems for the 21st century, open.
+
+\begin{industry}[LP and MIP in industry]
+  Linear and mixed-integer programming solvers (Gurobi, CPLEX, Xpress, HiGHS, and open-source SCIP) solve scheduling, logistics, energy dispatch, chip floorplanning, airline crew assignment and supply chains. Bixby estimated that MIP solver speed improved by a factor of around a trillion between 1991 and 2015, about $10^6$ from hardware and $10^6$ from algorithms (cutting planes, presolve, branching heuristics). Power-grid operators clear electricity markets by solving MIPs every few minutes.
+\end{industry}
+
+\section{LP rounding}
+
+\paragraph{Integrality gap.} For a relaxation of a minimisation problem, the integrality gap is $\sup_I \mathrm{OPT}(I)/\mathrm{LP}(I)$; rounding can't beat it.
+
+\paragraph{Deterministic rounding.} Vertex cover: the LP $\min\sum x_v$, $x_u+x_v\ge1$, $0\le x\le1$ has half-integral vertices (Nemhauser and Trotter, 1975); including every vertex with $x_v\ge1/2$ gives a 2-approximation. The integrality gap is $2-o(1)$.
+
+\paragraph{Randomised rounding} (Raghavan and Thompson, 1987). Set cover: solve the LP, include each set independently with probability $x_S$, repeat $\Oh(\log n)$ times; every element is covered with high probability, cost $\Oh(\log n)\cdot\mathrm{LP}$. Matching Feige's hardness.
+
+\paragraph{Iterative rounding} (Jain, 2001): for survivable network design, every extreme point has a variable $\ge1/2$; round it and resolve, giving a 2-approximation. Iterative relaxation gave the $+1$ additive approximation for minimum-degree spanning trees (Singh and Lau, 2007).
+
+\paragraph{Primal--dual} (Goemans and Williamson, 1995, for network design; Agrawal, Klein, Ravi): grow dual variables until constraints become tight, building a primal solution; combinatorial algorithms with LP-based guarantees.
+
+\section{Semidefinite programming}
+
+An SDP optimises a linear function over positive semidefinite matrices with linear constraints; equivalently, over vectors with constraints on inner products. Solvable to arbitrary precision in polynomial time (ellipsoid or interior point).
+
+\begin{theorem}[Goemans--Williamson, 1995]
+  MAX-CUT has a polynomial-time $\alpha_{GW}\approx0.87856$-approximation.
+\end{theorem}
+
+\begin{proof}[Proof sketch]
+  Relax $\max\sum_{(i,j)\in E}\frac{1-x_ix_j}{2}$, $x_i\in\{\pm1\}$ to unit vectors $v_i\in\R^n$: $\max\sum\frac{1-v_i\cdot v_j}{2}$. Round by a random hyperplane through the origin: $x_i=\mathrm{sign}(r\cdot v_i)$ for Gaussian $r$. Edge $(i,j)$ is cut with probability $\theta_{ij}/\pi$ where $\theta_{ij}$ is the angle between $v_i,v_j$. Since $\frac{\theta/\pi}{(1-\cos\theta)/2}\ge\alpha_{GW}$ for all $\theta$, the expected cut is at least $\alpha_{GW}$ times the SDP value.
+\end{proof}
+
+Under the Unique Games Conjecture, $\alpha_{GW}$ is optimal (Khot, Kindler, Mossel, O'Donnell, 2007). Raghavendra (2008) generalised: assuming UGC, for every constraint satisfaction problem, a basic SDP with a canonical rounding achieves the best possible polynomial-time approximation ratio. Algorithms and hardness meet at a single relaxation.
+
+Other SDP successes: the Lov\'asz theta function (1979), sandwiched between clique number and chromatic number of the complement, computable in polynomial time, which yields polynomial algorithms for colouring and independent set in perfect graphs; $\Oh(\sqrt{\log n})$ approximation for sparsest cut via metric embeddings and expander flows (Arora, Rao, Vazirani, 2004); and graph colouring of 3-colourable graphs with $\tilde\Oh(n^{0.2})$ colours, progressively improved.
+
+\section{Hierarchies: Sherali--Adams, Lasserre/SoS}
+
+Lift-and-project hierarchies (Lov\'asz--Schrijver, Sherali--Adams, Lasserre's Sum-of-Squares) systematically tighten relaxations: level $r$ adds constraints on products of up to $r$ variables, with size $n^{\Oh(r)}$, and level $n$ is exact. Sum-of-Squares (SoS; Parrilo, Lasserre, around 2000) is the most powerful. Its power and limits are a major research area:
+
+\begin{itemize}
+  \item SoS subsumes many algorithms: Goemans--Williamson is degree 2, ARV degree 4.
+  \item It gives subexponential algorithms for Unique Games and solves known hard instances.
+  \item SoS lower bounds for planted clique (degree-$d$ SoS can't detect cliques of size $n^{1/2-\varepsilon}$; Barak et al., 2016) and random CSPs (Grigoriev, 2001; Schoenebeck, 2008) are evidence of average-case hardness.
+  \item The ``SoS proofs to algorithms'' paradigm (Barak, Kelner, Steurer, Hopkins and others): if an identifiability argument can be phrased as a low-degree SoS proof, it yields an efficient algorithm, used for robust statistics, tensor decomposition and dictionary learning.
+\end{itemize}
+
+\section{Extended formulations}
+
+Can a polytope with exponentially many facets be written as a projection of one with polynomially many? Yannakakis (1991) related extension complexity to nonnegative rank of the slack matrix. Fiorini, Massar, Pokutta, Tiwary and de Wolf (2012) proved the TSP and correlation polytopes have exponential extension complexity, refuting claimed polynomial-size LPs for TSP (which would have shown $\cc{P}=\cc{NP}$); Rothvo\ss{} (2014) showed the perfect matching polytope does too, though matching is in P. Lee, Raghavendra and Steurer (2015) extended this to SDP extended formulations for MAX-CUT and others.
+
+\section{The approximation landscape}
+
+\begin{table}[H]
+  \centering\small
+  \begin{tabular}{p{3.5cm}p{3.3cm}p{4.0cm}}
+    \toprule
+    Problem & Best ratio known & Hardness \\
+    \midrule
+    Vertex cover & 2 & $2-\varepsilon$ under UGC; $\sqrt2$ NP-hard \\
+    Set cover & $\ln n$ & $(1-\varepsilon)\ln n$ NP-hard \\
+    MAX-3SAT & $7/8$ & $7/8+\varepsilon$ NP-hard \\
+    MAX-CUT & 0.878 & tight under UGC \\
+    Metric TSP & $1.5-10^{-36}$ & $123/122$ NP-hard \\
+    Asymmetric TSP & $\Oh(1)$ (Svensson, Tarnawski, V\'egh 2018) & $75/74$ NP-hard \\
+    Steiner tree & $\ln4+\varepsilon\approx1.39$ & $96/95$ \\
+    Bin packing & OPT $+\Oh(\log\mathrm{OPT})$ & NP-hard to get OPT \\
+    Knapsack, Euclidean TSP & PTAS / FPTAS & -- \\
+    \bottomrule
+  \end{tabular}
+  \caption{Approximability of selected problems (minimisation ratios $\ge1$, maximisation $\le1$).}
+\end{table}
+
+Large gaps remain, notably for metric TSP (where the Held--Karp relaxation is conjectured to have integrality gap $4/3$) and for many scheduling problems.
+
+\begin{frontier}[Approximation frontiers]
+  Open problems include: the $4/3$ conjecture for TSP; constant-factor approximation of Unique Games-hard problems vs NP-hardness (UGC itself); approximation of the permanent (sign issues for general matrices); submodular optimisation in streaming and parallel settings; and fairness-constrained clustering. Machine learning is being used to learn branching and cut-selection rules inside MIP solvers, sometimes with large practical gains but few guarantees.
+\end{frontier}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item LP duality, the ellipsoid method with separation oracles, and interior point methods are the theoretical core.
+    \item Deterministic, randomised, iterative and primal--dual rounding turn LP solutions into approximations.
+    \item Goemans--Williamson's SDP rounding for MAX-CUT is optimal under UGC; Raghavendra generalised to all CSPs.
+    \item SoS hierarchies are powerful algorithms and lower-bound tools for average-case problems.
+    \item Extended formulation lower bounds rule out small LPs for TSP and matching.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Write the LP dual of the vertex cover LP and interpret it.
+  \item Prove that the vertex cover LP has half-integral extreme points.
+  \item Show that randomised rounding gives an $\Oh(\log n)$-approximation for set cover with high probability.
+  \item Verify numerically that $\min_{0<\theta\le\pi}\frac{2\theta}{\pi(1-\cos\theta)}\approx0.878$.
+  \item $\star$ Show that the integrality gap of the basic MAX-CUT SDP on the 5-cycle is $\frac{32}{25+5\sqrt5}\approx0.884$.
+\end{exercises}
+
+\section*{Notes}
+Williamson and Shmoys, \emph{The Design of Approximation Algorithms} (2011); Vazirani, \emph{Approximation Algorithms} (2001); Schrijver, \emph{Theory of Linear and Integer Programming} (1986); Barak and Steurer's SoS lecture notes.

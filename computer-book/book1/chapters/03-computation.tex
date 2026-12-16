@@ -1,0 +1,90 @@
+\chapter{What Can Be Computed?}
+\label{ch:computation}
+
+\epigraph{We can only see a short distance ahead, but we can see plenty there that needs to be done.}{Alan Turing, 1950}
+
+Before you can ask what a computer can do, you need to say what a computer \emph{is}, precisely enough that a mathematician can prove things about it. This chapter introduces the simplest model of a computer ever devised, explains why that simple model captures everything any real machine can do, and then shows something astonishing: there are perfectly well-defined questions that no computer, however powerful, will ever be able to answer.
+
+\section{Turing's clerk}
+
+In 1936 Alan Turing, aged 23, asked himself what a human ``computer'' actually does when calculating. The clerk looks at some symbols on paper, keeps a few things in mind, writes or erases a symbol, shifts attention to a nearby spot, and changes what they're keeping in mind. Turing stripped this down to an abstract machine:
+
+\begin{itemize}
+  \item an infinitely long \term{tape} divided into cells, each holding one symbol (say \texttt{0}, \texttt{1} or blank);
+  \item a \term{head} that sits over one cell at a time and can read and write it;
+  \item a finite set of \term{states}, the machine's ``state of mind'';
+  \item a \term{rule table}: for each combination of current state and symbol under the head, what to write, which way to move (left or right), and which state to enter next.
+\end{itemize}
+
+That's the whole thing. The machine starts with its input written on the tape, follows its rules step by step, and if it ever enters a special \emph{halt} state, whatever is left on the tape is the answer.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}
+    \foreach \i/\s in {0/ ,1/1,2/0,3/1,4/1,5/ ,6/ } {
+      \node[cell] (c\i) at (\i*0.62,0) {\s};
+    }
+    \node[font=\small] at (-0.7,0) {$\cdots$};
+    \node[font=\small] at (4.4,0) {$\cdots$};
+    \node[hcell] at (3*0.62,0) {1};
+    \draw[arr, accent] (3*0.62,1.0) -- (3*0.62,0.38);
+    \node[draw=accent, thick, rounded corners=2pt, fill=white, font=\sffamily\small] at (3*0.62,1.3) {state: \emph{carry}};
+    \node[draw=ink!50, fill=paperbox, rounded corners=2pt, font=\ttfamily\scriptsize, align=left, anchor=west] at (5.2,0.6) {
+      (carry, 1) $\to$ write 0, left, carry\\
+      (carry, 0) $\to$ write 1, left, done\\
+      (carry, \_) $\to$ write 1, left, done};
+  \end{tikzpicture}
+  \caption{A Turing machine adding one to a binary number. In state \emph{carry} it turns trailing 1s into 0s, moving left, until it finds a 0 or a blank to turn into 1.}
+\end{figure}
+
+It looks absurdly primitive. It has no arithmetic built in, no memory addresses, no variables, just a head shuffling along a tape. Yet Turing argued, and every subsequent investigation has confirmed, that anything a human clerk could compute by following rules, such a machine can compute too. Multiplication, sorting, chess-move search, simulating the weather: it can all be broken down into tape operations. Painfully slowly, but it can.
+
+\section{The universal machine}
+
+Turing's second idea was even more important. A Turing machine's rule table is finite, so it can itself be written down as a string of symbols on a tape. Turing showed that there is a single machine $U$, the \term{universal Turing machine}, which reads the description of any other machine $M$ together with an input $x$, and then does exactly what $M$ would do on $x$. One machine, many programs.
+
+This is the conceptual birth of software. Before Turing, you'd expect to need a different machine for each task. After Turing, you need one general machine and different descriptions. Your laptop is a (finite, very fast) approximation to $U$: the programs you install are descriptions; the processor is the universal interpreter.
+
+\section{The Church--Turing thesis}
+
+Turing wasn't the only person defining computation in the 1930s. Alonzo Church had the lambda calculus, a system built entirely from defining and applying functions; Kurt G\"odel and Jacques Herbrand had \emph{recursive functions}; Emil Post had a system of string rewriting. These looked completely different, yet each turned out to compute exactly the same set of functions. Since then dozens more models have joined the list: register machines with a handful of counters, cellular automata like the Game of Life, tag systems, and every programming language with loops and unbounded memory.
+
+This convergence underlies the \term{Church--Turing thesis}: \emph{any function that can be computed by an effective mechanical procedure can be computed by a Turing machine.} It isn't a theorem, because ``effective mechanical procedure'' is an informal idea, but it is about as well-supported as any claim in science. When a system can simulate a Turing machine, we call it \term{Turing-complete}.
+
+\begin{intuition}[Accidentally universal]
+  Turing completeness turns up in odd places: the rules of Conway's Game of Life, the card game \emph{Magic: The Gathering}, Microsoft PowerPoint's animation features, the typesetting language this book is written in, and the x86 \texttt{mov} instruction on its own. Universality is cheap. Once a system has unbounded memory and a way to make choices and repeat, it is almost impossible to avoid.
+\end{intuition}
+
+\section{The halting problem}
+
+Now the shock. Some questions about programs look easy to state yet are impossible to answer mechanically. The most famous is the \term{halting problem}: given a program $P$ and an input $x$, will $P$ eventually stop when run on $x$, or will it run forever?
+
+You could, of course, just run it. If it stops, you know. But if it hasn't stopped after a million steps, or a billion, you still don't know whether it will stop at step a billion and one. What we want is a checker, a program \textsc{Halts}$(P, x)$ that always finishes and always gives the right yes-or-no answer. Turing proved no such program can exist.
+
+\begin{keyidea}[The proof in a paragraph]
+  Suppose \textsc{Halts} existed. Build a mischievous program \textsc{Trouble} that takes a program $P$ as input, asks \textsc{Halts}$(P, P)$ (``does $P$ halt when fed its own code?''), and then does the opposite: if the answer is ``halts'', \textsc{Trouble} loops forever; if ``loops'', it halts immediately. Now run \textsc{Trouble} on its own code. If it halts, then \textsc{Halts} said it loops, which is wrong. If it loops, then \textsc{Halts} said it halts, also wrong. Either way \textsc{Halts} gave a wrong answer, so it can't exist.
+\end{keyidea}
+
+This argument, called \term{diagonalisation}, descends from Georg Cantor's 1891 proof that there are more real numbers than whole numbers, and from G\"odel's 1931 incompleteness theorem, which showed that any consistent formal system rich enough for arithmetic contains true statements it cannot prove.
+
+\section{Why it matters in practice}
+
+The halting problem might sound like a logician's party trick. It isn't. A theorem by Henry Rice (1953) extends it dramatically: \emph{every} non-trivial question about what a program does, as opposed to how it's written, is undecidable in general. Does this program ever crash? Does it ever leak the password? Is it a virus? Does it compute the same thing as this other program? No algorithm answers any of these perfectly for all programs.
+
+\begin{industry}[Living with undecidability]
+  Software tools cope by giving up perfection. Antivirus scanners match known patterns and flag suspicious behaviour, accepting false alarms and misses. Compilers' optimisers and bug-finding tools \emph{approximate}: they either may report problems that aren't real, or may miss real ones, and engineers pick which error to tolerate. Programming languages like Rust restrict what programmers may write so that certain bugs (such as using memory after freeing it) become impossible by construction. The theory doesn't say ``give up''; it says ``you must choose what to give up.''
+\end{industry}
+
+\section{Beyond Turing?}
+
+Could some physical device compute things a Turing machine can't, solving the halting problem, say? Proposals exist: machines that do infinitely many steps in finite time by speeding up, computers falling into black holes, analog devices with infinitely precise real numbers. None is believed to be physically buildable; infinite precision, in particular, collides with quantum mechanics and thermal noise. Quantum computers, which we'll meet in \cref{ch:frontiers}, compute \emph{exactly} the same functions as Turing machines; what they may change is how \emph{fast} some problems can be solved. That shift, from ``what can be computed'' to ``what can be computed efficiently'', is the subject of the next chapter.
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item A Turing machine is a tape, a head and a finite rule table. Despite its simplicity it can carry out any algorithm.
+    \item A universal Turing machine can simulate any other given its description: this is the theoretical origin of software.
+    \item Many independent models of computation turned out equivalent, supporting the Church--Turing thesis.
+    \item The halting problem is undecidable, and by Rice's theorem so is every non-trivial question about program behaviour.
+    \item Real tools live with this by approximating, restricting, or accepting errors.
+  \end{itemize}
+\end{summarybox}

@@ -1,0 +1,134 @@
+\chapter{Probability and Information}
+\label{ch:prob}
+
+\epigraph{Probability theory is nothing but common sense reduced to calculation.}{Pierre-Simon Laplace}
+
+A language model's output is a probability distribution, and its training objective comes straight from information theory. This chapter collects the handful of ideas you need: distributions, conditioning, maximum likelihood, entropy, cross-entropy and KL divergence. Each one has a clear role in how LLMs work.
+
+\section{Distributions}
+
+A \term{probability distribution} over a finite set of outcomes assigns each outcome a number between 0 and 1, with the numbers summing to 1. For an LLM, the outcomes are the tokens in the vocabulary, and the model outputs a fresh distribution at every position.
+
+Two summaries of a distribution come up often. The \term{expectation} (average) of a quantity $f$ is
+\begin{equation}
+  \E_{x\sim p}[f(x)] = \sum_x p(x)\,f(x),
+\end{equation}
+read ``the expected value of $f$ when $x$ is drawn from $p$.'' And the \term{mode} is the single most likely outcome, what greedy decoding picks.
+
+\section{Conditioning and the chain rule}
+
+The \term{conditional probability} $P(A\mid B)$ is the probability of $A$ given that we know $B$. For text: $P(\text{``mat''} \mid \text{``the cat sat on the''})$. The definition is
+\begin{equation}
+  P(A\mid B) = \frac{P(A, B)}{P(B)},
+\end{equation}
+which rearranges to $P(A,B) = P(B)\,P(A\mid B)$. Apply this repeatedly and you get the \term{chain rule}, which lets a next-token predictor score whole texts:
+\begin{equation}
+  P(x_1,\ldots,x_T) = P(x_1)\,P(x_2\mid x_1)\,P(x_3\mid x_1,x_2)\cdots = \prod_{t=1}^{T}P(x_t\mid x_{<t}).
+\end{equation}
+Note that this is exact, with no simplifying assumption. N-gram models approximate it by forgetting everything but the last few tokens; Transformers condition on the whole context window.
+
+\paragraph{Bayes' rule,} $P(A\mid B) = P(B\mid A)P(A)/P(B)$, describes how to update a belief $P(A)$ after seeing evidence $B$. It appears in this book mostly as an \emph{interpretation}: researchers have argued that in-context learning behaves somewhat like Bayesian inference, with the prompt acting as evidence about which task, style or ``author'' is generating the text.
+
+\section{Logits, softmax and temperature}
+
+A neural network naturally outputs arbitrary real numbers. To turn a vector of scores (the \term{logits}) $\vect{z}$ into a distribution, LLMs use the \term{softmax}:
+\begin{equation}
+  p_i = \frac{e^{z_i/\tau}}{\sum_j e^{z_j/\tau}} .
+\end{equation}
+Here $\tau$ is the \term{temperature}, normally 1 during training. Three properties are worth knowing:
+\begin{itemize}
+  \item Adding the same constant to every logit changes nothing; only \emph{differences} between logits matter.
+  \item A logit difference of $\Delta$ corresponds to a probability \emph{ratio} of $e^{\Delta/\tau}$. A gap of 2.3 means about ten times more likely (at $\tau=1$).
+  \item As $\tau\to 0$, softmax puts all probability on the largest logit; as $\tau\to\infty$ it becomes uniform.
+\end{itemize}
+
+\section{Maximum likelihood: how models are fitted}
+
+Given data $x_1,\ldots,x_T$ and a model with parameters $\theta$, the \term{likelihood} is the probability the model assigns to the data, $P_\theta(x_1,\ldots,x_T)$. The principle of \term{maximum likelihood} says: choose the parameters that make the observed data as probable as possible.
+
+Products of many small probabilities are numerically awkward, so we take logarithms (which turn products into sums) and flip the sign to get something to minimise:
+\begin{equation}
+  \mathcal{L}(\theta) = -\frac{1}{T}\sum_{t=1}^{T}\log P_\theta(x_t\mid x_{<t}).
+\end{equation}
+This \term{negative log-likelihood} is the training loss of every LLM. Minimising it is the same as maximising likelihood.
+
+\begin{worked}[Loss for a single prediction]
+  The true next token is ``mat.'' Model A gives it probability 0.5; model B gives 0.05. Their losses on this token are $-\ln 0.5 \approx 0.69$ and $-\ln 0.05 \approx 3.0$. Model B is penalised over four times as much. If a model gave the true token probability $10^{-6}$, the loss would be about 13.8. The logarithm punishes confident mistakes severely.
+\end{worked}
+
+\section{Entropy: measuring uncertainty}
+
+How uncertain is a distribution? Shannon's answer is the \term{entropy}
+\begin{equation}
+  H(p) = -\sum_x p(x)\log p(x) = \E_{x\sim p}\big[-\log p(x)\big].
+\end{equation}
+Read it as ``the average surprise.'' The surprise of an outcome is $-\log p(x)$: rare outcomes are surprising, certain ones not at all. A distribution that always picks the same token has entropy 0; a uniform distribution over $V$ tokens has entropy $\log V$, the maximum possible. Measured in bits (log base 2), entropy is the average number of yes/no questions needed to identify the outcome.
+
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[width=7.5cm, height=4.4cm, xmin=0, xmax=1, ymin=0, ymax=1.08, axis lines=left,
+      xlabel={probability of heads $p$}, ylabel={entropy (bits)}, label style={font=\small}, tick label style={font=\scriptsize}]
+      \addplot[thick, accent, domain=0.001:0.999, samples=120] {-(x*ln(x)+(1-x)*ln(1-x))/ln(2)};
+      \addplot[only marks, mark=*, mark size=1.6pt, accent2] coordinates {(0.5,1) (0.9,0.469)};
+      \node[font=\scriptsize, anchor=south] at (axis cs:0.5,1) {fair coin: 1 bit};
+      \node[font=\scriptsize, anchor=west] at (axis cs:0.9,0.5) {0.47 bits};
+    \end{axis}
+  \end{tikzpicture}
+  \caption{Entropy of a coin flip. Uncertainty is greatest when both outcomes are equally likely and vanishes when the outcome is certain.}
+\end{figure}
+The entropy of natural language itself, the irreducible unpredictability of what people write next, sets a floor that no model can beat. Scaling laws (\cref{ch:scaling}) include this floor as a constant term.
+
+\section{Cross-entropy and KL divergence}
+
+Suppose the true distribution of text is $p$ and our model is $q$. If we use $q$ to predict text that actually comes from $p$, our average surprise is the \term{cross-entropy}
+\begin{equation}
+  H(p, q) = -\sum_x p(x)\log q(x).
+\end{equation}
+The training loss is exactly an estimate of this, with $p$ represented by the training data. The cross-entropy splits into two parts:
+\begin{equation}
+  H(p,q) = \underbrace{H(p)}_{\text{irreducible}} + \underbrace{\KL{p}{q}}_{\text{model's excess}},
+  \qquad
+  \KL{p}{q} = \sum_x p(x)\log\frac{p(x)}{q(x)}.
+\end{equation}
+The \term{Kullback--Leibler divergence} $\KL{p}{q}$ measures how many extra nats (or bits) we waste by using $q$ when the truth is $p$. It's always non-negative, and zero only when $q = p$. So training reduces the KL divergence between the model and the true distribution of text, and the loss can never go below the entropy of language.
+
+\begin{intuition}[KL divergence as a leash]
+  KL divergence appears again in post-training (\cref{ch:posttrain}) as a \emph{leash}: when we fine-tune a model to get higher rewards, we add a penalty proportional to the KL divergence from the original model, so the new model can't wander too far from the well-behaved distribution it started with. The same quantity that measures a model's imperfection also measures how much it has changed.
+\end{intuition}
+
+Note that KL isn't symmetric: $\KL{p}{q}\ne\KL{q}{p}$ in general. $\KL{p}{q}$ is large when $q$ gives tiny probability to things $p$ considers likely. That's why maximum-likelihood training makes models \emph{cover} everything in the data, including rare and unwanted modes, rather than concentrating on the best outputs.
+
+\section{Perplexity}
+
+The exponential of the loss is called \term{perplexity}:
+\begin{equation}
+  \mathrm{PPL} = \exp(\mathcal{L}).
+\end{equation}
+It has a friendly interpretation: a model with perplexity $k$ is, on average, as uncertain as if it were choosing uniformly among $k$ tokens. Early n-gram models on news text had perplexities in the hundreds; modern LLMs on typical web text reach single digits. Perplexity is useful for comparing models on the same data with the same tokeniser, but not across different tokenisers, since a model with larger tokens faces a harder prediction per token.
+
+\section{Sampling}
+
+To generate text we \emph{draw} a token from the model's distribution. Conceptually: line up the tokens, give each a segment of the interval $[0,1]$ proportional to its probability, pick a uniform random number, and see which segment it falls in. Every decoding strategy in \cref{ch:inference} (temperature, top-$k$, top-$p$) is a way of reshaping the distribution before this draw.
+
+\begin{pitfall}[``The most likely sentence is the best sentence'']
+  It seems natural to want the single most probable output. In practice the most probable sequences are often bland, repetitive or degenerate (``I don't know. I don't know. I don't know\ldots''). Human text isn't the most probable text; it has a typical level of surprise. That's one reason sampling with moderate temperature often reads better than greedy decoding for open-ended writing, while greedy or low-temperature decoding suits tasks with a single right answer.
+\end{pitfall}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item The chain rule turns next-token prediction into exact probabilities for whole texts.
+    \item Softmax maps logits to probabilities; logit differences are log-probability ratios.
+    \item Maximum likelihood means minimising the average negative log-probability of the data.
+    \item Cross-entropy = entropy of language + KL divergence from model to truth.
+    \item Perplexity is $e^{\text{loss}}$: the effective number of choices the model is torn between.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item What is the entropy, in bits, of a fair coin? Of a fair six-sided die? Of a coin that lands heads 90\% of the time?
+  \item A model's loss is 2.0 nats per token. What is its perplexity? If the loss falls to 1.9, by what percentage has the perplexity fallen?
+  \item Logits for three tokens are $(2, 1, 0)$. Compute the softmax probabilities at temperature 1 and at temperature 0.5.
+  \item Explain in words why $\KL{p}{q}$ becomes very large if $q$ assigns nearly zero probability to something $p$ says is common.
+\end{exercises}

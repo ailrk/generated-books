@@ -1,0 +1,82 @@
+\chapter{Formal Verification of Hardware and Systems}
+\label{ch:verification}
+
+\epigraph{Program testing can be used to show the presence of bugs, but never to show their absence!}{Edsger Dijkstra, 1970}
+
+Hardware bugs are expensive: once silicon ships, they can't be patched except by microcode workarounds or recalls. This made hardware the first domain where formal verification became routine industrial practice. This chapter covers the theory behind model checking and theorem proving, their application to processors, arithmetic units and protocols, and the growing use of formal methods for security, compilers, operating systems and cryptography.
+
+\section{Temporal logic and model checking}
+
+A hardware design is a finite-state transition system $M$. Properties are written in temporal logics: \term{LTL} (linear temporal logic; Pnueli, 1977) with operators $\mathbf{G}$ (always), $\mathbf{F}$ (eventually), $\mathbf{X}$ (next), $\mathbf{U}$ (until); \term{CTL} (computation tree logic; Clarke and Emerson, 1981) adds path quantifiers $\mathbf{A}$, $\mathbf{E}$. Safety properties (``nothing bad happens'', e.g.\ $\mathbf{G}\,\neg(\mathit{grant}_1\wedge\mathit{grant}_2)$) and liveness (``something good eventually happens'', e.g.\ $\mathbf{G}(\mathit{req}\to\mathbf{F}\,\mathit{grant})$). Industrial assertion languages (SVA, PSL) are LTL-based.
+
+\term{Model checking} (Clarke and Emerson; Queille and Sifakis, 1981--82; Turing Award 2007) decides $M\models\varphi$ algorithmically: CTL in time linear in $|M|\cdot|\varphi|$; LTL via B\"uchi automata (Vardi and Wolper, 1986) in time $|M|\cdot2^{\Oh(|\varphi|)}$, PSPACE-complete. The obstacle is \emph{state explosion}: $|M|$ is exponential in the number of state bits.
+
+\paragraph{Symbolic model checking} (McMillan, 1992) represents state sets as BDDs and computes fixpoints symbolically, scaling to $10^{20}$+ states for regular designs.
+
+\paragraph{Bounded model checking} (Biere, Cimatti, Clarke, Zhu, 1999) unrolls the transition relation $k$ steps and asks a SAT solver for a counterexample; it rode the dramatic improvement in SAT solvers (Chaff, 2001; MiniSat; CDCL) and became the workhorse for bug finding.
+
+\paragraph{Unbounded SAT-based methods}: $k$-induction; interpolation (McMillan, 2003); and \term{IC3/PDR} (Bradley, 2011), which incrementally constructs an inductive invariant from relatively inductive clauses, today's most effective algorithm for hardware safety properties. Hardware model checking competitions (HWMCC) benchmark solvers on AIGER-format problems.
+
+\paragraph{Abstraction}: counterexample-guided abstraction refinement (CEGAR; Clarke et al., 2000), localisation reduction, and word-level reasoning via SMT solvers (bit-vector theories).
+
+\section{Equivalence checking}
+
+The most widely used formal technique in industry: proving that two representations (RTL vs gate netlist, pre- vs post-optimisation, pre- vs post-ECO) implement the same function. Combinational equivalence uses structural hashing, SAT sweeping (finding and merging internally equivalent nodes), and BDDs; sequential equivalence (with retiming) is harder, handled with induction and register correspondence. Every chip tape-out runs equivalence checking at multiple stages.
+
+\section{Theorem proving}
+
+Interactive theorem provers (ACL2, HOL, Isabelle, Coq/Rocq, Lean, PVS) verify designs against specifications with machine-checked proofs, handling unbounded parameters and deep mathematical properties that model checking can't.
+
+\begin{history}[After the FDIV bug]
+  Intel's 1994 Pentium floating-point division bug (\$475 million) catalysed formal verification of arithmetic. AMD verified the floating-point division and square root of the K5 and Athlon in ACL2 (Moore, Lynch, Kaufmann; Russinoff), starting 1995. Intel built a large formal verification team; John Harrison verified floating-point algorithms in HOL Light, and Intel's Core i7 execution cluster was verified with a combination of symbolic simulation and theorem proving (Kaivola et al., 2009), replacing much simulation-based validation. Today, floating-point units, dividers and cryptographic units at major vendors are routinely formally verified.
+\end{history}
+
+\paragraph{Processor verification.} Burch and Dill (1994) verified pipelined processors against ISA specifications by \emph{flushing}: show that executing an instruction then flushing the pipeline commutes with flushing then executing an ISA step. Hunt's FM8501 (1985) and FM9001, and the CLI stack (Bevier, Hunt, Moore, Young, 1989), verified a processor, assembler, compiler and OS kernel together. Modern efforts: formal ISA specifications (Arm's machine-readable architecture specification, validated against tests and used to verify Arm processors, Reid 2016; the Sail language for Arm, RISC-V, x86, MIPS, CHERI, Armstrong et al.\ 2019); and verified RISC-V processors (Kami in Coq, Choi et al.\ 2017; CakeML's Silver CPU; and Bluespec-based verified designs).
+
+\section{Verifying concurrent and distributed protocols}
+
+Cache-coherence protocols, bus protocols, and memory consistency are verified by explicit-state model checking (Mur$\varphi$ was developed at Stanford by Dill for exactly this), parameterised techniques (CMP method, Chou, Mannava, Park, 2004), and TLA$^+$ (Lamport). Amazon Web Services reported (Newcombe et al., 2015) using TLA$^+$ to find subtle bugs in DynamoDB, S3 and other systems that testing had missed; formal methods are now standard practice for critical distributed protocols at AWS, Microsoft (Azure Cosmos DB) and elsewhere. Lightweight formal methods (Alloy, Jackson) and property-based testing bridge to everyday engineering.
+
+\section{Verified software stacks}
+
+\begin{itemize}
+  \item \textbf{seL4} (Klein et al., 2009): microkernel with machine-checked proof (Isabelle/HOL) of functional correctness, later integrity, confidentiality, and binary correctness; about 20 person-years for 10{,}000 lines of C.
+  \item \textbf{CompCert} (Leroy, 2006 onward): optimising C compiler verified in Coq; Csmith random testing found hundreds of bugs in GCC and LLVM but none in CompCert's verified parts (Yang et al., 2011).
+  \item \textbf{CertiKOS}, \textbf{Hyperkernel}, \textbf{Komodo}, verified hypervisors and enclaves.
+  \item \textbf{Verified cryptography}: HACL* and EverCrypt (F*), Fiat-Crypto (Coq, generating field arithmetic now used in BoringSSL, Chrome and Firefox), Jasmin/EasyCrypt for constant-time code.
+  \item \textbf{CakeML}: verified ML compiler bootstrapping to verified machine code.
+  \item \textbf{Industrial adoption}: AWS's automated reasoning group verifies parts of its hypervisor, cryptographic libraries (s2n), and IAM policy analysis (Zelkova, using SMT) at the scale of a billion queries a day.
+\end{itemize}
+
+\section{Verifying security properties}
+
+Functional correctness isn't enough: information-flow properties (noninterference: secret inputs don't affect public outputs) are hyperproperties, relating multiple executions (Clarkson and Schneider, 2010). Constant-time verification (ct-verif; Barthe et al.) checks that cryptographic code's timing and memory accesses don't depend on secrets. Hardware information-flow tracking at gate level (GLIFT, Tiwari et al., 2009) and verification of microarchitectural side channels (UPEC, Fadiheh et al., 2019, which found new Spectre-like leaks in RISC-V designs via formal analysis) extend this to hardware. Speculation contracts (Guarnieri et al., 2021) formalise what hardware may leak under speculation.
+
+\begin{intuition}
+  Model checking is exhaustive testing made feasible by clever representation; theorem proving is mathematics made checkable by machines. The first scales to big systems with shallow properties; the second to deep properties with expert effort. Modern practice mixes them, and SAT/SMT solvers are the engine under both.
+\end{intuition}
+
+\begin{frontier}[Verification frontiers]
+  Directions: scaling formal verification to entire SoCs and accelerators; verifying ML accelerators and numerical behaviour of low-precision arithmetic; automated proof with LLMs (proof search in Lean and Coq/Rocq has advanced rapidly; LLM-assisted generation of assertions and invariants for hardware); verified hardware--software co-design (end-to-end proofs from ISA to application, e.g.\ the B2 / Bedrock2 stack at MIT); formal methods for security of speculative and confidential computing; and verification of quantum circuits and compilers.
+\end{frontier}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Temporal logics specify behaviour; model checking decides it, fighting state explosion with BDDs, SAT, IC3 and abstraction.
+    \item Equivalence checking is universal in chip design.
+    \item Theorem proving verified arithmetic units after the FDIV bug and now covers processors and ISAs.
+    \item Protocols are verified with Mur$\varphi$, TLA$^+$ and parameterised methods; AWS and others use formal methods routinely.
+    \item seL4, CompCert, verified cryptography and hyperproperty verification extend formal guarantees to software and security.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Express in LTL: every request is followed by a grant within 3 cycles; requests are never granted when the bus is busy.
+  \item Unroll a 2-bit counter for 3 steps as a SAT formula checking whether state 11 is reachable from 00.
+  \item Explain why IC3 needs only a SAT solver rather than BDDs and why it generalises well.
+  \item Show that noninterference is not a trace property (a property of individual executions).
+  \item $\star$ Use the Burch--Dill flushing method to state the correctness condition for a two-stage pipeline with forwarding.
+\end{exercises}
+
+\section*{Notes}
+Clarke, Grumberg, Kroening, Peled and Veith, \emph{Model Checking} (2nd ed., 2018); Baier and Katoen, \emph{Principles of Model Checking} (2008); Kaivola et al., ``Replacing testing with formal verification in Intel Core i7 processor execution engine validation'' (CAV 2009); Klein et al., ``seL4'' (SOSP 2009).

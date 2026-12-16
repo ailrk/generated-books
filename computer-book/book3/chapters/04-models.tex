@@ -1,0 +1,79 @@
+\chapter{Models of Computation}
+\label{ch:models}
+
+\epigraph{All models are wrong, but some are useful.}{George Box}
+
+Complexity depends on the model. This chapter surveys models used in research: sequential (Turing machines, RAMs and their word-size conventions), memory-hierarchy models, parallel models, streaming and sketching, query and decision-tree models, cell-probe models, and algebraic models. For each we ask what it charges for, what lower bounds it admits, and how it relates to hardware.
+
+\section{Turing machines and the invariance thesis}
+
+Multi-tape Turing machines are the reference model for complexity classes. Single-tape machines simulate $k$-tape ones with quadratic overhead (and this is tight: palindromes need $\Omega(n^2)$ on one tape); two tapes simulate $k$ tapes with logarithmic overhead (Hennie and Stearns, 1966). The \term{invariance thesis} (Slot and van Emde Boas, 1984): reasonable sequential models simulate each other with polynomial time overhead and constant-factor space overhead. Classes like $\cc{P}$, $\cc{PSPACE}$ and $\cc{L}$ are therefore model-independent; finer classes like $\mathrm{DTIME}(n^2)$ are not.
+
+\section{The word RAM}
+
+The \term{word RAM} has memory cells of $w$ bits, unit-cost arithmetic, comparison, bitwise operations and indirect addressing, with $w\ge\log n$ so a word can address the input. Unit cost for multiplication of $w$-bit words is a modelling choice; allowing unit-cost operations on unbounded integers (the ``real RAM'' or unbounded-word RAM) gives absurd power: one can solve PSPACE-complete problems in polynomial time by packing exponentially long strings into numbers (Hartmanis and Simon, 1974).
+
+Word-level parallelism yields algorithms beating comparison-based bounds: integer sorting in $\Oh(n\sqrt{\log\log n})$ expected time (Han and Thorup, 2002); fusion trees (Fredman and Willard, 1993) for predecessor search in $\Oh(\log_w n)$; van Emde Boas trees in $\Oh(\log\log U)$. Computational geometry often uses the real RAM (exact real arithmetic), with known pitfalls when implemented in floating point.
+
+\section{Memory-hierarchy models}
+
+\paragraph{External memory (I/O) model} (Aggarwal and Vitter, 1988): internal memory of size $M$, unbounded external memory, transfers in blocks of $B$; cost = number of block transfers. Scanning costs $\Theta(N/B)$; sorting and permuting $\Theta(\frac{N}{B}\log_{M/B}\frac{N}{B})$, and these bounds are tight. B-trees achieve $\Theta(\log_B N)$ search.
+
+\paragraph{Cache-oblivious model} (Frigo, Leiserson, Prokop, Ramachandran, 1999): algorithms don't know $M$ or $B$ but are analysed in the I/O model with an ideal cache (optimal replacement, justified by Sleator--Tarjan competitiveness of LRU with resource augmentation). Recursive layouts (van Emde Boas layout for trees) and divide-and-conquer achieve optimal transfers at every level of a multilevel hierarchy simultaneously, under a ``tall cache'' assumption $M=\Omega(B^2)$, which Brodal and Fagerberg showed is necessary for optimal cache-oblivious sorting.
+
+\paragraph{Red--blue pebbling} (Hong and Kung, 1981): computation DAGs with a fast memory of $S$ red pebbles; lower bounds on I/O. For classical matrix multiplication, $\Omega(n^3/\sqrt{S})$ transfers are necessary, the basis for ``communication-avoiding'' linear algebra (Demmel and collaborators), which extends such bounds to parallel and distributed settings and designs algorithms achieving them.
+
+\begin{worked}[The matrix multiplication I/O bound]
+  With fast memory $S$, any segment of computation with $S$ loads/stores can touch at most $\Oh(S)$ distinct entries of each of $A$, $B$, $C$. By the Loomis--Whitney inequality, the number of multiply--add triples $(i,j,k)$ whose three projections lie in sets of size $\Oh(S)$ is $\Oh(S^{3/2})$. So $n^3$ triples need $n^3/S^{3/2}$ segments, each with $S$ transfers: $\Omega(n^3/\sqrt S)$ total. Blocked algorithms with $\sqrt{S/3}\times\sqrt{S/3}$ tiles match it.
+\end{worked}
+
+\section{Parallel models}
+
+\paragraph{PRAM} (Fortune and Wyllie, 1978): $p$ synchronous processors sharing memory, with variants by concurrent read/write rules (EREW, CREW, CRCW). Class $\cc{NC}$: problems solvable in polylogarithmic time with polynomially many processors, equivalently by polylog-depth, poly-size circuits. Whether $\cc{NC}=\cc{P}$ is open; P-complete problems (circuit value, linear programming, max-flow) are believed inherently sequential.
+
+\paragraph{Work--span} (Blumofe, Leiserson et al., 1990s): see Book II; the model behind Cilk-style task parallelism.
+
+\paragraph{BSP} (Valiant, 1990): supersteps of local computation, communication of an $h$-relation costing $gh$, and barrier synchronisation costing $L$. \paragraph{LogP} (Culler et al., 1993) charges latency $L$, overhead $o$, gap $g$ per message and processor count $P$.
+
+\paragraph{Massively parallel computation} (MPC; Karloff, Suri, Vassilvitskii, 2010, inspired by MapReduce): $M$ machines each with sublinear memory $S=N^{\delta}$, rounds of local computation and all-to-all communication; the cost is the number of rounds. Connectivity in $\Oh(\log D + \log\log_{m/n} n)$ rounds (Andoni et al.; Behnezhad et al., 2018--19). The ``1-vs-2 cycles'' conjecture (that distinguishing one cycle from two needs $\Omega(\log n)$ rounds with sublinear memory) is a central open problem; proving it would require new circuit lower bounds (Roughgarden, Vassilvitskii, Wang, 2018).
+
+\section{Streaming and sketching}
+
+A \term{streaming algorithm} reads input once (or a few passes) with memory sublinear in the input. Alon, Matias and Szegedy (1996, G\"odel Prize 2005) estimated frequency moments $F_k=\sum_i f_i^k$: $F_2$ with $\Oh(\log n)$ space via random $\pm1$ projections, $F_0$ (distinct elements) with HyperLogLog-type sketches, while $F_k$ for $k>2$ needs $\Theta(n^{1-2/k})$ space. Linear sketches (Count-Min, CountSketch, Johnson--Lindenstrauss projections) are composable across distributed data. Lower bounds come from communication complexity (\cref{ch:circuits}). Graph streaming: connectivity, spanning forests and cut sparsifiers in semi-streaming space $\tilde\Oh(n)$, even with deletions, via $\ell_0$-sampling sketches (Ahn, Guha, McGregor, 2012).
+
+\section{Query and decision-tree models}
+
+In the \term{decision tree} (query) model, cost counts accesses to the input; computation is free. Comparison sorting needs $\lceil\log_2 n!\rceil$ comparisons. For Boolean $f:\bits^n\to\bits$: deterministic $D(f)$, randomised $R(f)$, quantum $Q(f)$, certificate $C(f)$, sensitivity $s(f)$, block sensitivity $bs(f)$, degree $\deg(f)$ and approximate degree. All except sensitivity were known to be polynomially related (Nisan, Szegedy, Beals et al.); Huang (2019) proved $bs(f)\le s(f)^4$ via a beautiful spectral argument on signed hypercubes, settling the sensitivity conjecture. The query model is where quantum speedups are provable: $Q(\mathrm{OR}_n)=\Theta(\sqrt n)$; Simon's problem gives exponential separation for partial functions; for total functions $D(f)=\Oh(Q(f)^4)$ is tight (Ambainis et al.\ 2016; Aaronson et al.\ 2021).
+
+\section{Cell-probe model}
+
+Yao's \term{cell-probe model} (1981) charges only memory accesses for data structures; computation is free. It gives the strongest known data-structure lower bounds. P\u{a}tra\c{s}cu and Demaine (2004) proved $\Omega(\log n)$ per operation for dynamic partial sums; Larsen (2012) proved $\tilde\Omega(\log^2 n)$ for dynamic range counting, later improved to $\tilde\Omega(\log^{1.5} n)$ for a Boolean problem (Larsen, Weinstein, Yu, 2018). These remain far from polynomial lower bounds, and the barrier relates to circuit lower bounds.
+
+\section{Algebraic models}
+
+\term{Algebraic circuits} and straight-line programs over a field compute polynomials with $+$ and $\times$ gates. \term{Valiant's classes}: $\cc{VP}$ (polynomial-size, polynomial-degree families, e.g.\ the determinant) and $\cc{VNP}$ (e.g.\ the permanent). Valiant (1979) showed the permanent is VNP-complete; $\cc{VP}\ne\cc{VNP}$ is the algebraic P vs NP. Algebraic decision trees give $\Omega(n\log n)$ lower bounds for element distinctness (Ben-Or, 1983). Geometric complexity theory (Mulmuley and Sohoni, 2001) attacks permanent versus determinant with representation theory; ``occurrence obstructions'' were shown insufficient (B\"urgisser, Ikenmeyer, Panova, 2016), redirecting the programme.
+
+\begin{frontier}[Models for modern hardware]
+  Theory lacks consensus models for accelerators. Proposals include tensor-core models charging for block operations; models with asymmetric read/write costs (for non-volatile memory); energy models charging for data movement distance (spatial computing models); and ``I/O-complexity of attention''. FlashAttention's optimality was analysed in a red--blue pebbling-style model (Saha and Ye, 2024). A model that predicted accelerator performance as well as the RAM predicted 1970s machines would be valuable.
+\end{frontier}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item The invariance thesis makes coarse classes model-independent; fine bounds depend on the model.
+    \item The word RAM's word size matters; unbounded-word RAMs are unrealistically powerful.
+    \item I/O, cache-oblivious and pebbling models capture memory hierarchies and give tight transfer bounds.
+    \item PRAM, BSP, LogP and MPC model parallelism with increasing realism about communication.
+    \item Streaming, query, cell-probe and algebraic models support unconditional lower bounds.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Show a single-tape TM can simulate a $k$-tape TM in $\Oh(t^2)$ time.
+  \item Prove the $\Omega(N\log_{M/B}(N/B)/B)$ I/O lower bound for permuting (counting argument).
+  \item Show that $F_2$ can be estimated within $(1\pm\varepsilon)$ with $\Oh(\varepsilon^{-2}\log n)$ bits using 4-wise independent signs.
+  \item Compute $D$, $s$, $bs$ and $C$ for $\mathrm{OR}_n$ and for $\mathrm{MAJ}_n$.
+  \item $\star$ Give a cache-oblivious algorithm for matrix transpose with $\Oh(n^2/B)$ transfers under a tall-cache assumption.
+\end{exercises}
+
+\section*{Notes}
+Van Emde Boas, ``Machine models and simulations'' (Handbook of TCS, 1990); Vitter, \emph{Algorithms and Data Structures for External Memory} (2008); Muthukrishnan, \emph{Data Streams} (2005); Buhrman and de Wolf, ``Complexity measures and decision tree complexity'' (2002); B\"urgisser, Clausen and Shokrollahi, \emph{Algebraic Complexity Theory} (1997).

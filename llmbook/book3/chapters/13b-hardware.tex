@@ -1,0 +1,104 @@
+\chapter{Hardware and Kernels for Researchers}
+\label{ch:hardware3}
+
+\epigraph{People who are really serious about software should make their own hardware.}{Alan Kay}
+
+Much LLM research is limited by how efficiently ideas run on hardware. An architecture that is theoretically cheaper but maps poorly onto accelerators loses to one that maps well (the ``hardware lottery,'' Hooker, 2020). This chapter gives researchers the hardware model needed to reason about efficiency: GPU architecture, the memory hierarchy, why matrix multiplication is special, kernel fusion, and how to write and profile fast kernels.
+
+\section{The GPU execution model}
+
+A modern data-centre GPU contains on the order of 100--150 \term{streaming multiprocessors} (SMs). Each SM runs many threads grouped into \term{warps} of 32 that execute the same instruction in lockstep, and contains:
+\begin{itemize}
+  \item general-purpose arithmetic units, and \term{tensor cores}, specialised units that compute small matrix multiply--accumulate operations (for example $16\times16$ tiles) per instruction, providing the vast majority of peak FLOPs;
+  \item a register file (the fastest storage, private to threads);
+  \item \term{shared memory} / L1 cache: tens to a few hundred KB per SM, programmer-managed, very fast.
+\end{itemize}
+Programs are written as \term{kernels} launched over a grid of thread blocks; each block runs on one SM and can cooperate through shared memory.
+
+\section{The memory hierarchy}
+
+\begin{center}
+\small
+\begin{tabular}{@{}p{3.9cm}p{3.5cm}p{3.6cm}@{}}
+  \toprule
+  Level & Capacity (order of magnitude) & Bandwidth (order of magnitude) \\
+  \midrule
+  Registers & $\sim$256\,KB per SM & highest \\
+  Shared memory / L1 & $\sim$200\,KB per SM & $\sim$tens of TB/s aggregate \\
+  L2 cache & $\sim$50--100\,MB & $\sim$5--10 TB/s \\
+  HBM (device memory) & 80--288\,GB & 3--8 TB/s \\
+  Host memory (over PCIe/NVLink-C2C) & TBs & $\sim$0.1--1 TB/s \\
+  Other GPUs (NVLink) & --- & $\sim$0.5--1 TB/s per GPU \\
+  Other nodes (InfiniBand/Ethernet) & --- & $\sim$50 GB/s per GPU \\
+  \bottomrule
+\end{tabular}
+\end{center}
+Each level down is larger and slower. The central principle of high-performance kernels is \emph{data reuse}: load data from a slow level once and use it many times from a fast level.
+
+\section{Why matrix multiplication is special}
+
+Multiplying two $n\times n$ matrices takes $2n^3$ FLOPs but touches only $3n^2$ numbers: arithmetic intensity grows as $O(n)$. By tiling (loading $b\times b$ sub-blocks into shared memory and computing their products before moving on), a kernel reuses each loaded element $b$ times, reaching the compute-bound regime of the roofline (\cref{ch:infsys}). Tensor cores multiply this advantage. Operations like element-wise activations, normalisation and softmax have intensity $O(1)$: they are memory-bound and, if implemented as separate kernels, can take more time than the matrix multiplications despite negligible FLOPs.
+
+\begin{worked}[The cost of an unfused LayerNorm]
+  For activations of shape $8192\times8192$ in 16-bit (128\,MB), a LayerNorm reads the input, computes statistics, and writes the output: at least 256\,MB of traffic, about 85\,$\mu$s at 3\,TB/s, while its FLOPs (a few per element) would take under a microsecond at peak. If the next operation reads the output again, that's another 128\,MB. Fusing the norm into the following matrix multiplication's prologue removes the round trip.
+\end{worked}
+
+\section{Kernel fusion}
+
+\term{Fusion} combines several operations into one kernel so intermediates stay in registers or shared memory. FlashAttention (\cref{ch:attention3}) is the canonical example: matmul, scaling, masking, softmax and matmul fused, never writing the $n\times n$ matrix to HBM. Compilers (XLA, \texttt{torch.compile} with TorchInductor) fuse element-wise chains automatically; complex fusions still need hand-written kernels.
+
+\section{Writing kernels}
+
+\begin{itemize}
+  \item \textbf{CUDA C++}: full control over threads, shared memory and tensor-core instructions; libraries such as CUTLASS provide templated building blocks.
+  \item \textbf{Triton} (Tillet et al., 2019): a Python-embedded language where you write block-level programs (operate on tiles) and the compiler handles thread mapping, shared-memory management and many optimisations. Most research kernels (fused attention variants, quantised matmuls, custom normalisations) are now written in Triton.
+  \item \textbf{Tile-based DSLs} (ThunderKittens, CuTe DSL and others) expose hardware tiles directly for near-peak performance with less code.
+\end{itemize}
+
+\section{Hardware trends that shape research}
+
+\begin{itemize}
+  \item \textbf{Lower precision}: each generation adds faster low-precision formats (FP8, then FP4/microscaling formats with per-block scales). Research on quantised training and inference tracks these.
+  \item \textbf{Asynchrony}: recent GPUs have dedicated units for asynchronous bulk memory copies and warp specialisation (some warps move data while others compute), exploited by FlashAttention-3 and similar kernels.
+  \item \textbf{Rack-scale coherence}: tens of GPUs joined by NVLink into one memory domain change parallelism trade-offs (\cref{ch:systems}), making very large tensor- and expert-parallel groups practical.
+  \item \textbf{Alternative accelerators}: TPUs use large systolic arrays and a compiler-first stack (XLA/JAX); wafer-scale and dataflow chips trade flexibility for on-chip memory bandwidth. Architectures that suit one may not suit another.
+\end{itemize}
+
+\section{Profiling and measurement}
+
+To know where time goes: use profilers (PyTorch profiler, Nsight Systems for timelines, Nsight Compute for per-kernel analysis); compare each kernel's achieved FLOP/s and bandwidth with the roofline; check for gaps between kernels (launch overhead, synchronisation, CPU stalls), which CUDA Graphs can remove; and measure end-to-end throughput (tokens per second) and MFU (\cref{ch:systems}). Microbenchmarks can mislead if they ignore realistic shapes, batch sizes and memory pressure.
+
+\begin{intuition}[Think in bytes, not FLOPs]
+  Researchers often count FLOPs to estimate cost. On modern hardware, for anything that isn't a large matrix multiplication, bytes moved are the better predictor of time. A ``cheap'' operation that touches a large tensor can cost more than an ``expensive'' matmul. When designing an architecture, ask: how many times does each tensor travel to and from HBM?
+\end{intuition}
+
+\begin{keyidea}
+  GPUs reward computations with high arithmetic intensity, and matrix multiplication on tensor cores is the one operation that reaches peak. Everything else is memory-bound unless fused. Efficient research code tiles for reuse, fuses memory-bound chains, uses low precision where safe, and is measured against the roofline. Ideas that ignore this can lose to theoretically worse ideas that map well onto hardware.
+\end{keyidea}
+
+\section{Research frontier}
+
+\begin{itemize}
+  \item Hardware--algorithm co-design: architectures chosen for how well they map to accelerators (linear attention chunking, MoE dispatch, low-precision formats).
+  \item Compilers that automatically produce near-hand-tuned kernels for novel operations.
+  \item Efficient kernels for irregular workloads (sparse attention, variable-length sequences, agent workloads).
+\end{itemize}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item GPUs: many SMs, warps of 32 threads, tensor cores for matrix tiles, small fast shared memory.
+    \item Memory hierarchy spans registers to network; high performance means reusing data at fast levels.
+    \item Matmul's intensity grows with size and reaches peak; element-wise ops are memory-bound.
+    \item Fusion keeps intermediates on chip; FlashAttention is the canonical fused kernel.
+    \item Triton and tile DSLs make research kernels practical; profile against the roofline.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Compute the arithmetic intensity of multiplying a $4096\times4096$ matrix by a $4096\times4096$ matrix in 16-bit, assuming each matrix is read once and the result written once.
+  \item A model's forward pass has 40\% of time in matmuls running at 70\% of peak and 60\% in memory-bound operations. What's the maximum speed-up from perfectly fusing away the memory-bound time?
+  \item $\star$ Sketch a Triton-style tiled algorithm for $C = AB$ and explain how tile size affects data reuse and shared-memory use.
+\end{exercises}
+
+\section*{Notes and references}
+Hooker, ``The Hardware Lottery'' (2020); NVIDIA CUDA C++ Programming Guide; Tillet, Kung and Cox, ``Triton'' (2019); Williams et al., ``Roofline'' (2009); Dao et al., FlashAttention (2022--2024); Spector et al., ``ThunderKittens'' (2024); Jouppi et al., ``In-Datacenter Performance Analysis of a Tensor Processing Unit'' (2017); Horace He, ``Making Deep Learning Go Brrrr From First Principles'' (blog, 2022).

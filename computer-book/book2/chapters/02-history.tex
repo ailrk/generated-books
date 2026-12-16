@@ -1,0 +1,111 @@
+\chapter{A History of Computing in Substitutions}
+\label{ch:history}
+
+\epigraph{Computers in the future may weigh no more than 1.5 tons.}{\emph{Popular Mechanics}, 1949}
+
+One way to tell the history of computing is as a sequence of \emph{substitutions}: each era's dominant switching technology was replaced by one that was smaller, faster, cheaper and more reliable, and each substitution reorganised who could afford to compute, what they computed, and which companies and countries profited. This chapter tells the story that way, and pays attention to the losers as well as the winners, because the losing technologies often explain why the winners look the way they do.
+
+\section{Mechanical computation (antiquity--1940)}
+
+\subsection{Analog mechanisms}
+The Antikythera mechanism (c.~150--60~BCE) encoded astronomical cycles in gear ratios: a 223-tooth gear for the 223-month Saros eclipse cycle, a pin-and-slot arrangement that reproduced the Moon's varying speed. Analog machines represent quantities by continuous physical magnitudes and compute by physical law. The tradition continued through astrolabes, slide rules (1620s, Oughtred), planimeters, and Kelvin's tide predictor (1872), which summed ten sinusoids with pulleys and a wire. Vannevar Bush's differential analyser at MIT (1931) integrated differential equations with wheel-and-disc integrators and was copied around the world for ballistics and engineering.
+
+\subsection{Digital calculators}
+Digital mechanical calculators represent digits by discrete wheel positions. Wilhelm Schickard (1623), Pascal (1642) and Leibniz (1670s) built early ones; Leibniz's stepped drum survived in commercial calculators until the 1970s. Thomas de Colmar's Arithmometer (1851) was the first commercial success. By 1900 offices were filling with adding machines, cash registers (NCR, whose sales culture later shaped IBM's) and, from 1890, Hollerith tabulators.
+
+\subsection{Programmability}
+Jacquard's loom (1804) separated the pattern from the machine. Babbage's Analytical Engine design (1837) is the first design for a general-purpose, programmable, digital computer: it had a store, a mill, punched-card input of both operations and variables, and conditional jumps. Ada Lovelace's 1843 notes contain a table of operations for computing Bernoulli numbers and the first clear statement that such a machine could operate on symbols of any kind. The Engine was never built; a working Difference Engine No.~2 was finally constructed by the Science Museum in London in 1991 from Babbage's drawings, and it worked.
+
+\begin{history}[Why Babbage failed]
+  It is often said that Victorian engineering couldn't achieve Babbage's tolerances. The Science Museum's reconstruction suggests otherwise: their engine was built to tolerances achievable in the 1840s. Babbage's real problems were organisational: he quarrelled with his chief engineer Joseph Clement, kept redesigning, and lost government funding after spending \pounds17{,}000 (perhaps two warships' worth). A lesson for project managers that has never stopped being relevant.
+\end{history}
+
+\section{Electromechanical and the theory (1930--1945)}
+
+The 1930s produced the theory and the first electrical switching machines almost simultaneously. On the theory side: G\"odel's incompleteness (1931), Church's lambda calculus and Turing's machines (1936), and Shannon's thesis (1937) mapping Boolean algebra onto relay circuits. On the hardware side: Zuse's Z1 (1938, mechanical) and Z3 (1941, 2{,}600 relays, binary floating point); George Stibitz's Complex Number Calculator at Bell Labs (1940), which he demonstrated remotely over a telephone line, the first remote computing; Howard Aiken's Harvard Mark~I (1944), built by IBM, 15~metres long, on which Grace Hopper learned to program.
+
+Relays switch in milliseconds and wear out. The Z3 did about three to four additions per second. Enough for tables; not enough for the war.
+
+\section{The vacuum tube (1943--1958)}
+
+A vacuum tube triode, invented for radio amplification (de Forest, 1906), can act as a switch a thousand times faster than a relay. The objection was reliability: tubes burned out. Tommy Flowers, a Post Office engineer, knew from telephone exchanges that tubes rarely failed if never switched off, and built Colossus (1944) with about 1{,}600 tubes (2{,}400 in the Mark~2). ENIAC (1945) used about 18{,}000; its engineers found that by running tubes below their rated power, failures dropped to about one every two days.
+
+ENIAC's original programming by plugboard prompted the stored-program idea. The \emph{First Draft of a Report on the EDVAC} (von Neumann, June 1945) described a machine with a central arithmetic part, central control, memory holding both instructions and data, and input/output. The draft, circulated without Eckert and Mauchly's names, caused a lasting priority dispute and, because it was public, prevented the stored-program concept from being patented.
+
+\begin{industry}[The memory problem of the 1940s]
+  The hardest part of early computers was memory, not logic. Designers tried mercury delay lines (pulses circulating as sound waves in tubes of mercury, used in EDSAC and UNIVAC), Williams tubes (bits stored as charged spots on a cathode-ray tube, used in the Manchester Baby), and magnetic drums. Magnetic core memory, developed by Jay Forrester and others for MIT's Whirlwind around 1953, won and dominated for twenty years. Each memory technology had a different access pattern, and machine designs bent around them. That pattern, where memory technology dictates architecture, has never gone away.
+\end{industry}
+
+The first commercial computers followed: the Ferranti Mark~1 (1951), UNIVAC~I (1951, famous for predicting Eisenhower's 1952 landslide on television), the LEO~I (1951), built by the British catering company J.~Lyons \& Co.\ to run its bakery logistics, and IBM's 701 (1952). IBM, late to electronics, overtook UNIVAC within a few years through sales strength and its punched-card customer base.
+
+\section{The discrete transistor (1955--1965)}
+
+The point-contact transistor (Bardeen and Brattain, December 1947) was quickly superseded by Shockley's junction transistor (1948--51). Early transistors were expensive germanium devices, but they were small, cool and reliable. The first transistorised computers appeared around 1953--1955 (Manchester's Transistor Computer, Bell Labs' TRADIC); by 1960 tube machines were obsolete. The IBM 7090 (1959) was a transistorised version of a tube design, six times faster.
+
+Silicon won over germanium because silicon's native oxide, SiO$_2$, is a stable, high-quality insulator. In 1957--59 Carl Frosch and Lincoln Derick at Bell Labs, then Jean Hoerni at Fairchild, used oxide as a mask and protective layer; Hoerni's \emph{planar process} (1959) made transistors flat, protected, and manufacturable by photolithography. Mohamed Atalla and Dawon Kahng at Bell Labs built the first MOSFET in 1959--60, using the oxide as the gate insulator; it was initially slower than bipolar transistors and ignored by Bell's management, but it would become the most manufactured object in history, with an estimated total of more than $10^{22}$ produced.
+
+\section{The integrated circuit and Moore's law (1960--)}
+
+Kilby's 1958 hybrid circuit and Noyce's 1959 monolithic planar IC launched the chip. Early customers were the military and NASA: the Minuteman~II missile and Apollo Guidance Computer bought a large fraction of early ICs and drove prices down from about \$1{,}000 per chip in 1960 to around \$25 by the mid-1960s. Moore's 1965 article, written for \emph{Electronics} magazine's 35th anniversary, extrapolated from four data points that component counts would double yearly through 1975. In 1975 he revised it to every two years. Carver Mead coined the term ``Moore's law''.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[width=10.5cm, height=5cm, ymode=log, xmin=1940, xmax=2025, ymin=1e-12, ymax=1e3,
+      xlabel={year}, ylabel={dollars per (op/s)}, axis lines=left,
+      x tick label style={/pgf/number format/1000 sep=}, label style={font=\small}, tick label style={font=\scriptsize}]
+      \addplot[thick, accent, mark=*, mark size=1.3pt] coordinates {
+        (1946,100) (1955,2) (1965,0.05) (1975,1e-3) (1985,3e-5) (1995,3e-7) (2005,3e-9) (2015,3e-11) (2024,2e-12)};
+    \end{axis}
+  \end{tikzpicture}
+  \caption{The cost of computation, very roughly: from ENIAC to AI accelerators, about fourteen orders of magnitude.}
+\end{figure}
+
+\section{Mainframes, minis and the software crisis (1964--1980)}
+
+IBM's System/360 (announced April 1964), a \$5 billion gamble (more than IBM's annual revenue), offered six compatible models spanning a factor of fifty in performance. It established the 8-bit byte, the separation of architecture from implementation (a term coined by its designers Amdahl, Blaauw and Brooks), and IBM's dominance for two decades. Fred Brooks' account of managing its operating system, \emph{The Mythical Man-Month} (1975), introduced Brooks' law: adding people to a late software project makes it later.
+
+Digital Equipment Corporation's PDP-8 (1965, \$18{,}000) and PDP-11 (1970) created the minicomputer market, and the VAX (1977) extended it. Cray's CDC~6600 (1964) and Cray-1 (1976) defined supercomputing. The 1968 NATO conference coined ``software engineering'' in response to a ``software crisis'' of late, buggy, over-budget projects.
+
+\section{The microprocessor and the PC (1971--1995)}
+
+Intel's 4004 (1971), designed by Federico Faggin, Ted Hoff, Stanley Mazor and Masatoshi Shima for the Japanese calculator firm Busicom, was a 4-bit CPU on one chip. Intel's 8080 (1974) and its competitors (Motorola 6800, MOS Technology 6502 at \$25, Zilog Z80) enabled the Altair 8800 (1975), Apple~II (1977), Commodore PET and TRS-80. The IBM PC (1981) used Intel's 8088; its open architecture and Microsoft's MS-DOS created the ``Wintel'' standard, cloned by Compaq (1983) and hundreds of others.
+
+\begin{history}[Japan's challenge and Intel's exit from memory]
+  Intel was founded in 1968 as a memory company; its first big product was the 1103 DRAM (1970). In the early 1980s Japanese firms (NEC, Toshiba, Hitachi, Fujitsu), backed by cheap capital and superb manufacturing quality, overwhelmed American DRAM makers. Hewlett-Packard reported in 1980 that Japanese chips had far lower failure rates. By 1985 Intel was losing money, and Andy Grove and Gordon Moore made the decision, recounted in Grove's \emph{Only the Paranoid Survive}, to exit DRAM and bet the company on microprocessors. It was the best decision in Intel's history. The 1986 US--Japan Semiconductor Agreement followed. Within a decade South Korea's Samsung had in turn overtaken the Japanese.
+\end{history}
+
+Meanwhile the RISC movement (Patterson's Berkeley RISC, Hennessy's Stanford MIPS, IBM's 801, all around 1980) argued that simple instructions, executed quickly with pipelining and good compilers, beat complex instruction sets. RISC workstations (Sun SPARC, MIPS, HP PA-RISC, IBM POWER) led in performance through the early 1990s. Intel responded by translating its complex x86 instructions into RISC-like micro-operations internally (the Pentium Pro, 1995), and its manufacturing scale crushed most RISC competitors in the desktop and server market. RISC's revenge came later and elsewhere: Acorn's ARM (1985) design, built for a British home computer, found its home in mobile devices.
+
+\section{The internet, mobile and cloud (1990--2012)}
+
+The Web (1991), the browser Mosaic (1993) and Netscape (1994) turned the internet into a mass medium; the dot-com boom and bust followed (2000). Google (1998) pioneered building data centres from huge numbers of cheap commodity PCs, accepting that components fail and handling failure in software; its papers on GFS (2003) and MapReduce (2004) defined ``big data''. Amazon Web Services launched S3 and EC2 in 2006. The iPhone (2007) and Android (2008) made the smartphone the dominant personal computer; by the 2010s smartphone shipments exceeded a billion per year, nearly all with ARM processors, many made by TSMC.
+
+Clock frequencies peaked around 2004 (Intel's 3.8~GHz Pentium~4 and its cancelled 4~GHz successor), and multi-core processors arrived in 2005. Intel's ``tick--tock'' cadence of process and architecture alternation lasted until its 10~nm process stalled around 2015--2018, which let TSMC take manufacturing leadership; by 2020 Apple's M1, made by TSMC, outperformed Intel's laptop chips at a fraction of the power.
+
+\section{The accelerated era (2012--)}
+
+AlexNet (2012) began the deep-learning era on Nvidia GPUs. Google deployed TPUs in 2015. Nvidia's data-centre GPUs (P100 2016, V100 2017 with tensor cores, A100 2020, H100 2022, Blackwell 2024--25) tracked and fed the scaling of neural networks; after ChatGPT (2022) AI capital spending by the largest technology companies rose to hundreds of billions of dollars a year. Chips became geopolitical: US export controls on advanced chips and equipment to China (October 2022 and after), the CHIPS Act, and TSMC's overseas fabs. Specialised hardware proliferated: AI accelerators from every hyperscaler (Google TPU, Amazon Trainium, Microsoft Maia, Meta MTIA), wafer-scale engines, and smartphone neural engines. RISC-V, an open instruction set from Berkeley (2010), gained ground, especially in embedded systems and in China.
+
+\begin{keyidea}
+  Every substitution (gears to relays to tubes to transistors to ICs) cut the cost of a switching operation by orders of magnitude and changed the market: from governments, to corporations, to individuals, to everyone. Architectures bent around the memory technology of the day. Industry leadership repeatedly passed to whoever mastered the new substrate's manufacturing: IBM, then Intel, then Japan in memory, then Korea, then TSMC.
+\end{keyidea}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Analog and digital mechanical calculation predate electronics by centuries; Babbage designed a general-purpose computer in 1837.
+    \item The 1930s gave both the theory of computation and the first electrical switching machines.
+    \item Vacuum tubes enabled the first electronic computers; memory technology was the hardest problem.
+    \item Silicon planar transistors and the integrated circuit started Moore's law; MOSFETs became the most-produced device in history.
+    \item System/360 created architecture as a concept; microprocessors created the PC; RISC lost the desktop but won mobile.
+    \item The era since 2012 is defined by accelerators, AI and geopolitics.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item ENIAC did 5{,}000 additions per second at 150~kW. A modern phone chip does roughly $10^{12}$ operations per second at 5~W. Compute the improvement in operations per joule.
+  \item Why did magnetic core memory dominate for twenty years? List its advantages over delay lines and Williams tubes.
+  \item Explain in your own words why Intel's exit from DRAM in 1985 was a rational response to Japanese competition, and what capability it preserved.
+  \item The System/360's designers distinguished \emph{architecture} from \emph{implementation}. Give two modern examples of the same architecture with very different implementations.
+  \item $\star$ If computing cost per operation fell by fourteen orders of magnitude between 1946 and 2024, what is the implied average annual rate of decline? Compare with Moore's law.
+\end{exercises}

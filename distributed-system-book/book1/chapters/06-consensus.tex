@@ -1,0 +1,98 @@
+\chapter{Consensus}
+\label{ch:consensus}
+
+\epigraph{The Paxos algorithm, when presented in plain English, is very simple.}{Leslie Lamport, \emph{Paxos Made Simple}, 2001}
+
+Many problems in distributed systems turn out to be the same problem in disguise: getting a group of machines to agree. Which node is the leader? Has this transaction committed or aborted? Who holds the lock? What is the next entry in the log? This chapter explains the \term{consensus} problem, why it's harder than it looks, and how the two most famous solutions, Paxos and Raft, work at a high level.
+
+\section{The problem}
+
+In the consensus problem, each of several processes may propose a value, and they must all decide on one. A correct solution must guarantee three things:
+
+\begin{description}[leftmargin=1.2em, style=nextline]
+  \item[Agreement] No two processes decide different values.
+  \item[Validity] The decided value was proposed by someone. (This rules out cheating, like always deciding ``0.'')
+  \item[Termination] Every process that doesn't crash eventually decides.
+\end{description}
+
+The first two are \term{safety} properties: they say nothing bad ever happens. The third is a \term{liveness} property: it says something good eventually happens. This distinction runs through the whole field. Safety must hold always, even in the worst network conditions. Liveness we can only hope for when conditions are reasonable.
+
+\section{Why it's hard}
+
+On a reliable network with no failures, consensus is trivial: everyone sends their proposal to process number 1, and it picks one and tells everyone. The difficulty is failures. If process 1 crashes, someone else must take over. But because of the problem from \cref{ch:failure}, nobody can be sure process 1 has really crashed rather than just being slow. If two processes both believe they are in charge, they might decide different values.
+
+In 1985 Fischer, Lynch and Paterson proved that this difficulty is fundamental. In a completely \term{asynchronous} system, one where there's no upper limit on how long a message can take, no algorithm can guarantee all three properties if even one process might crash. Any algorithm that always stays safe can be kept undecided forever by an unlucky pattern of delays.
+
+\begin{intuition}[Why FLP doesn't stop us]
+  FLP says you can't \emph{guarantee} termination in every possible execution. It doesn't say you can't terminate in practice. Real algorithms keep safety unconditionally and rely on the network being well behaved \emph{most} of the time to make progress. When the network is badly behaved, they might stall, but they never decide wrongly. That is the deal every practical consensus algorithm makes.
+\end{intuition}
+
+\section{Majorities}
+
+The key trick that makes consensus algorithms work is the \term{majority quorum}. With five processes, any group of three is a majority. Any two majorities must have at least one process in common. So if every decision requires the approval of a majority, two conflicting decisions can never both be approved: the overlapping process would refuse to approve the second one.
+
+This also explains why these systems use an odd number of nodes, and how many failures they survive. A cluster of $2f+1$ nodes can keep working with up to $f$ of them down: three nodes survive one failure, five survive two, seven survive three.
+
+\begin{keyidea}[Overlapping majorities]
+  Any two majorities intersect. That single fact is what lets consensus algorithms guarantee agreement despite failures and lost messages.
+\end{keyidea}
+
+\section{Paxos in brief}
+
+Lamport's Paxos runs in two phases, driven by a process acting as \term{proposer}. Each attempt carries a unique, increasing \term{ballot number}.
+
+\begin{enumerate}
+  \item \textbf{Prepare.} The proposer picks a ballot number $b$ and asks the other processes (the \term{acceptors}) to promise not to accept anything from ballots older than $b$. Each acceptor that promises also reports any value it has already accepted.
+  \item \textbf{Accept.} If a majority promised, the proposer asks them to accept a value. Crucially, if any acceptor reported a previously accepted value, the proposer must propose that value (the one with the highest ballot) rather than its own. Once a majority accepts, the value is chosen.
+\end{enumerate}
+
+The rule in step 2 is the heart of Paxos. It ensures that once a value might have been chosen, every later ballot will rediscover it and propose it again, so agreement can never be broken. If two proposers compete, they can keep interrupting each other with ever higher ballots, which is FLP in action. In practice, systems elect a single stable leader to act as proposer, and run Paxos for a whole sequence of values (\term{Multi-Paxos}).
+
+\section{Raft}
+
+Paxos is correct but notoriously hard to understand and harder to turn into a working system. In 2014 Diego Ongaro and John Ousterhout designed \term{Raft} with understandability as an explicit goal. Raft solves the same problem, keeping a replicated log consistent, but splits it into clear pieces.
+
+\begin{description}[leftmargin=1.2em, style=nextline]
+  \item[Leader election] Time is divided into numbered \term{terms}. Each term has at most one leader. Followers expect regular heartbeats from the leader; if they hear nothing for a randomised timeout, one becomes a \term{candidate} and asks for votes. A candidate that wins a majority becomes leader for that term.
+  \item[Log replication] Clients send commands to the leader, which appends them to its log and sends them to followers. Once a majority has stored an entry, it is \term{committed}, and every node can apply it.
+  \item[Safety] A node only votes for a candidate whose log is at least as up to date as its own. This guarantees that a new leader already has every committed entry.
+\end{description}
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[node distance=2.6cm]
+    \node[blk, minimum width=2.0cm] (f) {Follower};
+    \node[blk, minimum width=2.0cm, right=of f] (c) {Candidate};
+    \node[blk, minimum width=2.0cm, right=of c, fill=accent!15] (l) {Leader};
+    \draw[arr] (f) to[bend left=20] node[above, font=\scriptsize\sffamily, align=center]{timeout,\\start election} (c);
+    \draw[arr] (c) to[bend left=20] node[above, font=\scriptsize\sffamily]{wins majority} (l);
+    \draw[arr] (c) to[bend left=20] node[below, font=\scriptsize\sffamily, align=center]{sees current\\leader} (f);
+    \draw[arr] (l) to[bend left=40] node[below, font=\scriptsize\sffamily]{sees higher term} (f);
+    \draw[arr] (c) to[loop above] node[above, font=\scriptsize\sffamily]{split vote: retry} (c);
+  \end{tikzpicture}
+  \caption{The three roles in Raft and the transitions between them.}
+\end{figure}
+
+The randomised timeouts are a simple, effective answer to FLP: they make it unlikely that two candidates keep splitting the vote forever.
+
+\section{State machine replication}
+
+Why agree on a \emph{log}? Because of a powerful general idea called \term{state machine replication}. If several machines start in the same state and apply the same deterministic commands in the same order, they end up in the same state. So if you can agree on the order of commands, using consensus, you can replicate any service: a database, a lock manager, a configuration store. The log is the agreed order.
+
+This is how systems like etcd (which stores the configuration of Kubernetes clusters), ZooKeeper, Consul, and the metadata layers of most distributed databases work. They are usually small clusters of three or five nodes, holding critical information that everything else depends on.
+
+\section{When nodes might lie}
+
+Paxos and Raft assume that nodes may crash but never lie. If nodes can be malicious or arbitrarily buggy (Byzantine), consensus needs more machinery and more nodes: at least $3f+1$ to tolerate $f$ traitors. Practical Byzantine Fault Tolerance (PBFT), published by Miguel Castro and Barbara Liskov in 1999, showed this could be done efficiently enough for real use.
+
+Bitcoin, launched in 2009, solved a version of Byzantine consensus in an open setting where anyone can join, using \term{proof of work}: the right to add the next block goes to whoever solves a costly puzzle first, so attacking the system requires controlling most of the computing power. Many newer blockchains use descendants of PBFT instead.
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Consensus means agreeing on a single value despite failures; it underlies leader election, locking, atomic commit and replicated logs.
+    \item FLP shows that in a fully asynchronous system, no algorithm can guarantee termination with even one crash; practical algorithms keep safety always and rely on timing for progress.
+    \item Overlapping majorities are the key: $2f+1$ nodes tolerate $f$ crashes.
+    \item Paxos uses ballots and a two-phase protocol; Raft uses terms, elections and log replication, and was designed to be understandable.
+    \item Agreeing on a log enables state machine replication of any service; Byzantine settings need $3f+1$ nodes.
+  \end{itemize}
+\end{summarybox}

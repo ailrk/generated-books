@@ -1,0 +1,74 @@
+\chapter{Implementation: From Source to Silicon}
+\label{ch:implementation}
+
+\epigraph{Any sufficiently complicated C or Fortran program contains an ad hoc, informally-specified, bug-ridden, slow implementation of half of Common Lisp.}{Philip Greenspun's tenth rule}
+
+A language definition is a promise; an implementation keeps it. There are two basic ways to run a program written in a high-level language: \emph{interpret} it, or \emph{compile} it into another language that is easier to run. Real systems mix both.
+
+\section{Interpreters}
+
+An \term{interpreter} reads a program and carries it out directly. A simple interpreter walks the abstract syntax tree (\cref{ch:syntax}): to evaluate a \texttt{+} node, evaluate both children and add the results. An interpreter is close to an operational semantics written as code, and writing one is the classic way to understand a language. \emph{Structure and Interpretation of Computer Programs} famously builds a Lisp interpreter in Lisp, a ``metacircular evaluator''.
+
+Interpreters are easy to write, portable and good for interactive use, but slow. Every operation is re-analysed every time it runs.
+
+\section{Compilers}
+
+A \term{compiler} translates a program into another language, typically machine code, once, before it runs. A modern compiler is a pipeline:
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[node distance=0.35cm]
+    \node[blk, minimum width=1.6cm] (src) {source};
+    \node[blk, right=of src, minimum width=1.6cm] (parse) {parse};
+    \node[blk, right=of parse, minimum width=1.6cm] (check) {check\\types};
+    \node[blk, right=of check, minimum width=1.6cm] (ir) {IR +\\optimise};
+    \node[blk, right=of ir, minimum width=1.6cm] (cg) {code-\\gen};
+    \draw[arr] (src) -- (parse); \draw[arr] (parse) -- (check); \draw[arr] (check) -- (ir); \draw[arr] (ir) -- (cg);
+    \draw[decorate, decoration={brace, amplitude=5pt, mirror}, thick, ink!50] ([yshift=-4pt]parse.south west) -- ([yshift=-4pt]check.south east) node[midway, below=6pt, font=\sffamily\scriptsize] {front end};
+    \draw[decorate, decoration={brace, amplitude=5pt, mirror}, thick, ink!50] ([yshift=-4pt]ir.south west) -- ([yshift=-4pt]cg.south east) node[midway, below=6pt, font=\sffamily\scriptsize] {middle and back end};
+  \end{tikzpicture}
+  \caption{The stages of a typical compiler.}
+\end{figure}
+
+The \term{front end} parses the source, resolves names and checks types, reporting errors. It then translates the program into an \term{intermediate representation} (IR), a simpler language designed for analysis. The \term{optimiser} transforms the IR to make it faster without changing its meaning: computing constants ahead of time, removing dead code, moving work out of loops, inlining small functions. The \term{back end} chooses machine instructions and assigns values to the processor's few registers.
+
+A key engineering idea is to share the middle. \term{LLVM}, started by Chris Lattner and Vikram Adve at the University of Illinois in 2000, provides a common IR and optimiser. Front ends for C, C++, Rust, Swift, Julia and many other languages target it, and it generates code for many processors. Writing a new language no longer means writing a new optimiser.
+
+\begin{keyidea}
+  A compiler must preserve meaning. Every optimisation is a small theorem: ``this transformed program behaves the same as the original''. When the theorem is false (when an optimisation is applied where it doesn't hold) the compiler has a bug, and such bugs are among the hardest to find. CompCert (\cref{ch:formal}) is a compiler for which all these theorems were proved by machine.
+\end{keyidea}
+
+\section{Virtual machines and just-in-time compilation}
+
+Between the two extremes sit \term{virtual machines}. Java, C\# and Python compile source code to \term{bytecode}, instructions for an imaginary machine, which is then interpreted or further compiled. The same bytecode runs on any real machine with a VM.
+
+\term{Just-in-time (JIT) compilation} compiles bytecode to machine code \emph{while the program runs}, focusing on the parts that run most often (``hot spots''). Because it can observe the actual running program, a JIT can optimise for what really happens: if a variable has always held an integer so far, generate fast integer code, and fall back if that assumption ever fails. Techniques pioneered in the Self language at Stanford and Sun around 1990 went into Java's HotSpot VM and later into JavaScript engines such as Google's V8 (2008). That is why JavaScript, interpreted slowly in 1995, now runs fast enough to power large applications.
+
+\section{Memory management}
+
+Programs constantly create data: strings, lists, objects. When is it safe to reuse that memory?
+
+\begin{itemize}
+  \item \term{Manual management} (C, C++): the programmer calls \texttt{malloc} and \texttt{free}. It is fast and predictable, but forgetting to free leaks memory, and freeing too early leads to \term{use-after-free} bugs, a leading source of security holes.
+  \item \term{Garbage collection} (Lisp, Java, Python, Go, JavaScript): the runtime periodically finds data that nothing refers to any more and reclaims it. It is safe, but costs some speed and memory, and can cause pauses. Decades of research (generational, concurrent and incremental collectors) have made pauses very short.
+  \item \term{Reference counting} (Swift, Python's main mechanism, C++ smart pointers): each object counts how many references point to it and is freed when the count hits zero. It is predictable but struggles with cycles.
+  \item \term{Ownership} (Rust): the type system tracks which variable owns each piece of data, and the compiler inserts the free at the right place. This gives safety without a garbage collector, at the cost of a stricter type system.
+\end{itemize}
+
+\section{Runtimes and the rest}
+
+A language implementation is more than a compiler. It includes a \term{runtime system} (garbage collector, thread scheduler, exception handling), a standard library, a package manager, a debugger, and increasingly a \term{language server} that gives editors autocompletion and error highlighting. The Language Server Protocol, released by Microsoft in 2016, made it practical for a new language to get good editor support quickly. Programmers' experience of a language today depends at least as much on this tooling as on the language itself.
+
+\begin{history}[The first compiler was a bet]
+  When John Backus proposed FORTRAN in 1953, most programmers believed that compiled code would always be far slower than hand-written assembly. Backus's team spent three years and some eighteen person-years, largely on optimisation. The compiler's output was so good that people at first suspected it was a trick. Programming languages became practical because a compiler showed that abstraction need not cost speed.
+\end{history}
+
+\begin{summarybox}
+\begin{itemize}
+  \item Interpreters run programs directly; compilers translate them ahead of time.
+  \item Compilers are pipelines: front end, intermediate representation, optimiser, back end. LLVM shares the middle and back across languages.
+  \item Virtual machines and JIT compilers combine portability with speed.
+  \item Memory can be managed manually, by garbage collection, by reference counting or by ownership types.
+  \item Runtimes and tooling are part of what a language is in practice.
+\end{itemize}
+\end{summarybox}

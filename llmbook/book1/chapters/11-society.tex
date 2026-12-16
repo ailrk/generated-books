@@ -1,0 +1,64 @@
+\chapter{LLMs and Society}
+\label{ch:society}
+
+\epigraph{We tend to overestimate the effect of a technology in the short run and underestimate the effect in the long run.}{Roy Amara}
+
+\section{Work and the economy}
+
+Few questions about LLMs draw more attention than: \emph{what happens to jobs?} Unlike earlier automation, which mostly affected routine physical work, LLMs touch cognitive and creative work: writing, coding, analysis, customer service, translation, design.
+
+The early evidence is mixed in a revealing way. Controlled studies found large productivity gains on specific tasks: customer-support agents resolving more issues, consultants and programmers finishing work faster. The gains were often largest for less experienced workers. At the level of the whole economy, effects have been slower and harder to measure. Some occupations, such as freelance writing, translation and some entry-level programming, have seen falling demand, and there is growing concern about fewer junior positions, the rungs on which people traditionally learn a trade.
+
+\begin{intuition}[Tasks, not jobs]
+  Economists find it useful to think in tasks. Most jobs are bundles of tasks; LLMs can do some of them well, others poorly. A job is transformed when its central tasks become cheap. Whether that frees people for higher-value work or replaces them depends on the job, the employer and the policy choices around it.
+\end{intuition}
+
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[t/.style={draw=white, thick, minimum height=0.7cm, font=\sffamily\scriptsize, text=ink}]
+    \node[font=\scriptsize\sffamily\bfseries, anchor=east] at (-0.1,0) {a job};
+    \node[t, fill=accent2!45, minimum width=2.2cm, anchor=west] (a) at (0,0) {drafting};
+    \node[t, fill=accent2!45, minimum width=1.6cm, anchor=west] (b) at (a.east) {research};
+    \node[t, fill=accent2!20, minimum width=1.9cm, anchor=west] (c) at (b.east) {analysis};
+    \node[t, fill=ink!10, minimum width=2.0cm, anchor=west] (d) at (c.east) {meetings};
+    \node[t, fill=ink!10, minimum width=2.2cm, anchor=west] (e) at (d.east) {judgement calls};
+    \node[font=\scriptsize, accent2, anchor=west] at (0,-0.75) {\rule{6pt}{6pt} AI does well \quad \color{accent2!50}\rule{6pt}{6pt} \color{accent2}AI helps partly \quad \color{ink!40}\rule{6pt}{6pt} \color{ink}mostly human};
+  \end{tikzpicture}
+  \caption{Jobs are bundles of tasks. AI changes a job when it makes its central tasks cheap, which may mean helping the worker or replacing parts of the role.}
+\end{figure}
+\section{Education}
+
+ChatGPT arrived in the middle of a school year, and the first reaction was panic about cheating; some school systems banned it outright. Many later reversed course. AI-text detectors proved unreliable, and they disproportionately flagged non-native English writers. The deeper issue isn't cheating but learning: a tool that writes the essay can also short-circuit the thinking the essay was meant to develop. Used well, the same tool can be a patient personal tutor. Studies of AI tutoring designed to guide rather than give answers have shown promising results. Education systems are still working out where the line falls.
+
+\section{Copyright and data}
+
+LLMs are trained on vast amounts of copyrighted text, mostly without permission or payment. Authors, artists, news organisations (most prominently \emph{The New York Times}, which sued OpenAI and Microsoft in December 2023) and music publishers have filed dozens of lawsuits. The core legal question, at least in the US, is whether training counts as \emph{fair use}. Early rulings in 2025 suggested that training on lawfully acquired books may be fair use, but that obtaining books from pirate sites is not, and one major case ended in a settlement reported at about \$1.5 billion. Meanwhile, licensing deals between AI companies and publishers have become common. The issue is far from settled, and it differs country by country.
+
+\section{Misinformation, bias and security}
+
+\begin{itemize}
+  \item \textbf{Misinformation.} LLMs make it cheap to produce persuasive text at scale: fake reviews, propaganda, phishing. Fears of a deluge of AI disinformation around the 2024 elections were only partly borne out, but the costs of deception keep falling.
+  \item \textbf{Bias.} Models absorb the stereotypes in their training data and can reproduce them in hiring, lending or medical contexts. Post-training reduces overt bias; subtler biases are harder to find and fix.
+  \item \textbf{Security.} \term{Prompt injection}, hiding instructions inside a web page or document an agent will read, is an unsolved problem that grows more serious as agents gain access to email, files and payments.
+\end{itemize}
+
+\section{Safety and regulation}
+
+A distinctive feature of the LLM era is that many of its builders say openly that advanced AI could be dangerous, not only through misuse but through systems that pursue goals their designers didn't intend. Labs now publish safety frameworks that commit to testing models for dangerous capabilities (biological weapons uplift, cyberattacks, autonomous replication) before release. \term{Interpretability} research, which tries to read a model's internal computations directly, has made real progress, identifying millions of interpretable ``features'' inside production models and tracing some of the circuits that connect them.
+
+Governments have responded differently. The European Union's \emph{AI Act}, which entered into force in August 2024, imposes rules in phases, including obligations for general-purpose model providers from 2025. China requires registration and content controls for generative AI services. The United States has relied more on executive action, voluntary commitments and state laws, with policy shifting between administrations and a running debate over federal pre-emption of state rules. International AI safety summits (Bletchley Park in 2023, Seoul in 2024, Paris in 2025) produced declarations, and several countries created AI safety or security institutes.
+
+\begin{keyidea}
+  Society is negotiating, in real time, who benefits from LLMs, who bears their costs, and who gets to decide how powerful they become. These questions are political, not only technical.
+\end{keyidea}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Clear task-level productivity gains; slower, uneven effects on jobs, with concern for entry-level roles.
+    \item Education is moving from banning to redesigning around AI.
+    \item Copyright litigation is reshaping how training data is acquired and paid for.
+    \item Misinformation, bias and prompt injection are ongoing risks.
+    \item Labs, governments and international bodies are building safety and regulatory frameworks.
+  \end{itemize}
+\end{summarybox}

@@ -1,0 +1,94 @@
+\chapter{A Short History of Talking Machines}
+\label{ch:history}
+
+\epigraph{I propose to consider the question, `Can machines think?'}{Alan Turing, 1950}
+
+The idea behind today's models is old. What's new is having enough data and computing power for the idea to show what it can do. This chapter covers seventy-odd years in a few pages. Book II gives each era its own section.
+
+\section{Shannon's guessing game (1948--1951)}
+
+In 1948 Claude Shannon founded information theory, and the founding paper already contained a language model. Shannon generated ``English-like'' text by picking each letter, and later each word, according to how often it followed the previous ones. A few years later he ran an experiment: he showed people the beginning of a passage and asked them to guess the next letter. From how often they guessed right, he estimated how much information each letter of English really carries: roughly one bit, far less than the $\log_2 27 \approx 4.75$ bits you'd need if every letter were equally likely.
+
+\begin{history}[The first language model]
+  Shannon's \emph{n-gram} idea (predict the next symbol from the previous $n-1$) was the backbone of speech recognition and machine translation for half a century. Modern LLMs still pursue the same goal Shannon set out. They just condition on thousands of previous tokens instead of two or three.
+\end{history}
+
+\section{Rules and symbols (1950s--1980s)}
+
+Early artificial intelligence mostly took a different road: write down the rules of language and reasoning by hand. In 1966 Joseph Weizenbaum's ELIZA imitated a psychotherapist using simple pattern matching (``I feel sad'' became ``Why do you feel sad?''). It understood nothing, and people confided in it anyway. Weizenbaum was disturbed by this. The \emph{ELIZA effect}, our readiness to read a mind into fluent text, returns in \cref{ch:people}.
+
+Rule-based systems ran into a wall. Language has too many exceptions, and the world has too many facts, to write them all down.
+
+\section{Statistics wins (1990s--2000s)}
+
+From the late 1980s, researchers at IBM and elsewhere showed that systems \emph{learned from data} beat hand-written rules for speech recognition and translation. A line often attributed to Fred Jelinek captures the mood: ``Every time I fire a linguist, the performance goes up.'' N-gram models trained on large text collections became standard, and Google Translate (2006) was statistical for its first decade.
+
+In 2003, Yoshua Bengio and colleagues published \emph{A Neural Probabilistic Language Model}. It used a neural network to predict the next word and, along the way, learned a vector (an \term{embedding}) for each word. Computers of the time were too slow for it to matter much in practice, but the blueprint was right.
+
+\section{Deep learning arrives (2012--2017)}
+
+In 2012 a neural network called AlexNet won an image-recognition competition by a huge margin, trained on graphics cards (GPUs). Deep learning took over. For language, the key steps came quickly:
+
+\begin{itemize}
+  \item \textbf{word2vec (2013)}: Tomas Mikolov's team at Google showed that simple networks learn word vectors with surprising structure. The famous example: $\text{king} - \text{man} + \text{woman} \approx \text{queen}$.
+  \item \textbf{Sequence-to-sequence (2014)}: recurrent neural networks (especially LSTMs, invented by Hochreiter and Schmidhuber in 1997) could read a sentence and write its translation.
+  \item \textbf{Attention (2014)}: Bahdanau, Cho and Bengio let the translating network ``look back'' at the relevant input words instead of squeezing the whole sentence into one vector.
+\end{itemize}
+
+\section{The Transformer and the GPT era (2017--2022)}
+
+In 2017 a team at Google published \emph{Attention Is All You Need}. Their \term{Transformer} dropped recurrence entirely and used only attention. That made it highly parallel, so it could be trained on far more data with GPUs. Every major LLM since has been a Transformer or a close relative.
+
+What followed was a race to scale:
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[x=0.95cm, y=0.55cm]
+    \draw[thick, ink!60] (0,0) -- (11.4,0);
+    % every year sits just below the line; labels alternate between two heights above it
+    \foreach \x/\yr/\lbl/\h in {
+      0/2017/Transformer/0.6,
+      1.2/2018/{GPT-1, BERT}/2.6,
+      2.4/2019/GPT-2/0.6,
+      3.6/2020/{GPT-3,\\scaling laws}/2.6,
+      4.8/2022/{InstructGPT,\\Chinchilla}/0.6,
+      6.0/2022/ChatGPT/2.6,
+      7.2/2023/{GPT-4, Claude,\\Llama}/0.6,
+      8.4/2024/{reasoning\\models}/2.6,
+      9.6/2025/{DeepSeek-R1}/0.6,
+      10.8/2026/{long-running\\agents}/2.6}{
+      \draw[ink!30] (\x,0) -- (\x,\h);
+      \fill[accent] (\x,0) circle (2.5pt);
+      \node[font=\scriptsize\sffamily\bfseries, anchor=north] at (\x,-0.15) {\yr};
+      \node[font=\scriptsize\sffamily, align=center, anchor=south, fill=white, inner sep=1.5pt] at (\x,\h) {\lbl};
+    }
+  \end{tikzpicture}
+  \caption{A compressed timeline of the modern era.}
+\end{figure}
+
+\begin{itemize}
+  \item \textbf{GPT (2018)} from OpenAI and \textbf{BERT (2018)} from Google showed that \emph{pre-training} on raw text and then \emph{fine-tuning} beat building a specialised model for each task.
+  \item \textbf{GPT-2 (2019)} wrote coherent paragraphs. OpenAI initially held back the full model over misuse concerns, the first public argument about whether a language model was ``too dangerous to release.''
+  \item \textbf{GPT-3 (2020)}, with 175 billion parameters, could do tasks it was never trained on just from a few examples in the prompt. This is \term{in-context learning}. The same year, \emph{scaling laws} (\cref{ch:training}) showed that performance improved predictably with size.
+  \item \textbf{InstructGPT (2022)} used human feedback to make GPT-3 follow instructions, and \textbf{ChatGPT} (30 November 2022) put this in a free chat window. It became one of the fastest-growing consumer products in history.
+\end{itemize}
+
+\section{The chatbot boom and after (2023--today)}
+
+2023 brought GPT-4, Anthropic's Claude, Google's Bard (later Gemini), and Meta's openly downloadable Llama models, which started a large open-weights ecosystem. Context windows grew from a few thousand tokens to hundreds of thousands and then millions. Models learned to see images and hear speech.
+
+In late 2024 a new kind of model appeared: \term{reasoning models}, trained with reinforcement learning to ``think'' at length before answering (\cref{ch:inference}). In January 2025 the Chinese lab DeepSeek released R1, an open reasoning model competitive with the best closed ones at a fraction of the reported cost, which briefly rattled stock markets. Through 2025 and 2026 the focus moved toward \term{agents}: models that use tools, write and run code, browse, and carry out long, multi-step tasks with less supervision.
+
+\begin{keyidea}
+  The modern LLM is the combination of three old ideas (statistical language modelling, neural networks, attention) with one new ingredient: enormous scale in data and compute, which became affordable in the 2010s.
+\end{keyidea}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Shannon (1948) framed language as prediction; n-grams ruled for decades.
+    \item Hand-written rules failed to scale; learning from data won.
+    \item Neural nets, embeddings and attention arrived between 2003 and 2014.
+    \item The Transformer (2017) made massive scaling practical; GPT-3 and ChatGPT made it public.
+    \item Since 2024 the frontier has moved to reasoning and agents.
+  \end{itemize}
+\end{summarybox}

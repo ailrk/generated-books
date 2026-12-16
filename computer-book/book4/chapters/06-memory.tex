@@ -1,0 +1,65 @@
+\chapter{The Memory Business}
+\label{ch:memorybiz}
+
+\epigraph{Memory is a commodity until it isn't.}{industry saying}
+
+Memory chips (DRAM and NAND flash) account for roughly a quarter of semiconductor revenue, swinging wildly from year to year. They are the most commodity-like chips, sold by capacity and speed against standard specifications, and their market is the most brutally cyclical. The AI boom turned one type of memory, HBM, into one of the most strategic products in the industry. This chapter covers the memory oligopoly, its cycles, and how AI changed it.
+
+\section{The oligopoly}
+
+DRAM consolidated from dozens of makers in the 1980s to three by the late 2010s: Samsung (about 40\% share), SK hynix (about 30\%, rising), and Micron (about 20--25\%), with China's CXMT growing fast from the low single digits. Along the way, firms were driven out or absorbed: Intel (exited 1985), Texas Instruments, Motorola, the Japanese makers (consolidated into Elpida, bankrupt in 2012 and bought by Micron), Germany's Qimonda (Infineon spin-off, bankrupt 2009), Taiwan's makers (several absorbed by Micron).
+
+NAND flash has more players: Samsung, SK hynix (with Solidigm, formerly Intel's NAND business, bought 2020--21), Kioxia (formerly Toshiba Memory) and Western Digital's flash business (spun off as SanDisk in 2025), Micron, and China's YMTC.
+
+\section{Why memory cycles}
+
+Memory products from different makers are largely interchangeable, so price is set by supply and demand. Supply comes in lumps: a new fab adds several percent to world capacity, two years after the decision to build. Demand depends on PCs, phones and servers, which fluctuate. Each maker has an incentive to keep investing during downturns to gain share and cost advantage. The result is a pattern of shortages (prices spike, margins exceed 50\%), heavy investment, oversupply (prices collapse, sometimes below cash cost), and consolidation.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[width=10.5cm, height=4.6cm, xmin=2010, xmax=2025.5, ymin=-40, ymax=80,
+      xlabel={year}, ylabel={DRAM revenue growth (\%)}, axis lines=left, x tick label style={/pgf/number format/1000 sep=},
+      label style={font=\small}, tick label style={font=\scriptsize}, ytick={-40,-20,0,20,40,60,80}]
+      \addplot[thick, accent, mark=*, mark size=1.2pt] coordinates {(2010,75) (2011,-25) (2012,-10) (2013,32) (2014,33) (2015,-2) (2016,-8) (2017,76) (2018,39) (2019,-37) (2020,5) (2021,41) (2022,-16) (2023,-38) (2024,75) (2025,40)};
+      \draw[ink!40] (axis cs:2010,0) -- (axis cs:2025.5,0);
+    \end{axis}
+  \end{tikzpicture}
+  \caption{DRAM market revenue growth by year, approximate. Swings of $\pm$40\% are routine.}
+\end{figure}
+
+Consolidation to three DRAM makers moderated the cycles somewhat (oligopolists invest more cautiously), but 2019 and 2023 still saw collapses: in 2023 Samsung's memory division and SK hynix posted multi-billion-dollar losses, and memory makers cut wafer starts sharply.
+
+\section{Technology races}
+
+DRAM scaling has slowed dramatically: cell capacitors are tall, thin cylinders with aspect ratios over 50:1, and nodes advance by single nanometres (1x, 1y, 1z, 1$\alpha$, 1$\beta$, 1$\gamma$, all ``10-something nm''). EUV entered DRAM production around 2020--21 (Samsung first; SK hynix; Micron later). Research targets 3D DRAM, stacking cells vertically like NAND, in the 2030s.
+
+NAND went 3D in 2013 (Samsung's V-NAND): instead of shrinking cells, stack them, with layer counts rising from 24 to over 300 by 2025. Each generation is a race in high-aspect-ratio etching and deposition. China's YMTC surprised the industry by shipping 232-layer NAND in 2022, prompting its addition to US export restriction lists.
+
+\section{HBM and the AI turn}
+
+AI accelerators are limited by memory bandwidth (Books I--III). HBM stacks 8--16 DRAM dies on a logic base die, connected by thousands of through-silicon vias, and places them next to the processor on an interposer. It's hard to make: thin wafers, TSVs, stacking and bonding processes, and yields that multiply across the dies in a stack. It sells at several times the price per bit of standard DRAM.
+
+SK hynix, which co-developed the first HBM with AMD (2013), bet on it early and became Nvidia's primary supplier for the H100 and successors. HBM drove SK hynix to record profits in 2024 and, at times in 2025, past Samsung in DRAM revenue for the first time. Samsung struggled for over a year to qualify its HBM3E with Nvidia, a rare stumble that hit its share price and prompted public apologies from management. Micron, skipping HBM3 to go straight to HBM3E, won Nvidia business and targeted a share matching its overall DRAM share. HBM consumed a large fraction of DRAM wafer capacity (each HBM bit uses roughly three times the wafer area of a standard bit because of die size and stacking yields), tightening supply for conventional DRAM and contributing to price increases in 2024--25.
+
+\begin{industry}[HBM as a strategic chokepoint]
+  Because AI accelerators need HBM and only three firms make it competitively, HBM became a geopolitical lever. The US added HBM to export controls in December 2024, restricting sales to China. China's CXMT worked toward domestic HBM for Huawei's Ascend accelerators. HBM4 (2025--26) introduced logic base dies made in foundry processes (SK hynix with TSMC; Samsung in-house), blurring the line between memory makers and logic foundries and deepening the memory--foundry--packaging interdependence.
+\end{industry}
+
+\section{China's memory push}
+
+China imports the majority of its memory chips. YMTC (founded 2016, backed by the ``Big Fund'') and CXMT (founded 2016 in Hefei) are national champions. YMTC's Xtacking architecture (bonding a separately made logic wafer to the memory array wafer) was innovative. US restrictions (YMTC on the Entity List from December 2022) limited access to tools, but both firms grew; by 2025 CXMT's DRAM share approached the high single digits by some estimates, adding a fourth, state-backed competitor to an oligopoly, with implications for future price cycles.
+
+\begin{keyidea}
+  Memory is a cyclical commodity oligopoly: three DRAM makers, a handful of NAND makers, and violent boom--bust cycles driven by lumpy capacity. AI made HBM a premium, scarce, strategic product, reshuffling leadership (SK hynix's rise) and linking memory makers to foundries, packaging and export controls.
+\end{keyidea}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item DRAM consolidated to Samsung, SK hynix and Micron; NAND has a few more players.
+    \item Lumpy capacity and interchangeable products produce boom--bust cycles of $\pm$40\%.
+    \item DRAM scaling has slowed; NAND scaled by stacking past 300 layers.
+    \item HBM, hard to make and essential for AI, became highly profitable and strategic; SK hynix led.
+    \item China's CXMT and YMTC are growing despite restrictions.
+  \end{itemize}
+\end{summarybox}

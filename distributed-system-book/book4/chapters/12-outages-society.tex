@@ -1,0 +1,70 @@
+\chapter{When the Cloud Fails: Outages as Societal Risk}
+\label{ch:outages}
+
+\epigraph{We have built a civilisation on systems that almost always work.}{Anonymous engineer, after the October 2025 AWS outage}
+
+A cloud outage used to be a technical event. Today it can ground flights, close hospitals' records systems, stop card payments and strand people outside their own front doors. This chapter examines why outages at a few providers have become societal events, what the major incidents of 2024--2026 showed, how the costs fall, and what can be done.
+
+\section{Why outages became societal}
+
+The arithmetic of Book~II (Chapter~4) explains the cloud's reliability: redundancy across independent components multiplies unavailability down. But the arithmetic assumes independence. At the level of the economy, three forces have made failures correlated:
+
+\begin{itemize}
+  \item \textbf{Concentration}: thousands of organisations depend on the same few clouds, CDNs, DNS providers, identity services and security agents.
+  \item \textbf{Shared regions}: many customers run in the same few regions, especially AWS us-east-1, the oldest, largest and most interconnected.
+  \item \textbf{Hidden dependencies}: an organisation that deliberately uses multiple providers may still depend on one of them indirectly, through a SaaS vendor, a payment processor or a login service.
+\end{itemize}
+
+\section{The incidents}
+
+\paragraph{CrowdStrike, 19 July 2024.} A faulty content update to CrowdStrike's Falcon security sensor, running in the Windows kernel, crashed about 8.5 million computers, which then failed to boot. Airlines cancelled thousands of flights (Delta alone reported losses of around \$500 million and sued CrowdStrike); hospitals postponed procedures; banks, broadcasters and emergency call centres were disrupted. Insurers estimated losses to large US companies at over \$5 billion. Recovery required manual intervention on many machines. The update was distributed to all customers at once, without staged rollout.
+
+\paragraph{AWS us-east-1, 20 October 2025.} A latent race condition in DynamoDB's DNS management system left the regional DynamoDB endpoint with no address. DynamoDB is a dependency for many other AWS services, including the system that manages EC2 instances; even after DNS was fixed in under three hours, backlogs and cascading effects kept parts of AWS degraded for around fifteen hours. Outage trackers recorded millions of user reports across thousands of services: banking apps, airline check-in, messaging and social apps, games, smart-home devices, education platforms and government services.
+
+\paragraph{Azure Front Door, 29 October 2025.} Nine days later, an inadvertent configuration change to Microsoft's global CDN and application delivery service, Azure Front Door, caused hours of disruption to Microsoft 365, Xbox services and many customers' websites, including airlines.
+
+\paragraph{Cloudflare, 18 November 2025.} A database permission change caused an automatically generated configuration file for Cloudflare's bot management system to double in size, exceeding a limit in the proxy software, which crashed. The file was regenerated every few minutes, sometimes good and sometimes bad, so the network failed and recovered repeatedly for several hours, taking down a long list of popular websites and AI services. A further, shorter Cloudflare outage followed in December 2025.
+
+\paragraph{Gulf data centres, March 2026.} Drone strikes linked to the war involving Iran directly hit two AWS facilities in the UAE and damaged one in Bahrain, disrupting over a hundred services in the region, with fires and power cuts slowing recovery. It was a reminder that availability zones in the same metropolitan area share physical risks that no software can mitigate.
+
+\paragraph{Azure Storage, December 2026.} As this book went to press, a widespread Azure Storage outage beginning on 13 December 2026 affected dozens of regions across six continents, disrupting airlines and business applications for many hours; its root cause had not yet been published.
+
+\begin{keyidea}[Same lessons, new scale]
+  The technical causes are familiar from Books~I--III: race conditions, configuration pushed globally too fast, dependencies on DNS and control planes, recovery slowed by backlogs. What's new is the blast radius. An engineering lesson about staged rollouts has become an economic and policy question about systemic risk.
+\end{keyidea}
+
+\section{Who bears the cost?}
+
+Cloud contracts typically limit providers' liability to service credits, a percentage of the monthly bill for the affected service, regardless of the customer's actual losses. A bank that loses a day of business because of a cloud outage might receive credits worth a tiny fraction of its losses. Customers' own customers, and the public, have no contractual relationship with the provider at all. This asymmetry means providers don't bear the full social cost of outages, a classic \term{externality}, and it is one argument for regulation.
+
+The CrowdStrike case tested this: Delta's lawsuit argued gross negligence to escape contractual limits, and in 2025 a court allowed parts of the case to proceed. Cyber and business-interruption insurance absorbs some losses, but insurers worry about \emph{accumulation} risk: a single cloud event triggering claims from thousands of policyholders at once, much like a hurricane. Insurers and reinsurers have built ``cloud outage'' catastrophe models and in some cases excluded or capped such events.
+
+\section{Is multi-cloud the answer?}
+
+The obvious response to concentration is to spread workloads across providers. In practice, \term{multi-cloud} for resilience is hard and expensive:
+\begin{itemize}
+  \item Managed services differ between clouds, so applications must avoid proprietary features or maintain parallel implementations.
+  \item Data must be replicated across providers, paying egress fees and dealing with consistency (Books~II and~III).
+  \item Failover across providers must be tested regularly or it won't work when needed.
+  \item Hidden dependencies (DNS, identity, CDN, third-party SaaS) may still be shared.
+\end{itemize}
+Most organisations instead use multiple regions within one provider, which protects against regional failures but not against global control-plane, software or configuration failures, nor against the provider's own dependencies. Many large outages, including the 2025 AWS incident, revealed customers who believed they were multi-region but depended on a single region for something critical, such as identity or configuration.
+
+\section{What can be done}
+
+\begin{description}[leftmargin=1.2em, style=nextline]
+  \item[By providers] Staged rollouts for configuration and data as well as code; cell-based architectures that limit blast radius; static stability of data planes; dependency audits of their own services; faster, more transparent incident communication and detailed public postmortems.
+  \item[By customers] Map dependencies, including indirect ones; design for degraded operation (``what still works if the cloud is down?''); test failover; keep critical manual fallbacks (airlines and hospitals that could revert to paper coped better during CrowdStrike).
+  \item[By regulators] Treat critical providers as critical infrastructure, with resilience requirements, incident reporting, testing and oversight (\cref{ch:regulation}); require regulated firms to manage concentration risk and to have exit plans.
+  \item[By society] Recognise that perfect reliability is impossible, and plan for the outages that will happen, as we do for power cuts and storms.
+\end{description}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Concentration, shared regions and hidden dependencies make cloud failures correlated across the economy.
+    \item CrowdStrike (2024), AWS, Azure and Cloudflare (2025), the Gulf strikes and an Azure Storage outage (2026) each disrupted many sectors at once.
+    \item Contracts cap providers' liability at service credits, leaving social costs as externalities; insurers worry about accumulation.
+    \item Multi-cloud is hard; multi-region doesn't protect against global failures; dependency mapping and degraded modes matter.
+    \item Responses span engineering practice, customer resilience planning and regulation.
+  \end{itemize}
+\end{summarybox}

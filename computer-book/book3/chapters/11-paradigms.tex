@@ -1,0 +1,81 @@
+\chapter{Algorithmic Paradigms}
+\label{ch:paradigms}
+
+\epigraph{The purpose of computing is insight, not numbers.}{Richard Hamming}
+
+This chapter surveys algorithmic paradigms at research depth: amortisation and data structures, randomisation and concentration, spectral and continuous methods, online and learning-augmented algorithms, sublinear algorithms, and analysis beyond the worst case. The emphasis is on ideas that recur across problems and on recent shifts, notably the ``continuous'' turn in combinatorial optimisation.
+
+\section{Amortisation and data structures}
+
+Amortised analysis (Tarjan, 1985) bounds the total cost of a sequence of operations via a potential function. Splay trees (Sleator and Tarjan, 1985) achieve $\Oh(\log n)$ amortised and are conjectured \emph{dynamically optimal}: within a constant factor of the best binary search tree for every access sequence, an open problem for four decades (Tango trees achieve $\Oh(\log\log n)$-competitiveness; Demaine et al., 2004). Union--find with path compression and union by rank runs in $\Oh(\alpha(n))$ amortised per operation, with $\alpha$ the inverse Ackermann function, and this is optimal (Tarjan 1975; Fredman and Saks 1989 in the cell-probe model). Fibonacci heaps (Fredman and Tarjan, 1987) give $\Oh(1)$ amortised decrease-key, yielding $\Oh(m+n\log n)$ Dijkstra; Duan et al.\ (2025) broke the sorting barrier for single-source shortest paths in directed graphs with real weights, with a deterministic $\Oh(m\log^{2/3}n)$ algorithm in the comparison--addition model.
+
+Persistent data structures (Driscoll, Sarnak, Sleator, Tarjan, 1989), succinct data structures (space close to information-theoretic minimum, with fast queries: rank/select, wavelet trees, the FM-index behind genome aligners like BWA and Bowtie), and learned index structures (Kraska et al., 2018) round out the landscape.
+
+\section{Randomisation and concentration}
+
+Concentration inequalities (Chernoff--Hoeffding, Azuma for martingales, McDiarmid's bounded differences, matrix Chernoff bounds by Ahlswede--Winter and Tropp) are the workhorses of randomised analysis. Key techniques:
+
+\begin{itemize}
+  \item \textbf{Random sampling and sparsification}: Karger's cut sparsification; spectral sparsifiers (Spielman and Teng; Batson, Spielman, Srivastava 2009, with $\Oh(n/\varepsilon^2)$ edges preserving all quadratic forms).
+  \item \textbf{Hashing}: universal (Carter and Wegman, 1979), $k$-wise independent, tabulation hashing (P\u{a}tra\c{s}cu and Thorup, 2012) with surprisingly strong guarantees; cuckoo hashing; consistent hashing (Karger et al., 1997, the basis of content delivery networks).
+  \item \textbf{Dimensionality reduction}: Johnson--Lindenstrauss (1984): $n$ points embed into $\Oh(\varepsilon^{-2}\log n)$ dimensions preserving distances within $1\pm\varepsilon$, tight (Larsen and Nelson, 2017).
+  \item \textbf{The probabilistic method} and its algorithmic versions: the Lov\'asz Local Lemma made constructive by Moser and Tardos (2010) with a strikingly simple resampling algorithm and entropy-compression analysis.
+\end{itemize}
+
+\section{The continuous turn}
+
+A major development of the past fifteen years is solving discrete graph problems by continuous optimisation and numerical linear algebra.
+
+\paragraph{Laplacian solvers.} Spielman and Teng (2004) solved symmetric diagonally dominant linear systems (graph Laplacians) in nearly linear time, using spectral sparsifiers and low-stretch spanning trees as preconditioners. Simplifications (Koutis, Miller, Peng; Kelner et al.; Kyng and Sachdeva's approximate Gaussian elimination, 2016) followed. Electrical flows computed by Laplacian solvers became primitives.
+
+\paragraph{Max-flow.} Christiano, Kelner, M\k{a}dry, Spielman and Teng (2011) approximated undirected max-flow in $\tilde\Oh(mn^{1/3})$ using electrical flows within multiplicative weights; M\k{a}dry (2013) broke the $\Oh(m^{1.5})$ barrier for unit-capacity directed graphs via interior point methods; Chen, Kyng, Liu, Peng, Probst Gutenberg and Sachdeva (2022) achieved $m^{1+o(1)}$ for exact max-flow and min-cost flow in directed graphs with integer capacities, using an interior point method whose steps are maintained by dynamic data structures for min-ratio cycles. A deterministic version followed in 2023.
+
+\paragraph{Interior point methods and LP.} Lee and Sidford (2014) solved LPs in $\tilde\Oh(\sqrt{\mathrm{rank}})$ iterations; Cohen, Lee and Song (2019) achieved LP in matrix-multiplication time $\tilde\Oh(n^\omega)$, using inverse maintenance and robust central paths.
+
+\paragraph{Multiplicative weights and online learning.} The multiplicative weights update method (Arora, Hazan, Kale, 2012 survey) unifies boosting, approximate LP solving (Plotkin--Shmoys--Tardos), zero-sum game solving and online learning, and is a recurring subroutine in the above.
+
+\section{Online algorithms}
+
+An \term{online algorithm} makes irrevocable decisions as input arrives; its \term{competitive ratio} compares it to the optimal offline solution. Classic results: paging with LRU is $k$-competitive (Sleator and Tarjan, 1985) and no deterministic algorithm does better; randomised marking achieves $\Theta(\log k)$; the $k$-server conjecture ($k$-competitive deterministic algorithm for $k$ servers on any metric) remains open (Koutsoupias and Papadimitriou's work-function algorithm is $(2k-1)$-competitive, 1995); the randomised $k$-server conjecture ($\polylog k$) was refuted by Bubeck, Coester and Rabani (2023) with an $\Omega(\log^2 k)$ lower bound. Online bipartite matching: the Ranking algorithm achieves $1-1/e$ (Karp, Vazirani, Vazirani, 1990), with applications to online advertising (AdWords; Mehta, Saberi, Vazirani, Vazirani 2005).
+
+\paragraph{Learning-augmented algorithms.} Algorithms with predictions (Lykouris and Vassilvitskii, 2018; Purohit, Svitkina, Kumar, 2018) use machine-learned advice and are analysed for \emph{consistency} (performance when predictions are good) and \emph{robustness} (worst-case guarantees when they're bad), for caching, scheduling, ski rental and many more.
+
+\section{Sublinear algorithms}
+
+\term{Property testing} (Rubinfeld and Sudan, 1996; Goldreich, Goldwasser, Ron, 1998) decides whether an object has a property or is $\varepsilon$-far from it with queries independent of size: linearity testing with $\Oh(1/\varepsilon)$ queries (Blum, Luby, Rubinfeld), triangle-freeness in dense graphs via the regularity lemma (with tower-type dependence), bipartiteness with $\tilde\Oh(1/\varepsilon)$ queries. Distribution testing (uniformity with $\Theta(\sqrt n/\varepsilon^2)$ samples; Paninski, 2008) underpins statistical hypothesis testing in high dimensions. Local computation algorithms answer queries about a global solution (e.g.\ is vertex $v$ in the maximal independent set?) with few probes, connecting to distributed computing via Parnas--Ron.
+
+\section{Beyond worst-case analysis}
+
+Worst-case analysis can be too pessimistic. Alternatives (surveyed in Roughgarden's 2021 edited volume):
+\begin{itemize}
+  \item \textbf{Smoothed analysis} (Spielman and Teng, 2001; G\"odel Prize 2008): the simplex method runs in polynomial expected time under small random perturbations of any input; improved bounds by Dadush and Huiberts (2018) and Huiberts et al.\ (2023--24).
+  \item \textbf{Instance optimality}: algorithms within a constant factor of optimal on every input (Fagin, Lotem, Naor's threshold algorithm, 2003).
+  \item \textbf{Stability and perturbation resilience} for clustering: if the optimal clustering is stable under multiplicative perturbations, it can be found efficiently.
+  \item \textbf{Planted and semi-random models}: planted clique, stochastic block model (exact thresholds for community detection, Mossel--Neeman--Sly and Massouli\'e, 2014), with statistical--computational gaps explained by low-degree polynomial and sum-of-squares lower bounds.
+  \item \textbf{Parameterised and output-sensitive} analyses.
+\end{itemize}
+
+\begin{frontier}[Algorithms in 2026]
+  Recent landmarks include almost-linear max-flow; breaking the sorting barrier for shortest paths; deterministic near-linear algorithms for min-cut (Henzinger, Li, Rao, Wang, 2024); progress on dynamic graph algorithms via expander decompositions; improved bounds on matrix multiplication; and a surge of work on algorithms for and with machine learning, from provable guarantees for learned heuristics to the complexity of Transformer attention (whose quadratic cost is SETH-hard to reduce for exact computation with large entries; Alman and Song, 2023).
+\end{frontier}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Amortisation, persistence and succinctness shape data structures; dynamic optimality remains open.
+    \item Concentration, hashing, sketching and constructive LLL power randomised algorithms.
+    \item Continuous optimisation (Laplacian solvers, interior point methods) now drives graph algorithms; max-flow is almost linear.
+    \item Online algorithms use competitive analysis; learning-augmented algorithms combine predictions with robustness.
+    \item Sublinear algorithms and beyond-worst-case analyses explain practice better than worst case alone.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Prove that a dynamic array with doubling has $\Oh(1)$ amortised insertion using a potential function.
+  \item Show that LRU is $k$-competitive for paging and that no deterministic algorithm is better.
+  \item Prove the Johnson--Lindenstrauss lemma with Gaussian projections.
+  \item Show that BLR linearity testing rejects functions $\varepsilon$-far from linear with probability $\ge\varepsilon$ (Fourier proof).
+  \item $\star$ Implement the Moser--Tardos algorithm for $k$-SAT where each clause shares variables with fewer than $2^k/e$ others, and prove its expected running time.
+\end{exercises}
+
+\section*{Notes}
+Tarjan, \emph{Data Structures and Network Algorithms} (1983); Motwani and Raghavan (1995); Spielman, \emph{Spectral and Algebraic Graph Theory} (draft, 2019); Roughgarden (ed.), \emph{Beyond the Worst-Case Analysis of Algorithms} (2021); Goldreich, \emph{Introduction to Property Testing} (2017).

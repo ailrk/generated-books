@@ -1,0 +1,129 @@
+\chapter{Data: Products, Sums and Recursive Types}
+\label{ch:data}
+
+\epigraph{Show me your flowcharts and conceal your tables, and I shall continue to be mystified. Show me your tables, and I won't usually need your flowcharts; they'll be obvious.}{Fred Brooks, \emph{The Mythical Man-Month}, 1975}
+
+How a language lets you describe data shapes everything else about it. This chapter builds data types from a few type constructors (products, sums and recursive types) and shows how pattern matching, records, variants and lists fall out. The result is the algebraic data types of ML, Haskell, Rust and Swift, and the reason they're called algebraic.
+
+\section{Unit and products}
+
+The \term{unit type} $\Unit$ has exactly one value, $()$. It's the type of computations run only for effect (\texttt{void} in C, roughly). \term{Products} $\tau_1 \times \tau_2$ hold a value of each type; their introduction form is pairing and their elimination forms are projections (\cref{ch:stlc}). \term{Records} $\{l_1{:}\tau_1, \ldots, l_n{:}\tau_n\}$ are labelled products.
+
+\section{Sums}
+
+A \term{sum} (or variant, tagged union, disjoint union) $\tau_1 + \tau_2$ holds a value of \emph{either} type, together with a tag saying which:
+\begin{mathpar}
+  \inferrule{\hast{\Gamma}{e}{\tau_1}}{\hast{\Gamma}{\kw{inl}\ e}{\tau_1 + \tau_2}}
+  \and
+  \inferrule{\hast{\Gamma}{e}{\tau_2}}{\hast{\Gamma}{\kw{inr}\ e}{\tau_1 + \tau_2}}
+  \and
+  \inferrule{\hast{\Gamma}{e}{\tau_1+\tau_2} \\ \hast{\Gamma, x{:}\tau_1}{e_1}{\tau} \\ \hast{\Gamma, y{:}\tau_2}{e_2}{\tau}}{\hast{\Gamma}{\kw{case}\ e\ \kw{of}\ \kw{inl}\ x \Rightarrow e_1 \mid \kw{inr}\ y \Rightarrow e_2}{\tau}}
+\end{mathpar}
+with computation rules $\kw{case}\ (\kw{inl}\ v)\ \kw{of}\ \kw{inl}\ x \Rightarrow e_1 \mid \ldots \step \subst{e_1}{v}{x}$, and symmetrically for $\kw{inr}$.
+
+The \term{empty type} $\ty{Void}$ (or $0$) has no values and no introduction form. Its elimination form $\kw{absurd}\ e : \tau$ for any $\tau$ says that from an impossible value you can conclude anything.
+
+Booleans are $\Unit + \Unit$. An optional value is $\ty{Option}\ \tau = \Unit + \tau$: either nothing, or a $\tau$. This explicit optionality is the type-theoretic replacement for null.
+
+\begin{keyidea}
+  Products are ``and'', sums are ``or''. A type system with both can describe any finite shape of data precisely. Languages lacking sums (C, early Java, Go) force programmers to encode ``or'' with a tag field and a convention, and the type checker can't verify the convention. That's where null-pointer and wrong-variant bugs come from.
+\end{keyidea}
+
+\section{The algebra of types}
+
+Why ``algebraic''? Count the values. If $|\tau|$ is the number of values of a finite type:
+\[
+  |\Unit| = 1 \qquad |\ty{Void}| = 0
+\]
+\[
+  |\tau_1 \times \tau_2| = |\tau_1| \cdot |\tau_2| \qquad |\tau_1 + \tau_2| = |\tau_1| + |\tau_2| \qquad |\tau_1 \to \tau_2| = |\tau_2|^{|\tau_1|}
+\]
+Algebraic laws become type isomorphisms: $\tau \times (\sigma + \rho) \cong \tau\times\sigma + \tau\times\rho$ (distributivity), $(\tau\times\sigma)\to\rho \cong \tau\to\sigma\to\rho$ (currying, the law $c^{ab} = (c^b)^a$), $\tau + 0 \cong \tau$. There's even a notion of derivative of a type: the derivative of a data type is the type of its \term{one-hole contexts}, or \term{zippers} (Huet 1997; McBride 2001).
+
+\section{Recursive types}
+
+Lists and trees are defined in terms of themselves:
+\[
+  \ty{List} = \Unit + (\Int \times \ty{List}) \qquad \ty{Tree} = \Unit + (\ty{Tree} \times \Int \times \ty{Tree})
+\]
+We write $\mu\alpha.\,\tau$ for the recursive type satisfying $\mu\alpha.\,\tau \approx \subst{\tau}{\mu\alpha.\,\tau}{\alpha}$. So $\ty{List} = \mu\alpha.\,\Unit + \Int\times\alpha$. Two approaches:
+\begin{itemize}
+  \item \textbf{Iso-recursive}: $\mu\alpha.\tau$ and its unfolding are different types, related by explicit $\kw{fold}$ and $\kw{unfold}$ operations. ML and Haskell data types work this way: constructors fold, pattern matching unfolds.
+  \item \textbf{Equi-recursive}: they are equal. The type checker must compare infinite trees, which is more convenient for programmers but harder to implement (used for structural object types).
+\end{itemize}
+
+\begin{pitfall}[Recursive types break termination]
+  With general recursive types, even pure STLC loses strong normalisation. The type $D = \mu\alpha.\,\alpha\to\tau$ lets you type self-application: if $x : D$, then $\kw{unfold}\ x : D \to \tau$, so $(\kw{unfold}\ x)\ x : \tau$. From this you can build $\Omega$ and $Y$. Proof assistants therefore restrict recursive types to \term{strictly positive} ones, where $\alpha$ never appears to the left of an arrow.
+\end{pitfall}
+
+\section{Algebraic data types and pattern matching}
+
+Languages package sums of products with recursion as named data type declarations:
+\begin{lstlisting}[language=ML]
+type 'a tree = Leaf | Node of 'a tree * 'a * 'a tree
+
+let rec insert x = function
+  | Leaf -> Node (Leaf, x, Leaf)
+  | Node (l, y, r) when x < y -> Node (insert x l, y, r)
+  | Node (l, y, r) when x > y -> Node (l, y, insert x r)
+  | t -> t
+\end{lstlisting}
+\term{Pattern matching} combines case analysis, projection and binding. Two static checks matter:
+\begin{itemize}
+  \item \textbf{Exhaustiveness}: does every value match some pattern? If not, warn: the program could crash with a match failure.
+  \item \textbf{Redundancy}: is some pattern unreachable because earlier ones cover it?
+\end{itemize}
+Both are computed by algorithms over pattern matrices (Luc Maranget's ``Warnings for pattern matching'', 2007, is the standard reference). Compilers then turn match expressions into efficient decision trees or backtracking automata.
+
+\section{Folds and structural recursion}
+
+Every inductive data type comes with a natural recursion scheme, its \term{fold} (or catamorphism): replace each constructor by a function.
+\begin{lstlisting}[language=Haskell]
+foldr :: (a -> b -> b) -> b -> [a] -> b
+foldr f z []     = z
+foldr f z (x:xs) = f x (foldr f z xs)
+\end{lstlisting}
+\texttt{sum = foldr (+) 0}, \texttt{length = foldr (\textbackslash\_ n -> n+1) 0}, \texttt{map f = foldr (\textbackslash x ys -> f x : ys) []}. Functions defined by folds always terminate on finite data. They obey fusion laws that compilers exploit. And they have an elegant categorical explanation, initial algebras, covered in Book~III.
+
+\paragraph{Codata.} Dually, \term{coinductive} types describe potentially infinite data, such as streams, defined by how they are observed (head, tail) rather than how they are built. Haskell's laziness blurs the distinction between data and codata; proof assistants keep them separate.
+
+\section{Generalised algebraic data types}
+
+In an ordinary data type, every constructor returns the same type \texttt{T a}. \term{GADTs} (Xi, Chen and Chen 2003; Cheney and Hinze 2003; Peyton Jones et al.\ 2006) let constructors refine the type index:
+\begin{lstlisting}[language=Haskell]
+data Expr t where
+  IntE  :: Int -> Expr Int
+  BoolE :: Bool -> Expr Bool
+  Add   :: Expr Int -> Expr Int -> Expr Int
+  If    :: Expr Bool -> Expr t -> Expr t -> Expr t
+
+eval :: Expr t -> t
+eval (IntE n)   = n
+eval (BoolE b)  = b
+eval (Add a b)  = eval a + eval b
+eval (If c t e) = if eval c then eval t else eval e
+\end{lstlisting}
+Only well-typed object-language expressions can be constructed, and \texttt{eval} needs no run-time tag checks. GADTs are a step toward dependent types (\cref{ch:advtypes}).
+
+\section{The expression problem}
+
+Philip Wadler named the \term{expression problem} in 1998: can you add both new data variants \emph{and} new operations to a data type, without modifying or recompiling existing code, while keeping static type safety? With algebraic data types, adding an operation is easy (write a new function) but adding a variant requires editing every function. With classes in OOP, adding a variant is easy (a new subclass) but adding an operation requires editing every class. Solutions include visitors, open data types, Scala's traits, OCaml's polymorphic variants, ``finally tagless'' encodings and object algebras.
+
+\begin{summarybox}
+\begin{itemize}
+  \item Products (and records) combine; sums (variants) choose; unit and void are the identities.
+  \item Types form an algebra; isomorphisms mirror algebraic laws.
+  \item Recursive types $\mu\alpha.\tau$ give lists and trees; iso- vs.\ equi-recursive presentations; strict positivity preserves termination.
+  \item Pattern matching with exhaustiveness checking makes case analysis safe.
+  \item Folds are the natural recursion scheme; GADTs refine types per constructor.
+  \item The expression problem captures the tension between functional and object-oriented decomposition.
+\end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Write typing and evaluation rules for a $\kw{case}$ on $\ty{Option}\ \tau$.
+  \item Show $\tau \to (\sigma \times \rho) \cong (\tau\to\sigma)\times(\tau\to\rho)$ by writing functions both ways.
+  \item Define \texttt{filter} and \texttt{reverse} using \texttt{foldr}.
+  \item Extend the GADT \texttt{Expr} with pairs and \texttt{Fst}/\texttt{Snd}.
+  \item Using the recursive type $D = \mu\alpha.\,\alpha\to\alpha$, write a well-typed version of $\Omega$.
+\end{exercises}

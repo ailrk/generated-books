@@ -1,0 +1,140 @@
+\chapter{Efficient and Alternative Architectures}
+\label{ch:efficient}
+
+\epigraph{Perfection is achieved not when there is nothing more to add, but when there is nothing left to take away.}{Antoine de Saint-Exupéry}
+
+This chapter covers the architectural ideas that decouple capability from cost: mixture-of-experts, which separates parameters from compute; linear attention and state-space models, which make sequence processing linear in length; hybrids; and compressed attention. For each, we derive the core mechanism and identify the trade-off.
+
+\section{Mixture of experts}
+
+An MoE layer replaces one MLP with $E$ expert MLPs $f_1,\ldots,f_E$ and a router $W_r\in\R^{E\times d}$. For input $\vect x$, compute router probabilities $\vect g = \softmax(W_r\vect x)$, select the top-$k$ experts $\mathcal T(\vect x)$, and output
+\begin{equation}
+  \mathrm{MoE}(\vect x) = \sum_{e\in\mathcal T(\vect x)}\frac{g_e}{\sum_{e'\in\mathcal T}g_{e'}}\,f_e(\vect x).
+\end{equation}
+Total parameters scale with $E$; compute per token scales with $k$.
+
+\paragraph{Load balancing.} Left alone, routers collapse: a few experts get most tokens, improve faster, and attract even more. The standard fix (Switch Transformer, Fedus et al., 2021) adds an auxiliary loss
+\begin{equation}
+  \mathcal L_{\text{bal}} = \alpha\,E\sum_{e=1}^E f_e\,P_e,
+\end{equation}
+where $f_e$ is the fraction of tokens routed to expert $e$ in the batch and $P_e$ the mean router probability for $e$. It's minimised by uniform routing. Because $f_e$ isn't differentiable, the gradient flows through $P_e$. DeepSeek-V3 introduced \emph{auxiliary-loss-free} balancing: a per-expert bias added to routing scores (only for selection, not weighting) that is nudged up for under-used experts and down for over-used ones, avoiding the quality cost of the auxiliary loss.
+
+\paragraph{Capacity and dropping.} For efficient batched computation, each expert processes at most a fixed number of tokens per batch (its \emph{capacity}). Overflow tokens are dropped (passed through the residual only) or rerouted. Dropless implementations use variable-size grouped matrix multiplication.
+
+\paragraph{Fine-grained and shared experts.} Many small experts with larger $k$ (for example, 256 experts with top-8) give more combinatorial flexibility than a few large ones. A \emph{shared expert} that every token uses captures common knowledge, freeing routed experts to specialise (DeepSeekMoE).
+
+\paragraph{Expert choice.} An alternative inverts routing: each expert picks its top tokens (Zhou et al., 2022), guaranteeing balance but letting some tokens get no expert. It's awkward for autoregressive generation.
+
+\begin{intuition}[What do experts specialise in?]
+  One might hope for topic experts: a biology expert, a law expert. In practice, specialisation is mostly at the level of token types and syntax (punctuation, numbers, particular languages, code tokens), with weaker topical structure. Routing decisions are made per token and per layer, so ``expertise'' is distributed and low-level.
+\end{intuition}
+
+\paragraph{Scaling.} Clark et al. (2022) and later work found that MoE models follow scaling laws in which, at fixed compute, more experts reduce loss, with diminishing returns, and the advantage persists at large scale. The costs are memory (all experts must be stored), communication (tokens are dispatched to experts across devices with all-to-all collectives, \cref{ch:systems}) and training instability.
+
+\section{Linear attention and the recurrent view}
+
+From \cref{ch:attention3}, kernelised attention with feature map $\phi$ can be written as a recurrence over a matrix-valued state:
+\begin{equation}
+  S_t = S_{t-1} + \vect v_t\,\phi(\vect k_t)^\top, \qquad \vect o_t = S_t\,\phi(\vect q_t)\quad(\text{plus normalisation}).
+\end{equation}
+Generation costs $O(1)$ time and memory per token, independent of context. But the state is a fixed-size linear associative memory, and it never forgets, so interference accumulates. Two improvements:
+\begin{itemize}
+  \item \textbf{Decay/gating}: $S_t = \gamma_t\odot S_{t-1} + \vect v_t\phi(\vect k_t)^\top$ with learned or input-dependent decay (RetNet, GLA, Mamba-2, xLSTM). Old information fades unless refreshed.
+  \item \textbf{Delta rule}: $S_t = S_{t-1} + \beta_t(\vect v_t - S_{t-1}\phi(\vect k_t))\phi(\vect k_t)^\top$ (DeltaNet). Rather than adding blindly, update the memory to correct its current prediction for key $\vect k_t$: an online regression step, which reduces interference.
+\end{itemize}
+The delta rule makes explicit a unifying idea: these layers perform \emph{test-time learning}, updating a fast-weight memory by a step of gradient descent on a regression loss at every token.
+
+\section{State-space models}
+
+SSMs come from control theory. A continuous-time linear system
+\begin{equation}
+  \dot{\vect s}(t) = A\vect s(t) + B u(t),\qquad y(t) = C\vect s(t)
+\end{equation}
+maps an input signal $u$ to output $y$ through a hidden state $\vect s\in\R^N$. Discretising with step $\Delta$ (zero-order hold) gives
+\begin{equation}
+  \vect s_t = \bar A\vect s_{t-1} + \bar B u_t,\qquad y_t = C\vect s_t,\qquad \bar A = e^{\Delta A},\ \bar B = (\Delta A)^{-1}(e^{\Delta A}-I)\Delta B.
+\end{equation}
+
+\paragraph{Two modes.} Because the system is linear and time-invariant, unrolling the recurrence gives a convolution: $y = \bar K * u$ with kernel $\bar K = (C\bar B, C\bar A\bar B, C\bar A^2\bar B,\ldots)$. Training can use the convolutional form (parallel, via FFT); generation uses the recurrent form ($O(1)$ per step). S4 (Gu et al., 2021) made this work for long sequences with structured $A$ matrices initialised from HiPPO theory, which optimally compresses history onto polynomial bases.
+
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[s/.style={blk, minimum width=0.9cm, minimum height=0.6cm, fill=bluebox, font=\scriptsize}]
+    \node[font=\scriptsize\sffamily\bfseries] at (2.6,1.6) {recurrent mode (generation)};
+    \foreach \i in {1,...,4} {
+      \node[s] (h\i) at (\i*1.3-0.6,0.6) {$\vect s_{\i}$};
+      \node[tok] (u\i) at (\i*1.3-0.6,-0.5) {$u_{\i}$};
+      \draw[arr] (u\i) -- (h\i);
+    }
+    \foreach \i [evaluate=\i as \j using int(\i+1)] in {1,2,3} \draw[arr] (h\i) -- node[above, font=\tiny]{$\bar A$} (h\j);
+    \node[font=\scriptsize\sffamily\bfseries] at (8.6,1.6) {convolutional mode (training)};
+    \foreach \i in {1,...,4} \node[tok] (v\i) at (6.4+\i*0.9,-0.5) {$u_{\i}$};
+    \node[blk, fill=paperbox, minimum width=3.4cm, font=\scriptsize] (k) at (8.65,0.6) {$y = \bar K * u$ (FFT)};
+    \foreach \i in {1,...,4} \draw[arr] (v\i) -- (v\i |- k.south);
+  \end{tikzpicture}
+  \caption{A linear time-invariant SSM can be run as a recurrence (constant cost per generated token) or, equivalently, as one long convolution (parallel training).}
+\end{figure}
+\paragraph{Selectivity: Mamba.} LTI systems treat every input identically, so they can't decide to remember one token and ignore another. Mamba (Gu and Dao, 2023) makes $\Delta$, $B$ and $C$ functions of the current input. A large $\Delta_t$ resets the state toward the current input; a small one preserves history. This breaks the convolutional form, so Mamba uses a hardware-aware \emph{parallel scan} (the recurrence is associative, so it can be computed in $O(\log n)$ parallel steps) fused in fast memory. Mamba-2 (Dao and Gu, 2024) showed that selective SSMs with scalar-times-identity $A$ are equivalent to a form of gated linear attention (``state space duality''), unifying the two lines of work.
+
+\section{The recall problem and hybrids}
+
+Fixed-state models compress the entire past into a constant-size state, so they provably can't perform exact recall of arbitrary information from long contexts. Arora et al. (2023) showed a trade-off between state size and associative-recall ability, and empirically, pure SSM/linear models lag attention on tasks like copying long strings, retrieving a phone number, or in-context learning from many examples.
+
+\term{Hybrids} interleave a minority of attention layers (often 1 in 4 to 1 in 8) with SSM or linear-attention layers. Models such as Jamba, Zamba, and several 2025 production models show near-Transformer quality with much smaller KV caches and faster long-context inference. Sliding-window attention layers are another cheap complement: exact recall locally, compressed state globally.
+
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[l/.style={draw=ink!50, minimum width=0.55cm, minimum height=2.2cm, rounded corners=1pt}]
+    \foreach \i in {0,...,15} {
+      \pgfmathparse{mod(\i,4)==3 ? 1 : 0}
+      \ifnum\pgfmathresult=1 \node[l, fill=accent!55] at (\i*0.62,0) {};
+      \else \node[l, fill=accent2!25] at (\i*0.62,0) {}; \fi
+    }
+    \draw[arr] (-0.6,0) -- (-0.35,0); \draw[arr] (9.65,0) -- (9.95,0);
+    \node[blk, fill=accent!55, minimum width=0.5cm, minimum height=0.3cm] at (0.4,-1.7) {};
+    \node[font=\scriptsize, anchor=west] at (0.7,-1.7) {attention layer (exact recall, KV cache)};
+    \node[blk, fill=accent2!25, minimum width=0.5cm, minimum height=0.3cm] at (0.4,-2.2) {};
+    \node[font=\scriptsize, anchor=west] at (0.7,-2.2) {SSM / linear layer (fixed state)};
+  \end{tikzpicture}
+  \caption{A hybrid stack: one attention layer for every few recurrent layers keeps exact long-range recall while shrinking the KV cache several-fold.}
+\end{figure}
+\section{Compressing attention's memory}
+
+\begin{itemize}
+  \item \textbf{GQA/MQA}: share key/value heads (\cref{ch:transformer3}).
+  \item \textbf{Multi-head latent attention} (MLA, DeepSeek-V2): project each token's hidden state to a small latent $\vect c_t = W_c\vect h_t$ (e.g.\ 512 dimensions) and cache only $\vect c_t$; keys and values are reconstructed as $W_{uk}\vect c_t$ and $W_{uv}\vect c_t$. At inference, $W_{uk}$ can be absorbed into the query projection, so attention operates directly on the latents. RoPE doesn't commute with this absorption, so MLA carries a small separate ``decoupled'' RoPE key.
+  \item \textbf{Sparse attention}: attend to a subset of positions chosen by fixed patterns (local windows plus global tokens) or by learned selection. DeepSeek's native sparse attention (2025) combines compressed coarse attention, selected fine-grained blocks and a sliding window.
+\end{itemize}
+
+\begin{keyidea}
+  Every efficient architecture makes a trade between \emph{what is remembered} and \emph{what it costs}. Attention remembers everything exactly at quadratic cost; recurrent and SSM layers remember a learned compression at linear cost; MoE remembers more knowledge at constant compute but higher memory. The best current designs mix these, putting exact memory where it's needed.
+\end{keyidea}
+
+\section{Research frontier}
+
+\begin{itemize}
+  \item Whether sub-quadratic architectures can match Transformers at frontier scale on reasoning and retrieval, or whether hybrids are the end state.
+  \item Test-time-training layers (fast weights updated by gradient steps) as a general sequence-modelling primitive.
+  \item MoE at extreme sparsity and fine granularity; expert specialisation and interpretability.
+\end{itemize}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item MoE routes each token to top-$k$ of $E$ experts; balancing (auxiliary loss or bias) prevents collapse.
+    \item Linear attention is a recurrent linear associative memory; gating and the delta rule reduce interference.
+    \item SSMs discretise linear dynamical systems; Mamba makes them input-selective with parallel scans.
+    \item Fixed-state models can't do exact long-range recall; hybrids add a few attention layers.
+    \item MLA, GQA and sparse attention shrink attention's memory and compute.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Show that the load-balancing loss $E\sum_e f_eP_e$ is minimised (subject to $\sum f_e=\sum P_e=1$) when $f_e = P_e = 1/E$, if $f$ and $P$ are equal.
+  \item Unroll the discrete SSM recurrence for three steps from $\vect s_0=\vect 0$ and verify the convolutional kernel.
+  \item $\star$ Show that the delta-rule update is one step of gradient descent on $\frac12\|S\phi(\vect k_t)-\vect v_t\|^2$ with respect to $S$, with step size $\beta_t$ (for $\|\phi(\vect k_t)\|=1$).
+\end{exercises}
+
+\section*{Notes and references}
+Jacobs et al. (1991) introduced mixtures of experts; Shazeer et al. (2017); Lepikhin et al., ``GShard'' (2020); Fedus et al., ``Switch Transformers'' (2021); Dai et al., ``DeepSeekMoE'' (2024); DeepSeek-AI, ``DeepSeek-V2'' and ``V3'' technical reports (2024). Katharopoulos et al. (2020); Schlag et al., ``Linear Transformers are Secretly Fast Weight Programmers'' (2021); Yang et al., ``Parallelizing Linear Transformers with the Delta Rule'' (2024); Gu et al., ``S4'' (2021); Gu and Dao, ``Mamba'' (2023); Dao and Gu, ``Transformers are SSMs'' (2024); Arora et al., ``Zoology'' (2023); Lieber et al., ``Jamba'' (2024).

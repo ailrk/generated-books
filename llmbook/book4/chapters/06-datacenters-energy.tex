@@ -1,0 +1,86 @@
+\chapter{Data Centres and Energy}
+\label{ch:datacenters}
+
+\epigraph{The constraint is no longer chips. It is power.}{A refrain heard across the industry, 2025--2026}
+
+\section{From server rooms to gigawatt campuses}
+
+A traditional data centre, the kind that stores your email and serves websites, draws perhaps 10 to 50 megawatts. AI changed the scale. Frontier training clusters in 2026 are measured in \emph{gigawatts}: a thousand megawatts, roughly the output of a large nuclear reactor, or enough to power several hundred thousand homes.
+
+\begin{table}[H]
+  \centering
+  \small
+  \begin{tabular}{@{}p{3.6cm}p{3.0cm}p{5.4cm}@{}}
+    \toprule
+    Project & Main backers & Notes (as reported) \\
+    \midrule
+    Stargate (Abilene, Texas, and other US sites) & OpenAI, Oracle, SoftBank & Announced Jan 2025 as a \$500bn programme; first Abilene buildings running by late 2025 \\
+    Project Rainier (Indiana and elsewhere) & Amazon, for Anthropic & Hundreds of thousands of Trainium chips \\
+    Hyperion (Louisiana) & Meta & Planned to scale to several gigawatts \\
+    Fairwater (Wisconsin, Atlanta) & Microsoft & ``AI superfactories'' linked by fibre \\
+    Colossus (Memphis, Tennessee) & xAI & Built unusually fast; local air-quality disputes \\
+    Stargate UAE (Abu Dhabi) & G42, OpenAI and partners & Part of a planned 5\,GW campus \\
+    \bottomrule
+  \end{tabular}
+  \caption{A few of the largest AI data-centre projects. Plans change often; several have been resized or contested.}
+\end{table}
+
+Not every announced gigawatt becomes real. Reports in 2026 described some planned expansions being scaled back or reassigned, with companies disputing the reports. Announced capacity is best treated as an upper bound.
+
+\section{What's inside}
+
+An AI data centre is basically a warehouse of racks filled with accelerators, plus three supporting systems:
+\begin{itemize}
+  \item \textbf{Power}: substations, transformers, backup generators and batteries. Large transformers have themselves become scarce, with waiting lists of years.
+  \item \textbf{Cooling}: modern AI racks generate so much heat that air cooling isn't enough. Liquid is piped directly to cold plates on the chips. Some designs use evaporative cooling, which consumes water; others use closed loops, which use more electricity instead.
+  \item \textbf{Networking}: thousands of kilometres of fibre-optic cable inside a single campus, and increasingly fibre links between campuses so that several sites can train one model together.
+\end{itemize}
+
+\section{How much electricity?}
+
+The International Energy Agency estimated that data centres of all kinds used about 415 terawatt-hours of electricity in 2024, roughly 1.5\% of global electricity consumption, and projected this could more than double by 2030 to around 945 TWh, with AI as the main driver. In the United States the share is higher and rising faster; some forecasts have data centres approaching a tenth or more of US electricity demand by the end of the decade.
+
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[ybar, width=6.5cm, height=4.6cm, ymin=0, ymax=1100, bar width=26pt, axis lines*=left,
+      symbolic x coords={2024, 2030 (projected)}, xtick=data, ylabel={TWh per year}, label style={font=\small}, tick label style={font=\scriptsize},
+      nodes near coords, nodes near coords style={font=\scriptsize}, enlarge x limits=0.5]
+      \addplot[fill=accent2!55, draw=accent2] coordinates {(2024,415) (2030 (projected),945)};
+    \end{axis}
+  \end{tikzpicture}
+  \caption{Global data-centre electricity use, IEA estimate for 2024 and base-case projection for 2030. For comparison, 945\,TWh is roughly Japan's annual electricity consumption.}
+\end{figure}
+\begin{intuition}[Why a chatbot needs a power plant]
+  Each individual query is cheap, often estimated at a fraction of a watt-hour for a simple text answer, comparable to running an LED bulb for a few minutes. But billions of queries a day, longer reasoning chains, agents running for hours, and the training runs behind them add up. The total is driven less by any one query than by the sheer volume, and the volume keeps growing.
+\end{intuition}
+
+\section{Where the power comes from}
+
+Building gigawatts of new demand quickly runs straight into the slow pace of building power plants and transmission lines, which can take five to ten years. Companies have responded in several ways:
+
+\begin{itemize}
+  \item \textbf{Natural gas}: the fastest large source to add; many new campuses build gas turbines on site. Gas turbines themselves became backordered.
+  \item \textbf{Nuclear}: long-term deals to restart or extend existing reactors (Microsoft's agreement to restart a unit at Three Mile Island, renamed the Crane Clean Energy Center, signed in 2024), and investments in small modular reactors from Google, Amazon and others that won't deliver power at scale until the 2030s.
+  \item \textbf{Renewables plus storage}: large solar, wind and battery contracts, which remain the cheapest new energy but are intermittent.
+  \item \textbf{Location}: building where power is available, such as Texas, the US Midwest, the Nordics, the Middle East, rather than near customers.
+  \item \textbf{More exotic ideas}: after merging with SpaceX in February 2026, xAI promoted the idea of data centres in orbit, powered by continuous sunlight. That remains speculative.
+\end{itemize}
+
+\section{Local and environmental pushback}
+
+Data centres bring construction jobs and tax revenue, but relatively few permanent jobs, and they compete with households and factories for power, water and grid capacity. In several US states, utilities have raised concerns that ordinary customers could end up paying for grid upgrades built for data centres, and regulators have begun designing special tariffs for very large loads. Local opposition over noise, water, land use and air pollution from on-site gas turbines has delayed or blocked some projects. Companies' climate pledges have come under strain: several large technology firms reported rising emissions after years of declines, attributing the increase mainly to data-centre growth.
+
+\begin{keyidea}
+  AI has turned electricity from a background utility into a strategic resource. Countries and regions with abundant, cheap, quickly deliverable power have a new kind of economic advantage, and the fight over who pays for new grid capacity has become a local political issue.
+\end{keyidea}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Frontier AI campuses are measured in gigawatts, comparable to large power plants.
+    \item Data centres used about 1.5\% of world electricity in 2024; this may roughly double by 2030.
+    \item Power, transformers and turbines became bottlenecks; gas, nuclear deals and renewables are all being pursued.
+    \item Local opposition and grid-cost disputes are growing; announced capacity often exceeds what is built.
+  \end{itemize}
+\end{summarybox}

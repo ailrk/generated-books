@@ -1,0 +1,82 @@
+\chapter{Category Theory for Programming Languages}
+\label{ch:cat3}
+
+\epigraph{Category theory takes a bird's eye view of mathematics.}{Tom Leinster}
+
+Category theory is the lingua franca of semantics and type theory. It identifies the structures that recur (products, function spaces, monads, initial algebras) and states their properties by universal constructions, independent of any particular model. This chapter presents the categorical concepts a PL researcher needs, each with its programming meaning.
+
+\section{Categories, functors, natural transformations}
+
+A \term{category} $\mathcal{C}$ has objects, morphisms $f:A\to B$, identities and associative composition. Examples: $\mathbf{Set}$; $\mathbf{DCPO}$ (\cref{ch:domains}); a preorder (at most one morphism between objects); any type theory, with types as objects and terms in context $x{:}A\vdash t:B$ (modulo equality) as morphisms (the \term{syntactic category}).
+
+A \term{functor} $F:\mathcal{C}\to\mathcal{D}$ maps objects and morphisms, preserving identities and composition. In programming, a type constructor with a lawful \texttt{map} is an endofunctor on the category of types: $\mathit{map}\,\mathit{id} = \mathit{id}$, $\mathit{map}\,(g\circ f) = \mathit{map}\,g\circ\mathit{map}\,f$.
+
+A \term{natural transformation} $\alpha:F\Rightarrow G$ is a family $\alpha_A : FA\to GA$ with $G f\circ\alpha_A = \alpha_B\circ Ff$. Polymorphic functions such as $\mathit{reverse}:\forall a.\,[a]\to[a]$ are natural transformations, and the naturality square is exactly the free theorem (\cref{ch:systemf}), so parametricity implies naturality.
+
+\section{Universal constructions}
+
+\begin{itemize}
+  \item \textbf{Products} $A\times B$ with projections, such that for any $f:C\to A$, $g:C\to B$ there is a unique $\langle f,g\rangle:C\to A\times B$ commuting with projections. Uniqueness is the $\eta$-law for pairs.
+  \item \textbf{Coproducts} $A+B$ dually: sum types, with $[f,g]:A+B\to C$; uniqueness is $\eta$ for sums.
+  \item \textbf{Terminal object} $1$ (unit type) and \textbf{initial object} $0$ (empty type).
+  \item \textbf{Exponentials} $B^A$ with $\mathit{ev}:B^A\times A\to B$ such that every $f:C\times A\to B$ factors uniquely as $\mathit{ev}\circ(\Lambda f\times\mathit{id})$; $\Lambda$ is currying. Uniqueness gives $\eta$ for functions; the factorisation gives $\beta$.
+\end{itemize}
+
+A \term{cartesian closed category} (CCC) has finite products and exponentials.
+
+\begin{theorem}[Lambek, 1970s]
+  The simply typed $\lambda$-calculus with products, modulo $\beta\eta$, is the internal language of CCCs: STLC theories correspond to CCCs, and the syntactic category of STLC is the free CCC on the base types.
+\end{theorem}
+This is the third leg of the Curry--Howard--Lambek correspondence: intuitionistic propositional logic, STLC, and CCCs. Interpreting STLC in any CCC is sound; $\mathbf{Set}$, $\mathbf{DCPO}$, presheaf categories and realizability categories are all CCCs. Categorical combinators led to the Categorical Abstract Machine (Cousineau, Curien and Mauny, 1985), the origin of the name Caml. Elliott's ``Compiling to Categories'' (2017) uses the correspondence to reinterpret Haskell functions in other CCCs (circuits, automatic differentiation).
+
+\section{Adjunctions}
+
+An \term{adjunction} $F\dashv G$ between $F:\mathcal{C}\to\mathcal{D}$ and $G:\mathcal{D}\to\mathcal{C}$ is a natural bijection $\mathcal{D}(FA, B)\cong\mathcal{C}(A, GB)$. Adjunctions are everywhere:
+\begin{itemize}
+  \item Currying: $(-\times A)\dashv(-)^A$.
+  \item Free/forgetful: lists are the free monoid, $\mathrm{List}\dashv U$ from monoids to sets.
+  \item Quantifiers: $\exists_f\dashv f^*\dashv\forall_f$ (Lawvere, 1969), the categorical meaning of $\exists$ and $\forall$ rules.
+  \item Linear logic's $!$ arises from an adjunction between a cartesian and a linear category (Benton's LNL).
+  \item CBPV's $F\dashv U$ (\cref{ch:effects3}).
+\end{itemize}
+Introduction and elimination rules of a connective typically present an adjunction: Lawvere's slogan that logical connectives are adjoints.
+
+\section{Monads}
+
+A \term{monad} on $\mathcal{C}$ is an endofunctor $T$ with natural transformations $\eta:\mathrm{Id}\Rightarrow T$ and $\mu:TT\Rightarrow T$ satisfying associativity and unit laws, i.e.\ a monoid in the category of endofunctors (the joke that opens Book~II's chapter on effects). Every adjunction $F\dashv G$ gives a monad $GF$; conversely every monad arises from adjunctions (the Kleisli and Eilenberg--Moore constructions, the extremes). The Kleisli category $\mathcal{C}_T$ (morphisms $A\to TB$) is the category of effectful programs; its composition is bind. Algebras for $T$ are the models of the corresponding algebraic theory when $T$ comes from one (\cref{ch:effects3}).
+
+\section{Initial algebras and recursion schemes}
+
+For an endofunctor $F$, an \term{$F$-algebra} is $(A, \alpha:FA\to A)$. The \term{initial} algebra $(\mu F, \mathit{in})$ has a unique homomorphism to any algebra: the catamorphism (fold) $\llparenthesis\alpha\rrparenthesis$. Dually final coalgebras $\nu F$ give unfolds (anamorphisms). For $FX = 1 + A\times X$, $\mu F$ is finite lists and $\nu F$ possibly infinite lists.
+
+\paragraph{Recursion schemes.} Meijer, Fokkinga and Paterson's ``Functional Programming with Bananas, Lenses, Envelopes and Barbed Wire'' (1991) catalogued catamorphisms, anamorphisms, hylomorphisms (an unfold followed by a fold, e.g.\ quicksort), and paramorphisms (primitive recursion). Their laws (fusion, cancellation) support calculational program derivation (Bird and de Moor's \emph{Algebra of Programming}, 1997). Hinze, Wu and Gibbons's ``Unifying Structured Recursion Schemes'' (2013) shows most schemes arise from adjunctions (\term{adjoint folds}).
+
+\paragraph{Existence.} Initial algebras exist for polynomial functors on $\mathbf{Set}$ (via $\omega$-colimits: Ad\'amek's theorem), but not for $FX = \mathcal{P}(X)$ (Cantor) or $FX = X^X\to 2$; mixed-variance recursive types need domains (\cref{ch:domains}).
+
+\section{Categorical semantics of type theories}
+
+\begin{itemize}
+  \item \textbf{Polymorphism}: hyperdoctrines (Lawvere), PL-categories (Seely, 1987), and relationally parametric models via reflexive graphs (Robinson and Rosolini, 1994).
+  \item \textbf{Dependent types}: categories with families (Dybjer, 1996), comprehension categories (Jacobs), display map categories, natural models (Awodey, 2018). Locally cartesian closed categories model extensional MLTT (Seely, 1984, with coherence fixed by Hofmann and Curien). Models of HoTT in $\infty$-toposes (Shulman, 2019) show that univalent type theory is the internal language of higher toposes.
+  \item \textbf{Linear logic}: $*$-autonomous categories (Barr), symmetric monoidal closed categories for intuitionistic linear logic, linear--non-linear adjunctions.
+  \item \textbf{Effects}: Freyd categories (Power and Robinson, 1997) model premonoidal effectful composition; Lawvere theories (Hyland, Plotkin and Power) model algebraic effects.
+  \item \textbf{Toposes}: categories that behave like universes of sets with an internal higher-order intuitionistic logic; the effective topos (Hyland, 1982), the topos of trees for guarded recursion (Birkedal et al., 2011), presheaf toposes for name binding (Fiore, Plotkin and Turi, 1999; the Schanuel topos for nominal sets).
+\end{itemize}
+
+\paragraph{Abstract syntax and binding.} Fiore, Plotkin and Turi (1999) characterised syntax with binders as an initial algebra in a presheaf category, giving a principled account of substitution as a monoid structure. This underlies modern work on second-order algebraic theories and on generic, scope-safe syntax in Agda (Allais, Atkey, Chapman, McBride and McKinna, 2018).
+
+\section{String diagrams and monoidal categories}
+
+Monoidal categories, with a tensor that need not be a cartesian product, model resources, quantum processes, concurrency and probability. \term{String diagrams} (Joyal and Street, 1991) give a sound and complete graphical calculus. They are used in quantum computing (the ZX-calculus; Coecke and Kissinger) and in categorical treatments of probability (Markov categories, Fritz, 2020).
+
+\begin{keyidea}
+  Category theory provides the vocabulary in which semantics is stated: CCCs for functions, monads and adjunctions for effects, initial algebras for data, fibrations and comprehension categories for dependent types, toposes for logic. Learning it pays off by making seemingly different constructions recognisably the same.
+\end{keyidea}
+
+\begin{exercises}
+  \item Show that in any CCC, $A^{B\times C}\cong(A^B)^C$, and interpret this as a program.
+  \item Prove that every adjunction $F\dashv G$ gives a monad $GF$.
+  \item Show that \texttt{foldr} is the catamorphism for $FX = 1 + A\times X$ and state the fusion law.
+  \item Show that there is no initial algebra for the covariant powerset functor on $\mathbf{Set}$.
+  \item Verify that a polymorphic function $\forall a.\,\mathrm{Maybe}\,a\to[a]$ is a natural transformation, and find all of them.
+\end{exercises}

@@ -1,0 +1,137 @@
+\chapter{Syntax, Parsing and Binding}
+\label{ch:syntax2}
+
+\epigraph{One person's syntax is another person's semantics.}{Folklore}
+
+This chapter covers how a language's concrete text becomes a tree, and how names inside that tree are connected to their definitions. Both are essential foundations: every later chapter works on abstract syntax with a clear notion of binding.
+
+\section{Lexical structure}
+
+A \term{lexer} splits text into tokens using regular expressions. A typical specification:
+\begin{lstlisting}
+INT    = [0-9]+
+IDENT  = [a-zA-Z_][a-zA-Z0-9_]*
+WS     = [ \t\n]+          (skip)
+\end{lstlisting}
+Two conventions resolve ambiguity: \term{longest match} (\texttt{ifx} is one identifier, not \texttt{if} followed by \texttt{x}) and \term{priority} (when two rules match the same longest string, as with \texttt{if} matching both the keyword and \texttt{IDENT}, the earlier rule wins). Regular expressions compile to finite automata (Thompson's construction, 1968; subset construction to a deterministic automaton), which run in linear time.
+
+\section{Context-free grammars}
+
+A \term{context-free grammar} consists of terminals (tokens), nonterminals, a start symbol and productions $A \to \alpha$. A string is in the language if it can be derived from the start symbol by repeatedly replacing a nonterminal by the right-hand side of one of its productions. The Chomsky hierarchy places these between regular languages (finite automata) and context-sensitive languages; context-free languages are exactly those recognised by pushdown automata.
+
+\begin{worked}[An ambiguous grammar and its repair]
+The grammar $E \to E + E \mid E * E \mid n$ is ambiguous: $1 + 2 * 3$ has two parse trees. We fix it by stratifying by precedence and choosing associativity through left recursion:
+\[
+\begin{array}{rcl}
+E &\to& E + T \mid T \\
+T &\to& T * F \mid F \\
+F &\to& n \mid (E)
+\end{array}
+\]
+Now $*$ binds tighter, and $1 - 2 - 3$ (if we add $-$ to the first line) groups as $(1-2)-3$, because the left-recursive rule makes the left operand the larger subtree.
+\end{worked}
+
+Ambiguity of context-free grammars is undecidable in general, so parser generators detect it indirectly, through \emph{conflicts} in the tables they build.
+
+\section{Parsing algorithms}
+
+There are two main families.
+
+\paragraph{Top-down (LL) parsing.} Start from the start symbol and predict which production to use by looking at the next token. A \term{recursive descent} parser has one function per nonterminal:
+\begin{lstlisting}[language=Python]
+def parse_expr():          # E -> T ('+' T)*
+    left = parse_term()
+    while peek() == '+':
+        advance(); left = Add(left, parse_term())
+    return left
+\end{lstlisting}
+Recursive descent is easy to write by hand, gives good error messages and is used by most production compilers (GCC, Clang, the Rust and Go compilers, V8). It cannot handle left recursion directly, which is why the grammar was rewritten with a loop. \term{Pratt parsing} (Vaughan Pratt, 1973), also called precedence climbing, handles operator precedence elegantly within recursive descent.
+
+\paragraph{Bottom-up (LR) parsing.} Read tokens onto a stack and \emph{reduce} when the top of the stack matches a right-hand side. Knuth's LR($k$) parsing (1965) handles a larger class of grammars than LL, including left recursion, and its variants LALR(1) (DeRemer, 1969) and generators such as Yacc (Johnson, 1975) and Bison dominated parser construction for decades. A \term{shift/reduce conflict} reports that the grammar is ambiguous or needs more lookahead; the dangling-else conflict is the classic example.
+
+\paragraph{General parsing.} Earley's algorithm (1970), GLR and GLL handle every context-free grammar (in cubic time in the worst case), useful for natural-language-like or highly ambiguous grammars. \term{Parsing expression grammars} (PEGs, Bryan Ford, 2004) replace ambiguous choice by ordered choice; they are unambiguous by construction but can silently reject inputs one expected to parse. \term{Parser combinators} (Hutton, Wadler, Leijen's Parsec) build parsers as higher-order functions in a functional language.
+
+\begin{pitfall}[Grammars are not just for parsers]
+  Many real languages are not context-free. C's \texttt{x * y;} is a multiplication or a pointer declaration depending on whether \texttt{x} names a type (the ``lexer hack''). Python's indentation needs a lexer that emits INDENT/DEDENT tokens. Haskell's layout rule interacts with parse errors. The grammar in the manual is an idealisation.
+\end{pitfall}
+
+\section{Abstract syntax}
+
+Theory works with \term{abstract syntax}, which we define by a grammar that describes trees rather than strings:
+\[
+  e ::= n \mid x \mid e_1 + e_2 \mid \kw{let}\ x = e_1\ \kw{in}\ e_2
+\]
+This grammar is ambiguous as a string grammar, and that is fine: it describes trees, and we use parentheses informally to indicate tree structure. In a functional language this is a data type:
+\begin{lstlisting}[language=ML]
+type expr = Num of int | Var of string
+          | Add of expr * expr | Let of string * expr * expr
+\end{lstlisting}
+
+\section{Binding and scope}
+
+In $\kw{let}\ x = e_1\ \kw{in}\ e_2$, the occurrence of $x$ after $\kw{let}$ is a \term{binder} whose \term{scope} is $e_2$. Occurrences of $x$ in $e_2$ are \term{bound} by it; a variable not in the scope of any binder for it is \term{free}. The free variables of an expression are defined by recursion on its structure:
+\[
+\begin{array}{rcl}
+\fv(n) &=& \emptyset \\
+\fv(x) &=& \{x\} \\
+\fv(e_1 + e_2) &=& \fv(e_1) \cup \fv(e_2) \\
+\fv(\kw{let}\ x = e_1\ \kw{in}\ e_2) &=& \fv(e_1) \cup (\fv(e_2) \setminus \{x\})
+\end{array}
+\]
+An expression with no free variables is \term{closed}; a whole program must be closed.
+
+\subsection{Alpha-equivalence}
+
+Two terms that differ only in the names of bound variables are \term{$\alpha$-equivalent}: $\kw{let}\ x = 1\ \kw{in}\ x + y$ and $\kw{let}\ z = 1\ \kw{in}\ z + y$ mean the same. Theory works ``up to $\alpha$-equivalence'': we treat them as the same term. Note that renaming $x$ to $y$ instead would be wrong, since it would \emph{capture} the free $y$.
+
+\subsection{Substitution}
+
+Substitution $\subst{e}{e'}{x}$ replaces free occurrences of $x$ in $e$ by $e'$. It must avoid \term{variable capture}:
+\[
+  \subst{(\kw{let}\ y = 1\ \kw{in}\ x + y)}{y}{x}
+\]
+must \emph{not} give $\kw{let}\ y = 1\ \kw{in}\ y + y$; the substituted $y$ would be captured by the binder. Instead we first rename the bound $y$ to a fresh $z$, getting $\kw{let}\ z = 1\ \kw{in}\ y + z$. Capture-avoiding substitution is easy to state and notoriously easy to get wrong in implementations.
+
+\subsection{Representations of binding}
+
+Implementations and mechanised proofs need a concrete representation. Common choices:
+\begin{itemize}
+  \item \textbf{Named variables} with explicit renaming: readable, error-prone.
+  \item \textbf{De Bruijn indices} (Nicolaas de Bruijn, 1972): replace each variable by the number of binders between it and its binder. $\lam{x}{\lam{y}{x}}$ becomes $\lambda.\,\lambda.\,1$. $\alpha$-equivalent terms are literally identical, but indices must be shifted during substitution.
+  \item \textbf{Locally nameless}: de Bruijn indices for bound variables, names for free ones; popular in mechanised metatheory.
+  \item \textbf{Higher-order abstract syntax} (Pfenning and Elliott, 1988): represent object-language binders by functions in the metalanguage, so the metalanguage handles substitution.
+  \item \textbf{Nominal techniques} (Gabbay and Pitts, 1999): a theory of names and swapping that makes informal reasoning rigorous.
+\end{itemize}
+
+\begin{keyidea}
+  Binding is where the gap between informal and formal reasoning is widest. ``Rename bound variables as needed'' is one sentence on paper and hundreds of lines in a proof assistant. The POPLmark challenge (2005) was largely about this.
+\end{keyidea}
+
+\section{Static and dynamic scope}
+
+With \term{lexical} (static) scope, a free variable in a function body refers to the binding visible where the function was \emph{defined}. With \term{dynamic} scope, it refers to the most recent binding at the time of the \emph{call}:
+\begin{lstlisting}
+let x = 1 in
+let f = fun y -> x + y in
+let x = 100 in
+f 0            (* lexical: 1    dynamic: 100 *)
+\end{lstlisting}
+Lexical scope requires \term{closures}: a function value pairs code with the environment of its definition. This was the ``funarg problem'' of early Lisp (Joel Moses, 1970), and Scheme (1975) resolved it in favour of lexical scope. Dynamic scope survives in Emacs Lisp (by default, until lexical binding was added in 2012), in shell environment variables, and in deliberate forms like Racket parameters, React context and Scala implicits.
+
+\begin{summarybox}
+\begin{itemize}
+  \item Lexers use regular expressions with longest-match and priority rules.
+  \item Context-free grammars describe syntax; ambiguity is fixed by stratification; LL, LR, Earley, PEG and combinator parsers each have trade-offs.
+  \item Theory works on abstract syntax trees.
+  \item Free and bound variables, $\alpha$-equivalence and capture-avoiding substitution are the foundations of binding.
+  \item De Bruijn indices, locally nameless, HOAS and nominal techniques represent binding formally.
+  \item Lexical scope requires closures and is the modern standard.
+\end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Compute $\fv(\kw{let}\ x = y\ \kw{in}\ \kw{let}\ y = x\ \kw{in}\ x + y + z)$.
+  \item Write the de Bruijn form of $\lam{f}{\lam{x}{f\,(f\,x)}}$ and of $\lam{x}{(\lam{y}{x\,y})\,x}$.
+  \item Extend the recursive-descent parser above to handle \texttt{*} with higher precedence and parenthesised expressions.
+  \item Show that the grammar $S \to \kw{if}\ c\ \kw{then}\ S \mid \kw{if}\ c\ \kw{then}\ S\ \kw{else}\ S \mid s$ is ambiguous.
+\end{exercises}

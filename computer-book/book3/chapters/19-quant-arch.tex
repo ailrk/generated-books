@@ -1,0 +1,87 @@
+\chapter{Quantitative Architecture}
+\label{ch:quantarch}
+
+\epigraph{In God we trust; all others must bring data.}{attributed to W.~Edwards Deming}
+
+Computer architecture became a science when it became quantitative: when designs were judged by measured performance on real workloads rather than elegance. This chapter develops the analytical tools of the field (performance and energy models, Amdahl-style reasoning for multicore and heterogeneous chips, the roofline and its extensions, queueing models), surveys research-level microarchitecture (prediction, prefetching, value and memory-level parallelism), and treats reliability and security at the architecture level.
+
+\section{Performance and energy metrics}
+
+Execution time is the only consistent performance metric; throughput metrics (IPC, FLOP/s) are proxies. Benchmarks aggregate via geometric means of speedups (SPEC since 1989), whose properties (independence from reference machine) are debated against harmonic and arithmetic alternatives (Smith, 1988; Fleming and Wallace, 1986). Energy metrics: energy per operation, energy-delay product (EDP), ED$^2$P (voltage-invariant to first order for CMOS); iso-performance or iso-power comparisons avoid misleading single-number metrics.
+
+\begin{pitfall}[Simulation fidelity]
+  Most academic architecture results come from cycle-level simulators (gem5, ChampSim, Sniper, Accel-Sim). Validation studies have found errors of tens of percent against real hardware, sometimes changing conclusions. Results should report sensitivity to simulator parameters and, where possible, cross-validate on real hardware or FPGA prototypes.
+\end{pitfall}
+
+\section{Analytical models of cores}
+
+\paragraph{Interval analysis} (Eyerman, Eeckhout, Karkhanis, Smith, 2009): a superscalar core runs at steady-state IPC between miss events (branch mispredictions, cache misses, TLB misses); each event costs a penalty dependent on the event and on window drain/refill. CPI $=$ base CPI $+\sum_{\text{events}}$ rate $\times$ penalty. Such mechanistic models expose \term{CPI stacks}.
+
+\paragraph{Memory-level parallelism.} Long-latency misses overlapping in the reorder buffer cost less than sequential ones; effective miss penalty divides by MLP. Runahead execution (Mutlu et al., 2003) speculatively continues past a blocking miss purely to generate prefetches.
+
+\paragraph{Pollack's rule and core sizing.} Single-thread performance $\propto\sqrt{\text{area}}$ empirically. Combined with Amdahl's law, Hill and Marty (2008) modelled symmetric, asymmetric and dynamic multicores built from base core equivalents (BCEs): with $n$ BCEs, a core of $r$ BCEs gives performance $\mathrm{perf}(r)=\sqrt r$. For symmetric chips,
+\[
+  \mathrm{Speedup}(f,n,r) = \frac{1}{\frac{1-f}{\mathrm{perf}(r)}+\frac{f\,r}{\mathrm{perf}(r)\,n}},
+\]
+where $f$ is the parallel fraction. Asymmetric designs (one big core plus many small) dominate for most $f$, and ``dynamic'' designs that can fuse cores do best, motivating heterogeneous big.LITTLE-style chips. Esmaeilzadeh et al.\ (2011) added power constraints and projected dark silicon.
+
+\section{Roofline and its extensions}
+
+The roofline (\cref{ch:models}) bounds performance by $\min(P_{peak}, I\cdot B)$. Extensions: hierarchical rooflines with a ceiling per memory level; instruction rooflines for GPUs; energy rooflines (Choi, Vuduc et al., 2013), where energy $=W\varepsilon_{flop}+Q\varepsilon_{mem}$ and a ``balance'' intensity at which arithmetic and memory energy are equal (often much higher than the time balance); and communication rooflines for distributed systems. Gables (Hill and Reddi, 2019) extends roofline to SoCs with multiple accelerators sharing memory bandwidth.
+
+\section{Microarchitecture research}
+
+\paragraph{Branch prediction.} TAGE-SC-L (Seznec, 2016) won the championship branch prediction competitions; remaining mispredictions are dominated by hard-to-predict data-dependent branches. Research targets: using ML (perceptron-based predictors are in AMD cores; deep learning offline analyses), and branch-specific precomputation.
+
+\paragraph{Prefetching.} Stride and stream prefetchers; correlation and temporal prefetchers that record miss sequences (STMS, Domino, Triage); spatial footprint prefetchers (SMS, Bingo); and ML-inspired prefetchers (Pythia, an RL-based prefetcher, Bera et al., 2021). Accuracy, coverage and timeliness trade off with bandwidth.
+
+\paragraph{Value prediction} (Lipasti and Shen, 1996), revived by Perais and Seznec (2014) with EVES, predicts load results to break true dependences; deployed in limited forms.
+
+\paragraph{Cache replacement and management.} RRIP (Jaleel et al., 2010), Hawkeye (Jain and Lin, 2016, learning from Belady's optimal policy on past accesses), and insertion policies resisting scans; cache partitioning (Intel CAT) for QoS in multi-tenant servers.
+
+\paragraph{Front-end.} With large code footprints in data-centre workloads (Kanev et al.'s 2015 ``Profiling a warehouse-scale computer'' found front-end stalls and a ``datacenter tax'' of common libraries consuming much of fleet cycles), instruction prefetching (fetch-directed prefetching, Boomerang) and BTB scaling matter.
+
+\section{Queueing and system-level models}
+
+Little's law, $L=\lambda W$, relates occupancy, throughput and latency in any stable system: e.g.\ sustaining memory bandwidth $B$ with latency $W$ requires $BW/64$ outstanding cache-line requests, which bounds how many miss-status handling registers a core needs. M/M/1 and M/G/1 models predict latency rising as $1/(1-\rho)$ near saturation, explaining why servers run at moderate utilisation for tail latency. Data-centre design uses queueing models for power provisioning, oversubscription and tail latency (Dean and Barroso, 2013).
+
+\section{Heterogeneous and accelerator-rich systems}
+
+As specialisation grows, design-space exploration expands: which accelerators, how much memory, which interconnect? Analytical frameworks (Aladdin, pre-RTL accelerator modelling, Shao et al., 2014; Timeloop and Accelergy for DNN accelerator dataflows, Parashar et al., 2019; MAESTRO) estimate performance and energy quickly. ``Accelerator wall'' arguments (Fuchs and Wentzlaff, 2019) note that gains from specialisation are bounded once algorithms are fixed and CMOS scaling slows: accelerators' improvements are partly one-time.
+
+\section{Reliability}
+
+Soft errors, ageing and manufacturing defects require architectural protection: ECC on caches and memories, parity and residue codes on datapaths, redundant execution (lockstep, redundant multithreading; Reinhardt and Mukherjee, 2000), and the \emph{architectural vulnerability factor} (Mukherjee et al., 2003), the probability that a bit flip in a structure affects program output.
+
+\begin{industry}[Silent data corruption at scale]
+  In 2021 Google (``Cores that don't count'', Hochschild et al.) and Meta (Dixit et al.) reported that a small fraction of server CPUs, on the order of one in a thousand machines, intermittently compute wrong results without raising errors, due to subtle defects that escape manufacturing test, sometimes dependent on temperature, frequency or specific instruction sequences. At fleet scale, these ``mercurial cores'' corrupt data and are hard to detect. Hyperscalers responded with continuous fleet-wide screening, and the issue extended to GPU fleets used for AI training, where a single faulty unit can corrupt a run. It's a vivid example of the assumption ``hardware computes correctly'' failing at scale.
+\end{industry}
+
+\section{Security as an architectural concern}
+
+Transient-execution attacks (Spectre variants, Meltdown, Foreshadow, MDS, Retbleed, Downfall, Inception, 2018--2023) exploit speculation and shared microarchitectural state. Defences include speculation barriers and fences, retpolines, partitioning and flushing of predictors and buffers, and research proposals for formally secure speculation (STT, Yu et al., 2019; speculative non-interference definitions, Guarnieri et al.). Rowhammer and its mitigations (TRR, refresh management in DDR5, per-row activation counting) remain an arms race. Capability architectures (CHERI, Woodruff et al., 2014; Arm's Morello prototype, 2022) enforce memory safety in hardware with fat pointers carrying bounds and permissions. Confidential computing (Intel SGX 2015, then TDX; AMD SEV-SNP; Arm CCA; Nvidia H100 confidential computing) encrypts memory and attests code, with a steady stream of side-channel attacks on enclaves.
+
+\begin{frontier}[Architecture frontiers]
+  Current research themes: accelerators for LLM inference (memory-bound decoding, KV-cache management, speculative decoding support); memory disaggregation over CXL; processing in/near memory; chiplet interconnect and 3D-stacked architectures and their thermal limits; architectures for sparsity; secure speculation with low overhead; sustainable computing (embodied carbon of hardware, carbon-aware scheduling; Gupta et al., ``Chasing carbon'', 2021); and agile hardware design methodologies.
+\end{frontier}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Time is the performance metric; benchmarks, aggregation and simulator fidelity require care.
+    \item Interval analysis and MLP explain core performance; Hill--Marty extends Amdahl to multicore design.
+    \item Rooflines extend to memory levels, energy and SoCs.
+    \item Prediction, prefetching and cache management remain active; data-centre workloads stress front-ends.
+    \item Little's law and queueing models govern system design; silent data corruption and transient-execution attacks challenge correctness and security.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Using Hill--Marty with $n=256$ BCEs and $f=0.975$, find the optimal $r$ for a symmetric chip and compare with an asymmetric chip.
+  \item A core needs to sustain 50~GB/s with 100~ns latency and 64-byte lines. How many outstanding misses are needed?
+  \item Construct a CPI stack for a core with base CPI 0.3, 5 branch mispredictions per kilo-instruction at 15 cycles, and 2 LLC misses per kilo-instruction at 200 cycles with MLP 1.5.
+  \item Compute the energy balance point for a chip with 1~pJ/flop and 20~pJ/byte from memory.
+  \item $\star$ Explain how STT (speculative taint tracking) blocks Spectre v1 and estimate where its overhead comes from.
+\end{exercises}
+
+\section*{Notes}
+Hennessy and Patterson, \emph{Computer Architecture: A Quantitative Approach} (6th ed., 2017); Eeckhout, \emph{Computer Architecture Performance Evaluation Methods} (2010); Hill and Marty, ``Amdahl's law in the multicore era'' (2008); Kocher et al., ``Spectre attacks'' (2019).

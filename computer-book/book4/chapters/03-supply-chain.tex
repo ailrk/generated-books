@@ -1,0 +1,80 @@
+\chapter{The Semiconductor Supply Chain}
+\label{ch:supplychain}
+
+\epigraph{A chip may cross international borders seventy times before it reaches its final customer.}{common industry estimate}
+
+No country makes a modern chip entirely by itself. The semiconductor supply chain is the most globalised and specialised in the world: design in California, Cambridge or Hsinchu; software tools from the US; manufacturing equipment from the Netherlands, the US and Japan; wafers and chemicals from Japan; fabrication in Taiwan or Korea; packaging in Malaysia or China; assembly into devices in China, Vietnam or India. This chapter maps the chain, its chokepoints, and the shocks that exposed its fragility.
+
+\section{Stages and shares}
+
+The Semiconductor Industry Association and Boston Consulting Group (2021, ``Strengthening the global semiconductor supply chain in an uncertain era'') estimated value added by region across stages. Simplified:
+
+\begin{table}[H]
+  \centering\small
+  \begin{tabular}{p{3.4cm}p{7.6cm}}
+    \toprule
+    Stage & Dominant regions (approximate shares of value added) \\
+    \midrule
+    EDA and core IP & US ($\sim$75\%), Europe (Arm in UK) \\
+    Logic chip design & US ($\sim$65\%), Taiwan, China, Europe \\
+    Memory design and fab & South Korea ($\sim$60\%), US (Micron), Japan, China \\
+    Equipment & US ($\sim$40\%), Japan ($\sim$25--30\%), Netherlands ($\sim$20\%) \\
+    Materials (wafers, chemicals, gases) & Japan, Taiwan, Korea, China, Europe \\
+    Leading-edge logic fab (<10 nm) & Taiwan ($\sim$90\% in 2020; somewhat lower by 2025), South Korea \\
+    Assembly, packaging, test & China, Taiwan, Southeast Asia \\
+    \bottomrule
+  \end{tabular}
+  \caption{Regional specialisation in the semiconductor value chain, early 2020s.}
+\end{table}
+
+The SIA--BCG study identified more than 50 points in the chain where one region holds more than 65\% of global share. Specialisation produced efficiency: they estimated that a fully self-sufficient regional supply chain in each major region would require about \$1 trillion of extra investment and raise chip prices by 35--65\%.
+
+\section{Chokepoints}
+
+\begin{itemize}
+  \item \textbf{EUV lithography}: ASML alone, with key optics from Zeiss and light-source lasers from Trumpf.
+  \item \textbf{Leading-edge foundry}: TSMC, and to a lesser extent Samsung and Intel.
+  \item \textbf{Advanced packaging}: TSMC's CoWoS for AI accelerators.
+  \item \textbf{HBM}: SK hynix, Samsung, Micron.
+  \item \textbf{EDA}: Synopsys, Cadence, Siemens.
+  \item \textbf{Photoresists}: JSR, Tokyo Ohka Kogyo, Shin-Etsu, Sumitomo; Japan has a large majority of the EUV resist market.
+  \item \textbf{Specialty materials}: high-purity hydrogen fluoride, fluorinated polyimides, neon (for lasers, much from Ukraine before 2022), tungsten hexafluoride, gallium and germanium (China dominates refining).
+  \item \textbf{Silicon wafers}: Shin-Etsu and SUMCO together about half the market.
+\end{itemize}
+
+\begin{industry}[The 2019 Japan--Korea export dispute]
+  In July 2019, amid a dispute over wartime forced labour compensation, Japan tightened export procedures for three chemicals vital to Korean chipmakers: high-purity hydrogen fluoride, fluorinated polyimide, and EUV photoresists. Japan supplied the large majority of Korea's needs. Samsung and SK hynix scrambled to qualify alternative suppliers and Korea launched a domestic-materials programme. Production wasn't seriously disrupted, but the episode demonstrated how a supply chain built on trust could be weaponised, foreshadowing the larger US--China contest.
+\end{industry}
+
+\section{Shocks}
+
+\paragraph{Natural disasters.} The 2011 T\=ohoku earthquake and tsunami knocked out Renesas' Naka fab, a major automotive microcontroller supplier, disrupting car production worldwide for months. Thailand's 2011 floods submerged hard-drive factories and doubled disk prices. Taiwan's earthquakes (notably 1999's Chi-Chi and April 2024's Hualien, after which TSMC recovered most capacity within days) and droughts (2021, when TSMC trucked in water) are recurring risks.
+
+\paragraph{The 2020--2023 shortage.} Pandemic demand for laptops, servers and consoles collided with automakers' order cancellations in early 2020. When car demand rebounded, foundry capacity for mature-node chips was booked. A fire at Renesas (March 2021), a winter storm shutting Texas fabs (February 2021), and COVID lockdowns at Malaysian packaging plants compounded it. Lead times for some chips exceeded a year; global auto production fell by roughly 10 million vehicles across 2021--22; estimated losses to automakers exceeded \$200 billion. The shortage turned semiconductors into a mainstream political concern.
+
+\paragraph{Pandemic and geopolitics.} Lockdowns in Shanghai (2022), the Russian invasion of Ukraine (2022, affecting neon and palladium), and escalating US--China controls (\cref{ch:geopolitics}) all stressed the chain.
+
+\section{Just-in-time versus just-in-case}
+
+The auto industry's lean, just-in-time inventory practice, developed by Toyota, was a major reason the shortage hit it so hard. Ironically, Toyota itself fared better, having built chip stockpiles after the 2011 earthquake. After the shortage, many firms moved toward ``just-in-case'': larger buffers, multiple suppliers, direct long-term agreements with foundries (automakers signing capacity deals), and visibility deeper into their supply chains (a car company's direct supplier may not know who makes the chips in its modules). Buffers cost money and, in an industry prone to cycles, can turn into gluts: by 2023 some of the same chips were in oversupply.
+
+\section{Reshoring and ``friend-shoring''}
+
+Governments responded with subsidies to localise production (\cref{ch:geopolitics}): the US CHIPS Act (2022), the EU Chips Act (2023), and programmes in Japan, Korea, India, and China. Announced investments included TSMC fabs in Arizona (with a 2025 pledge raising total US investment plans to about \$165 billion), Kumamoto in Japan (via the JASM joint venture with Sony and Denso) and Dresden in Germany (ESMC, with Bosch, Infineon and NXP); Samsung and Intel fabs in the US; Micron memory fabs in Idaho and New York; and Japan's state-backed Rapidus aiming for 2~nm production in Hokkaido around 2027. Costs of building and operating fabs in the US were estimated by TSMC and others at 30--50\% above Taiwan, owing to construction, labour, regulation and supply-chain density.
+
+\begin{intuition}[A web, not a chain]
+  ``Supply chain'' suggests a line from raw material to product. The semiconductor industry is more like a web with a few very thin threads: cut one (an EUV source supplier, a photoresist plant, a packaging line) and much of the web sags. Resilience comes less from owning every thread than from having more than one of the thinnest ones.
+\end{intuition}
+
+\begin{keyidea}
+  The semiconductor supply chain is extraordinarily specialised and geographically concentrated, with dozens of single-region chokepoints. This produced efficiency and low prices, and fragility that natural disasters, the 2020--23 shortage and geopolitics exposed, prompting a costly shift toward redundancy and regional production.
+\end{keyidea}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Design and EDA concentrate in the US, equipment in the US/Japan/Netherlands, materials in Japan, leading-edge fab in Taiwan, packaging in Asia.
+    \item More than 50 single-region chokepoints exist; self-sufficiency would cost about \$1 trillion.
+    \item Disasters, the 2020--23 shortage and export disputes exposed fragility.
+    \item Firms moved toward buffers and direct agreements; governments subsidised reshoring at higher cost.
+  \end{itemize}
+\end{summarybox}

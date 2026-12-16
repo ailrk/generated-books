@@ -1,0 +1,114 @@
+\chapter{Hallucination, Factuality and Calibration}
+\label{ch:factuality}
+
+\epigraph{The trouble with the world is that the stupid are cocksure and the intelligent are full of doubt.}{Bertrand Russell}
+
+Hallucination, fluent but false output, is the most visible failure of LLMs and a central obstacle to their use in high-stakes settings. This chapter treats it scientifically: a taxonomy, why it arises from training objectives and evaluation incentives, what models know about their own knowledge, how calibration behaves, and which mitigations work.
+
+\section{A taxonomy}
+
+\begin{itemize}
+  \item \textbf{Factual errors about the world}: wrong dates, invented biographies, non-existent papers.
+  \item \textbf{Unfaithfulness to context}: summaries or answers that contradict or go beyond a provided source (``intrinsic'' if contradicting it, ``extrinsic'' if adding unsupported claims).
+  \item \textbf{Reasoning errors}: invalid steps or arithmetic slips leading to wrong conclusions.
+  \item \textbf{Fabricated actions or observations} in agents: claiming to have run a test, or misreporting a tool's output.
+\end{itemize}
+These have different causes and remedies; ``hallucination'' lumps them together.
+
+\section{Why models hallucinate}
+
+\paragraph{The objective rewards plausibility.} Maximum likelihood trains a model to produce text with the statistics of its training data (\cref{ch:lmproblem}). For a question whose answer the model doesn't reliably know, the most likely continuation still has the \emph{form} of an answer (a name, a date, a citation), because that's what answers look like in the data.
+
+\paragraph{A statistical lower bound.} Kalai and Vempala (2023) argued that a calibrated model \emph{must} hallucinate on facts that appear rarely in training. For ``arbitrary'' facts (such as a specific person's birthday) seen once, the model can't distinguish true from plausible alternatives, and calibration forces it to put substantial mass on false ones. The hallucination rate on such facts is lower-bounded by roughly the fraction of facts that appear exactly once in the data (a Good--Turing estimate of unseen mass).
+
+\paragraph{Evaluation incentives.} Kalai et al. (2025) emphasised a second cause: most benchmarks grade by accuracy with no credit for abstaining, so a model that guesses when uncertain scores higher than one that says ``I don't know.'' Training and selecting models on such benchmarks rewards confident guessing. They proposed scoring rules with explicit penalties for wrong answers (so abstention is optimal below a stated confidence threshold).
+
+\paragraph{Fine-tuning on unknown facts.} SFT on examples the model can't ground in its own knowledge teaches it to answer confidently regardless (\cref{ch:sft}).
+
+\paragraph{Snowballing.} Once a model commits to an error, it tends to justify it in later text rather than retract it (Zhang et al., 2023): an exposure-bias effect.
+
+\section{Do models know what they know?}
+
+Surprisingly often, yes.
+\begin{itemize}
+  \item Kadavath et al. (2022) found base models are well calibrated on multiple-choice questions, and can be trained to predict $P(\text{I know the answer})$ before answering, with useful accuracy.
+  \item Linear probes on hidden states detect whether the model's upcoming answer is true, or whether a statement is true, often better than the model's own verbal statements (Azaria and Mitchell, 2023; Marks and Tegmark, 2023, ``The Geometry of Truth'').
+  \item Interpretability work (\cref{ch:interp}) found circuits for entity recognition that suppress a default ``can't answer'' behaviour when the model recognises an entity. Some hallucinations occur when recognition misfires: a name feels familiar, so the refusal circuit is suppressed, but no facts are actually retrieved.
+\end{itemize}
+
+\section{Calibration}
+
+A model is \term{calibrated} if, among claims it makes with confidence $c$, a fraction $c$ are correct. The standard measure is the expected calibration error,
+\begin{equation}
+  \mathrm{ECE} = \sum_{m=1}^{M}\frac{|B_m|}{n}\big|\mathrm{acc}(B_m) - \mathrm{conf}(B_m)\big|,
+\end{equation}
+over confidence bins $B_m$. Pre-trained models, trained with a proper scoring rule, are usually well calibrated in their token probabilities; RLHF-tuned models are often overconfident (OpenAI's GPT-4 report showed calibration degrading after post-training). For free-form answers, confidence can be estimated from token probabilities, from agreement across samples (semantic consistency), or by asking the model to verbalise confidence. Each has failure modes.
+
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[width=7cm, height=5.5cm, xmin=0, xmax=1, ymin=0, ymax=1, axis lines=left,
+      xlabel={stated confidence}, ylabel={actual accuracy}, label style={font=\small}, tick label style={font=\scriptsize},
+      legend style={font=\scriptsize, draw=none, at={(0.02,0.98)}, anchor=north west}]
+      \addplot[thin, ink!40, domain=0:1] {x};
+      \addplot[thick, accent2, mark=*, mark size=1.4pt] coordinates {(0.1,0.12) (0.3,0.29) (0.5,0.52) (0.7,0.68) (0.9,0.88)};
+      \addplot[thick, accent, mark=square*, mark size=1.4pt] coordinates {(0.1,0.05) (0.3,0.12) (0.5,0.25) (0.7,0.42) (0.9,0.66)};
+      \legend{perfect calibration, base model, after RL post-training}
+    \end{axis}
+  \end{tikzpicture}
+  \caption{Schematic reliability diagram. Points below the diagonal mean overconfidence: the model is right less often than it claims.}
+\end{figure}
+\begin{worked}[Semantic entropy]
+  Farquhar et al. (2024) sample several answers, cluster them by meaning (two answers are in the same cluster if each entails the other, judged by a model), and compute the entropy over clusters. If ten samples all say ``Paris'' in different words, semantic entropy is near zero; if they say Paris, Lyon, Marseille and Nice, it's high. High semantic entropy flags likely confabulations much better than raw token-level entropy, which is inflated by harmless paraphrase variation.
+\end{worked}
+
+\section{Mitigations}
+
+\begin{itemize}
+  \item \textbf{Retrieval and grounding}: supply sources and require citations (\cref{ch:icl}). This reduces factual errors but introduces faithfulness errors (misreading sources) and depends on retrieval quality.
+  \item \textbf{Abstention training}: reward ``I don't know'' when the model's knowledge is unreliable. Training sets are built by checking what the model gets right (questions it answers inconsistently become abstention examples). RL with penalties for wrong answers relative to abstentions pushes the same way.
+  \item \textbf{Factuality-targeted preference tuning}: score responses by the fraction of atomic claims that are supported (FActScore-style), then use DPO or RL (Tian et al., 2023).
+  \item \textbf{Verification at inference}: generate, then check each claim independently (Chain-of-Verification), or use search tools to verify.
+  \item \textbf{Decoding interventions}: contrast later-layer and earlier-layer logits (DoLa), or steer along a ``truthfulness'' direction (inference-time intervention).
+  \item \textbf{Reasoning}: reasoning models can check facts internally, though reports in 2025 found some reasoning models hallucinated \emph{more} on certain factual benchmarks, possibly because RL on verifiable tasks rewards committing to an answer.
+\end{itemize}
+
+\section{Measuring factuality}
+
+\begin{itemize}
+  \item \textbf{Short-form}: TruthfulQA (questions designed to elicit common misconceptions), SimpleQA (short fact-seeking questions with single answers, graded as correct, incorrect or not attempted, which separates accuracy from abstention).
+  \item \textbf{Long-form}: FActScore and SAFE break a generation into atomic claims and verify each against a knowledge source or search; LongFact extends this to many topics.
+  \item \textbf{Faithfulness}: summarisation consistency metrics and benchmarks that check claims against a provided source.
+\end{itemize}
+
+\begin{keyidea}
+  Hallucination is not a bug in an otherwise truth-seeking system; it's the natural behaviour of a plausibility-maximising model on facts it doesn't reliably know, amplified by evaluations that reward guessing. Models often internally know when they don't know. Mitigation means exposing that knowledge (calibration, abstention), grounding in sources, and changing incentives.
+\end{keyidea}
+
+\section{Research frontier}
+
+\begin{itemize}
+  \item Eliciting a model's internal knowledge of its uncertainty reliably and honestly in its outputs.
+  \item Calibration that survives RL post-training, including for long reasoning chains and agent actions.
+  \item Faithfulness for agents: never misreporting what tools returned or what was done.
+\end{itemize}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Hallucinations include factual errors, unfaithfulness to context, reasoning errors and fabricated actions.
+    \item Causes: plausibility objectives, statistical lower bounds on rare facts, accuracy-only evaluation, SFT on unknowns, snowballing.
+    \item Models' internal states often encode truth and uncertainty; probes and semantic entropy detect confabulation.
+    \item Base models are calibrated; post-training often makes them overconfident.
+    \item Mitigations: grounding, abstention training, factuality rewards, verification, decoding and steering interventions.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item A model answers 100 questions, each with 80\% stated confidence, and gets 62 right. What is its calibration error on this bin? Is it over- or under-confident?
+  \item Design a grading scheme under which a model should answer only if its confidence exceeds 75\%. (Hint: choose the penalty for wrong answers.)
+  \item $\star$ Explain the Kalai--Vempala argument: why can't a calibrated model avoid hallucinating facts that appeared only once in training?
+\end{exercises}
+
+\section*{Notes and references}
+Ji et al., ``Survey of Hallucination in Natural Language Generation'' (2023); Kalai and Vempala, ``Calibrated Language Models Must Hallucinate'' (2023); Kalai et al., ``Why Language Models Hallucinate'' (2025); Kadavath et al., ``Language Models (Mostly) Know What They Know'' (2022); Marks and Tegmark, ``The Geometry of Truth'' (2023); Farquhar et al., ``Detecting Hallucinations in Large Language Models Using Semantic Entropy'' (2024); Min et al., ``FActScore'' (2023); Wei et al., ``Long-form Factuality'' (SAFE, 2024) and ``SimpleQA'' (2024); Lin et al., ``TruthfulQA'' (2021); Tian et al., ``Fine-tuning Language Models for Factuality'' (2023); Dhuliawala et al., ``Chain-of-Verification'' (2023); Chuang et al., ``DoLa'' (2023); Li et al., ``Inference-Time Intervention'' (2023).

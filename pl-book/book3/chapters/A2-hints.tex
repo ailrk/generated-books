@@ -1,0 +1,58 @@
+\chapter{Hints for Selected Exercises}
+\label{app:hints}
+
+\section*{\Cref{ch:coind}}
+\textbf{3.1} Every $F$-closed set contains $\mu F$; show $\nu F$ is $F$-closed (it is a fixed point). For a difference, take the single rule $\inferrule{a}{a}$: $\mu F = \emptyset$ but $\nu F = \{a\}$.
+
+\noindent\textbf{3.4} Weak bisimulation up to weak bisimilarity on both sides is unsound because $\tau$-steps on one side can absorb arbitrary behaviour; restrict to up-to strong bisimilarity on the side making the move (Sangiorgi and Milner, 1992).
+
+\section*{\Cref{ch:soundness}}
+\textbf{4.2} The type $\subst{\tau}{\mu\alpha.\tau}{\alpha}$ is not structurally smaller than $\mu\alpha.\tau$. With step-indices, define $\mathcal{E}_k\sem{\tau} = \{e\mid\forall j<k.\ e\step^j e'\land e'\not\step\implies e'\in\mathcal{V}_{k-j}\sem{\tau}\}$.
+
+\noindent\textbf{4.3} For $v\in\{\kw{true},\kw{false}\}$, the body steps to $v$ in one step, so it is in $\mathcal{E}\sem{\Bool}$. The ill-typed branch is never executed.
+
+\section*{\Cref{ch:machines}}
+\textbf{5.2} Under call-by-name, the CPS-converted evaluator passes unevaluated (term, environment) closures; defunctionalising the continuation yields a stack of closures, and the three Krivine transitions fall out.
+
+\section*{\Cref{ch:domains}}
+\textbf{6.3} ``$x$ is not the maximal element'' is closed under $\bot$ but not under suprema in $\Nat\cup\{\infty\}$ (vertical naturals); applying Scott induction would ``prove'' $\mathrm{fix}(\mathit{succ})\ne\infty$.
+
+\section*{\Cref{ch:systemf}}
+\textbf{8.3} Given $f : \forall\alpha.\alpha$, instantiate the abstraction theorem with the empty relation on any type $A$: $(f_A, f_A)\in\emptyset$, contradiction.
+
+\noindent\textbf{8.5} \texttt{seq} distinguishes $\bot$ from $\lambda x.\bot$; the free theorem assumes functions are strict or that relations are admissible in a way that \texttt{seq} breaks; see Johann and Voigtl\"ander (2004).
+
+\section*{\Cref{ch:dtt}}
+\textbf{11.2} Symmetry: $J$ with $C(x,y,p) = \mathrm{Id}(y,x)$ and $c(x) = \kw{refl}_x$. Transitivity: induct on the first path with $C(x,y,p) = \Pi z.\,\mathrm{Id}(y,z)\to\mathrm{Id}(x,z)$.
+
+\noindent\textbf{11.5} With equality reflection, a variable $p:\mathrm{Id}_{\Nat\to\Nat}(f,g)$ in context makes $f\equiv g$ judgemental, and deciding whether a context entails such equalities amounts to deciding arbitrary propositions.
+
+\section*{\Cref{ch:hott}}
+\textbf{12.3} $\mathrm{ua}(\mathrm{id})$ and $\mathrm{ua}(\mathit{not})$ are paths $\Bool = \Bool$; transporting $\kw{true}$ along them gives $\kw{true}$ and $\kw{false}$ respectively, so the paths differ.
+
+\section*{\Cref{ch:substructural}}
+\textbf{13.2} $\mathbin{\&}$: the consumer will use only one component, so both components may use the same resources. $\otimes$: both components are used, so their resources must be disjoint.
+
+\section*{\Cref{ch:effects3}}
+\textbf{14.2} An algebraic operation satisfies $E[\kw{op}(x.e)] = \kw{op}(x.E[e])$. For $\kw{callcc}$, $E[\kw{callcc}(k.e)]$ captures $E$ inside $k$, whereas $\kw{callcc}(k.E[e])$ does not, so the equation fails.
+
+\section*{\Cref{ch:cat3}}
+\textbf{15.4} By Lambek's lemma an initial algebra would satisfy $\mathcal{P}(X)\cong X$, which contradicts Cantor's theorem.
+
+\section*{\Cref{ch:prooftheory}}
+\textbf{16.2} Tonk: from $A$ infer $A\mathbin{\text{tonk}}B$ (as $\lor$I), then infer $B$ (as $\land$E). So every $A$ proves every $B$. Local soundness fails: the elimination extracts more than the introduction put in.
+
+\section*{\Cref{ch:logics3}}
+\textbf{19.2} Without fault avoidance, $\hoare{\kw{emp}}{[x] := 1}{\kw{emp}}$ could be valid vacuously when $x$ is dangling, and framing $x\mapsto 0$ would give the false triple $\hoare{x\mapsto0}{[x] := 1}{x\mapsto0}$.
+
+\section*{\Cref{ch:mc3}}
+\textbf{20.1} LTL: $\mathbf{G}(\mathit{req}\to\mathbf{F}\,\mathit{ack})$; CTL: $\mathbf{AG}(\mathit{req}\to\mathbf{AF}\,\mathit{ack})$. CTL-only: $\mathbf{AG}\,\mathbf{EF}\,\mathit{reset}$.
+
+\section*{\Cref{ch:absint3}}
+\textbf{21.1} $\alpha(S) = [\min S, \max S]$. The best transformer for $x := x\times x$ maps $[l,u]$ to $[0, \max(l^2,u^2)]$ if $l\le 0\le u$, and to $[\min(l^2,u^2), \max(l^2,u^2)]$ otherwise.
+
+\section*{\Cref{ch:smt3}}
+\textbf{22.2} From $f^3(a) = a$ and $f^5(a) = a$: congruence gives $f^5(a) = f^2(f^3(a)) = f^2(a)$, so $f^2(a) = a$; then $f^3(a) = f(f^2(a)) = f(a)$, so $f(a) = a$.
+
+\section*{\Cref{ch:conc3}}
+\textbf{25.2} Events: $W x 1\xrightarrow{po}R y 0$ and $W y 1\xrightarrow{po}R x 0$, with $R y 0\xrightarrow{fr}W y 1$ and $R x 0\xrightarrow{fr}W x 1$. The cycle $W x\to R y\to W y\to R x\to W x$ violates SC's acyclicity; TSO drops $po$ from writes to reads, breaking the cycle.

@@ -1,0 +1,89 @@
+\chapter{Proof Theory}
+\label{ch:prooftheory}
+
+\epigraph{The introductions represent, as it were, the ``definitions'' of the symbols concerned, and the eliminations are no more, in the final analysis, than the consequences of these definitions.}{Gerhard Gentzen, 1935}
+
+Proof theory studies proofs as mathematical objects. For PL it is the source of the core type-theoretic ideas (normalisation, the subformula property, harmony between introduction and elimination), of logic programming (uniform proofs, focusing), and of tools for deciding program equivalence and proof search. This chapter covers natural deduction and sequent calculus, cut elimination, harmony, focusing, and their computational readings.
+
+\section{Natural deduction and normalisation}
+
+In natural deduction, a \term{detour} (or maximal formula) is an introduction immediately followed by an elimination of the same connective. \term{Detour conversions} remove them: for $\land$, $\pi_1\langle M, N\rangle\leadsto M$; for $\to$, $(\lambda x.M)\,N\leadsto M[N/x]$; for $\lor$, $\kw{case}\ (\kw{inl}\,M)\ldots\leadsto\ldots$. For disjunction and existentials, \term{commuting conversions} are also needed: an elimination applied to the result of a $\lor$-elimination is pushed into the branches. Prawitz (1965) proved \term{weak normalisation} for intuitionistic natural deduction; strong normalisation follows by Tait--Girard reducibility.
+
+\begin{theorem}[Subformula property]
+  In a normal natural deduction proof of $\Gamma\vdash A$, every formula is a subformula of $A$ or of a formula in $\Gamma$ (with mild qualifications for $\bot$).
+\end{theorem}
+Consequences: consistency, the disjunction property (if $\vdash A\lor B$ then $\vdash A$ or $\vdash B$) and the existence property for intuitionistic logic, decidability of intuitionistic propositional logic (PSPACE-complete; Statman, 1979).
+
+\section{Harmony}
+
+Dummett and Prawitz articulated \term{harmony}: the elimination rules of a connective should extract exactly what the introduction rules put in. \term{Local soundness} (detours can be reduced) means eliminations aren't too strong; \term{local completeness} ($\eta$-expansion: any proof of $A\land B$ can be rebuilt by eliminating and reintroducing) means they aren't too weak. Prior's ``tonk'' (introduction of $\lor$, elimination of $\land$) is the classic disharmonious connective, which trivialises the logic. Pfenning and Davies's judgmental reconstruction (2001) uses harmony to justify modal logics, and the same check is the standard sanity test for new type formers: $\beta$ is local soundness, $\eta$ is local completeness.
+
+\section{Sequent calculus}
+
+Gentzen's LK (classical) and LJ (intuitionistic) use sequents $\Gamma\vdash\Delta$. Each connective has left and right rules; structural rules are weakening, contraction and exchange; and cut:
+\[
+  \inferrule{\Gamma\vdash A,\Delta \\ \Gamma', A\vdash\Delta'}{\Gamma,\Gamma'\vdash\Delta,\Delta'}\;\rulename{Cut}
+\]
+\begin{theorem}[Cut elimination, Gentzen 1935]
+  Every sequent provable in LK (resp.\ LJ) has a cut-free proof.
+\end{theorem}
+The proof is by a double induction on the size of the cut formula and the heights of the derivations above the cut (or by a multiset ordering), with the critical cases being cuts against contraction, which duplicate subproofs. In LK cut elimination is non-confluent: the classical sequent calculus has no canonical normal forms, reflecting the non-determinism of classical computation (Lafont's example; Danos, Joinet and Schellinx 1997 on confluent fragments).
+
+\paragraph{Computational content.} Cut elimination in LJ corresponds to normalisation in natural deduction via translations between the systems; the sequent calculus is better for proof search (rules work bottom-up on the goal), natural deduction for programming. Curien and Herbelin's $\bar\lambda\mu\tilde\mu$ calculus (2000) gives LK a term syntax: commands $\langle t\mid e\rangle$ cut a term (producer) against a context (consumer), and the critical pair corresponds to the clash between call-by-name and call-by-value. Wadler's ``Call-by-value is dual to call-by-name'' (2003) and Downen and Ariola's work develop this duality.
+
+\section{Proof search and logic programming}
+
+Prolog's execution is proof search for Horn clauses by SLD resolution. Miller, Nadathur, Pfenning and Scedrov's \term{uniform proofs} (1991) explain logic programming proof-theoretically: a logic is an abstract logic programming language if goal-directed search (decompose the goal with right rules until atomic, then backchain on a clause) is complete. Hereditary Harrop formulas give $\lambda$Prolog, with higher-order unification and local assumptions. Linear logic programming (Lolli, Forum, Lygon, Celf) extends this to resources.
+
+\section{Focusing}
+
+Andreoli (1992) discovered that linear logic connectives split into two \term{polarities}:
+\begin{itemize}
+  \item \textbf{Negative} (asynchronous: $\mathbin{\&}$, $\invamp$, $\multimap$, $\top$, $\bot$): their right rules are invertible, so they can be applied eagerly without losing completeness.
+  \item \textbf{Positive} (synchronous: $\otimes$, $\oplus$, $1$, $0$): their right rules require choices.
+\end{itemize}
+A \term{focused} proof alternates an inversion phase (apply all invertible rules) and a focusing phase (pick one formula and decompose it through consecutive positive connectives, making all choices at once). Focused proofs are complete, and drastically reduce the search space. Focusing extends to intuitionistic and classical logic with polarised connectives (Liang and Miller, 2009).
+
+Focusing has become a central tool in PL:
+\begin{itemize}
+  \item \textbf{Polarised type theory and CBPV}: positive types are value types (data), negative types are computation types (codata), matching Levy's CBPV (Zeilberger, 2008--09).
+  \item \textbf{Pattern matching}: Zeilberger showed that focusing explains pattern matching as the inversion phase.
+  \item \textbf{Program equivalence}: Scherer (2017) used maximal multi-focusing to decide $\beta\eta$-equivalence for STLC with sums and empty type, and to decide whether a type has a unique inhabitant (useful for program synthesis).
+  \item \textbf{Proof search in provers}: focused calculi underlie efficient provers for intuitionistic and linear logic.
+\end{itemize}
+
+\section{Ordinal analysis and proof-theoretic strength}
+
+Gentzen (1936) proved the consistency of Peano arithmetic by transfinite induction up to $\varepsilon_0$, using a cut-elimination-like argument on arithmetic proofs. Ordinal analysis measures the strength of theories (PA: $\varepsilon_0$; ATR$_0$: $\Gamma_0$; for strong systems like full second-order arithmetic, open). For PL, proof-theoretic strength determines which functions a type theory can define: System T (G\"odel's primitive recursion at higher types, 1958) defines the functions provably total in PA, System F those of PA$_2$, and MLTT with W-types and universes something much stronger. G\"odel's Dialectica interpretation (1958) extracts computational content from arithmetic proofs, and has been reinterpreted in PL as a program transformation (Pédrot, 2014) and in categorical models of linear logic (de Paiva).
+
+\section{Proof theory and computation: summary of correspondences}
+
+\begin{center}
+\small
+\begin{tabular}{@{}ll@{}}
+\toprule
+\textbf{Proof theory} & \textbf{Computation} \\
+\midrule
+normalisation (natural deduction) & evaluation, $\beta$ \\
+local completeness & $\eta$-expansion \\
+cut elimination (sequent calculus) & evaluation with explicit substitutions / machine \\
+LK's non-confluence & CBN vs.\ CBV \\
+uniform proofs & logic programming \\
+focusing & CBPV, pattern matching, unique inhabitants \\
+subformula property & decidability, conservativity \\
+Dialectica, realisability & program extraction \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{keyidea}
+  Proof theory is the study of computation on proofs. Its central theorems (normalisation, cut elimination, focusing) are theorems about programs, and its central methodology (harmony between introduction and elimination) is the methodology for designing type formers.
+\end{keyidea}
+
+\begin{exercises}
+  \item Give the commuting conversion for $\lor$-elimination followed by $\to$-elimination, and its term version.
+  \item Show that tonk trivialises the logic. Which harmony condition fails?
+  \item Perform cut elimination on a small LJ proof containing a cut on $A\to B$.
+  \item Classify the connectives of intuitionistic logic by polarity and give a focused proof of $(A\lor B)\to(B\lor A)$.
+  \item Show that cut elimination for LK is non-confluent using two proofs of $\vdash A, B$ obtained by weakening.
+\end{exercises}

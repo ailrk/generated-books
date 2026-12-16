@@ -1,0 +1,97 @@
+\chapter{Memory and the Memory Wall}
+\label{ch:memory}
+
+\epigraph{Ideally one would desire an indefinitely large memory capacity such that any particular \ldots\ word would be immediately available \ldots\ We are \ldots\ forced to recognize the possibility of constructing a hierarchy of memories.}{Burks, Goldstine and von Neumann, 1946}
+
+A processor that can do ten billion operations a second is useless if it has to wait for its data. And it usually does wait. Since the 1980s, processor speed has grown much faster than the speed of main memory, opening a gap engineers call the \term{memory wall}. Much of the art of computer design, and much of the transistor budget of a modern chip, goes into hiding that gap. This chapter explains how.
+
+\section{The trade-off: fast, big, cheap, pick two}
+
+There is no single memory technology that is fast, large, cheap and permanent. Instead there's a menu:
+
+\begin{table}[H]
+  \centering\small
+  \begin{tabular}{lllll}
+    \toprule
+    Kind & Typical size & Access time & Built from & Persistent? \\
+    \midrule
+    Registers & a few KB & $<$ 0.3 ns & flip-flops & no \\
+    L1 cache & 32--128 KB & $\sim$1 ns & SRAM & no \\
+    L2/L3 cache & 1--100+ MB & 3--15 ns & SRAM & no \\
+    Main memory & 8 GB--2 TB & 50--100 ns & DRAM & no \\
+    SSD & 0.5--30 TB & 20--100 $\mu$s & NAND flash & yes \\
+    Hard disk & 1--30 TB & 5--10 ms & magnetic platters & yes \\
+    \bottomrule
+  \end{tabular}
+  \caption{The memory hierarchy, roughly as of the mid-2020s.}
+\end{table}
+
+From top to bottom, access times grow by a factor of about ten million. If a register access were one second, a trip to main memory would take a few minutes, an SSD read a day, and a hard-disk seek several months.
+
+\begin{intuition}[A desk, a shelf, a library, a warehouse]
+  Registers are what you hold in your hands. The cache is your desk: small, but everything is within reach. Main memory is the bookshelf across the room. The SSD is the library across town. You work efficiently by keeping what you need right now on the desk and fetching from the shelf in armfuls, not one sheet at a time.
+\end{intuition}
+
+\section{Why caches work: locality}
+
+A \term{cache} is a small, fast memory that keeps copies of recently used data. It works because real programs have \term{locality}. If a program used some data a moment ago, it will probably use it again soon (\emph{temporal locality}: think of a loop counter). And if it used one address, it will probably use the next one (\emph{spatial locality}: think of reading through a list). So caches fetch memory in blocks of, typically, 64 bytes, called cache lines, and keep recently used lines around. Well-behaved programs find what they need in the L1 cache more than 95\% of the time.
+
+When the data isn't there, a \term{cache miss}, the processor must go to the next level, and its out-of-order machinery tries to find other useful work meanwhile. Programmers who understand caches can make code ten times faster without changing what it computes, just by changing the order it touches memory. Walking through a big table row by row instead of column by column is the classic example.
+
+\section{SRAM, DRAM and flash}
+
+Three memory technologies do most of the work.
+
+\term{SRAM} (static RAM) stores each bit in a little loop of six transistors, like the latch of \cref{ch:logic-to-cpu}. It's fast and needs no refreshing, but six transistors per bit makes it bulky and expensive, so it's used for caches. On a modern processor, caches often take up a third or more of the chip's area.
+
+\term{DRAM} (dynamic RAM) stores each bit as charge on a microscopic capacitor guarded by one transistor. One transistor and one capacitor per bit makes it dense and cheap. But the charge leaks away within milliseconds, so every cell must be read and rewritten (``refreshed'') constantly, and reading a cell destroys its contents, which must then be restored. DRAM was invented by Robert Dennard at IBM in 1966 and has been the main memory of almost every computer since the 1970s.
+
+\term{NAND flash} stores bits as electrons trapped in an insulated ``floating'' region (or a charge-trapping layer) of a transistor, where they stay for years without power. Invented at Toshiba by Fujio Masuoka in the 1980s, flash replaced film in cameras, then hard drives in laptops, and now holds most of the world's active data. Modern flash is built in three dimensions: chips with more than 200 layers of cells stacked vertically, a skyscraper of memory.
+
+\begin{history}[Core memory]
+  From the mid-1950s to the mid-1970s, main memory was made of tiny ferrite rings, ``cores'', threaded by hand onto grids of wires; each ring stored a bit as the direction of its magnetisation. Women in factories in Asia and the United States wove these by hand under microscopes. The Apollo Guidance Computer's read-only program was stored in ``core rope'', where software was literally woven: a wire through a core meant 1, around it meant 0. The phrase ``core dump'' for a memory snapshot survives from this era.
+\end{history}
+
+\section{The memory wall}
+
+Between 1980 and 2005, processor performance improved by roughly 50\% a year, while DRAM latency (the time to get the first byte of a request) improved by under 10\% a year. DRAM got enormously denser and its \term{bandwidth} (bytes per second once data is flowing) improved a lot, but the time for a round trip barely changed: it's still on the order of 50--100 nanoseconds, as it was in the late 1990s. In 1994 William Wulf and Sally McKee named this the memory wall.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[width=9.5cm, height=5cm, ymode=log, xmin=1980, xmax=2010, ymin=1, ymax=1e5,
+      xlabel={year}, ylabel={relative performance}, axis lines=left, legend pos=north west,
+      legend style={font=\scriptsize, draw=none}, x tick label style={/pgf/number format/1000 sep=},
+      label style={font=\small}, tick label style={font=\scriptsize}]
+      \addplot[thick, accent, domain=1980:2005] {1.5^(x-1980)}; \addlegendentry{processor}
+      \addplot[thick, accent, dashed, domain=2005:2010] {1.5^25*1.2^(x-2005)};
+      \addplot[thick, accent2, domain=1980:2010] {1.07^(x-1980)}; \addlegendentry{DRAM latency}
+      \draw[<->, ink!60] (axis cs:2003,7) -- (axis cs:2003,1.8e4) node[pos=0.25, left, font=\scriptsize] {the gap};
+    \end{axis}
+  \end{tikzpicture}
+  \caption{The memory wall, schematically: processor speed outran memory latency for decades.}
+\end{figure}
+
+Engineers have attacked the wall from every direction: bigger and deeper caches; \term{prefetchers} that predict which data will be needed and fetch it early; many independent memory channels; and, most recently, stacking memory right next to the processor.
+
+\begin{industry}[High-bandwidth memory and the AI boom]
+  Large neural networks are a worst case for the memory wall: generating each word of a chatbot's reply means streaming essentially all of the model's billions of parameters through the processor. AI accelerators therefore use \term{HBM} (high-bandwidth memory): stacks of DRAM dies, connected vertically by thousands of tiny copper ``through-silicon vias'', placed beside the processor on the same package. A top accelerator in 2025 had around 8~terabytes per second of memory bandwidth. HBM became one of the most profitable products in the semiconductor industry, turned South Korea's SK hynix into an AI champion, and was in such short supply that it limited how many AI chips could be built. Memory, not arithmetic, is the binding constraint of the AI era.
+\end{industry}
+
+\section{Storage and the long tail of data}
+
+Below main memory lies storage: SSDs, hard disks, and, at the very bottom, magnetic tape, still used by large data centres for archives because it's the cheapest way to keep data for decades. Hard disks, invented by IBM in 1956 (the first one stored 5~megabytes on fifty 24-inch platters and weighed about a tonne), are now mostly found in data centres, where their low cost per terabyte matters more than speed. Researchers are experimenting with storing data in glass with lasers, and even in synthetic DNA, which could in principle hold all the world's data in a few kilograms.
+
+\begin{keyidea}
+  Memory is a hierarchy because no technology is simultaneously fast, large and cheap. Caches exploit locality to make a small fast memory look like a large one. The growing gap between processing speed and memory speed, the memory wall, is one of the central problems of computer design, and the dominant one for AI.
+\end{keyidea}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Memories range from registers (sub-nanosecond) to disks (milliseconds), a factor of ten million.
+    \item Caches work because programs reuse data and access neighbouring addresses.
+    \item SRAM is fast but bulky (caches); DRAM is dense but must be refreshed (main memory); flash is non-volatile (storage).
+    \item Memory latency has improved far more slowly than processing speed: the memory wall.
+    \item Stacked high-bandwidth memory beside the processor is the current answer, and a bottleneck of the AI industry.
+  \end{itemize}
+\end{summarybox}

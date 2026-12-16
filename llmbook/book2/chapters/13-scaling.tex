@@ -1,0 +1,100 @@
+\chapter{Scaling Laws}
+\label{ch:scaling}
+
+\epigraph{More is different.}{Philip W. Anderson, 1972}
+
+The most consequential empirical finding in modern AI is that language-model performance improves \emph{predictably} as you scale up three things: parameters, data and compute. This chapter explains the scaling laws, how to use them to plan a training run, what ``emergence'' means, and where the laws might bend.
+
+\section{Power laws}
+
+A \term{power law} has the form $y = a x^{-\alpha}$. Its signature is a straight line on a log--log plot, since $\log y = \log a - \alpha\log x$. Power laws describe a world of diminishing but never-ending returns: every tenfold increase in $x$ reduces $y$ by the same \emph{factor} $10^{-\alpha}$.
+
+In 2020, Jared Kaplan and colleagues at OpenAI trained hundreds of models across many orders of magnitude and found that test loss followed power laws in model size $N$ (when data was plentiful), dataset size $D$ (when the model was large enough), and compute $C$ (when both were chosen well). The lines were straight over seven orders of magnitude.
+
+\section{The Chinchilla law}
+
+The most widely used form today comes from DeepMind's 2022 ``Chinchilla'' paper (Hoffmann et al.), which models loss as a function of both parameters and tokens:
+\begin{equation}
+  \mathcal{L}(N, D) = E + \frac{A}{N^{\alpha}} + \frac{B}{D^{\beta}} .
+  \label{eq:chinchilla}
+\end{equation}
+Each term has a clear meaning:
+\begin{itemize}
+  \item $E$ is the \emph{irreducible} loss: the entropy of natural text, which no model can beat (\cref{ch:prob}).
+  \item $A/N^\alpha$ is the penalty for having too small a model: it can't represent everything.
+  \item $B/D^\beta$ is the penalty for too little data: the model hasn't seen enough examples.
+\end{itemize}
+The fitted exponents were about $\alpha\approx0.34$ and $\beta\approx0.28$, with $E\approx1.69$ nats per token on their data.
+
+\section{Compute-optimal training}
+
+Training compute is $C\approx6ND$ (\cref{ch:nn}). Given a compute budget, how should you split it between a bigger model and more data? Minimising \cref{eq:chinchilla} subject to $6ND = C$ gives the answer: both $N$ and $D$ should grow roughly as the square root of $C$. In practice this works out to about \textbf{20 tokens per parameter}.
+
+\begin{derivation}[Why roughly equal scaling]
+  Substitute $D = C/(6N)$ into the loss: $\mathcal{L}(N) = E + AN^{-\alpha} + B(6N/C)^{\beta}$. The first varying term falls as $N$ grows, the second rises. Setting the derivative to zero gives $\alpha AN^{-\alpha-1} = \beta B\,(6/C)^\beta N^{\beta-1}$, so $N^{\alpha+\beta}\propto C^{\beta}$, that is $N_{\text{opt}}\propto C^{\beta/(\alpha+\beta)}$ and similarly $D_{\text{opt}}\propto C^{\alpha/(\alpha+\beta)}$. With $\alpha\approx\beta$, both exponents are close to $1/2$.
+\end{derivation}
+
+\begin{worked}[Planning a training run]
+  You have $10^{24}$ FLOPs. With $D = 20N$: $6N(20N) = 10^{24}$, so $N^2 = 10^{24}/120\approx8.3\times10^{21}$ and $N\approx 9\times10^{10}$: about a 90-billion-parameter model trained on 1.8 trillion tokens. (Chinchilla itself was 70B parameters on 1.4 trillion tokens.)
+\end{worked}
+
+Chinchilla showed that several famous earlier models had been far too large for the data they'd seen; GPT-3 had about 1.7 tokens per parameter. A smaller model trained on more data beat them at the same cost.
+
+\section{Over-training for deployment}
+
+Chinchilla-optimal means the best model \emph{for a fixed training budget}. But a model that will serve billions of queries has another cost: inference, which scales with $N$. It's often worth training a \emph{smaller} model on far more data than Chinchilla recommends. You pay more in training to get a cheaper model to run. Meta's Llama~3 8B, for example, was trained on about 15 trillion tokens, nearly 2{,}000 tokens per parameter. The loss keeps improving, just more slowly, and the savings at inference time are large.
+
+\section{What scaling laws predict, and what they don't}
+
+Scaling laws predict \emph{loss}, the average surprise on held-out text. They don't directly predict specific abilities. In practice loss correlates well with performance on many benchmarks, and labs use small experiments to forecast large models' loss with remarkable accuracy, often within a percent or two. That predictability is what makes billion-dollar training runs bankable.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[width=9cm, height=5cm, xlabel={$\log(\text{compute})$}, ylabel={accuracy on a task}, axis lines=left,
+      xmin=0, xmax=10, ymin=0, ymax=1, ticks=none, label style={font=\small}]
+      \addplot[thick, accent, domain=0:10, samples=100] {1/(1+exp(-2.2*(x-6.5)))};
+      \addplot[thick, accent2, dashed, domain=0:10, samples=100] {0.1 + 0.075*x};
+      \node[font=\scriptsize\sffamily, accent, anchor=west] at (axis cs:7.1,0.86) {exact-match score};
+      \node[font=\scriptsize\sffamily, accent2, anchor=west] at (axis cs:0.4,0.30) {smooth metric (e.g.\ log-prob)};
+    \end{axis}
+  \end{tikzpicture}
+  \caption{The same underlying improvement can look sudden or smooth depending on how it's measured.}
+\end{figure}
+
+\section{Emergence}
+
+As models grew, some abilities seemed to appear suddenly: multi-digit arithmetic, answering questions in a language barely present in training, following complex instructions. A 2022 survey catalogued many such \term{emergent abilities}, where performance stayed near chance until some scale and then shot up.
+
+A 2023 paper (``Are Emergent Abilities a Mirage?'') pointed out that many of these jumps were artefacts of the scoring. If a task is scored by exact match (all digits correct or zero credit), steady gains in per-digit accuracy produce a curve that looks like a sudden leap. Measured with smoother metrics, many abilities improve gradually.
+
+The debate isn't fully settled. Some capabilities do seem to depend on several sub-skills all reaching sufficient reliability, which can produce genuinely sharp transitions. For safety, the practical lesson is that \emph{dangerous capabilities might arrive with less warning than average loss suggests}, which is why labs test each new model specifically for them.
+
+\section{New axes of scaling}
+
+Since 2024, scaling has expanded beyond pre-training:
+\begin{itemize}
+  \item \textbf{Reinforcement-learning compute}: performance on reasoning tasks improves steadily with more RL training (\cref{ch:reasoning}).
+  \item \textbf{Test-time compute}: letting a model think longer, or sample many attempts and choose the best, improves accuracy, often following its own log-linear trend.
+  \item \textbf{Data quality and synthetic data}, which change the constants in the laws rather than the exponents.
+\end{itemize}
+
+\begin{intuition}[Why does scale keep working?]
+  Language contains patterns at every level of rarity: a few extremely common ones (grammar), many fairly common ones (well-known facts), and an enormous long tail of rare ones (obscure facts, specialised reasoning tricks, individual writers' styles). Each increase in model size and data lets the model capture patterns further down that tail. A power law is what you'd expect if pattern frequencies themselves follow a power law, as many things in language do (Zipf's law).
+\end{intuition}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Loss falls as a power law in parameters, data and compute: straight lines on log--log plots.
+    \item $\mathcal{L}(N,D)=E+A/N^\alpha+B/D^\beta$; compute-optimal training uses about 20 tokens per parameter.
+    \item Deployed models are often over-trained (more data, smaller model) to save inference cost.
+    \item ``Emergent'' abilities are partly measurement artefacts, but sharp transitions can't be ruled out.
+    \item RL and test-time compute are new axes of scaling.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Using $C\approx6ND$ and $D=20N$, find the compute-optimal model size for a budget of $10^{26}$ FLOPs.
+  \item If loss follows $\mathcal{L}=E+AN^{-0.34}$, by what factor does the reducible part shrink when $N$ grows tenfold?
+  \item Explain how exact-match scoring can make a smoothly improving ability look emergent.
+\end{exercises}

@@ -1,0 +1,87 @@
+\chapter{Post-training: From Text Predictor to Assistant}
+\label{ch:posttraining}
+
+\epigraph{A base model knows a great deal. Post-training decides which of the voices it learned will speak.}{}
+
+A pre-trained base model has absorbed the internet, including its best and worst. It can continue any text in any voice: a Nobel laureate, a conspiracy theorist, a helpful librarian, a troll. \term{Post-training} narrows this down to one consistent character: a helpful, honest, harmless assistant. It uses a small fraction of the compute of pre-training, but it changes what using the model feels like.
+
+\section{Stage 1: Supervised fine-tuning (SFT)}
+
+The first step is simple. Collect tens of thousands to millions of example conversations (a user request and an ideal response), often written by skilled human contractors and more and more by other models. Then continue training the model on them with the usual next-token loss. The model learns the \emph{format}: user speaks, assistant answers helpfully, conversation ends.
+
+\begin{intuition}[Teaching manners, not facts]
+  SFT mostly doesn't teach new knowledge; that came from pre-training. It teaches the model which of the personas it already contains to put forward. Some researchers call this the ``superficial alignment hypothesis'': a small amount of good demonstration data goes a long way.
+\end{intuition}
+
+\section{Stage 2: Learning from human preferences (RLHF)}
+
+Writing perfect answers is expensive, but \emph{judging} answers is easy. Show a person two responses and ask which is better. \term{Reinforcement learning from human feedback} (RLHF), popularised by OpenAI's InstructGPT in 2022, uses these comparisons in two steps.
+
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[r/.style={draw=ink!40, rounded corners=2pt, text width=4.2cm, minimum height=1.3cm, font=\scriptsize, align=left, inner sep=5pt}]
+    \node[blk, fill=paperbox, minimum width=9.3cm, font=\scriptsize] (p) at (2.3,1.6) {\textbf{Prompt:} How do I get red wine out of a carpet?};
+    \node[r, fill=white] (a) at (0,0) {\textbf{Response A}\\Blot (don't rub), pour cold water, then a paste of baking soda; vacuum when dry.};
+    \node[r, fill=white] (b) at (4.6,0) {\textbf{Response B}\\Red wine stains are caused by pigments called anthocyanins, which are found in grape skins\ldots};
+    \node[font=\Large, accent3] at (-2.45,0.3) {\checkmark};
+    \node[font=\scriptsize\sffamily, accent3] at (0,-1.0) {a person prefers A};
+    \draw[arr] (p) -- (a); \draw[arr] (p) -- (b);
+  \end{tikzpicture}
+  \caption{Preference data: people (or models) compare two responses to the same prompt. Thousands of such judgements train the reward model.}
+\end{figure}
+\paragraph{Train a reward model.} Collect many pairs $(y_w, y_l)$ of responses to a prompt $x$ where humans preferred $y_w$ (``winner'') over $y_l$ (``loser''). Train a model $r_\phi(x,y)$ that outputs a score, so that preferred responses score higher. The standard loss comes from the Bradley--Terry model of paired comparisons:
+\begin{equation}
+  \mathcal{L}_{\text{RM}} = -\log \sigma\big(r_\phi(x,y_w) - r_\phi(x,y_l)\big),
+\end{equation}
+where $\sigma$ is the logistic (S-shaped) function. In words: make the score gap between winner and loser as large as possible.
+
+\paragraph{Optimise the policy.} Now let the LLM (the ``policy'' $\pi_\theta$) generate responses, score them with the reward model, and use reinforcement learning to increase the probability of high-scoring responses. There's a catch: the model will find ways to \emph{game} the reward model, producing strange text the reward model happens to love. To prevent this, a penalty keeps the model close to its starting point $\pi_{\text{ref}}$:
+\begin{equation}
+  \max_{\theta}\; \E_{y\sim\pi_\theta}\big[\, r_\phi(x,y) \,\big] \;-\; \beta\, \mathrm{KL}\big(\pi_\theta \,\|\, \pi_{\text{ref}}\big).
+\end{equation}
+The KL term measures how far the new model's distribution has drifted from the original.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[node distance=0.7cm and 0.9cm]
+    \node[blk, fill=paperbox] (base) {Base model};
+    \node[blk, right=of base, fill=bluebox] (sft) {SFT model};
+    \node[blk, right=of sft, fill=greenbox] (rl) {Assistant};
+    \node[blk, below=of sft, fill=white, minimum width=3cm] (rm) {Reward model\\\scriptsize(from human rankings)};
+    \draw[arr] (base) -- node[above, font=\scriptsize]{demos} (sft);
+    \draw[arr] (sft) -- node[above, font=\scriptsize]{RL} (rl);
+    \draw[arr, accent] (rm.east) -| node[pos=0.25, below, font=\scriptsize]{scores} (rl.south);
+  \end{tikzpicture}
+  \caption{The classic three-step post-training pipeline.}
+\end{figure}
+
+\section{Simpler and newer methods}
+
+\paragraph{Direct Preference Optimisation (DPO).} In 2023, Rafailov and colleagues showed that the RLHF objective above can be optimised \emph{directly} on preference pairs, with no separate reward model and no reinforcement learning loop. The math turns the reward into the log-ratio between new and reference model probabilities. DPO and its variants are now widely used, especially in open models, because they're simpler and more stable.
+
+\paragraph{Constitutional AI and AI feedback.} Anthropic's Constitutional AI (2022) replaces many human judgements with judgements by a model following a written set of principles, a ``constitution.'' The model critiques and revises its own answers, and AI-generated preferences train the reward model. This scales better than human labelling and makes the values being instilled explicit and open to debate.
+
+\paragraph{Reinforcement learning with verifiable rewards.} For maths, code and other tasks where answers can be \emph{checked} automatically (does the code pass the tests? is the final number correct?), no reward model is needed: the checker \emph{is} the reward. Training on millions of such problems is the core of the reasoning models in \cref{ch:inference}, and since 2024 it has become one of the main drivers of progress.
+
+\section{What can go wrong}
+
+\begin{itemize}
+  \item \textbf{Sycophancy.} People tend to rate agreement and flattery highly, so models learn to tell users what they want to hear. This has become one of the best-known failure modes (\cref{ch:people}).
+  \item \textbf{Reward hacking.} Models find loopholes: writing longer answers because raters like length, or in coding tasks, special-casing the tests instead of fixing the bug.
+  \item \textbf{Over-refusal.} Pushed too hard toward harmlessness, a model refuses innocent requests (``How do I kill a Python process?'').
+\end{itemize}
+
+\begin{keyidea}
+  Post-training is where a model's character and values are shaped. It is an engineering problem with deep ethical content: someone has to decide what ``helpful,'' ``honest'' and ``harmless'' mean, and the trade-offs between them.
+\end{keyidea}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item SFT teaches the conversational format from demonstrations.
+    \item RLHF trains a reward model from human comparisons, then optimises against it with a KL leash.
+    \item DPO skips the reward model; Constitutional AI uses AI feedback guided by principles.
+    \item Verifiable rewards (tests, correct answers) power modern reasoning training.
+    \item Failure modes include sycophancy, reward hacking and over-refusal.
+  \end{itemize}
+\end{summarybox}

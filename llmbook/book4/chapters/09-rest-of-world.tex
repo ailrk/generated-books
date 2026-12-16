@@ -1,0 +1,47 @@
+\chapter{The Rest of the World}
+\label{ch:world}
+
+\epigraph{If you can't build the frontier, decide what you can build.}{}
+
+\section{Sovereign AI}
+
+Most countries can't afford to compete at the frontier: a single top training run costs more than many national research budgets. But a growing number have decided they can't afford to depend entirely on American or Chinese models either. The resulting push for \term{sovereign AI} takes several forms: national compute clusters, models trained on local languages and laws, and data-centre deals that keep sensitive data inside national borders. Chip makers, Nvidia above all, have actively encouraged this, since every country building its own capacity is a new customer.
+
+\section{Europe}
+
+Europe has world-class researchers but few large AI companies. \textbf{Mistral AI}, founded in Paris in 2023 by former Google DeepMind and Meta researchers, is the continent's flagship lab. It releases a mix of open-weight and commercial models, emphasises European data sovereignty, and in 2025 raised a large round led by ASML, valuing it at around 12 billion euros. Germany's Aleph Alpha shifted toward serving governments and enterprises. The UK hosts Google DeepMind's headquarters and a strong research ecosystem, and launched national compute programmes.
+
+The EU's approach to AI has been defined as much by regulation (the AI Act, \cref{ch:regulation}) as by industry. Critics argue this slows European companies; supporters argue it builds trust and sets global standards, as the GDPR did for privacy. In 2025--2026 the EU moved to simplify and delay parts of the Act while launching ``AI gigafactory'' investment programmes, an attempt to have it both ways.
+
+\section{The Gulf states}
+
+The United Arab Emirates and Saudi Arabia, with abundant capital and cheap energy, made aggressive bids to become AI hubs. In the UAE, the Abu Dhabi company G42 (which divested Chinese hardware as a condition of US partnerships) is building a campus planned at five gigawatts, including a ``Stargate UAE'' facility with OpenAI and partners. Saudi Arabia launched Humain, a state-backed AI company, with large chip purchase agreements. US approval of advanced chip exports to these countries in 2025 was tied to security commitments and became part of a broader diplomatic bargain.
+
+\section{Asia beyond China}
+
+\textbf{Japan} invested heavily in domestic compute and semiconductor revival (including subsidies for TSMC's Kumamoto fab and the new chip venture Rapidus), and its SoftBank group, under Masayoshi Son, became one of the largest financiers of the AI boom, especially of OpenAI and Stargate. \textbf{South Korea} matters most through its memory makers, SK hynix and Samsung, and has its own model efforts (Naver, LG, and others). \textbf{Taiwan} is the manufacturing heart of the industry (\cref{ch:supply}). \textbf{India} launched a national AI mission with subsidised GPU access and a push for models in Indian languages, and is becoming a major market and a major source of AI engineering talent.
+
+\section{The open ecosystem}
+
+Alongside national efforts, a global open ecosystem has grown around downloadable models:
+\begin{itemize}
+  \item \textbf{Hugging Face} is the central hub, hosting millions of models and datasets; it plays roughly the role for AI that GitHub plays for code.
+  \item \textbf{Open-weight families} include Meta's Llama, Alibaba's Qwen, DeepSeek, Mistral, Google's Gemma, OpenAI's gpt-oss (2025, its first open-weight release since GPT-2) and many others.
+  \item \textbf{Tools} for running models locally (on a laptop or a company's own servers) made it easy for anyone to deploy a capable model without sending data to a provider.
+\end{itemize}
+
+\begin{intuition}[Open weights are not quite open source]
+  ``Open source'' traditionally means you get everything needed to rebuild the software. With most ``open'' models you get the trained weights, the final product, but not the training data or the full recipe. You can use and modify the model; you can't fully reproduce it. That's why many people prefer the term ``open weights.''
+\end{intuition}
+
+Open models typically trail the closed frontier by somewhere between a few months and a year. That's close enough for most business uses, which puts constant downward pressure on prices for closed models. They also raise hard safety questions: once released, weights can be fine-tuned to remove safeguards, and there's no way to recall them.
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Many countries pursue ``sovereign AI'' to reduce dependence on US and Chinese providers.
+    \item Europe has Mistral and strong research, but its policy identity is regulation-first, now softening.
+    \item The Gulf states use capital and energy to buy into the AI build-out, tied to US security bargains.
+    \item Japan, Korea, Taiwan and India each play distinctive roles.
+    \item The open-weight ecosystem keeps capable models widely available and prices under pressure.
+  \end{itemize}
+\end{summarybox}

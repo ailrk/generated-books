@@ -1,0 +1,138 @@
+\chapter{A Theory of Consistency Models}
+\label{ch:consistency}
+
+\epigraph{Consistency models are contracts between a system and its users.}{Paolo Viotti and Marko Vukoli\'c, 2016}
+
+Book~II defined the main consistency models informally and by example. Researchers needed something more precise to compare models, prove implementations correct, and establish what's achievable under partitions. This chapter develops an axiomatic framework, uses it to define and relate models, states the main results on available consistency, and introduces the CALM theorem and coordination avoidance.
+
+\section{Abstract executions}
+
+Following Burckhardt, Gotsman, Yang and Zawirski (POPL 2014) and Burckhardt's monograph (2014), describe what a client observes as a \term{history} $H = (E, \textit{op}, \textit{rval}, \textit{rb}, \textit{ss})$: a set of events $E$, each with an operation and return value, the real-time \emph{returns-before} order rb, and the \emph{same-session} relation ss (with \emph{session order} so $= \textit{rb} \cap \textit{ss}$).
+
+An \term{abstract execution} adds two relations:
+\begin{itemize}
+  \item \textbf{vis} $\subseteq E \times E$ (acyclic): $a \xrightarrow{\text{vis}} b$ means $a$'s effect is visible to $b$.
+  \item \textbf{ar} $\subseteq E \times E$ (a total order): arbitration, used to resolve conflicts among concurrent visible operations.
+\end{itemize}
+
+A replicated data type is specified by a function $\mathcal{F}$ that computes an operation's return value from its \emph{context}: the operations visible to it, with vis and ar restricted to them. For a last-writer-wins register, a read returns the value of the ar-latest visible write. For a counter, the number of visible increments. For an OR-Set, an element is present if some visible add is not visible to any visible remove of that element.
+
+A history is allowed by a consistency model if some abstract execution exists satisfying:
+\begin{description}[leftmargin=1.2em, style=nextline]
+  \item[RVal($\mathcal{F}$)] every return value equals $\mathcal{F}$ applied to its context;
+  \item plus model-specific axioms on vis, ar, rb, so.
+\end{description}
+
+\section{Models as axioms}
+
+\begin{center}\small
+\begin{tabular}{p{3.3cm}p{7.2cm}}
+  \toprule
+  Model & Axioms (in addition to RVal) \\
+  \midrule
+  Eventual consistency & EventualVisibility: an event is invisible to only finitely many others; NoCircularCausality \\
+  Read your writes & so $\subseteq$ vis \\
+  Monotonic reads & vis ; so $\subseteq$ vis \\
+  Causal visibility & (so $\cup$ vis)$^+$ $\subseteq$ vis \\
+  Causal arbitration & vis $\subseteq$ ar \\
+  Causal consistency & causal visibility $\land$ causal arbitration \\
+  Single order & vis $=$ ar $\setminus$ (pending ops); ar total \\
+  Sequential consistency & single order $\land$ so $\subseteq$ ar \\
+  Linearizability & single order $\land$ rb $\subseteq$ ar \\
+  \bottomrule
+\end{tabular}
+\end{center}
+
+This makes relationships mechanical: linearizability implies sequential consistency because rb $\supseteq$ so; causal consistency implies monotonic reads and read-your-writes because (so $\cup$ vis)$^+$ contains vis;so and so. Viotti and Vukoli\'c's survey catalogues more than 50 models in this style and arranges them in a lattice.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[node distance=0.45cm and 0.4cm, every node/.style={font=\sffamily\scriptsize, draw=ink!60, rounded corners=1pt, fill=white, inner sep=3pt}]
+    \node[fill=accent!15] (lin) {Linearizability};
+    \node[below left=of lin] (seq) {Sequential};
+    \node[below right=of lin] (rtc) {Real-time causal};
+    \node[below=of seq, xshift=0.9cm] (cc) {Causal};
+    \node[below left=of cc] (pram) {PRAM / FIFO};
+    \node[below right=of cc] (wfr) {Writes-follow-reads};
+    \node[below=of pram] (ryw) {Read-your-writes};
+    \node[below=of wfr] (mr) {Monotonic reads};
+    \node[fill=bluebox] (ev) at ($(ryw)!0.5!(mr)+(0,-1.1)$) {Eventual};
+    \draw[arr] (lin) -- (seq); \draw[arr] (lin) -- (rtc); \draw[arr] (seq) -- (cc); \draw[arr] (rtc) -- (cc);
+    \draw[arr] (cc) -- (pram); \draw[arr] (cc) -- (wfr); \draw[arr] (pram) -- (ryw); \draw[arr] (pram) -- (mr);
+    \draw[arr] (ryw) -- (ev); \draw[arr] (mr) -- (ev); \draw[arr] (wfr) -- (ev);
+  \end{tikzpicture}
+  \caption{Part of the lattice of non-transactional consistency models (arrows: implies).}
+\end{figure}
+
+\section{Transactional consistency}
+
+Cerone, Bernardi and Gotsman (CONCUR 2015) extended the framework to transactions, defining models by axioms on vis and ar between \emph{transactions}:
+\begin{itemize}
+  \item \textbf{Read atomic}: a transaction sees all or none of another's writes.
+  \item \textbf{Causal consistency (transactional)}: vis is transitive, plus read atomicity.
+  \item \textbf{Parallel snapshot isolation} (Sovran et al., 2011): causal + no conflicting concurrent writes.
+  \item \textbf{Snapshot isolation}: prefix (vis is a prefix of ar) + no conflict.
+  \item \textbf{Serializability}: vis $=$ ar (total).
+\end{itemize}
+Cerone and Gotsman (2016) characterised SI by \emph{dependency graphs}: a history is SI iff its graph has no cycle with fewer than two adjacent anti-dependency (rw) edges, giving a static analysis for when an application is \emph{robust} against SI (behaves serializably). Biswas and Enea (OOPSLA 2019) showed that checking SI and serializability of a history is NP-complete in general but polynomial for read committed, read atomic and causal consistency.
+
+\section{What can be available?}
+
+\begin{definition}[Total availability]
+  An implementation is \term{totally available} if every operation invoked at a non-failed replica completes without waiting for messages from any other replica.
+\end{definition}
+
+\begin{theorem}[Mahajan, Alvisi and Dahlin 2011]
+  No totally available, one-way convergent implementation can provide a consistency model stronger than \emph{real-time causal consistency} (causal consistency plus: if $a$ returns before $b$ begins in real time, $b$ can't be ordered before $a$).
+\end{theorem}
+
+``One-way convergent'' means two replicas converge if one can communicate to the other. The result identifies causal consistency (with a real-time twist) as the frontier. Attiya, Ellen and Morrison (PODC 2015) showed a related limit: in an \emph{observable} sense, any eventually consistent, available store with a certain natural class of data types must have metadata growing with the number of replicas, essentially vector clocks.
+
+\paragraph{Highly available transactions.} Bailis, Davidson, Fekete, Ghodsi, Hellerstein and Stoica (VLDB 2014) classified ANSI and other isolation levels as achievable or not under total availability. Achievable (HAT-compliant): read committed, read atomic, monotonic atomic view, causal, item cut isolation. Not achievable: snapshot isolation, repeatable read, serializability, anything preventing lost updates or write skew. They also measured the latency cost of coordination across EC2 regions, showing a 1--3 orders of magnitude gap.
+
+\section{Coordination avoidance}
+
+Rather than asking ``which consistency model?'', ask ``which application invariants need coordination?''
+
+\begin{definition}[Invariant confluence; Bailis et al.\ VLDB 2015]
+  A set of transactions is \term{I-confluent} with respect to invariant $I$ if, whenever two states both satisfying $I$ are reachable from a common $I$-satisfying ancestor by independent transaction sequences, their merge also satisfies $I$.
+\end{definition}
+
+\begin{theorem}
+  A set of transactions can be executed coordination-free while preserving $I$ (and converging) if and only if it is I-confluent.
+\end{theorem}
+
+Examples: uniqueness constraints on IDs chosen by clients are not I-confluent (two replicas can insert the same ID), but uniqueness for IDs generated with replica prefixes is. Foreign-key inserts are I-confluent; cascading deletes are not. ``Balance $\ge 0$'' with withdrawals is not; with only deposits, it is. Applied to TPC-C, Bailis et al.\ found that most of its invariants were I-confluent, and an implementation coordinating only where necessary scaled linearly to 200 servers, far outperforming a serializable one.
+
+\section{CALM}
+
+\begin{theorem}[CALM; Hellerstein 2010, Ameloot, Neven and Van den Bussche 2011]
+  A program has a consistent, coordination-free distributed implementation if and only if it is monotonic.
+\end{theorem}
+
+Here ``monotonic'' means: adding input facts can only add output facts, never retract them. The formal proof by Ameloot et al.\ is for relational transducer networks, with ``coordination-free'' meaning the program computes correctly on some partitioning of data with no communication needed beyond sending facts. Monotonic logic (selection, projection, join, recursion without negation) is coordination-free; negation and aggregation over sets whose completeness matters require coordination to know ``all the input has arrived.''
+
+The Bloom language (Alvaro, Conway, Hellerstein and Marczak, CIDR 2011) made CALM practical: it statically identifies non-monotonic points in a program, where coordination is required. Later work (Hydro, Hellerstein et al.\ 2021--) aims at compilers that automatically choose where to coordinate.
+
+\begin{keyidea}[Three lenses on the same boundary]
+  CAP-style results (what consistency models are available), I-confluence (which invariants need coordination), and CALM (which programs need coordination) describe the same frontier from three angles: storage, application invariants, and program logic.
+\end{keyidea}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Abstract executions (vis, ar) plus a data type's specification function define consistency axiomatically.
+    \item Models become axioms on vis, ar, rb and so; implications are mechanical; a lattice organises dozens of models.
+    \item Transactional models (read atomic, PSI, SI, serializability) have dependency-graph characterisations.
+    \item Real-time causal consistency is the strongest totally available model; HATs map which isolation levels are achievable.
+    \item I-confluence and CALM characterise when coordination is necessary in terms of invariants and monotonicity.
+  \end{itemize}
+\end{summarybox}
+
+\section*{Research directions}
+Mixed-consistency systems that choose per operation (RedBlue consistency, Li et al., OSDI 2012; Indigo; Hamsaz), with verification that the mix preserves invariants; consistency for edge and partial replication; efficient checking of transactional consistency at production scale; compilers that place coordination automatically.
+
+\begin{exercises}
+  \item Using the axioms in the table, prove that causal consistency implies read-your-writes and monotonic reads.
+  \item Show that the invariant ``at most 10 seats are booked'' is not I-confluent under seat-booking transactions. Propose an escrow-based design that makes most bookings coordination-free.
+  \item Classify as monotonic or not: (a) shortest path in a graph with positive edge weights, computed incrementally; (b) garbage collection (``this object is unreachable''); (c) a distributed join; (d) ``the auction is closed.''
+\end{exercises}

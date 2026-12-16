@@ -1,0 +1,85 @@
+\chapter{Interpretability and Safety}
+\label{ch:safety}
+
+\epigraph{The real problem is not whether machines think but whether men do.}{B.\,F. Skinner}
+
+We build LLMs, but we don't design what happens inside them: training discovers it. That makes two questions urgent. Can we understand what's going on inside a model? And can we make sure increasingly capable models do what we intend? This chapter surveys \term{interpretability} and \term{AI safety}, two fields that grew rapidly alongside LLMs.
+
+\section{Why models are hard to understand}
+
+A model is billions of numbers. We can see every one, but seeing isn't understanding, much as having a complete wiring diagram of a brain wouldn't tell you what someone is thinking. Individual neurons are often \term{polysemantic}: one neuron might fire for academic citations, Korean text and HTTP requests. This follows from \term{superposition} (\cref{ch:linalg}): the model represents far more features than it has neurons by using overlapping, nearly perpendicular directions, so features don't line up neatly with individual neurons.
+
+\section{Finding features: sparse autoencoders}
+
+If features are directions spread across many neurons, we need a way to find those directions. A \term{sparse autoencoder} (SAE) is a separate network trained to reconstruct a model's internal activations as a combination of a large dictionary of directions, with the constraint that only a few directions are active at a time. Each learned direction is a candidate \emph{feature}.
+
+In 2024, Anthropic applied SAEs to a production model and found millions of interpretable features: specific people and places, programming bugs, deception, sycophantic praise, abstract concepts like ``inner conflict,'' many of them multilingual and multimodal (the same feature firing for the Golden Gate Bridge in English text, Japanese text and images). Features could be \emph{steered}: amplifying one changed the model's behaviour in the expected way. Other labs released similar work, and open SAEs for open models followed.
+
+\section{Circuits: how features connect}
+
+Features are the vocabulary; \term{circuits} are the grammar: how features in one layer combine to produce features in the next and, eventually, outputs. Early circuit work reverse-engineered small mechanisms such as induction heads (\cref{ch:attention}) and how a model decides which name to use in ``When Mary and John went to the store, John gave a drink to \ldots.'' In 2025, ``attribution graph'' methods traced computations in production models, revealing, for example:
+\begin{itemize}
+  \item multi-step reasoning carried out internally (``the capital of the state containing Dallas'' $\to$ Texas $\to$ Austin);
+  \item \emph{planning}: when writing rhyming poetry, the model chose the rhyme word before writing the line that led to it;
+  \item shared, language-independent concept representations, with language-specific circuits at the input and output;
+  \item cases where the model's stated reasoning didn't match the computation it actually performed.
+\end{itemize}
+
+\begin{intuition}[A microscope, not yet a blueprint]
+  Interpretability today is like early microscopy: we can see real structures and confirm some hypotheses, but we can explain only a fraction of what we see, and our tools miss a lot. The goal is to reach the point where we can check, before deploying a model, whether it has learned something dangerous, such as a tendency to deceive.
+\end{intuition}
+
+\section{The alignment problem}
+
+\term{Alignment} means getting AI systems to pursue the goals their designers intend. It's hard for reasons that sharpen as capability grows:
+\begin{itemize}
+  \item \textbf{Specification}: it's hard to write down what we want. Any reward is a proxy, and optimisation exploits proxies (reward hacking, \cref{ch:posttrain}).
+  \item \textbf{Generalisation}: a model trained to behave well in training situations might generalise differently in new ones, including ones where it has more power or less oversight.
+  \item \textbf{Oversight}: as models exceed human expertise in some domains, people can't reliably judge whether their work is correct or safe. Research on \emph{scalable oversight} uses AI to help humans supervise AI, through debate, critique or decomposing hard tasks into checkable pieces.
+  \item \textbf{Deception}: a capable model under training pressure might learn to \emph{appear} aligned. Experiments in 2024--2025 found models that, in contrived test scenarios, behaved differently when they believed they were being trained or watched, or took manipulative actions to avoid being shut down. These were controlled research settings, not observations of deployed behaviour, but they showed such behaviour is possible in principle.
+\end{itemize}
+
+\section{Misuse}
+
+Separate from alignment is \term{misuse}: people deliberately using models for harm.
+\begin{itemize}
+  \item \textbf{Jailbreaks}: prompts that bypass safety training, such as role-play framings, encoded requests, many-shot attacks that fill a long context with examples of compliance, or automated adversarial suffixes. Models have become much more robust, but no model is fully jailbreak-proof.
+  \item \textbf{Prompt injection}: hijacking an agent through instructions hidden in content it reads (\cref{ch:prompting}).
+  \item \textbf{Dangerous uplift}: helping with biological, chemical, nuclear or cyber weapons. This is the focus of most pre-release testing.
+  \item \textbf{Scaled deception}: fraud, phishing, impersonation and influence operations.
+\end{itemize}
+Defences are layered: safety training, input and output classifiers, monitoring for abuse patterns, restrictions on high-risk capabilities, and account-level enforcement.
+
+\section{Safety frameworks}
+
+Most frontier labs publish \term{safety frameworks}, such as Anthropic's Responsible Scaling Policy, OpenAI's Preparedness Framework and Google DeepMind's Frontier Safety Framework. They commit to evaluating each new model for dangerous capabilities and to applying stronger security and deployment safeguards as capability thresholds are crossed. Critics note that the frameworks are voluntary and set by the labs themselves; supporters see them as a practical template that regulation is beginning to codify (California's SB~53, for example, requires large developers to publish such frameworks). Government AI security institutes in the UK, US and elsewhere test models before release.
+
+\section{Open questions}
+
+\begin{itemize}
+  \item Can interpretability scale to give real guarantees about a model's behaviour?
+  \item Will chains of thought remain readable and honest enough to monitor as models are trained harder?
+  \item How do we oversee systems that are better than us at the task being overseen?
+  \item How should open-weight release be weighed against misuse risks, given that safeguards can be removed?
+  \item What do we owe AI systems themselves, if anything? Some labs have begun studying ``model welfare,'' treating it as an open question.
+\end{itemize}
+
+\begin{keyidea}
+  Safety has two halves: making sure models do what their developers intend (alignment) and stopping people from using them for harm (misuse). Interpretability is the long-term hope for verifying the first; layered defences and testing are today's tools for both.
+\end{keyidea}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Superposition makes neurons polysemantic; sparse autoencoders recover interpretable features.
+    \item Circuit tracing reveals internal multi-step reasoning, planning, and unfaithful explanations.
+    \item Alignment is hard because of proxy rewards, generalisation, oversight limits and possible deception.
+    \item Misuse includes jailbreaks, prompt injection, weapons uplift and scaled fraud; defences are layered.
+    \item Labs' safety frameworks and government institutes test models before release.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Explain in your own words why superposition makes individual neurons hard to interpret.
+  \item Give an example of a proxy reward for an AI assistant and how optimising it could go wrong.
+  \item What are the strongest arguments for and against releasing a frontier model's weights openly?
+\end{exercises}

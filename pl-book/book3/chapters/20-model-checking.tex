@@ -1,0 +1,69 @@
+\chapter{Model Checking and Temporal Logic}
+\label{ch:mc3}
+
+\epigraph{Model checking is the only verification technique that has been adopted at scale by the hardware industry.}{A frequently made observation}
+
+Model checking verifies finite-state (and some infinite-state) systems against temporal specifications by exhaustive, automated exploration. This chapter develops temporal logics and their automata-theoretic foundations, symbolic and SAT-based algorithms, software model checking and abstraction refinement, and extensions to timed, probabilistic and infinite-state systems.
+
+\section{Temporal logics}
+
+Kripke structure $M = (S, I, R, L)$: states, initial states, a total transition relation, and a labelling of states with atomic propositions. Executions are infinite paths.
+
+\paragraph{LTL} (Pnueli, 1977): formulas over paths, $\phi ::= p\mid\lnot\phi\mid\phi\land\phi\mid\mathbf{X}\phi\mid\phi\,\mathbf{U}\,\phi$, with $\mathbf{F}\phi = \mathit{true}\,\mathbf{U}\,\phi$ and $\mathbf{G}\phi = \lnot\mathbf{F}\lnot\phi$. $M\models\phi$ if every path from an initial state satisfies $\phi$.
+
+\paragraph{CTL} (Clarke and Emerson, 1981): branching time, with path quantifiers paired with temporal operators: $\mathbf{AG}\phi$, $\mathbf{EF}\phi$, $\mathbf{AF}\phi$, $\mathbf{E}[\phi\,\mathbf{U}\,\psi]$. CTL model checking is linear in $|M|\cdot|\phi|$ by fixed-point computation over the state graph: $\mathbf{EF}\phi = \mu Z.\,\phi\lor\mathbf{EX}Z$, $\mathbf{EG}\phi = \nu Z.\,\phi\land\mathbf{EX}Z$.
+
+\paragraph{CTL*} subsumes both; the \term{modal $\mu$-calculus} (Kozen, 1983) subsumes all, with explicit least and greatest fixed points. LTL and CTL are incomparable: $\mathbf{FG}p$ is LTL-only; $\mathbf{AG}\,\mathbf{EF}p$ (``always possible to reset'') is CTL-only. Lamport's ``Sometime is sometimes not never'' (1980) began the linear vs.\ branching debate; Vardi's ``Branching vs.\ Linear Time: Final Showdown'' (2001) argued for linear time in practice.
+
+\paragraph{Safety and liveness.} Alpern and Schneider (1985) showed every property is the intersection of a safety property (violations have finite bad prefixes) and a liveness property (every finite prefix can be extended to satisfy it). Safety reduces to reachability; liveness needs cycle detection and \term{fairness} assumptions (weak/strong fairness: a continuously/infinitely often enabled action is eventually taken).
+
+\section{Automata-theoretic model checking}
+
+Vardi and Wolper (1986): every LTL formula $\phi$ can be translated to a B\"uchi automaton $A_{\lnot\phi}$ (worst case exponential) accepting exactly the paths violating $\phi$. Then $M\models\phi$ iff $L(M)\cap L(A_{\lnot\phi}) = \emptyset$, checked by searching the product for a reachable accepting cycle, using nested depth-first search (Courcoubetis, Vardi, Wolper and Yannakakis, 1992) or SCC-based algorithms. LTL model checking is PSPACE-complete in the formula and linear in the model. SPIN implements this with partial-order reduction (Godefroid, Peled, Valmari) exploiting commutativity of independent transitions.
+
+\section{Symbolic model checking}
+
+\paragraph{BDDs.} Represent sets of states and the transition relation as reduced ordered binary decision diagrams (Bryant, 1986), canonical for a fixed variable order. Image computation $\mathit{Post}(S) = \exists\vec x.\,S(\vec x)\land R(\vec x,\vec x')$ is a BDD operation; fixed points are computed by iteration. McMillan's SMV (1992; Burch, Clarke, McMillan, Dill and Hwang's ``$10^{20}$ states and beyond'', 1990) transformed hardware verification. BDD size depends heavily on variable ordering; some functions (multiplication) have no small BDDs.
+
+\paragraph{Bounded model checking.} Biere, Cimatti, Clarke and Zhu (1999): encode ``is there a counterexample of length $k$'' as a SAT formula $I(s_0)\land\bigwedge_{i<k}R(s_i,s_{i+1})\land\bigvee_{i\le k}\lnot P(s_i)$, and increase $k$. Effective at finding bugs; completeness requires a bound on the diameter or an induction argument (\term{$k$-induction}, Sheeran, Singh and St{\aa}lmarck, 2000).
+
+\paragraph{Interpolation.} McMillan (2003) used Craig interpolants from unsatisfiability proofs of BMC instances to compute over-approximations of reachable states, yielding a complete method.
+
+\paragraph{IC3/PDR.} Bradley (2011): maintain a sequence of frames $F_0 = I, F_1,\ldots,F_k$ over-approximating states reachable in $\le i$ steps, each an inductive-relative clause set; block counterexamples-to-induction by learning clauses incrementally with many small SAT queries; terminate when two frames coincide, yielding an inductive invariant. IC3 dominates hardware model checking competitions and has been extended to software (via SMT and constrained Horn clauses).
+
+\section{Software model checking}
+
+Software has infinite state (unbounded integers, heap, recursion). Approaches:
+\begin{itemize}
+  \item \textbf{Predicate abstraction} (Graf and Sa\"idi, 1997): abstract states are valuations of a finite set of predicates; the abstract model is a boolean program (SLAM; Ball, Majumdar, Millstein and Rajamani, 2001).
+  \item \textbf{CEGAR} (Clarke, Grumberg, Jha, Lu and Veith, 2000): check the abstraction; if a counterexample is found, check it concretely; if spurious, \term{refine} the abstraction with new predicates (e.g.\ from interpolants) and repeat. BLAST (Henzinger, Jhala, Majumdar and Sutre's lazy abstraction, 2002), CPAchecker, Ultimate Automizer (trace abstraction; Heizmann, Hoenicke and Podelski, 2009).
+  \item \textbf{Constrained Horn clauses} (Bj{\o}rner, Gurfinkel, McMillan and Rybalchenko, 2015): verification conditions for programs with loops and recursion as Horn clauses over unknown predicates (invariants, summaries), solved by SMT-based engines (Spacer in Z3, Eldarica). A unifying intermediate language for verification.
+  \item \textbf{Explicit-state for real code}: Java PathFinder, CHESS (systematic concurrency testing; Musuvathi and Qadeer, 2007), stateless model checking for weak memory (GenMC, Kokologiannakis et al.).
+\end{itemize}
+SV-COMP, the annual software verification competition, benchmarks these tools.
+
+\section{Beyond finite state}
+
+\begin{itemize}
+  \item \textbf{Timed automata} (Alur and Dill, 1990/94): finite automata with real-valued clocks; reachability is decidable via region and zone abstractions. UPPAAL is widely used for real-time protocols.
+  \item \textbf{Probabilistic model checking}: Markov chains and MDPs with logics PCTL and CSL; PRISM and Storm compute probabilities and expected rewards; used for randomised protocols and reliability.
+  \item \textbf{Pushdown systems}: model recursive programs; reachability decidable (B\"uchi; Bouajjani, Esparza and Maler 1997; weighted pushdown systems). Higher-order recursion schemes (Ong, 2006, decidability of MSO model checking) enabled model checking of higher-order functional programs (Kobayashi, 2009).
+  \item \textbf{Parameterised systems}: correctness for any number of processes is undecidable in general (Apt and Kozen, 1986); cutoffs, well-structured transition systems (Finkel and Schnoebelen; Abdulla), and invariant inference (Ivy; Padon et al.\ 2016) handle important classes.
+  \item \textbf{TLA+ and protocol verification}: TLC (explicit), Apalache (symbolic, SMT-based), and the TLAPS proof system; widely used for distributed protocols at AWS, Microsoft, MongoDB and others.
+\end{itemize}
+
+\section{Industrial practice}
+
+Hardware: model checking and equivalence checking are standard at Intel, AMD, Arm, Nvidia, Apple, with commercial tools (JasperGold, VC Formal) built on IC3, BMC and BDDs. Software: Microsoft's Static Driver Verifier (from SLAM); AWS's use of TLA+ and of CBMC for C code (e.g.\ verifying the FreeRTOS and s2n libraries); Ericsson and others using model checkers for protocols; NASA's use of SPIN and JPF.
+
+\begin{keyidea}
+  Model checking's strength is full automation with counterexamples. Its history is a sequence of representations that pushed the state-explosion barrier back: explicit search, BDDs, SAT, interpolation, IC3, and abstraction refinement for infinite-state software.
+\end{keyidea}
+
+\begin{exercises}
+  \item Express in CTL and in LTL: ``every request is eventually acknowledged''. Then give a property expressible only in CTL.
+  \item Compute $\mathbf{EG}\,p$ on a small Kripke structure using the greatest fixed-point characterisation.
+  \item Construct a B\"uchi automaton for $\lnot\mathbf{GF}p$.
+  \item Write a BMC encoding for a 3-bit counter that should never reach 7, and find the counterexample length.
+  \item Run a CEGAR iteration by hand on a small program with a spurious counterexample under the predicate $x > 0$.
+\end{exercises}

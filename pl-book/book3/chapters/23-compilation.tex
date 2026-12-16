@@ -1,0 +1,69 @@
+\chapter{Compilation and Its Correctness}
+\label{ch:compilation3}
+
+\epigraph{A compiler is a mathematical function from source programs to target programs, and it should be proved correct like any other.}{After John McCarthy and James Painter, 1967}
+
+This chapter treats compilation as a semantic object: intermediate representations and their theory (CPS, ANF, SSA, and their relationships), type-preserving compilation, verified compilation and its proof techniques, compositional and multi-language compiler correctness, and secure compilation.
+
+\section{Intermediate representations, semantically}
+
+\paragraph{CPS.} Makes control explicit; all calls are tail calls; administrative redexes must be managed (\cref{ch:machines}). Pros: uniform treatment of control, easy inlining and contification. Cons: verbose, and some optimisations require recognising patterns that CPS obscures. Kennedy's ``Compiling with Continuations, Continued'' (2007) argued for a second-class-continuation CPS.
+
+\paragraph{ANF.} Flanagan, Sabry, Duba and Felleisen (1993) showed that the optimisations a CPS compiler performs can be done in A-normal form, where every intermediate value is named by $\kw{let}$, without introducing continuations. ANF lacks a good treatment of join points; Maurer, Downen, Ariola and Peyton Jones's ``Compiling without Continuations'' (2017) added join points to GHC's Core, recovering the benefits of CPS.
+
+\paragraph{SSA.} Kelsey (1995) and Appel (1998) showed SSA corresponds to a restricted CPS/ANF where $\phi$-nodes are parameters of local continuations (blocks). Chakravarty, Keller and Zadarnowski (2003) gave a functional semantics for SSA. MLIR and Cranelift use block arguments, making the correspondence explicit. Formal semantics of SSA and verified SSA construction (Barthe, Demange and Pichardie, 2014; Zhao, Nagarakatte, Martin and Zdancewic's Vellvm, 2012) bring LLVM-style IRs into verified compilation.
+
+\paragraph{Sea of nodes and e-graphs.} Click's sea of nodes (1995), used in HotSpot C2 and V8's TurboFan, represents programs as graphs of data and control dependences. E-graphs with equality saturation (Tate et al.\ 2009; egg, Willsey et al.\ 2021) represent many equivalent programs at once; Cranelift adopted an e-graph mid-end (2023).
+
+\section{Type-preserving compilation}
+
+Morrisett, Walker, Crary and Glew's ``From System F to Typed Assembly Language'' (1998) showed that types can be preserved through every phase (CPS conversion, closure conversion, hoisting, allocation, code generation), producing typed assembly that a checker can verify. Typed closure conversion represents closures as existential packages $\exists\alpha.\,((\alpha\times\tau_1)\to\tau_2)\times\alpha$ (Minamide, Morrisett and Harper, 1996). Benefits: compiler bugs are caught by type checking intermediate code; untrusted code can be verified (proof-carrying code, Necula 1997). Typed intermediate languages are used in GHC (Core is type-checked by \texttt{-dcore-lint}), in .NET and JVM bytecode verification, and in WebAssembly.
+
+Dependent-type-preserving compilation is harder: CPS and closure conversion of dependent types required new type theories (Bowman, Cong, Rioux and Ahmed, 2018; Bowman and Ahmed's ``Typed closure conversion for the Calculus of Constructions'', 2018).
+
+\section{Verified compilation}
+
+\paragraph{Correctness statements.} For whole programs: behaviours of the target are included in those of the source, for source programs without undefined behaviour:
+\[
+  \forall S, T.\ \mathit{compile}(S) = \mathit{OK}(T)\land\mathit{safe}(S)\implies\mathit{behaviours}(T)\subseteq\mathit{behaviours}(S)
+\]
+where behaviours are terminating traces with return codes, diverging traces, and ``going wrong''. For deterministic target languages, backward simulation is derived from forward simulation plus target determinism, which is how CompCert proves most passes.
+
+\paragraph{Simulation diagrams.} A \term{forward simulation} relation $\sim$ between source and target states such that each source step is matched by zero or more target steps preserving $\sim$ and observable events. ``Zero or more'' needs a measure to rule out infinite stuttering (a source program diverging silently while the target does nothing forever is fine, but the converse is not). Lock-step, plus, star, and measured-star diagrams cover the cases.
+
+\paragraph{CompCert} (Leroy, 2006--09): C to PowerPC/ARM/x86/RISC-V through Clight, Csharpminor, Cminor, CminorSel, RTL (with SSA-free dataflow optimisations), LTL, Linear, Mach, Asm. Register allocation uses \term{translation validation}: an unverified allocator's output is checked by a verified validator (Rideau and Leroy, 2010). CompCert's memory model (Leroy and Blazy; Leroy, Appel, Blazy and Stewart, 2012) of blocks and offsets was a major contribution.
+
+\paragraph{CakeML} (Kumar, Myreen, Norrish and Owens, 2014; Tan et al.\ 2019): a verified compiler for a substantial ML, verified in HOL4 end to end to machine code for several architectures, bootstrapped by evaluating the compiler on itself inside the logic, with a verified garbage collector and verified basis library I/O.
+
+\paragraph{Others.} Vellvm (LLVM IR semantics in Rocq, with interaction trees); CertiCoq (Rocq to C); \OE{}uf; Jasmin (verified compiler for cryptographic assembly with constant-time preservation); Vale (verified assembly in F*); CompCertO and CompCert's concurrency extensions.
+
+\section{Compositional compiler correctness}
+
+Whole-program correctness doesn't cover separate compilation or linking with code from other languages or compilers. Patterson and Ahmed's ``The Next 700 Compiler Correctness Theorems'' (2019) surveys approaches:
+\begin{itemize}
+  \item \textbf{Multi-language semantics} (Matthews and Findler, 2007; Perconti and Ahmed, 2014): define a semantics where source and target code interoperate, and state correctness as contextual equivalence in the combined language.
+  \item \textbf{Compositional CompCert} (Stewart, Beringer, Cuellar and Appel, 2015) and \textbf{CompCertM} (Song, Cho, Kim, Kim, Kang and Hur, 2020) using interaction semantics with structured simulations.
+  \item \textbf{CompCertO} (Koenig and Shao, 2021): open semantics with typed interfaces using game-semantic ideas.
+  \item \textbf{Pilsner} (Neis, Hur, Kaiser, Hri\c{t}cu, Dreyer and Vafeiadis, 2015): parametric inter-language simulations for a higher-order language.
+  \item \textbf{Conditional contextual refinement} (Song et al., 2023) and refinement calculi combining verification and compilation.
+\end{itemize}
+
+\section{Secure compilation}
+
+A compiler is \term{fully abstract} if $S_1\ctxeq S_2\iff\mathit{compile}(S_1)\ctxeq\mathit{compile}(S_2)$: target contexts (attackers) can't distinguish what source contexts couldn't. Abadi (1998) observed that Java-to-JVM compilation is not fully abstract (inner classes expose private fields). Full abstraction requires protecting abstractions in the target via types, capabilities, run-time checks or hardware enclaves (Patrignani, Agten, Strackx, Jacobs, Clarke and Piessens, 2015). Abate, Blanco, Garg, Hri\c{t}cu, Patrignani and Thibault's ``Journey Beyond Full Abstraction'' (2019) defines a hierarchy of \term{robust property preservation} criteria (preserving robust safety, hyperproperties, relational properties) that are often more appropriate. Constant-time preservation for cryptographic code (Barthe et al., 2018--20) and Spectre-aware compilation (speculative constant time; Cauligi et al.\ 2020) are active topics.
+
+\section{Compiler testing and optimisation correctness}
+
+Verification is expensive; testing finds most bugs. Csmith (Yang, Chen, Eide and Regehr, 2011) generates random UB-free C; equivalence modulo inputs (Le, Afshari and Su, 2014) mutates dead code; YARPGen, and fuzzers for Rust and WebAssembly. Alive and Alive2 (Lopes, Lee, Hur, Liu and Regehr, 2015--21) verify LLVM peephole optimisations by SMT, modelling poison and undef semantics precisely; this work clarified and changed LLVM's semantics of undefined values (Lee et al., ``Taming Undefined Behavior in LLVM'', 2017).
+
+\begin{keyidea}
+  Compiler correctness is a contextual-equivalence problem in disguise. Whole-program correctness is now achievable for realistic compilers; the research frontier is compositionality (linking across languages and compilers) and security (preserving abstractions against adversarial contexts).
+\end{keyidea}
+
+\begin{exercises}
+  \item Convert a small program to CPS, ANF and SSA, and identify the correspondence between continuations, let-bindings and blocks.
+  \item Prove correctness of a compiler from arithmetic expressions to a stack machine by a simulation argument.
+  \item Show that forward simulation plus determinism of the target implies backward simulation.
+  \item Give a Java program and a JVM bytecode context that breaks a source-level abstraction.
+  \item Use Alive2 (or reason by hand) to check whether \texttt{(x + 1) > x} can be folded to \texttt{true} for LLVM's \texttt{add nsw}.
+\end{exercises}

@@ -1,0 +1,106 @@
+\chapter{Thermodynamics and Physical Limits of Computation}
+\label{ch:thermo}
+
+\epigraph{Information is physical.}{Rolf Landauer, 1991}
+
+What does physics allow computers to do, and at what cost? This chapter develops the thermodynamics of computation (Landauer's principle, reversible computing, Maxwell's demon, and modern stochastic thermodynamics), then surveys other physical limits: speed limits from quantum mechanics, information density bounds, signal propagation, and noise. We close with the gap between these limits and today's hardware, and what it implies.
+
+\section{Landauer's principle}
+
+\begin{theorem}[Landauer, 1961]
+  Any logically irreversible operation that erases one bit of information in a system in contact with a heat bath at temperature $T$ must dissipate at least $\kB T\ln 2$ of heat into the bath.
+\end{theorem}
+
+The argument: the computational degrees of freedom (the bit) and the physical degrees of freedom (everything else) together evolve under reversible, phase-space-volume-preserving dynamics (Liouville's theorem). Erasure maps two logical states into one, halving the logical phase space; the volume must reappear in the environment, which means an entropy increase of at least $\kB\ln2$, hence heat $\kB T\ln2$. At 300~K, that's $2.87\times10^{-21}$~J, or about 0.018~eV.
+
+Landauer's principle was controversial for decades. Experiments confirmed it: B\'erut et al.\ (2012) erased a bit encoded in a colloidal particle in a double-well optical trap and measured mean dissipated heat approaching $\kB T\ln 2$ in the slow limit; later experiments used nanomagnets (Hong et al., 2016) and quantum systems.
+
+\section{Maxwell's demon}
+
+Maxwell (1867) imagined a demon sorting fast and slow molecules between two chambers, apparently decreasing entropy without work. Szil\'ard (1929) reduced it to a one-molecule engine extracting $\kB T\ln2$ per bit of information about the molecule's position. Brillouin and others argued measurement costs energy; Bennett (1982) showed measurement can be done reversibly and the true cost is \emph{erasing} the demon's memory to reset it, which costs at least the extracted work by Landauer's principle. The second law survives because information has thermodynamic weight.
+
+\section{Reversible computing}
+
+\begin{theorem}[Bennett, 1973]
+  Any Turing machine computation can be simulated by a logically reversible machine, which saves its history, copies the output, then runs backwards to erase the history, with constant-factor time overhead and space overhead proportional to time.
+\end{theorem}
+
+Bennett (1989) reduced the space overhead via a recursive ``pebbling'' strategy: time $\Oh(T^{1+\varepsilon})$, space $\Oh(S\log T)$. Reversible pebbling games characterise these tradeoffs and connect to quantum computing, where uncomputation of garbage qubits is essential (the same idea).
+
+Reversible gates: the Toffoli (controlled-controlled-NOT) and Fredkin (controlled-swap) gates are universal for reversible Boolean logic. Fredkin and Toffoli's \emph{conservative logic} and the billiard-ball model (1982) showed in principle that computation can be performed by elastic collisions without dissipation.
+
+Physical implementations: \term{adiabatic CMOS} charges node capacitances through slowly ramped power clocks, so dissipation per transition scales as $(RC/T_{\text{ramp}})CV^2$ rather than $\frac12 CV^2$, trading speed for energy. Reversible adiabatic logic families (split-level charge recovery logic, 2LAL) and superconducting reversible logic (adiabatic quantum flux parametron, AQFP, with switching energies near $10^{-21}$~J at 4~K) have been demonstrated. The practical obstacles: leakage, clock distribution overhead, and the speed penalty.
+
+\section{Stochastic thermodynamics}
+
+Since the late 1990s, \term{stochastic thermodynamics} has generalised thermodynamics to small, fluctuating, far-from-equilibrium systems. Key results:
+
+\begin{itemize}
+  \item \textbf{Fluctuation theorems}: Jarzynski's equality (1997) $\langle e^{-\beta W}\rangle=e^{-\beta\Delta F}$ and Crooks' theorem (1999) relate nonequilibrium work fluctuations to free-energy differences.
+  \item \textbf{Generalised Landauer bounds}: the minimum heat for a computation mapping input distribution $p$ to output distribution $q$ is $\kB T[H(p)-H(q)]$, and computing with a device optimised for a different input distribution incurs an extra ``mismatch cost'' proportional to a KL divergence (Kolchinsky and Wolpert, 2017).
+  \item \textbf{Thermodynamic uncertainty relations} (Barato and Seifert, 2015): precision of any current costs entropy production; relevant for clocks and molecular machines.
+  \item \textbf{Finite-time Landauer}: erasing in time $\tau$ costs $\kB T\ln2 + \Oh(1/\tau)$ extra, with the coefficient set by the system's dynamics (optimal transport gives tight bounds; Aurell et al., 2012; Proesmans, Ehrich, Bechhoefer, 2020).
+\end{itemize}
+
+Wolpert's programme (``The stochastic thermodynamics of computation'', 2019) applies these to circuits, Turing machines and communication, asking what the true thermodynamic cost of a given computation, with given architecture and speed, must be.
+
+\section{Speed limits}
+
+Quantum mechanics bounds how fast a system can evolve to an orthogonal (distinguishable) state. The \term{Mandelstam--Tamm} bound: $\tau\ge\pi\hbar/(2\Delta E)$; the \term{Margolus--Levitin} bound (1998): $\tau\ge\pi\hbar/(2\langle E-E_0\rangle)$. So a system with average energy $E$ above its ground state can perform at most $2E/(\pi\hbar)$ elementary operations per second. Lloyd's ``Ultimate physical limits to computation'' (2000) applied this to a 1~kg, 1~litre ``ultimate laptop'': about $5\times10^{50}$ operations per second, with memory bounded by its entropy at about $10^{31}$ bits; compressing it to a black hole maximises speed and minimises memory lifetime. Bremermann's limit ($mc^2/h\approx1.36\times10^{50}$ bits per second per kilogram) is a similar bound from 1962.
+
+\section{Information density}
+
+The \term{Bekenstein bound} (1981) limits the entropy, and hence information, in a region of radius $R$ with energy $E$: $S\le2\pi\kB ER/(\hbar c)$. The holographic principle ('t Hooft, Susskind) suggests the maximum information in a region scales with its boundary area: about $10^{69}$ bits per square metre (one bit per $4\ln2$ Planck areas). These limits are irrelevant to engineering but frame the question of what computation \emph{is} physically.
+
+\section{Communication and wires}
+
+Signals propagate no faster than light; on-chip RC wires are far slower, with delay growing quadratically with length unless repeaters are inserted, giving linear delay at a cost of power and area. Communication energy per bit scales roughly with distance: on-chip about 0.1~pJ/bit/mm; off-chip electrical links 1--10~pJ/bit; optical links targeting below 1~pJ/bit. Miller (2017) argued the energy of optical versus electrical interconnect crosses over at surprisingly short distances, millimetres to centimetres, as electrical wire capacitance dominates. These numbers, not transistor switching energy, are what dominate modern accelerators' energy budgets.
+
+\section{Noise and reliability}
+
+Digital logic depends on noise margins much larger than thermal noise. A bit stored with energy barrier $E_b$ has a thermally activated error rate $\propto e^{-E_b/\kB T}$; for 10-year retention of a billion bits, $E_b\approx40$--$60\,\kB T$. Switching energy in CMOS must similarly exceed tens of $\kB T$ to keep error rates acceptable: Meindl's limits (Meindl and Davis, 2000) put minimum switching energy for reliable binary logic at a few $\kB T$ even with ideal devices. Von Neumann (1956) showed reliable computation from unreliable gates is possible with logarithmic redundancy, if gate error is below a threshold; Pippenger and others refined the bounds. Stochastic and approximate computing exploit tolerance to errors in applications like neural networks.
+
+\section{How far are we?}
+
+\begin{table}[H]
+  \centering\small
+  \begin{tabular}{p{5.6cm}p{5cm}}
+    \toprule
+    Quantity & Approximate value \\
+    \midrule
+    Landauer bound at 300 K & $3\times10^{-21}$ J \\
+    CMOS gate switching energy (leading edge) & $10^{-17}$--$10^{-16}$ J \\
+    8-bit MAC including local data movement & $\sim10^{-14}$--$10^{-13}$ J \\
+    Off-chip DRAM access per bit & $\sim10^{-12}$ J \\
+    Brain, per synaptic event (estimate) & $\sim10^{-15}$--$10^{-14}$ J \\
+    \bottomrule
+  \end{tabular}
+  \caption{Energy scales of computation.}
+\end{table}
+
+Logic switching is four to five orders of magnitude above Landauer's bound; system-level energy per useful operation is seven to nine orders above. Most of the waste is in charging wires and moving data, not in irreversibility. The near-term path to efficiency is therefore architectural (locality, 3D integration, near-memory computing, lower voltage swings, optical interconnect) rather than reversible. Reversibility becomes relevant only once data movement is tamed and voltages approach thermal limits.
+
+\begin{frontier}[Physics of computation]
+  Active topics: thermodynamic costs of specific architectures (circuits with fan-out, periodic machines); minimum energy for inference in neural networks; ``thermodynamic computing'' hardware that uses relaxation to equilibrium for sampling; superconducting and reversible logic revival; quantum thermodynamics of computation and the energy cost of quantum error correction (Fellous-Asiani et al., 2023); and fundamental limits on clocks and timekeeping as a resource.
+\end{frontier}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Erasing a bit costs at least $\kB T\ln2$; experiments confirm Landauer's principle.
+    \item Maxwell's demon is resolved by the erasure cost of its memory.
+    \item Reversible computation avoids erasure with time/space overhead; adiabatic and superconducting logic approach it physically.
+    \item Stochastic thermodynamics generalises these bounds to finite time and arbitrary distributions.
+    \item Quantum speed limits and information-density bounds are far from engineering relevance; data movement dominates today's energy.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Compute $\kB T\ln2$ at 300~K, 77~K and 4~K in joules and electron-volts.
+  \item A chip performs $10^{16}$ irreversible bit erasures per second. What is the Landauer minimum power at 350~K?
+  \item Implement a full adder with Toffoli gates and count ancilla bits.
+  \item Using Margolus--Levitin, estimate the maximum operations per second of a qubit with energy splitting $h\times5$~GHz.
+  \item $\star$ Derive the energy dissipated when charging a capacitor $C$ to $V$ through a resistor with a linear voltage ramp of duration $T\gg RC$, and compare with $\frac12CV^2$.
+\end{exercises}
+
+\section*{Notes}
+Landauer (1961); Bennett, ``The thermodynamics of computation---a review'' (1982); Lloyd (2000); Wolpert, ``The stochastic thermodynamics of computation'' (J.\ Phys.\ A, 2019); Seifert, ``Stochastic thermodynamics, fluctuation theorems and molecular machines'' (2012); Miller, ``Attojoule optoelectronics for low-energy information processing and communications'' (2017).

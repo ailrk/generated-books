@@ -1,0 +1,115 @@
+\chapter{Lower Bounds and Knowledge}
+\label{ch:lower}
+
+\epigraph{Common knowledge cannot be attained in practical distributed systems.}{Joseph Halpern and Yoram Moses, 1990}
+
+FLP is one impossibility result among many. This chapter collects the other foundational bounds: the coordinated attack problem and the theory of knowledge; the $f+1$ round lower bound for synchronous consensus; the $n > 3f$ bound for Byzantine agreement; the formal CAP theorem; and lower bounds on the latency of linearizable and consistent operations.
+
+\section{Coordinated attack and common knowledge}
+
+\begin{theorem}[Coordinated attack; Akkoyunlu et al.\ 1975, Gray 1978]
+  Two processes communicating over a channel that may lose any message cannot guarantee to agree on a joint action (both act, or neither) if they must act when no messages are lost and inputs indicate action.
+\end{theorem}
+
+\begin{proof}[Proof sketch]
+  Consider a protocol and an execution $\alpha$ with no losses in which both attack, using $k$ messages. Remove the last message: the sender's view is unchanged, so it still attacks; by agreement, the receiver must also attack in this new execution. Repeat, removing messages one by one, each time one of the two processes' views is unchanged. After removing all $k$ messages, both attack with no communication, though one of them may have had input ``don't attack'' in an indistinguishable execution. Contradiction.
+\end{proof}
+
+Halpern and Moses (1984, published 1990) explained this with \term{epistemic logic}. Let $K_p\varphi$ mean ``$p$ knows $\varphi$'' (true in all executions indistinguishable to $p$). $E\varphi$ (everyone knows) is $\bigwedge_p K_p\varphi$. \term{Common knowledge} $C\varphi$ is $E\varphi \land EE\varphi \land EEE\varphi \land \cdots$.
+
+\begin{theorem}[Halpern and Moses]
+  In a system where communication is not guaranteed, common knowledge of any fact not initially common knowledge can never be attained. Simultaneous coordinated action requires common knowledge.
+\end{theorem}
+
+Practical systems escape by weakening requirements: \emph{eventual} common knowledge, or \emph{probabilistic} agreement, or timestamped common knowledge given synchronised clocks. The knowledge-based perspective (Fagin, Halpern, Moses and Vardi, \emph{Reasoning About Knowledge}, 1995) yields optimal protocols: a process should act as soon as it knows enough, and the earliest such point can be characterised exactly. Dwork and Moses (1990) used it to give round-optimal ``early stopping'' synchronous consensus.
+
+\section{The $f+1$ round lower bound}
+
+\begin{theorem}[Fischer and Lynch 1982; Dolev and Strong 1983]
+  Any synchronous consensus protocol tolerating $f$ crash failures, with $n \ge f+2$, has an execution requiring at least $f+1$ rounds.
+\end{theorem}
+
+\begin{proof}[Proof sketch, following Aguilera and Toueg's simplified proof (1999)]
+  Suppose a protocol always decides within $f$ rounds. Consider executions in which at most one process crashes per round. Define a configuration after round $k$ to be bivalent (with respect to such executions) if both decisions are still possible. As in FLP, there's a bivalent initial configuration. Inductively, if the configuration after round $k-1 < f-1$ is bivalent, there's a bivalent configuration after round $k$: consider the failure-free extension and extensions where one process crashes during round $k$ having sent its messages to only some processes; these form a chain in which adjacent configurations differ in the state of one process, which can be crashed in the next round to make them indistinguishable to everyone else. So after round $f-1$ there's a bivalent configuration. In round $f$, a similar chain argument (crashing one process mid-round) produces two executions that some correct process can't distinguish but in which decisions differ. So round $f$ can't always conclude.
+\end{proof}
+
+\paragraph{Early stopping.} The bound is for the worst case. If only $t \le f$ processes actually crash, consensus can be reached in $\min(t+2, f+1)$ rounds, and this is optimal (Dolev, Reischuk and Strong, 1990).
+
+\section{Byzantine bounds}
+
+\begin{theorem}[Pease, Shostak, Lamport 1980; Fischer, Lynch, Merritt 1986]
+  Without authentication, Byzantine agreement among $n$ processes tolerating $f$ faults is impossible if $n \le 3f$. Moreover, the communication graph must be $(2f+1)$-connected.
+\end{theorem}
+
+\begin{proof}[Proof sketch: the hexagon argument]
+  Suppose a protocol solves the problem for three processes $A, B, C$ with $f=1$. Build a ring of six processes $A, B, C, A', B', C'$ (with $C'$ adjacent to $A$), each running the code of its namesake and connected so that each has neighbours of the types it expects. Give $A, B, C$ input 0 and $A', B', C'$ input 1. The ring is not a legal execution of the three-process system, but every adjacent pair has exactly the views it would have in \emph{some} legal three-process execution in which the third process is Byzantine and simulates the rest of the ring towards them. The ring is deterministic, so each process has a definite decision.
+  \begin{itemize}[leftmargin=1.2em]
+    \item Pair $(B, C)$: both correct with input 0 in the corresponding execution, so by validity both decide 0. In particular $C$ decides 0.
+    \item Pair $(A', B')$: both correct with input 1, so both decide 1. In particular $A'$ decides 1.
+    \item Pair $(C, A')$: in the corresponding execution both are correct (with the Byzantine process playing $B$), so by agreement they decide the same value.
+  \end{itemize}
+  But $C$ decides 0 and $A'$ decides 1. Contradiction. The general case $n \le 3f$ reduces to $n=3$ by letting each of $A, B, C$ simulate a group of at most $f$ processes.
+\end{proof}
+
+\begin{theorem}[Dolev--Strong 1983]
+  With digital signatures, synchronous Byzantine broadcast is solvable for any $f < n$ in $f+1$ rounds, and $f+1$ rounds are necessary.
+\end{theorem}
+
+\begin{theorem}[Dolev and Reischuk 1985]
+  Any deterministic Byzantine agreement protocol has executions in which correct processes send $\Omega(nf)$ messages, even with signatures, and $\Omega(n + f^2)$ signatures.
+\end{theorem}
+
+This lower bound on communication motivated decades of work to reduce it in practice: randomisation and committee sampling (Algorand, 2017) circumvent it with high probability; HotStuff achieves linear communication \emph{per view} after GST, with the quadratic bound reappearing only through a sequence of failed views.
+
+In partial synchrony, $n \ge 3f+1$ is necessary even with signatures (Dwork, Lynch, Stockmeyer, 1988). The intuition: you can wait only for $n - f$ replies, of which up to $f$ may be from faulty processes, and two such sets must intersect in a correct process.
+
+\section{CAP, formally}
+
+\begin{theorem}[Gilbert and Lynch 2002]
+  In an asynchronous network, it is impossible to implement a read/write register that guarantees (1) atomic (linearizable) consistency and (2) availability: every request received by a non-failing node results in a response, in all fair executions, including those in which arbitrarily many messages are lost.
+\end{theorem}
+\begin{proof}
+  Partition the nodes into non-empty $G_1, G_2$ and lose all messages between them. A write of a new value to a node in $G_1$ must complete (availability); a subsequent read at a node in $G_2$ must complete and can't depend on the write (no messages crossed). So it returns the old value, violating linearizability.
+\end{proof}
+
+Gilbert and Lynch also showed that in a partially synchronous model, one can achieve linearizability always and availability when no messages are lost, and they discussed the ``$t$-connected consistency'' middle ground. Subsequent work refined CAP considerably:
+\begin{itemize}
+  \item \textbf{Mahajan, Alvisi and Dahlin (2011)}: no consistency model stronger than \emph{real-time causal} consistency can be both available and convergent under partitions, in a precise sense.
+  \item \textbf{Attiya, Ellen and Morrison (2015--2017)}: lower bounds on the metadata size of available causally consistent stores.
+  \item \textbf{The SNOW theorem} (Lu et al., OSDI 2016): read-only transactions can't simultaneously be Strictly serializable, Non-blocking, One-response (one round), and support concurrent Writes. At most three.
+\end{itemize}
+
+\section{Latency lower bounds}
+
+\begin{theorem}[Lipton and Sandberg 1988; Attiya and Welch 1994]
+  In a system where message delay varies in $[d-u, d]$, for any implementation of a sequentially consistent read/write register, the sum of the worst-case times of a read and a write is at least $d$. For linearizable registers, a write takes at least $u/2$ and a read at least $u/4$ in worst case (for suitable assumptions on clock synchronisation).
+\end{theorem}
+
+The proof technique is \term{shifting}: changing the real time of events at one process while adjusting message delays so that every process's view, including clock readings, is unchanged. If two operations were both faster than the bound, a shifted execution would reorder them in real time while preserving their results, violating the consistency condition.
+
+\begin{keyidea}[Consistency costs latency]
+  For sequential consistency, either reads or writes must wait a full message delay. You can make one fast, but not both. This is the theoretical root of PACELC's ``else latency or consistency,'' and explains designs like ``fast local reads, slow writes'' (leases) and ``fast writes, slow reads'' (quorum reads).
+\end{keyidea}
+
+\section{Space and metadata lower bounds}
+
+Lower bounds on \emph{space} are equally informative. Charron-Bost (1991) proved that vector clocks of size $n$ are necessary to characterise causality exactly in some executions with $n$ processes. Fich, Herlihy and Shavit (1998) showed that randomised wait-free consensus in shared memory needs $\Omega(\sqrt{n})$ registers, later improved to a tight $n-1$ by Leqi Zhu (2016) for obstruction-free consensus.
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Coordinated attack over lossy links is impossible; common knowledge is unattainable without guaranteed communication.
+    \item Synchronous crash-tolerant consensus needs $f+1$ rounds in the worst case; early stopping achieves $\min(t+2,f+1)$.
+    \item Unauthenticated Byzantine agreement requires $n > 3f$ and $(2f+1)$-connectivity; signatures help synchronously; $\Omega(nf)$ messages are necessary deterministically.
+    \item CAP is a simple partition argument; refinements identify causal consistency as the strongest available model and bound transaction properties (SNOW).
+    \item Shifting arguments give latency lower bounds: sequential consistency requires read time + write time $\ge d$.
+  \end{itemize}
+\end{summarybox}
+
+\section*{Research directions}
+Tight communication bounds for Byzantine agreement under adaptive adversaries and partial synchrony; lower bounds for consistency in the presence of real-world clock synchronisation (e.g.\ how good must clocks be to cut coordination); metadata lower bounds for causal consistency with partial replication.
+
+\begin{exercises}
+  \item Formalise the coordinated attack proof as an induction on the number of messages delivered.
+  \item Prove that with $n = 3$ and $f = 1$, Byzantine agreement is impossible without signatures, completing the hexagon argument carefully: identify each of the six pairs and the legal three-process execution each corresponds to.
+  \item The Lipton--Sandberg bound (read time $+$ write time $\ge d$) holds even when message delays are exactly $d$ and clocks are perfectly synchronised. Explain why, and give a sequentially consistent register algorithm for this setting in which reads take zero time and writes take $d$. Then give one with the roles reversed.
+\end{exercises}

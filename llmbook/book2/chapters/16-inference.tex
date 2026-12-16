@@ -1,0 +1,105 @@
+\chapter{Inference: Generating Text Efficiently}
+\label{ch:inference}
+
+\epigraph{Premature optimisation is the root of all evil.}{Donald Knuth (who also noted that the other 3\% matters a great deal)}
+
+Training happens once; inference happens billions of times a day. The cost and speed of inference decide which products are viable, so an enormous amount of engineering goes into it. This chapter covers how tokens are chosen, why generation is limited by memory, and the main techniques that make it fast and cheap.
+
+\section{Decoding strategies}
+
+At each step the model outputs a distribution over the vocabulary. A \term{decoding strategy} decides which token to emit.
+
+\begin{description}[leftmargin=1.2em]
+  \item[Greedy] Always pick the most probable token. Deterministic and good for short factual answers, but prone to repetition in long text.
+  \item[Temperature sampling] Divide logits by $\tau$ before softmax and sample (\cref{ch:prob}). Lower $\tau$ is safer and more focused; higher $\tau$ is more varied.
+  \item[Top-$k$] Sample only among the $k$ most probable tokens.
+  \item[Top-$p$ (nucleus)] Sample from the smallest set of tokens whose total probability exceeds $p$. This adapts to the situation: when the model is confident the set is tiny; when many continuations are reasonable it's large.
+  \item[Min-$p$] Keep only tokens whose probability is at least some fraction of the top token's.
+  \item[Beam search] Keep the several best partial sequences at each step. Common in translation, rarely used for chat because it favours bland text.
+\end{description}
+
+\paragraph{Constrained decoding.} When output must follow a format, such as valid JSON matching a schema, the decoder can mask out any token that would break the format at each step. This \term{structured output} guarantees well-formed results and is widely used when models feed other software.
+
+\section{Two phases: prefill and decode}
+
+Serving a request has two very different phases.
+
+\paragraph{Prefill.} The whole prompt is processed in one parallel pass, computing keys and values for every prompt token. This is compute-heavy but efficient, since GPUs love large matrix multiplications. It determines the \term{time to first token}.
+
+\paragraph{Decode.} Tokens are then generated one at a time. Each step processes just one new token per request, but must read \emph{all} the model's weights and the whole KV cache from memory. This phase is limited by memory bandwidth, not arithmetic.
+
+\begin{worked}[The memory-bandwidth ceiling]
+  A 70B model in 16-bit precision is 140\,GB. A GPU with 3.35\,TB/s of memory bandwidth needs at least $140/3350\approx 42$\,ms to read the weights once, so a single request can't exceed about 24 tokens per second on one such GPU, however fast its arithmetic. (Splitting the model across 8 GPUs raises the ceiling to roughly 190 tokens/s, minus communication overheads.)
+\end{worked}
+
+\section{Batching}
+
+The fix for the memory ceiling is to serve many requests at once. Reading the weights once can serve every request in the batch, so throughput rises almost linearly with batch size until the arithmetic finally becomes the bottleneck. \term{Continuous batching} adds and removes requests from the running batch at every step, rather than waiting for a whole batch to finish, which greatly improves utilisation.
+
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}
+    \begin{semilogxaxis}[width=8.5cm, height=4.6cm, xmin=1, xmax=1024, ymin=0, ymax=125, axis lines=left,
+      xlabel={batch size}, ylabel={throughput (\% of peak)}, label style={font=\small}, tick label style={font=\scriptsize},
+      xtick={1,4,16,64,256,1024}, xticklabels={1,4,16,64,256,1024}]
+      \addplot[thick, accent, domain=1:1024, samples=60] {100*min(1, x/300)};
+      \addplot[dashed, ink!40] coordinates {(300,0) (300,100)};
+      \node[font=\scriptsize, anchor=west] at (axis cs:2,60) {memory-bound: free throughput};
+      \node[font=\scriptsize, anchor=south] at (axis cs:300,100) {compute-bound};
+    \end{semilogxaxis}
+  \end{tikzpicture}
+  \caption{Decoding throughput rises almost linearly with batch size until the hardware becomes compute-bound (schematic; the knee depends on the device).}
+\end{figure}
+\begin{intuition}[A bus, not a taxi]
+  Generating text for one user is like sending an empty bus across town to carry one passenger: the fuel (memory bandwidth) is spent regardless. Batching fills the bus. That's why serving AI at scale is dramatically cheaper per token than running it for one person, and why providers' prices depend so much on how full they can keep their hardware.
+\end{intuition}
+
+\section{Managing the KV cache}
+
+The KV cache grows with every token of every conversation (\cref{ch:variants}). With large batches and long contexts it, rather than the weights, often fills GPU memory. Techniques include:
+\begin{itemize}
+  \item \textbf{Paged attention} (as in the vLLM system): store the cache in fixed-size blocks, like an operating system's virtual memory, avoiding wasted space.
+  \item \textbf{Prefix caching}: many requests share the same beginning, such as a long system prompt or a document. Its KV cache can be computed once and reused, which is why providers offer discounted prices for ``cached'' input tokens.
+  \item \textbf{Cache compression}: quantising the cache, or evicting less useful entries.
+\end{itemize}
+
+\section{Quantisation}
+
+\term{Quantisation} stores weights (and sometimes activations and the KV cache) in fewer bits: 8, 4, or even fewer instead of 16. Each halving roughly halves memory and memory traffic, and therefore speeds up decoding.
+
+The basic recipe maps each block of weights to a small set of levels: store a scale factor per block, and round each weight to the nearest level. Naïve rounding hurts quality, especially because a few ``outlier'' dimensions carry unusually large values. Methods such as GPTQ and AWQ choose roundings that minimise the error in each layer's \emph{outputs} rather than in the weights themselves. In practice, 8-bit is nearly lossless, and 4-bit is usually acceptable for many uses. Newer hardware supports low-precision formats natively, and some models are trained to be robust to quantisation from the start.
+
+\section{Speculative decoding}
+
+Decoding is slow because tokens are produced one at a time. \term{Speculative decoding} gets several tokens per step:
+\begin{enumerate}
+  \item A small, fast \emph{draft} model proposes the next few tokens.
+  \item The large model checks all of them in a single parallel pass (cheap, like prefill).
+  \item Tokens are accepted until the first one the large model disagrees with, which is resampled.
+\end{enumerate}
+With a careful acceptance rule, the output distribution is \emph{exactly} the large model's: no quality is lost. When the draft model guesses well, as on predictable text like code boilerplate, two to three times speed-ups are common. Variants use extra prediction heads on the main model instead of a separate draft model.
+
+\section{Distillation and smaller models}
+
+The most effective way to make inference cheap is often a smaller model. \term{Knowledge distillation} trains a small ``student'' to imitate a large ``teacher,'' either on the teacher's outputs or on its full probability distributions, which carry richer information than single correct answers. Many fast, cheap models offered by providers are distilled from their larger siblings.
+
+\section{The economics in one picture}
+
+The cost of serving a token depends on hardware cost per hour divided by tokens produced per hour (Book~IV covers the business side). Every technique in this chapter raises the denominator: batching, caching, quantisation, MoE, speculative decoding, distillation. Together with better hardware, they're why the price of a given level of capability has fallen roughly tenfold per year.
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Decoding strategies (greedy, temperature, top-$p$, constrained) shape output quality and format.
+    \item Prefill is compute-bound; decode is memory-bandwidth-bound.
+    \item Batching shares weight reads across requests; continuous batching keeps GPUs busy.
+    \item Paged and prefix-cached KV storage, quantisation and speculative decoding cut cost and latency.
+    \item Distilled smaller models are often the biggest saving of all.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item A 4-bit quantised 70B model on the GPU from the worked example: what is its single-request token-rate ceiling?
+  \item Why does prefix caching make long system prompts cheaper for providers?
+  \item In speculative decoding, if each draft token is accepted with probability 0.8 independently and the draft proposes 4 tokens, what's the expected number of tokens accepted before the first rejection?
+\end{exercises}

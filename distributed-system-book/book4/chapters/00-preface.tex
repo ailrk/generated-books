@@ -1,0 +1,29 @@
+\chapter{Preface}
+
+The first three books in this series are about how distributed systems work: how unreliable machines connected by unreliable networks can be made to behave like one reliable computer. This book is about what happened when that idea succeeded. A handful of companies built distributed systems so large and so reliable that much of the world's economy now runs on them. Governments, banks, hospitals, airlines and start-ups rent computing from the same few providers, through the same few cables, in the same few clusters of buildings. That arrangement is efficient, and it is also a new kind of systemic risk, a new kind of market power, and a new subject of geopolitics.
+
+You don't need to have read the other books. It helps to know the central idea from Book~I: a distributed system gets its reliability from redundancy, by keeping copies of data and work on many machines that fail independently. Much of this book is about the ways in which, at the scale of the whole economy, failures are \emph{not} independent: when the same provider, the same software update, the same region or the same undersea cable sits underneath thousands of supposedly separate systems.
+
+\section*{A warning about numbers}
+
+This is the part of the series that ages fastest. Market shares, revenues and capital spending change quarter by quarter, and the AI investment boom of 2024--2026 has made recent figures especially volatile. Throughout the book:
+
+\begin{itemize}
+  \item Figures are given \emph{as reported} at the time of writing (December 2026), with the date or quarter where it matters.
+  \item Where sources disagree, or where definitions changed (analysts have redefined ``cloud infrastructure'' to include AI services, for example), I say so.
+  \item The \emph{structure} of the industry (who depends on whom, where the bottlenecks are, what drives costs, where risk concentrates) is emphasised over any single number, because structure changes far more slowly.
+\end{itemize}
+
+A list of the main sources for recent figures is at the end of the book. Treat any specific number as a starting point for checking, not a final word.
+
+\section*{How this book is organised}
+
+\begin{description}[leftmargin=1.2em, style=nextline]
+  \item[Part I: The Shape of the Industry] The layers of the stack from fibre to software, and how big the whole thing has become.
+  \item[Part II: Physical Infrastructure] Data centres and the electricity they consume; the cables, exchanges and content networks that connect them; and the hardware supply chain.
+  \item[Part III: The Players] The hyperscale clouds and their challengers; China and the rest of the world; and the open-source projects and companies that supply much of the software.
+  \item[Part IV: Money and Work] How cloud pricing works and why customers complain about it; the capital boom behind AI infrastructure; and the people who build and run these systems.
+  \item[Part V: Society and Government] Outages as a societal risk; data sovereignty; regulation and competition policy; and some ways the next few years might go.
+\end{description}
+
+Book~IV of the companion series on large language models covers the AI industry itself: chips, frontier labs and AI geopolitics. This book overlaps with it where AI meets cloud infrastructure, but its subject is the shared computer that everything, AI included, now runs on.

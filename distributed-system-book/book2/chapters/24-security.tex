@@ -1,0 +1,74 @@
+\chapter{Security in Distributed Systems}
+\label{ch:security}
+
+\epigraph{The network is the attack surface.}{Common security saying}
+
+A single machine has a boundary: its own memory and disks. A distributed system's boundary is fuzzy, crossing networks, organisations and trust domains. Every message is a potential forgery, every service a potential entry point, every credential a potential skeleton key. This chapter surveys the security problems specific to distributed systems and the main tools for addressing them.
+
+\section{Threat models}
+
+Like system models (\cref{ch:models}), security reasoning starts with assumptions: who is the adversary, and what can they do? The classic \term{Dolev--Yao model} (1983) assumes an attacker who controls the network: they can read, drop, delay, replay, reorder and inject any message, but can't break cryptography. Inside a modern data centre this may seem paranoid, but attackers who compromise one machine often gain exactly this power over its neighbours' traffic. The default assumption today is that the internal network is hostile.
+
+\section{Securing channels}
+
+\term{Transport Layer Security} (TLS) provides confidentiality (encryption), integrity (tamper detection) and server authentication (via certificates) over a byte stream. \term{Mutual TLS} (mTLS) authenticates both sides, so a service knows which service is calling it. Service meshes (\cref{ch:services}) automate mTLS between all services, issuing short-lived certificates to each workload.
+
+The hard part is not the cryptography but \term{key management}: issuing, rotating, and revoking certificates and keys across thousands of machines. Certificate expiry is itself a notorious cause of outages, when a forgotten certificate somewhere in the system silently reaches its expiry date. The trend is towards automatic issuance of short-lived credentials (hours rather than years), so that rotation is routine and stolen credentials expire quickly.
+
+\section{Identity and authentication}
+
+Who is making this request? In distributed systems there are two kinds of principals.
+\begin{itemize}
+  \item \textbf{Human users} authenticate with passwords, hardware keys or single sign-on, then receive tokens (OAuth 2.0 access tokens, OpenID Connect identity tokens, often as signed JSON Web Tokens) that services can verify without calling a central server.
+  \item \textbf{Workloads} (services, jobs) need identities too. \term{SPIFFE} defines a standard workload identity (a URI like \texttt{spiffe://example.org/billing}) and a format for credentials that prove it; cloud providers attach identities to virtual machines and containers so that code never needs embedded long-term secrets.
+\end{itemize}
+
+\begin{history}[Kerberos]
+  Kerberos, developed at MIT's Project Athena in the 1980s and based on the Needham--Schroeder protocol (1978), solved distributed authentication for a campus network: a trusted Key Distribution Center issues time-limited tickets that let users prove their identity to services without sending passwords over the network. It remains the basis of authentication in Windows Active Directory. Kerberos depends on loosely synchronised clocks, since tickets expire, an early example of security relying on physical time.
+\end{history}
+
+\section{Authorisation}
+
+Once you know who is asking, may they do it? Distributed authorisation must be fast (checked on every request) and consistent (a revoked permission should stop working promptly).
+
+\begin{sloppypar}
+\paragraph{Zanzibar.} Google's global authorisation system (Pang et al., 2019) stores access-control relationships as tuples (``user:alice is \emph{editor} of doc:42''; ``group:eng\#member is \emph{viewer} of folder:7'') and evaluates permission checks by traversing these relationships. It serves millions of checks per second with low latency, using Spanner for storage. A subtle consistency problem it addresses is the \term{new enemy problem}: if Alice removes Bob from a document's access list and then adds secret content, Bob must not be able to see the new content because a stale replica of the access list still includes him. Zanzibar solves it with \term{zookies}, opaque consistency tokens encoding a Spanner timestamp: the content update records a zookie, and access checks for that content must be evaluated at a snapshot at least that fresh. Open-source systems inspired by Zanzibar (SpiceDB, OpenFGA) are now common.
+\end{sloppypar}
+
+\section{Zero trust}
+
+Traditional security relied on a perimeter: firewalls kept attackers out, and anything inside was trusted. After attacks attributed to Chinese state actors in 2009 (Operation Aurora) penetrated its network, Google built \term{BeyondCorp}, in which no request is trusted based on network location. Every request, from any network, is authenticated and authorised based on the identity of the user and the state of their device. This \term{zero trust} model is now standard guidance (for example, the US government's 2022 zero-trust strategy for federal agencies). In distributed-systems terms, it means assuming the Dolev--Yao adversary everywhere and authenticating every hop.
+
+\section{Secrets and supply chains}
+
+Distributed systems need secrets (database passwords, API keys, signing keys) available to many machines but never exposed. \term{Secret managers} such as HashiCorp Vault and cloud key-management services store secrets centrally, issue them on demand to authenticated workloads, audit access, and can generate short-lived \emph{dynamic} credentials for each requester. The root keys are often protected in \term{hardware security modules}.
+
+The software itself is distributed across organisations: a typical service depends on hundreds of open-source packages, built by CI systems and distributed through registries. \term{Supply-chain attacks} target this chain. The 2020 SolarWinds compromise inserted a backdoor into a network-management product's build process, reaching thousands of organisations, including US government agencies, through a signed update. The 2024 XZ Utils backdoor, planted over two years by a contributor who gained maintainer trust, was discovered by chance shortly before reaching major Linux distributions. Defences include reproducible builds, signed provenance (the SLSA framework and Sigstore), and minimising dependencies.
+
+\section{Availability attacks}
+
+Distributed systems are targets for \term{distributed denial of service} (DDoS) attacks, in which many compromised machines flood a service with traffic. Attacks have grown enormously: in 2023 Google, Cloudflare and AWS reported attacks exploiting an HTTP/2 flaw (``Rapid Reset'') peaking at hundreds of millions of requests per second, and volumetric attacks measured in terabits per second have become routine. Mitigation relies on the same distributed techniques as normal scaling: anycast to spread attack traffic over many sites, rate limiting, and filtering at the edge, so that large CDN and cloud providers have become the main line of defence for much of the internet.
+
+\section{Trusted hardware and confidential computing}
+
+What if you don't trust the operator of the machine your code runs on? \term{Trusted execution environments} (Intel SGX and TDX, AMD SEV-SNP, Arm CCA, and confidential GPUs) encrypt memory and let a remote party verify, through \term{remote attestation}, exactly what code is running inside a protected enclave. Cloud providers offer \term{confidential computing} services built on these. They shift trust from the operator to the chip vendor, and have suffered a series of side-channel attacks, but are increasingly used for sensitive data processing and, in research, to reduce the replica count required for Byzantine fault tolerance.
+
+\begin{keyidea}[Security is a distributed-systems problem]
+  Key rotation is a consistency problem; revocation is a cache-invalidation problem; authorisation checks are a latency and consistency trade-off; DDoS defence is a load-balancing problem. The tools of this book apply directly, and security mechanisms are themselves distributed systems that can fail.
+\end{keyidea}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Assume an attacker who controls the network (Dolev--Yao); encrypt and authenticate every hop with TLS or mTLS.
+    \item Identity for users (tokens, SSO) and workloads (SPIFFE, cloud identities); prefer short-lived credentials.
+    \item Zanzibar-style relationship-based authorisation handles scale and the new-enemy consistency problem.
+    \item Zero trust removes the trusted perimeter; secret managers and supply-chain integrity protect what the system runs.
+    \item DDoS defence uses distributed capacity; trusted hardware shifts trust from operators to chips.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Explain the new enemy problem with a concrete sequence of events, and why it's a consistency problem.
+  \item A service caches authorisation decisions for 10 minutes. What is the security consequence? How would you reduce the window without checking the central service on every request?
+  \item Why do short-lived certificates reduce the need for revocation lists?
+\end{exercises}

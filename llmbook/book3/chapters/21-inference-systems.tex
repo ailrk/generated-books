@@ -1,0 +1,138 @@
+\chapter{Inference Systems and Model Compression}
+\label{ch:infsys}
+
+\epigraph{It is not enough to be busy. The question is: what are we busy about?}{Henry David Thoreau}
+
+Serving a model to millions of users is a different problem from training it. This chapter builds the quantitative picture: the roofline model, why decode is memory-bound, how batching and caching change the economics, and the theory behind quantisation (including the second-order derivation behind GPTQ), pruning and distillation.
+
+\section{The roofline model}
+
+A computation has \term{arithmetic intensity} $I$ = FLOPs per byte moved from memory. A device with peak compute $P$ (FLOP/s) and memory bandwidth $B$ (bytes/s) achieves at most
+\begin{equation}
+  \text{throughput} \le \min(P,\ I\cdot B).
+\end{equation}
+The crossover $I^\star = P/B$ is the device's \emph{ridge point}. For a modern accelerator with $P\approx10^{15}$ (dense BF16) and $B\approx3\times10^{12}$, $I^\star\approx300$ FLOPs/byte. Below the ridge, a kernel is \emph{memory-bound}; above it, \emph{compute-bound}.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}
+    \begin{loglogaxis}[width=8.5cm, height=4.8cm, axis lines=left, xlabel={arithmetic intensity (FLOP/byte)}, ylabel={attainable FLOP/s},
+      xmin=1, xmax=1e4, ymin=1e12, ymax=3e15, label style={font=\small}, tick label style={font=\scriptsize}]
+      \addplot[thick, accent, domain=1:330, samples=20] {3e12*x};
+      \addplot[thick, accent, domain=330:1e4, samples=2] {1e15};
+      \draw[dashed, ink!40] (axis cs:330,1e12) -- (axis cs:330,1e15);
+      \node[font=\scriptsize\sffamily, anchor=west] at (axis cs:2,4e13) {decode, batch 1};
+      \fill[accent2] (axis cs:1,3e12) circle (2pt);
+      \fill[accent2] (axis cs:2000,1e15) circle (2pt);
+      \node[font=\scriptsize\sffamily, anchor=south] at (axis cs:2000,1.2e15) {prefill};
+    \end{loglogaxis}
+  \end{tikzpicture}
+  \caption{The roofline: memory-bound below the ridge point, compute-bound above.}
+\end{figure}
+
+\paragraph{Prefill versus decode.} A matrix multiplication of a $b\times d$ activation block by a $d\times d$ weight matrix in 16-bit does $2bd^2$ FLOPs and moves about $2d^2$ bytes of weights, so $I\approx b$. In prefill, $b$ is the number of prompt tokens (thousands): compute-bound. In decode with batch size $b$, $I\approx b$: with $b=1$, intensity is about 1 and the device runs at $\sim0.3\%$ of peak. Throughput rises almost linearly with batch size until $b\approx I^\star$.
+
+\section{Latency and throughput}
+
+Serving trades two goals: \emph{latency} (time to first token, and time per output token) and \emph{throughput} (tokens per second per device, which sets cost). Larger batches raise throughput but increase per-token latency once compute-bound, and the KV cache limits batch size by memory:
+\begin{equation}
+  b_{\max}\approx\frac{\text{device memory} - \text{weights}}{\text{KV bytes per token}\times\text{context length}} .
+\end{equation}
+Techniques that shrink the KV cache (GQA, MLA, KV quantisation; \cref{ch:efficient}) therefore directly increase achievable throughput.
+
+\paragraph{Serving techniques.} Continuous batching admits and retires requests every step; PagedAttention allocates the KV cache in fixed blocks to eliminate fragmentation (Kwon et al., 2023); prefix caching shares KV blocks among requests with common prefixes; \emph{disaggregated serving} runs prefill and decode on separate device pools so each can be batched and parallelised optimally; and \emph{chunked prefill} interleaves prompt processing with decoding to smooth latency.
+
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[b/.style={draw=ink!50, minimum width=0.55cm, minimum height=0.45cm, inner sep=0}]
+    \node[font=\scriptsize\sffamily, anchor=west] at (-0.3,2.0) {logical KV blocks per request};
+    \foreach \r/\n/\c in {0/3/accent!45, 1/2/accent2!40, 2/4/accent3!40} {
+      \node[font=\scriptsize, anchor=east] at (-0.1,1.4-\r*0.6) {req \r};
+      \foreach \k in {1,...,\n} \node[b, fill=\c] at (\k*0.6,1.4-\r*0.6) {\tiny\k};
+    }
+    \node[font=\scriptsize\sffamily, anchor=west] at (4.6,2.0) {physical GPU memory (fixed-size pages)};
+    \foreach \k/\c in {0/accent!45,1/accent3!40,2/white,3/accent2!40,4/accent!45,5/accent3!40,6/accent3!40,7/white,8/accent2!40,9/accent!45,10/white,11/accent3!40} {
+      \pgfmathsetmacro{\x}{4.8+mod(\k,6)*0.6}\pgfmathsetmacro{\y}{1.1-floor(\k/6)*0.6}
+      \node[b, fill=\c] at (\x,\y) {};
+    }
+    \draw[arr, ink!40] (2.7,0.8) -- (4.4,0.8) node[midway, above, font=\tiny]{block table};
+  \end{tikzpicture}
+  \caption{PagedAttention: each request's KV cache is a list of fixed-size blocks mapped to non-contiguous physical pages, like virtual memory, eliminating fragmentation and enabling shared prefixes.}
+\end{figure}
+\section{Quantisation basics}
+
+Uniform $b$-bit quantisation maps a real value $w$ to
+\begin{equation}
+  \hat w = s\cdot\mathrm{clamp}\big(\mathrm{round}(w/s) + z,\ 0,\ 2^b-1\big) - s z,
+\end{equation}
+with scale $s$ and zero-point $z$, chosen per tensor, per channel, or per block of (say) 32--128 weights. With rounding to the nearest level, the error is roughly uniform on $[-s/2, s/2]$ with variance $s^2/12$. The main difficulty is \term{outliers}: a few large values force a large scale, wasting resolution for everything else.
+
+\paragraph{Outliers in LLMs.} Dettmers et al. (2022) found that beyond about 6.7B parameters, a few feature dimensions in activations carry values up to 100 times larger than the rest, and these dimensions are crucial to performance. LLM.int8() handled them by keeping outlier dimensions in 16-bit. SmoothQuant (Xiao et al., 2022) migrates the difficulty from activations to weights with a per-channel rescaling $Y = (X\diag(\vect s)^{-1})(\diag(\vect s)W)$, which leaves the product unchanged. Rotation-based methods (QuaRot, SpinQuant) multiply by random or learned orthogonal matrices to spread outliers across all dimensions (\cref{ch:geometry}: random rotations make every coordinate look typical).
+
+\section{GPTQ: second-order weight quantisation}
+
+Quantising a layer should minimise the error in its \emph{outputs}, not its weights. For a linear layer with weights $\vect w$ (one output row) and calibration inputs $X$, minimise $\|\vect w^\top X - \hat{\vect w}^\top X\|^2$. The Hessian of this quadratic in $\vect w$ is $H = 2XX^\top$.
+
+\begin{derivation}[Optimal brain surgeon, applied to quantisation]
+  Suppose we quantise weight $q$, changing it by $\delta_q = \hat w_q - w_q$, and allow the other weights to adjust to compensate. Minimising the quadratic error $\frac12\Delta\vect w^\top H\Delta\vect w$ subject to $\vect e_q^\top\Delta\vect w = \delta_q$ gives (by a Lagrange multiplier)
+  \[
+    \Delta\vect w = \frac{\delta_q}{[H^{-1}]_{qq}}H^{-1}\vect e_q,\qquad \text{error increase} = \frac{\delta_q^2}{2[H^{-1}]_{qq}} .
+  \]
+  This is the Optimal Brain Surgeon update (Hassibi and Stork, 1993). GPTQ (Frantar et al., 2022) quantises weights one column at a time in a fixed order, applying this compensating update to the not-yet-quantised weights, with efficient Cholesky-based updates of $H^{-1}$ and lazy batched updates for speed.
+\end{derivation}
+
+GPTQ quantises 175B-parameter models to 3--4 bits in a few GPU-hours with small accuracy loss. AWQ (Lin et al., 2023) takes a different route: protect the roughly 1\% of weight channels that multiply large activations by scaling them up before quantisation (and the activations down), reducing their relative error.
+
+\paragraph{Quantisation-aware training} simulates quantisation during training (with straight-through gradient estimators) so the model learns to tolerate it. Models trained natively at low precision, or with QAT at the end of training, quantise much better than post-hoc.
+
+\section{Pruning and sparsity}
+
+Removing weights reduces memory and, with suitable hardware support, compute.
+\begin{itemize}
+  \item \textbf{Unstructured pruning}: zero individual weights. SparseGPT (Frantar and Alistarh, 2023) prunes large models to 50--60\% sparsity in one shot with OBS-style updates, but irregular sparsity is hard to accelerate.
+  \item \textbf{Semi-structured (2:4)} sparsity, where 2 of every 4 consecutive weights are zero, has hardware support on recent GPUs.
+  \item \textbf{Structured pruning}: remove whole heads, neurons or layers, then continue training to recover (Minitron, Sheared LLaMA). This produces genuinely smaller dense models.
+\end{itemize}
+
+\section{Knowledge distillation}
+
+A student $q_\theta$ learns from a teacher $p$ by minimising a divergence between their next-token distributions on some data:
+\begin{itemize}
+  \item \textbf{Forward KL} $\KL{p}{q_\theta}$ on teacher-forced data (Hinton et al., 2015, ``soft targets''): mass-covering; the student spreads probability over everything the teacher considers plausible, which for a small student can mean over-smoothing.
+  \item \textbf{Reverse KL} $\KL{q_\theta}{p}$ on student-generated data (on-policy distillation; MiniLLM, GKD): mode-seeking; the student focuses on what it can do well, which often works better for generation.
+  \item \textbf{Sequence-level distillation}: train on teacher-generated outputs with ordinary cross-entropy, the cheapest option and the one used to distil reasoning traces (\cref{ch:reasoningrl}).
+\end{itemize}
+Full soft targets carry far more information per example than one-hot labels (the ``dark knowledge'' of which wrong answers are nearly right), which is why distillation is so data-efficient.
+
+\begin{keyidea}
+  Inference economics is set by the roofline: decode is memory-bound, so throughput comes from batching, and batch size is capped by KV-cache memory. Compression attacks the bytes: quantisation (made accurate by second-order compensation and outlier handling), pruning, KV compression, and distillation into smaller models.
+\end{keyidea}
+
+\section{Research frontier}
+
+\begin{itemize}
+  \item Reliable 4-bit (and lower) quantisation of weights, activations and KV caches for frontier models, including reasoning models with long outputs.
+  \item Inference scheduling for agentic workloads with long, branching, tool-interleaved sessions.
+  \item On-policy distillation at scale, and whether distillation can exceed the teacher.
+\end{itemize}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Roofline: attainable FLOP/s $=\min(P, IB)$; decode at batch 1 has $I\approx1$.
+    \item Batching raises throughput; KV memory caps batch size; paging, prefix caching and disaggregation help.
+    \item Quantisation error is dominated by outliers; SmoothQuant and rotations spread them.
+    \item GPTQ uses OBS second-order compensation; AWQ protects salient channels; QAT tolerates low precision.
+    \item Pruning (unstructured, 2:4, structured) and distillation (forward/reverse KL, sequence-level) shrink models.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Compute the ridge point for a device with 2\,PFLOP/s and 8\,TB/s. What decode batch size is needed to become compute-bound?
+  \item Derive the OBS update by minimising $\frac12\Delta\vect w^\top H\Delta\vect w$ subject to $\vect e_q^\top\Delta\vect w = \delta_q$.
+  \item Show that SmoothQuant's rescaling leaves $XW$ unchanged, and explain how the choice of $\vect s$ balances activation and weight ranges.
+  \item $\star$ For a 4-bit uniform quantiser on $[-1,1]$ with 16 levels, compute the error variance. How does it change at 8 bits?
+\end{exercises}
+
+\section*{Notes and references}
+Williams, Waterman and Patterson, ``Roofline'' (2009); Pope et al., ``Efficiently Scaling Transformer Inference'' (2022); Kwon et al., ``PagedAttention'' (2023); Zhong et al., ``DistServe'' (2024); Dettmers et al., ``LLM.int8()'' (2022); Xiao et al., ``SmoothQuant'' (2022); Frantar et al., ``GPTQ'' (2022); Lin et al., ``AWQ'' (2023); Ashkboos et al., ``QuaRot'' (2024); Frantar and Alistarh, ``SparseGPT'' (2023); Hassibi and Stork (1993); Hinton, Vinyals and Dean, ``Distilling the Knowledge in a Neural Network'' (2015); Gu et al., ``MiniLLM'' (2023); Agarwal et al., ``On-Policy Distillation'' (GKD, 2023).

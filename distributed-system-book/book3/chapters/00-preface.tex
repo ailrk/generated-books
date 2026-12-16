@@ -1,0 +1,23 @@
+\chapter{Preface}
+
+Books~I and~II of this series built an understanding of distributed systems from intuition to working mechanism. This book is for readers who want to go further: to read and eventually write research papers in distributed computing, whether on the theory side (algorithms, impossibility, formal models) or the systems side (building, measuring and verifying real systems).
+
+The level is roughly that of a first-year PhD student starting work in the field, or an experienced engineer who wants to understand why the protocols they use are correct, and what is and isn't known. We state definitions precisely, prove the central theorems (sometimes in full, often as detailed sketches with the key steps intact), and, for each topic, describe the main research threads and what remains open.
+
+\section*{What you should already know}
+
+\begin{itemize}
+  \item The material of Book~II, or an equivalent course: consensus, Paxos and Raft, consistency models, transactions, replication.
+  \item Mathematical maturity: comfort with proofs by induction and contradiction, partial orders, basic probability, and asymptotic notation.
+  \item Some systems experience: having built or operated something distributed helps you see why the theory matters.
+\end{itemize}
+
+\section*{How this book differs}
+
+Each chapter has the familiar boxes. There are more \emph{definitions}, \emph{theorems} and \emph{proofs}, typeset as such. Exercises are harder and some are open-ended research questions. Each chapter ends with a short \emph{research directions} section pointing to live questions, and the annotated bibliography at the end is organised to help you find a way into each area.
+
+Two cultures run through the field, and this book tries to serve both. The \emph{theory} community (PODC, DISC, the \emph{Journal of the ACM}, \emph{Distributed Computing}) asks what can be computed under which assumptions, at what cost. The \emph{systems} community (SOSP, OSDI, NSDI, EuroSys, USENIX ATC, and the database conferences SIGMOD and VLDB) builds and measures real systems. The best work often crosses between them: Paxos, Raft, CRDTs, Spanner and HotStuff all came from people who cared about both rigour and practice.
+
+\section*{A word on dates}
+
+The theorems are timeless. The research directions describe the state of the field as of late 2026; some of the open problems will doubtless be closed by the time you read this, which is as it should be.

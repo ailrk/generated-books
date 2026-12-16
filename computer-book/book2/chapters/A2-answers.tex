@@ -1,0 +1,100 @@
+\chapter{Answers to Selected Exercises}
+\label{app:answers}
+
+\section*{Chapter 1}
+\textbf{1.2} A $4096\times4096$ matrix has about $1.68\times10^7$ entries. (a) Reading each 32-bit entry from DRAM at 640~pJ costs about 10.7~mJ; the $1.68\times10^7$ multiplies at 3.7~pJ cost about 62~$\mu$J. Arithmetic is about 0.6\% of the energy. (b) From SRAM at 5~pJ, reads cost about 84~$\mu$J, and arithmetic is about 43\%.
+
+\textbf{1.4} $120\times8760\times0.08\approx\$84{,}000$ per year per rack. A 1~GW campus: $10^6\times8760\times0.08\approx\$700$ million per year.
+
+\section*{Chapter 2}
+\textbf{2.1} ENIAC: $5000/150{,}000\approx0.033$ operations per joule. Phone: $10^{12}/5=2\times10^{11}$. Ratio about $6\times10^{12}$.
+
+\textbf{2.5} Fourteen orders of magnitude in 78 years: $10^{14/78}\approx1.51$, so costs fell about 34\% per year, or halved roughly every 1.7 years, slightly faster than a two-year Moore's-law doubling, because clock speed and architecture also improved.
+
+\section*{Chapter 3}
+\textbf{3.2} Track the value mod 4. Since $10\equiv2 \pmod 4$, the new remainder is $(2r+d)\bmod 4$. Four states suffice. Equivalently only the last two digits matter because $100\equiv0\pmod4$.
+
+\textbf{3.3} Take $s=0^p10^p$. Pumping $y$ (within the first $p$ zeros) changes the number of leading zeros, breaking the palindrome.
+
+\section*{Chapter 4}
+\textbf{4.4} (a) Decidable: check reachability of an accepting state. (b) Undecidable by Rice's theorem. (c) Decidable: it's a syntactic property.
+
+\textbf{4.6} If $BB$ were computable, to decide whether an $n$-state machine halts on blank tape, run it for $BB(n)$ steps; if it hasn't halted, it never will. This decides a version of the halting problem, contradiction.
+
+\section*{Chapter 5}
+\textbf{5.5} In a year ($3.15\times10^7$~s) at $10^9$/s you can try about $3\times10^{16}\approx2^{55}$ assignments, so $n\approx55$. A $1000\times$ faster computer adds only about 10 variables.
+
+\textbf{5.6} Ask the decision oracle whether $\phi$ with $x_1=1$ is satisfiable; fix $x_1$ accordingly; repeat for each variable. $n$ calls.
+
+\section*{Chapter 6}
+\textbf{6.1} $T(n)=4T(n/2)+n$: $\log_2 4 = 2 > 1$, so $\Theta(n^2)$. $T(n)=T(n/2)+1$: $\Theta(\log n)$.
+
+\textbf{6.2} The edit distance between ``sunday'' and ``saturday'' is 3.
+
+\section*{Chapter 7}
+\textbf{7.1} Fair die: $\log_2 6\approx2.585$ bits. Loaded die: $-0.5\log_2 0.5 - 5\times0.1\log_2 0.1 \approx 0.5+1.661=2.161$ bits.
+
+\textbf{7.3} $C=1-H(0.01)\approx1-0.081=0.919$. Hamming's rate 0.571 is far below capacity.
+
+\textbf{7.4} There are $2^n$ files of length $n$ but only $2^n-1$ shorter files, so at least one file can't be shortened.
+
+\section*{Chapter 8}
+\textbf{8.1} $37 = 00100101$; flip and add 1: $11011011$. Adding $50=00110010$ gives $00001101 = 13$ (discarding the carry). Correct.
+
+\textbf{8.4} 70 billion parameters: FP32 280~GB, BF16 140~GB, FP8 70~GB, 4-bit 35~GB (plus scale factors).
+
+\section*{Chapter 9}
+\textbf{9.1} XOR needs four NAND gates: $t=\mathrm{NAND}(a,b)$, output
+$=\mathrm{NAND}(\mathrm{NAND}(a,t),\mathrm{NAND}(b,t))$.
+
+\textbf{9.4} $40+220+30+10=300$~ps, so 3.33~GHz.
+
+\textbf{9.5} $(0.8)^2=0.64$, a 36\% reduction.
+
+\section*{Chapter 10}
+\textbf{10.2} Machine A: $10^9\times1.2/3\times10^9 = 0.4$~s. Machine B: $1.3\times10^9\times0.8/2.5\times10^9=0.416$~s. A is slightly faster.
+
+\section*{Chapter 11}
+\textbf{11.1} Pipelined cycle time $1+0.1=1.1$~ns versus 5~ns: speedup about 4.5.
+
+\textbf{11.4} Per 100 instructions: $20\times0.01\times25=5$ lost cycles; 30 cycles versus ideal 25, a 20\% slowdown.
+
+\section*{Chapter 12}
+\textbf{12.1} $32\text{KB}/64 = 512$ lines, $/8 = 64$ sets. Offset 6 bits, index 6 bits, tag 36 bits.
+
+\textbf{12.3} $8\times10^{12}/1.4\times10^{11}\approx57$ tokens per second at batch 1. Batching reuses each weight read for many users, multiplying throughput until compute-bound.
+
+\section*{Chapter 13}
+\textbf{13.2} $\Delta\Vth=120$~mV; at 70~mV/decade that's $10^{120/70}\approx52\times$ more off-current.
+
+\textbf{13.4} $10^{11}\times10^{-9}\times0.75=75$~W.
+
+\section*{Chapter 14}
+\textbf{14.1} ArF immersion: $0.28\times193/1.35\approx40$~nm. EUV: $0.35\times13.5/0.33\approx14$~nm; high-NA: $\approx8.6$~nm.
+
+\textbf{14.3} \$4 billion per year over 1.2 million wafers: about \$3{,}300 per wafer.
+
+\section*{Chapter 17}
+\textbf{17.1} $s=0.02$: $S(64)=1/(0.02+0.98/64)\approx28.3$; $S(4096)\approx49.4$; limit 50.
+
+\section*{Chapter 18}
+\textbf{18.1} SAXPY does 2 flops per 12 bytes (read $x$, $y$, write $y$): intensity $\approx0.17$; at 3~TB/s, about 0.5~TFLOP/s.
+
+\section*{Chapter 20}
+\textbf{20.1} 65~MW total; about 569~GWh per year.
+
+\textbf{20.3} Cluster failure rate $100{,}000/50{,}000=2$ per hour: a failure every 30 minutes.
+
+\section*{Chapter 21}
+\textbf{21.1} Utilisation $0.3+0.25+0.2=0.75$. Liu--Layland bound for 3 tasks: $3(2^{1/3}-1)\approx0.78$, so schedulable under RMS; also under EDF (below 1).
+
+\section*{Chapter 22}
+\textbf{22.3} About $\frac{\pi}{4}2^{64}\approx1.4\times10^{19}$ iterations, each a deep circuit; far beyond feasibility. AES-256 under Grover still has 128-bit security.
+
+\textbf{22.5} $7^x \bmod 15$: 7, 4, 13, 1, so $r=4$. $7^2=49$; $\gcd(48,15)=3$ and $\gcd(50,15)=5$.
+
+\section*{Chapter 23}
+\textbf{23.2} $\kB T\ln 2$ at 300~K $\approx 2.87\times10^{-21}$~J; at 4~K $\approx3.8\times10^{-23}$~J. 1~fJ is about $3.5\times10^5$ times the room-temperature bound.
+
+\section*{Chapter 24}
+\textbf{24.1} 5600~km at about 200{,}000~km/s gives 28~ms one way, 56~ms round trip, so every synchronous replicated write waits at least that long.

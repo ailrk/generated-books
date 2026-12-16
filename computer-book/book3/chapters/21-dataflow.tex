@@ -1,0 +1,86 @@
+\chapter{Dataflow, Spatial Computing and Accelerators}
+\label{ch:dataflow}
+
+\epigraph{The von Neumann bottleneck is not only a literal bottleneck for the data traffic of a problem, but, more importantly, an intellectual bottleneck.}{John Backus, 1978 Turing Award lecture}
+
+The von Neumann model sequences instructions through a central processor connected to a separate memory. Dataflow and spatial architectures instead let computation be triggered by data availability and laid out in space. Once regarded as a failed alternative, these ideas now underpin GPUs' tensor engines, systolic arrays, reconfigurable accelerators and wafer-scale engines. This chapter covers the history of dataflow, the theory of loop-nest dataflows for tensor computations, the taxonomy of accelerator dataflows, sparsity, and the co-design of algorithms and hardware for machine learning.
+
+\section{Dataflow machines}
+
+Jack Dennis (MIT, 1970s) proposed \emph{static dataflow}: a program is a graph of operators; an operator fires when tokens are present on all inputs. Arvind and Gostelow, and Gurd and Watson's Manchester Dataflow Machine (1980s), developed \emph{dynamic (tagged-token) dataflow}, allowing multiple loop iterations in flight by tagging tokens with context. Languages like Id and Val (single-assignment) supported them. Dataflow machines exposed massive parallelism but suffered from token-matching overhead, poor locality, and difficulty managing resources; Monsoon (Papadopoulos and Culler, 1990) and later hybrid designs tried to fix this. By the mid-1990s, the out-of-order superscalar processor had absorbed dataflow internally: Tomasulo's algorithm is restricted dataflow within an instruction window. Explicit dataflow ISAs returned in research (TRIPS, EDGE architecture, 2000s; WaveScalar) and in industry (Microsoft's E2 prototypes).
+
+\section{Systolic arrays and spatial computation}
+
+Kung and Leiserson's systolic arrays (1978) are spatial dataflow with regular, nearest-neighbour communication. Kung's ``Why systolic architectures?'' (1982) argued they match VLSI's constraints: local wires, replication, and high computation per memory access. They were adopted in signal processing and then, at scale, in TPUs. Spatial computing more broadly maps a computation's graph onto a 2D fabric of processing elements: FPGAs (fine-grained), coarse-grained reconfigurable arrays (CGRAs; ADRES, Plasticine 2017, commercialised in SambaNova), and many-core meshes (Cerebras, Tenstorrent's Tensix grid, Graphcore IPU).
+
+\section{Loop nests and dataflow taxonomy}
+
+A DNN layer is a loop nest. A convolution:
+\[
+  O[n][k][p][q] \mathrel{+}= I[n][c][p+r][q+s]\cdot W[k][c][r][s]
+\]
+over seven indices; a matrix multiplication over three. Mapping a loop nest onto an accelerator chooses: which loops are \emph{spatially} unrolled across PEs, the \emph{order} of temporal loops, and \emph{tiling} at each memory level. The choice determines which tensor stays put in each PE register (\emph{stationarity}) and hence reuse and data movement.
+
+\begin{itemize}
+  \item \textbf{Weight stationary} (TPU v1): weights held in PEs; inputs stream; partial sums move.
+  \item \textbf{Output stationary} (ShiDianNao): partial sums accumulate in place.
+  \item \textbf{Input stationary}.
+  \item \textbf{Row stationary} (Eyeriss, Chen, Emer, Sze, 2016): maximises overall reuse for convolutions across all three tensors.
+\end{itemize}
+
+Chen, Emer and Sze showed via energy modelling that data movement dominates, and that no single dataflow is best for all layer shapes. Frameworks (Timeloop/Accelergy; MAESTRO; Interstellar, Yang et al.\ 2020) search the mapping space, which can contain $10^{10}$+ points per layer, using analytical cost models. Theory: the mapping problem relates to the polyhedral model of compilation (Feautrier, 1991): loop nests with affine bounds and accesses represented as integer polyhedra, transformed by affine schedules found via ILP.
+
+\begin{worked}[Reuse in matrix multiplication]
+  For $C=AB$ with $M\times K$ and $K\times N$ matrices: each $A$ element is used $N$ times, each $B$ element $M$ times, each $C$ element accumulates $K$ products. A $P\times P$ weight-stationary array holding a $P\times P$ tile of $B$ reuses each $B$ value $M$ times (once per row of $A$ streaming through) and each $A$ value $P$ times (across the row of PEs). Per tile, data movement is $\Oh(MP+P^2+MP)$ for $\Oh(MP^2)$ MACs, so intensity grows with $P$, bounded by array size and buffer capacity, the hardware embodiment of the Hong--Kung bound.
+\end{worked}
+
+\section{Sparsity}
+
+Many tensors are sparse (pruned weights, ReLU activations, graph adjacency, MoE routing). Exploiting sparsity saves compute and storage but introduces irregularity:
+\begin{itemize}
+  \item \textbf{Compressed formats}: CSR/CSC, COO, blocked, bitmap; the TACO compiler (Kjolstad et al., 2017) and sparse tensor algebra theory generate code for arbitrary format combinations.
+  \item \textbf{Structured sparsity}: Nvidia's 2:4 sparsity (Ampere, 2020) requires two of every four weights to be zero, enabling 2$\times$ throughput with simple hardware.
+  \item \textbf{Sparse accelerators}: EIE (Han et al., 2016), SCNN, ExTensor (inner/outer/Gustavson's product dataflows with hierarchical intersection; Hegde et al., 2019), SIGMA; graph accelerators (Graphicionado).
+  \item Load imbalance and intersection overheads often erode gains below about 90\% sparsity unless structure is imposed.
+\end{itemize}
+
+\section{Precision and number formats}
+
+Accelerator efficiency depends heavily on number representation (Book II, Chapter 8): multiplier area scales roughly quadratically in mantissa bits. Research directions include block floating point and microscaling (MX), logarithmic formats, posits, stochastic rounding for low-precision training, and analog in-memory MACs. The theory of quantisation error for neural networks (quantisation noise as additive noise, Hessian-aware quantisation; GPTQ's use of second-order information, Frantar et al., 2022) informs which layers tolerate fewer bits.
+
+\section{Algorithm--hardware co-design}
+
+The success of a model architecture depends partly on its fit to hardware, a phenomenon Sara Hooker (2020) called the ``hardware lottery'': ideas win because they run well on available hardware, not only on merit. Transformers' dominance owes much to their dense matrix multiplications mapping well onto GPU tensor cores, whereas recurrent networks' sequential dependence fit poorly. Conversely, hardware evolves to match dominant models: attention-specific optimisations (FlashAttention), KV-cache memory management (PagedAttention, Kwon et al., 2023), and support for mixture-of-experts all-to-all. State-space models (S4, Mamba) and linear attention were designed partly for hardware efficiency via parallel scans. Co-design spans: model compression (pruning, distillation, quantisation), architecture search with hardware cost in the loop, and hardware-aware training algorithms.
+
+\begin{industry}[LLM inference economics]
+  Serving large language models is dominated by two phases with different hardware profiles: \emph{prefill} (processing the prompt; compute-bound, dense matmuls) and \emph{decode} (generating tokens one at a time; memory-bandwidth-bound, reading weights and the KV cache each step). Techniques to raise decode intensity include large batching, speculative decoding (a small draft model proposes several tokens verified in parallel by the large model; Leviathan et al., Chen et al., 2023), grouped-query and multi-latent attention to shrink KV caches, and disaggregating prefill and decode onto different hardware pools. Inference chips with large SRAM (Groq, Cerebras) trade capacity for bandwidth; HBM-based GPUs trade bandwidth for capacity. The cost per token of frontier-level capability fell by more than an order of magnitude per year in 2023--25.
+\end{industry}
+
+\section{Wafer-scale and beyond}
+
+Cerebras' WSE (2019 onward) is spatial computing taken to its limit: one chip per wafer, 850{,}000--900{,}000 cores, tens of GB SRAM with petabytes per second of on-wafer bandwidth, cross-reticle wiring stitched across the scribe lines, defect tolerance by spare cores and routing. Tesla's Dojo (training tiles of 25 dies on a wafer-scale package, 2021--24; the programme was wound down in 2025) pursued similar goals. Wafer-scale integration was first attempted by Trilogy Systems (Gene Amdahl, 1980s) and failed on yield; modern redundancy and packaging made it viable. TSMC's system-on-wafer (SoW) packaging offers wafer-scale integration of many dies.
+
+\begin{frontier}[Accelerator research]
+  Active questions: how to design accelerators robust to model evolution (generality vs efficiency); mapping-space search with learned cost models; spatial architectures for irregular workloads (graphs, sparse attention); memory-centric designs for decode-heavy LLM inference; chiplet-based scale-out with optical I/O; and theory: models of computation with explicit spatial locality (e.g.\ the ``spatial computer'' model of Baumann et al.) that can predict accelerator energy.
+\end{frontier}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Dataflow machines fired operators on token arrival; their ideas live on inside out-of-order cores and spatial accelerators.
+    \item Systolic arrays and CGRAs implement spatial dataflow with local communication.
+    \item Mapping loop nests (stationarity, tiling, order) determines data movement; mapping spaces are searched with cost models.
+    \item Sparsity saves work but adds irregularity; structured sparsity eases hardware.
+    \item Co-design and the hardware lottery link model architectures and chips; LLM inference splits into compute- and bandwidth-bound phases.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Write the seven-loop nest for a convolution layer and identify which loops provide reuse of $W$, $I$ and $O$.
+  \item For a $128\times128$ weight-stationary array processing $M=4096$, $K=N=128$, compute MACs, data moved and arithmetic intensity.
+  \item Explain why 2:4 structured sparsity is easier to exploit in hardware than unstructured 50\% sparsity.
+  \item In speculative decoding with draft acceptance probability $\alpha$ per token and $\gamma$ drafted tokens, derive the expected number of tokens generated per large-model call.
+  \item $\star$ Formulate the problem of choosing tile sizes for a two-level memory hierarchy as an optimisation problem and solve it for matrix multiplication.
+\end{exercises}
+
+\section*{Notes}
+Sze, Chen, Yang and Emer, \emph{Efficient Processing of Deep Neural Networks} (2020); Kung, ``Why systolic architectures?'' (1982); Arvind and Nikhil, ``Executing a program on the MIT tagged-token dataflow architecture'' (1990); Hooker, ``The hardware lottery'' (2020).

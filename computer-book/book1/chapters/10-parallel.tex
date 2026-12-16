@@ -1,0 +1,100 @@
+\chapter{Parallel Machines, GPUs and Accelerators}
+\label{ch:parallel}
+
+\epigraph{If you were plowing a field, which would you rather use: two strong oxen or 1024 chickens?}{Seymour Cray}
+
+Cray's joke was a defence of the fast single processor against the idea of using many slow ones. History sided with the chickens. Since the end of Dennard scaling (\cref{ch:chips}), almost all growth in computing power has come from doing more things at once: more cores, wider vector units, thousands of simple processors on a GPU, and chips designed for one kind of work. This chapter explains the many forms of parallelism and the zoo of hardware built to exploit them.
+
+\section{Kinds of parallelism}
+
+There are several ways to do more than one thing at a time:
+
+\begin{itemize}
+  \item \textbf{Instruction-level parallelism}: a single core running several independent instructions at once (\cref{ch:logic-to-cpu}). Invisible to the programmer, but largely exhausted by the mid-2000s.
+  \item \textbf{Data parallelism}: doing the same operation on many data items: brightening every pixel of an image, multiplying every entry of a matrix. One instruction, many data, or \term{SIMD}. Modern CPU cores have SIMD units that operate on 8 or 16 numbers at once.
+  \item \textbf{Task parallelism}: different cores running different threads of work. A web server handling thousands of users is naturally task-parallel.
+  \item \textbf{Distributed parallelism}: many separate computers cooperating over a network, as in a data centre or a supercomputer.
+\end{itemize}
+
+\section{Amdahl's law}
+
+Parallelism has a catch. In 1967 Gene Amdahl, chief architect of the IBM System/360, pointed out that if some fraction of a job must be done sequentially, that part limits the total speedup no matter how many processors you add. If 10\% of a program is sequential, then even with infinitely many processors it can never run more than 10 times faster.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[width=9cm, height=5cm, xmode=log, log basis x=2, xmin=1, xmax=4096, ymin=0, ymax=22,
+      xlabel={number of processors}, ylabel={speedup}, axis lines=left, legend pos=north west,
+      legend style={font=\scriptsize, draw=none}, label style={font=\small}, tick label style={font=\scriptsize}]
+      \addplot[thick, accent, domain=1:4096, samples=60] {1/(0.05 + 0.95/x)}; \addlegendentry{95\% parallel}
+      \addplot[thick, accent2, domain=1:4096, samples=60] {1/(0.10 + 0.90/x)}; \addlegendentry{90\% parallel}
+      \addplot[thick, ink!60, domain=1:4096, samples=60] {1/(0.25 + 0.75/x)}; \addlegendentry{75\% parallel}
+    \end{axis}
+  \end{tikzpicture}
+  \caption{Amdahl's law: the sequential fraction caps the achievable speedup.}
+\end{figure}
+
+The escape, pointed out by John Gustafson in 1988, is that people with more processors usually tackle bigger problems, and in bigger problems the parallel part tends to dominate. Weather forecasting, physics simulation and neural-network training all scale this way: give them more hardware, and they use it to compute more, not just to compute the same thing faster.
+
+\section{The GPU}
+
+A CPU core is built to run one thread of instructions as fast as possible, with huge caches, branch predictors and out-of-order machinery. A \term{GPU} makes the opposite bet. It devotes its transistors to thousands of simple arithmetic units and runs tens of thousands of threads at once, hiding memory latency not with caches but by switching to another group of threads whenever one is waiting. It's terrible at branchy, sequential code and superb at doing the same arithmetic on huge arrays of numbers.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[scale=0.85]
+    % CPU
+    \draw[thick, ink!70] (0,0) rectangle (4,3);
+    \node[font=\sffamily\small, above] at (2,3) {CPU: a few big cores};
+    \foreach \x/\y in {0.2/1.6,2.1/1.6,0.2/0.2,2.1/0.2} {
+      \fill[accent!25] (\x,\y) rectangle ++(0.7,1.2);
+      \fill[accent2!20] (\x+0.75,\y) rectangle ++(0.95,1.2);
+    }
+    \node[font=\tiny] at (0.55,2.2) {ALU}; \node[font=\tiny, align=center] at (1.32,2.2) {control\\+cache};
+    % GPU
+    \draw[thick, ink!70] (5,0) rectangle (9,3);
+    \node[font=\sffamily\small, above] at (7,3) {GPU: many small cores};
+    \foreach \i in {0,...,15} { \foreach \j in {0,...,9} {
+      \fill[accent!35] (5.12+\i*0.24,0.12+\j*0.24) rectangle ++(0.18,0.18);
+    }}
+    \fill[accent2!20] (5.12,2.6) rectangle (8.88,2.88);
+  \end{tikzpicture}
+  \caption{Where the transistors go. CPUs spend area on control and caches to make one thread fast; GPUs spend it on arithmetic to make many threads fast together.}
+\end{figure}
+
+GPUs began as fixed-function graphics hardware in the 1990s. In the early 2000s they became programmable so that game developers could write custom lighting effects (``shaders''), and researchers noticed they could abuse those shaders to do scientific calculations. Nvidia's CUDA (2006--2007) made general-purpose GPU programming official. Then deep learning arrived, and it turned out that neural networks consist almost entirely of matrix multiplications: the most perfectly data-parallel workload imaginable. Nvidia added \term{tensor cores}, units dedicated to small matrix multiplications at low precision, and GPUs became the engines of the AI boom.
+
+\begin{industry}[A moat made of software]
+  Nvidia's dominance of AI hardware, with something like 80--90\% of the accelerator market in the mid-2020s, rests as much on software as silicon. Fifteen years of CUDA libraries, tools and developer habits mean that most AI code is written for Nvidia hardware first. Competitors such as AMD (with its MI-series accelerators) offer competitive chips but have had to fight to make their software stacks equally reliable. Chapter~\ref{ch:industry} and Book IV return to this.
+\end{industry}
+
+\section{Specialised accelerators}
+
+If one workload is important enough, you can build a chip just for it. Such an \term{ASIC} (application-specific integrated circuit) can be ten to a hundred times more efficient than a general-purpose processor, because it wastes nothing on flexibility.
+
+\begin{itemize}
+  \item \textbf{Google's TPU} (Tensor Processing Unit, first deployed internally in 2015) is built around a \term{systolic array}, a grid of multiply--accumulate units through which numbers flow rhythmically like blood pumped by a heart, each unit passing partial results to its neighbour. Data is read from memory once and reused many times.
+  \item \textbf{AI startups} have tried radical designs: Cerebras builds a single chip the size of an entire wafer, with hundreds of thousands of cores; Groq built deterministic chips with all memory on-chip; others pursue analog or optical computing.
+  \item \textbf{Bitcoin mining} ASICs do nothing but compute the SHA-256 hash function, and made GPU mining of Bitcoin obsolete within a few years of their 2013 introduction.
+  \item \textbf{Video codecs, neural engines, image processors and modems} sit as dedicated blocks inside every smartphone chip. A modern phone processor is less a CPU than a city of specialised accelerators sharing memory.
+\end{itemize}
+
+Between CPUs and ASICs sit \term{FPGAs} (field-programmable gate arrays): chips full of small configurable logic blocks and wiring that can be reprogrammed to become almost any digital circuit. They're slower and less efficient than ASICs but can be reconfigured in seconds, so they're used for prototyping chips, for low-volume products, for high-frequency trading, and in telecommunications.
+
+\section{Supercomputers}
+
+At the top of the pyramid sit \term{supercomputers}, used for climate models, nuclear-weapons simulation, drug discovery and astrophysics. Seymour Cray's machines of the 1970s were famous for their single fast vector processors and their sculptural shape. Since the 1990s supercomputers have been built from thousands of ordinary processors (and now GPUs) connected by very fast networks. In 2022 the Frontier system at Oak Ridge National Laboratory became the first to officially exceed an \term{exaflop}, $10^{18}$ floating-point operations per second, on the standard benchmark. The largest AI training clusters built by technology companies now rival or exceed the biggest public supercomputers in raw low-precision arithmetic, though they are tuned for a narrower workload.
+
+\begin{keyidea}
+  Since about 2005, performance has come from parallelism rather than faster single processors. Amdahl's law limits how far a fixed task can be sped up; bigger problems escape it. GPUs trade single-thread speed for massive data parallelism, which made them ideal for neural networks; specialised accelerators trade flexibility for efficiency.
+\end{keyidea}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Parallelism comes in instruction, data, task and distributed forms.
+    \item Amdahl's law: the sequential part limits speedup; Gustafson: bigger problems are more parallel.
+    \item GPUs use thousands of simple cores and massive threading; CUDA and deep learning made them general-purpose engines.
+    \item ASICs like the TPU are far more efficient for one job; FPGAs are reconfigurable middle ground.
+    \item Supercomputers passed the exaflop in 2022; AI clusters now rival them.
+  \end{itemize}
+\end{summarybox}

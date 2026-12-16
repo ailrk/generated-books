@@ -1,0 +1,121 @@
+\chapter{Performance: Queues, Tails and Load Balancing}
+\label{ch:performance}
+
+\epigraph{In theory, there is no difference between theory and practice. In practice, there is.}{Attributed to Jan L.~A.~van de Snepscheut}
+
+Distributed systems research is judged as much by performance as by correctness. This chapter develops the analytical tools: queueing theory for latency and capacity, the mathematics of tail latency and its mitigation, randomised load balancing (the power of $d$ choices), scheduling theory relevant to clusters, and the emerging theory of metastable failures. It ends with advice on experimental methodology, the most common weakness in systems papers.
+
+\section{Queueing fundamentals}
+
+Kendall notation A/S/$c$ describes arrival process, service distribution and number of servers: M (Markovian/exponential), G (general), D (deterministic).
+
+\paragraph{M/M/1.} Arrival rate $\lambda$, service rate $\mu$, utilisation $\rho = \lambda/\mu < 1$. Number in system is geometric: $P(N=k) = (1-\rho)\rho^k$. Mean response time $\E[T] = 1/(\mu - \lambda)$. The response time distribution is exponential with rate $\mu - \lambda$, so the $p$-th percentile is $-\ln(1-p)/(\mu-\lambda)$: the p99 is $\ln 100 \approx 4.6$ times the mean.
+
+\paragraph{M/G/1 and Pollaczek--Khinchine.} With general service time $S$,
+\begin{equation}
+  \E[T_Q] = \frac{\lambda\, \E[S^2]}{2(1-\rho)} = \frac{\rho}{1-\rho} \cdot \frac{\E[S^2]}{2\E[S]} .
+\end{equation}
+Waiting time depends on the \emph{second moment} of service time. High-variance service times (a few huge requests among many small ones) inflate queueing for everyone. With squared coefficient of variation $C_S^2 = \Var(S)/\E[S]^2$, the mean wait is $\frac{1+C_S^2}{2}$ times the M/M/1 value.
+
+\paragraph{Multiple servers.} M/M/$c$ with a single shared queue (Erlang C) gives much lower waits than $c$ separate M/M/1 queues at the same total load: pooling is powerful. This is why a single queue feeding many workers beats random assignment, and why ``join the shortest queue'' strategies help.
+
+\paragraph{Jackson networks.} Networks of M/M queues with probabilistic routing have product-form stationary distributions (Jackson, 1957): each node behaves like an independent M/M/1 with its total arrival rate. Real service graphs violate the assumptions, but the model gives useful first-order capacity estimates. Mean value analysis handles closed networks (fixed number of clients, e.g.\ a benchmark with $N$ threads), where throughput saturates and response time grows linearly with $N$ beyond the knee.
+
+\begin{worked}[Pooling]
+  Eight servers, each with mean service time 10\,ms, total arrival rate 640/s ($\rho = 0.8$). Random assignment: each server is M/M/1 with $\lambda = 80$, $\mu = 100$: $\E[T] = 1/20$\,s $= 50$\,ms. A single shared queue (M/M/8): Erlang C gives probability of waiting $\approx 0.46$ and mean wait $\approx 0.46/(8 \times 100 - 640) \approx 2.9$\,ms, so $\E[T] \approx 13$\,ms. Roughly four times better, with the same hardware.
+\end{worked}
+
+\section{Tail latency}
+
+\paragraph{Fan-out.} With $k$ parallel sub-requests whose latencies $X_i$ are i.i.d.\ with CDF $F$, the request latency $\max_i X_i$ has CDF $F^k$. Its $p$-th percentile is $F^{-1}(p^{1/k})$. For $k = 100$ and $p = 0.99$, that's $F^{-1}(0.9999)$: the system's p99 is each leaf's p99.99. If leaf latency has an exponential tail with mean $m$, the expected maximum grows as $m H_k \approx m \ln k$; with heavy (Pareto) tails, it grows polynomially in $k$.
+
+\paragraph{Sources of variability.} Dean and Barroso (2013) list: shared resources (CPU, caches, network), background daemons, global resource sharing (switches, file systems), maintenance (compaction, garbage collection), queueing at multiple layers, power and thermal throttling, and energy-saving modes. Production studies (Li et al., ``Tales of the Tail,'' SoCC 2014) found that NUMA effects, interrupt handling and timer resolution could each add hundreds of microseconds at the tail.
+
+\paragraph{Mitigation.}
+\begin{itemize}
+  \item \textbf{Hedged requests}: send a backup after the $q$-quantile delay; cost $\approx 1-q$ extra load.
+  \item \textbf{Tied requests}: send to two servers with a note naming the other; whichever starts first cancels the other, avoiding duplicate work.
+  \item \textbf{Micro-partitioning} and \textbf{selective replication} of hot items.
+  \item \textbf{Good-enough responses}: return results from 99\% of leaves when the deadline is near (search engines do this).
+\end{itemize}
+Theoretical analyses of redundancy (Gardner, Harchol-Balter et al., 2015--2017) show that naive replication of every request can hurt at high load because it increases total work; the \emph{redundancy-d} and \emph{cancel-on-start} models identify regimes where it helps.
+
+\paragraph{Kernel and scheduling work.} At microsecond scale, the OS dominates tails. Research dataplanes (IX, Arrakis, 2014) bypass the kernel; ZygOS, Shinjuku (NSDI 2019, preemption at 5\,$\mu$s granularity), Shenango and Caladan (OSDI 2019--2020) reallocate cores at microsecond timescales to keep tail latency low at high utilisation, approximating a centralised single queue across cores.
+
+\section{The power of $d$ choices}
+
+Throw $n$ balls into $n$ bins uniformly at random: the maximum load is $(1+o(1))\frac{\ln n}{\ln\ln n}$ with high probability.
+
+\begin{theorem}[Azar, Broder, Karlin and Upfal 1994; Mitzenmacher 1996]
+  If each ball is placed in the least loaded of $d \ge 2$ bins chosen uniformly at random, the maximum load is $\frac{\ln\ln n}{\ln d} + \Oh(1)$ with high probability.
+\end{theorem}
+
+\begin{proof}[Proof idea (layered induction)]
+  Let $\beta_i$ bound the number of bins with load $\ge i$. A ball lands at height $\ge i+1$ only if all $d$ choices have load $\ge i$, probability $\le (\beta_i/n)^d$. So $\beta_{i+1} \lesssim n(\beta_i/n)^d$, i.e.\ the fraction $\beta_i/n$ squares (for $d=2$) at each level: doubly exponential decay. After $\Oh(\log\log n)$ levels the fraction drops below $1/n$.
+\end{proof}
+
+In the queueing (supermarket) model, with Poisson arrivals at rate $\lambda n$ and exponential service at $n$ servers, Mitzenmacher and Vvedenskaya et al.\ showed via mean-field limits that the fraction of queues with at least $i$ jobs is $\lambda^{(d^i-1)/(d-1)}$, versus $\lambda^i$ for random assignment: doubly exponential tails. With stale load information (common in practice), choosing among $d$ can cause herding; Mitzenmacher's ``How useful is old information?'' (2000) quantified this. The \emph{Join-Idle-Queue} policy (Lu et al., 2011) inverts the information flow: idle servers report to dispatchers, which works well at scale.
+
+Applications: load balancers (NGINX, Envoy, Finagle use $d=2$ variants), Sparrow's decentralised task scheduler (Ousterhout et al., SOSP 2013) using batch sampling and late binding, and hashing with two choices (cuckoo hashing).
+
+\section{Cluster scheduling}
+
+Large clusters raise scheduling questions with multi-resource demands, heterogeneity and fairness.
+\begin{itemize}
+  \item \textbf{Dominant Resource Fairness} (Ghodsi et al., NSDI 2011) generalises max-min fairness to multiple resources: equalise each user's share of their dominant resource. It is strategy-proof, envy-free and Pareto-efficient.
+  \item \textbf{Architectures}: monolithic (Borg), two-level (Mesos), shared-state optimistic (Omega, 2013), distributed (Sparrow), and hybrid. Omega's paper analysed conflict rates for optimistic concurrent schedulers.
+  \item \textbf{Packing and heterogeneity}: Tetris (2014), Gandiva and Themis for GPU clusters, Pollux (OSDI 2021) co-optimising resource allocation with training hyperparameters for deep learning jobs.
+\end{itemize}
+
+\section{Metastable failures}
+
+Bronson, Aghayev, Charapko and Zhu (HotOS 2021) named \term{metastable failures}: a system operating in a \emph{vulnerable} state (efficient, high utilisation) is pushed by a \emph{trigger} (load spike, capacity loss) into a \emph{metastable} bad state that persists after the trigger is removed, because of a \emph{sustaining effect}: retries, cache misses causing more load on the backing store, garbage-collection death spirals, or work amplification.
+
+Huang et al.\ (OSDI 2022) studied about two dozen metastable failures from public incident reports at major companies and found retry policies were the most common sustaining effect, and that many lasted for hours. Modelling approaches use fluid limits or Markov models of queue length plus retry dynamics, revealing bistability: two stable equilibria (healthy, overloaded) separated by an unstable one. Mitigations aim to remove bistability: bounded queues, LIFO under overload, adaptive retry budgets, circuit breakers, and admission control based on queueing delay (CoDel-style) rather than queue length.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[width=9cm, height=4.6cm, axis lines=left, xlabel={offered load (incl.\ retries)}, ylabel={\small goodput},
+      xmin=0, xmax=10, ymin=0, ymax=6, xtick=\empty, ytick=\empty, label style={font=\small}]
+      \addplot[thick, accent2, domain=0:5, samples=50] {x};
+      \addplot[thick, accent2, domain=5:10, samples=50] {5*exp(-0.35*(x-5))};
+      \addplot[only marks, mark=*, accent3] coordinates {(3,3)};
+      \addplot[only marks, mark=*, accent] coordinates {(8.5,1.47)};
+    \end{axis}
+    \node[font=\scriptsize\sffamily, accent3] at (2.3,2.2) {healthy};
+    \node[font=\scriptsize\sffamily, accent] at (6.6,1.4) {metastable};
+  \end{tikzpicture}
+  \caption{Schematic: beyond capacity, goodput collapses while retries keep offered load high, sustaining the bad state.}
+\end{figure}
+
+\section{Experimental methodology}
+
+Common pitfalls in systems evaluations, catalogued by many (e.g.\ Hoefler and Belli's ``Scientific Benchmarking of Parallel Computing Systems,'' SC 2015; van der Kouwe et al., ``Benchmarking Crimes,'' 2018):
+\begin{itemize}
+  \item \textbf{Coordinated omission}: closed-loop load generators that wait for a response before sending the next request under-report tail latency, because they stop sending exactly when the system is slow. Use open-loop generators with scheduled send times (Gil Tene's critique, implemented in wrk2).
+  \item Reporting means instead of distributions; too few runs; no confidence intervals.
+  \item Comparing against poorly tuned baselines.
+  \item Benchmarks that don't match the claims (e.g.\ uniform keys when the contribution is about skew).
+  \item Ignoring warm-up, caches, frequency scaling, or noisy neighbours in cloud environments (performance variability across cloud instances can exceed the effects being measured; Uta et al., NSDI 2020).
+\end{itemize}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item M/M/1, M/G/1 and M/M/$c$ give latency as a function of utilisation and service variability; pooling queues helps enormously.
+    \item Fan-out makes the system tail equal to a far higher leaf percentile; hedging, tying and partial responses help.
+    \item $d$ random choices reduce maximum load from $\ln n/\ln\ln n$ to $\ln\ln n/\ln d$; the supermarket model has doubly exponential tails.
+    \item Cluster scheduling uses fairness (DRF), various architectures and workload-aware packing.
+    \item Metastable failures are bistable states sustained by retries; evaluations must avoid coordinated omission and other benchmarking crimes.
+  \end{itemize}
+\end{summarybox}
+
+\section*{Research directions}
+Analytical models of metastability in realistic service graphs; tail-optimal scheduling for microsecond-scale RPCs; load balancing with correlated and stale information; performance prediction for AI serving systems where request costs are unknown in advance (output length).
+
+\begin{exercises}
+  \item For M/M/1 with $\mu = 1000$/s, at what arrival rate is the p99 response time 10\,ms?
+  \item Using Pollaczek--Khinchine, compare mean waiting time for deterministic versus exponential service at $\rho = 0.9$.
+  \item A request fans out to 50 leaves whose latencies are exponential with mean 2\,ms. Estimate the mean request latency. What if it hedges each leaf request after 5\,ms?
+  \item Explain how a closed-loop benchmark with 10 threads can report a p99 of 5\,ms for a system that, under open-loop load at the same throughput, has a p99 of 500\,ms.
+\end{exercises}

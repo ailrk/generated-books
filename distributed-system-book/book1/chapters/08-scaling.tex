@@ -1,0 +1,99 @@
+\chapter{Partitioning and Scaling Out}
+\label{ch:scaling}
+
+\epigraph{Premature optimization is the root of all evil.}{Donald Knuth, 1974}
+
+Replication puts the \emph{same} data on several machines. That helps with reliability and reads, but every replica still holds everything. When the data, or the stream of writes, grows too large for one machine, you have to split it up. This chapter is about splitting: how to divide data and work across many machines, how to find things again afterwards, and how to keep the load balanced.
+
+\section{Scaling up and scaling out}
+
+There are two ways to handle more load.
+\begin{itemize}
+  \item \textbf{Scaling up} (vertical scaling): buy a bigger machine. Simple, and modern servers are enormous, with hundreds of cores and terabytes of memory. But there is a ceiling, prices rise steeply near it, and one big machine is still one point of failure.
+  \item \textbf{Scaling out} (horizontal scaling): add more machines. In principle there is no ceiling, and commodity machines are cheap. But the software must be designed to spread work across them.
+\end{itemize}
+
+A good rule of thumb, often ignored: scale up for as long as you reasonably can. A single well-tuned database server can handle a surprising amount of traffic, and avoiding distribution avoids a great deal of complexity. Scale out when you must.
+
+\section{Partitioning}
+
+To scale out storage, we split data into \term{partitions}, also called \term{shards}, and put different partitions on different machines. Each record belongs to exactly one partition, usually determined by its \term{key}, such as a user ID. Partitioning is almost always combined with replication: each partition has several replicas on different machines.
+
+There are two main ways to decide which partition a key belongs to.
+
+\paragraph{By key range.} Assign contiguous ranges of keys to each partition, like the volumes of an encyclopedia: A--C, D--F, and so on. Range queries are efficient (``all orders from March'' lives in one or two partitions). The danger is \term{hot spots}: if keys are timestamps, all of today's writes go to the same partition, while the others sit idle.
+
+\paragraph{By hash.} Run each key through a hash function, which scrambles it into a seemingly random number, and assign ranges of hash values to partitions. Load spreads evenly, even for keys that are similar. The cost is that range queries now have to ask every partition, because neighbouring keys are scattered.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}
+    \foreach \i/\l in {0/A--F,1/G--L,2/M--R,3/S--Z} {
+      \node[srv, minimum width=1.5cm] at (\i*1.8,0) {\l};
+    }
+    \node[font=\scriptsize\sffamily, anchor=east] at (-1.0,0) {by range};
+    \foreach \i/\l in {0/{0--63},1/{64--127},2/{128--191},3/{192--255}} {
+      \node[srv, minimum width=1.5cm, fill=bluebox] at (\i*1.8,-1.1) {hash \l};
+    }
+    \node[font=\scriptsize\sffamily, anchor=east] at (-1.0,-1.1) {by hash};
+  \end{tikzpicture}
+  \caption{Two ways to assign keys to four partitions.}
+\end{figure}
+
+\section{Rebalancing and consistent hashing}
+
+Machines are added and removed all the time. When that happens, some data has to move. A naive scheme, ``partition number = hash(key) mod $N$,'' is a disaster here: change $N$ from 10 to 11, and almost every key moves to a different machine.
+
+\term{Consistent hashing}, introduced in 1997 by David Karger and colleagues at MIT (and the basis of the company Akamai), fixes this. Imagine the hash values arranged in a circle. Each machine is placed at one or more points on the circle, and each key belongs to the first machine found by walking clockwise from the key's position. When a machine joins, it takes over only the keys between it and its neighbour; when one leaves, only its keys move. On average only $1/N$ of the data moves.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}
+    \draw[thick, ink!40] (0,0) circle (1.8);
+    \foreach \a/\n in {80/A, 200/B, 320/C} {
+      \node[proc, minimum size=0.65cm, fill=accent!15] at (\a:1.8) {\n};
+    }
+    \foreach \a in {20, 110, 150, 250, 290, 350} {
+      \fill[accent2] (\a:1.8) circle (2.2pt);
+    }
+    \draw[-{Stealth}, accent2, thick] (110:2.25) arc (110:195:2.25);
+    \node[font=\scriptsize\sffamily, accent2, align=center] at (152:2.85) {key goes to\\next node: B};
+    \node[font=\scriptsize\sffamily, ink!60] at (0,0) {hash ring};
+  \end{tikzpicture}
+  \caption{Consistent hashing. Each key (small dot) belongs to the next node clockwise.}
+\end{figure}
+
+Real systems place each machine at many points on the ring (\term{virtual nodes}) so load evens out. Many other databases instead use a fixed, large number of partitions, say 1{,}000, and move whole partitions between machines as the cluster changes.
+
+\section{Finding the data}
+
+Once data is split, a client asking for key $k$ needs to know which machine holds it. Options include: ask any node, which forwards the request; send all requests through a routing layer that knows the partition map; or let clients download the map and go directly to the right node. The partition map itself must be stored reliably and consistently, which is why it often lives in a consensus-based store like etcd or ZooKeeper (\cref{ch:consensus}).
+
+\section{Load balancing}
+
+Stateless services, such as web servers that keep no data of their own, are easier: any instance can handle any request. A \term{load balancer} spreads incoming requests across instances. Simple strategies include round-robin and ``send to the least busy.'' A remarkably effective trick, known as the \term{power of two choices}, is to pick two instances at random and send the request to whichever is less loaded. This avoids the herd behaviour of everyone choosing the single least-loaded server, while doing almost as well as checking them all.
+
+\section{The tail at scale}
+
+Spreading work across many machines introduces a subtle problem. Suppose a web page needs data from 100 servers, and each server is fast 99\% of the time but takes a full second 1\% of the time. The page has to wait for the slowest server. The probability that \emph{all} 100 respond quickly is $0.99^{100} \approx 0.37$. So almost two-thirds of page loads are slow, even though each individual server is ``99\% fast.''
+
+\begin{keyidea}[Tail latency dominates at scale]
+  When a request fans out to many machines, the rare slow responses (the \emph{tail} of the latency distribution) determine the user's experience. Large systems measure and engineer for the 99th or 99.9th percentile, not the average.
+\end{keyidea}
+
+In a famous 2013 article, ``The Tail at Scale,'' Jeffrey Dean and Luiz Barroso of Google described techniques for living with this, such as \term{hedged requests}: if one server hasn't answered within the time that 95\% of requests take, send the same request to a second replica and use whichever answers first. This adds only a few percent of extra load but cuts tail latency dramatically.
+
+\section{Caching}
+
+The cheapest request is one you never make. \term{Caches} keep copies of frequently used data close to where it's needed: in the browser, at a content delivery network near the user, in an in-memory store like Redis or Memcached in front of a database. Caching is one of the most effective scaling tools, and a constant source of bugs, because a cache is a replica with no consistency guarantees unless you build them. Deciding when a cached copy is stale (``cache invalidation'') is famously hard.
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Scale up while you can; scale out when you must.
+    \item Partitioning splits data by key range (good for range queries, prone to hot spots) or by hash (even load, poor range queries).
+    \item Consistent hashing and fixed partition counts limit how much data moves when machines join or leave.
+    \item Load balancers spread stateless work; ``power of two choices'' is simple and effective.
+    \item When requests fan out, tail latency dominates; hedged requests and similar tricks tame it.
+    \item Caching is powerful but introduces stale data.
+  \end{itemize}
+\end{summarybox}

@@ -1,0 +1,137 @@
+\chapter{Multimodal Models}
+\label{ch:multimodal}
+
+\epigraph{A picture is worth a thousand words.}{Proverb (and roughly a thousand tokens)}
+
+Language models have absorbed vision, audio and video, and generative models of images and video have become a major field of their own. This chapter covers the core ideas: Vision Transformers, contrastive image--text pre-training, ways of connecting encoders to LLMs, native multimodal models, speech, and the mathematics of diffusion and flow matching.
+
+\section{Vision Transformers}
+
+A Vision Transformer (ViT, Dosovitskiy et al., 2020) splits an image of $H\times W$ pixels into $P\times P$ patches, flattens each, projects it linearly to $d$ dimensions, adds position embeddings, and runs a standard Transformer encoder. A $224\times224$ image with $14\times14$ patches yields 256 tokens. ViTs need more data than convolutional networks (they lack locality priors) but scale better, and they make images look like token sequences, which is what makes integration with LLMs natural.
+
+\section{Contrastive image--text pre-training}
+
+CLIP (Radford et al., 2021) trains an image encoder $f$ and a text encoder $g$ on 400M image--caption pairs with a symmetric InfoNCE loss (\cref{ch:icl}): in a batch of $B$ pairs, each image must identify its caption among $B$ candidates and vice versa. The result is a shared embedding space where $\cos(f(\text{image}), g(\text{text}))$ measures semantic match, enabling zero-shot classification (embed ``a photo of a \{class\}'' for each class and pick the closest). SigLIP replaces the softmax with independent sigmoid losses per pair, removing the need for global normalisation over very large batches. CLIP-style encoders became the default vision front-ends for multimodal LLMs.
+
+\section{Connecting vision to language models}
+
+\paragraph{Projection (LLaVA-style).} Feed patch embeddings from a frozen vision encoder through a small MLP into the LLM's embedding space, and treat them as tokens. Train in two stages: align the projector on image--caption data, then fine-tune on visual instruction data (Liu et al., 2023). Simple and strong; most open multimodal models follow this pattern.
+
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[m/.style={blk, font=\sffamily\scriptsize}]
+    \node[draw=ink!50, fill=ink!5, minimum width=1.3cm, minimum height=1.1cm] (img) at (0,0) {};
+    \foreach \x in {-0.43,0,0.43} \foreach \y in {-0.36,0,0.36} \draw[ink!30] (\x-0.2,\y-0.17) rectangle (\x+0.2,\y+0.17);
+    \node[font=\tiny, below] at (0,-0.6) {image patches};
+    \node[m, fill=bluebox, minimum width=1.8cm] (vit) at (2.4,0) {vision encoder\\(ViT/CLIP)};
+    \node[m, fill=paperbox, minimum width=1.4cm] (proj) at (4.6,0) {projector\\(MLP)};
+    \node[m, fill=greenbox, minimum width=2.4cm, minimum height=1.3cm] (llm) at (8.0,0) {LLM\\[2pt]\tiny visual tokens + text tokens};
+    \node[tok] (txt) at (8.0,-1.5) {``What is in this chart?''};
+    \draw[arr] (img) -- (vit); \draw[arr] (vit) -- (proj); \draw[arr] (proj) -- (llm); \draw[arr] (txt) -- (llm);
+    \draw[arr] (llm.east) -- ++(0.6,0) node[right, font=\scriptsize]{answer};
+  \end{tikzpicture}
+  \caption{The projection (LLaVA-style) design: patch features from a pre-trained vision encoder are mapped into the LLM's embedding space and processed as tokens alongside the text.}
+\end{figure}
+\paragraph{Cross-attention (Flamingo-style).} Keep the LLM frozen and insert gated cross-attention layers that attend to visual features (Alayrac et al., 2022). The LLM's text abilities are preserved and interleaved image--text sequences are handled naturally.
+
+\paragraph{Resampling.} Compress a variable number of patch features into a fixed number of query tokens with a small attention module (Perceiver Resampler, Q-Former), which controls the token budget.
+
+\paragraph{Resolution.} Documents, charts and screenshots need high resolution. Dynamic tiling (split large images into crops, encode each, plus a low-resolution overview) and native-resolution encoders with 2D RoPE handle variable aspect ratios. Visual token counts can reach thousands per image, making token compression important.
+
+\section{Native multimodality}
+
+Rather than bolting an encoder onto a text model, \emph{native} multimodal models train on interleaved text, images and audio from the start (Gemini; Chameleon, which tokenises images into discrete codes from a VQ autoencoder so one Transformer models all modalities autoregressively). Native training improves cross-modal reasoning and enables generating images within the same model, at the cost of harder optimisation (modalities compete) and large data requirements.
+
+\section{Speech and audio}
+
+\begin{itemize}
+  \item \textbf{Recognition}: Whisper (Radford et al., 2022), an encoder--decoder Transformer on log-Mel spectrograms trained on 680k hours of weakly supervised audio, made robust multilingual speech recognition widely available.
+  \item \textbf{Audio tokenisation}: neural codecs (SoundStream, EnCodec) compress audio into discrete tokens with residual vector quantisation (several codebooks per frame, each quantising the previous one's residual). Language models over codec tokens generate speech and music (AudioLM, VALL-E).
+  \item \textbf{Speech-native assistants}: models that take and produce audio tokens directly enable low-latency, full-duplex conversation with prosody and interruptions (Moshi, GPT-4o voice).
+\end{itemize}
+
+\section{Diffusion models}
+
+Image and video generation is dominated by diffusion and its relatives.
+
+\paragraph{Forward process.} Gradually add Gaussian noise to data $\vect x_0$:
+\begin{equation}
+  \vect x_t = \sqrt{\bar\alpha_t}\,\vect x_0 + \sqrt{1-\bar\alpha_t}\,\boldsymbol\epsilon,\qquad\boldsymbol\epsilon\sim\N(0,I),
+\end{equation}
+with $\bar\alpha_t$ decreasing from 1 (clean) to near 0 (pure noise).
+
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}
+    \foreach \i/\n in {0/0,1/25,2/50,3/75,4/100} {
+      \begin{scope}[xshift=\i*2.2cm]
+        \fill[accent2!35] (0,0) rectangle (1.4,1.4);
+        \fill[accent!60] (0.7,0.7) circle (0.4);
+        \pgfmathsetseed{\i7}
+        \foreach \k in {1,...,\the\numexpr \n*2\relax} \fill[ink!\the\numexpr 30+\n/2\relax] (rnd*1.4, rnd*1.4) rectangle ++(0.07,0.07);
+        \node[font=\scriptsize] at (0.7,-0.3) {$t=\i$};
+      \end{scope}
+    }
+    \draw[arr] (1.5,1.75) -- node[above, font=\scriptsize\sffamily]{forward: add noise} (10.1,1.75);
+    \draw[arr, accent] (10.1,-0.75) -- node[below, font=\scriptsize\sffamily]{reverse: learned denoising (generation)} (1.5,-0.75);
+  \end{tikzpicture}
+  \caption{Diffusion: a fixed forward process gradually destroys an image with noise; a network learns to reverse each small step, so generation runs from pure noise back to data.}
+\end{figure}
+\paragraph{Learning to denoise.} Train a network $\boldsymbol\epsilon_\theta(\vect x_t, t)$ to predict the noise:
+\begin{equation}
+  \mathcal L = \E_{\vect x_0,\boldsymbol\epsilon,t}\big\|\boldsymbol\epsilon - \boldsymbol\epsilon_\theta(\vect x_t,t)\big\|^2 .
+\end{equation}
+Ho et al. (2020, DDPM) showed this simple loss corresponds to a weighted variational bound on the data likelihood. Generation runs the process in reverse: start from noise and iteratively denoise.
+
+\begin{intuition}[Denoising is learning the score]
+  Predicting the noise is equivalent to estimating the \emph{score} $\nabla_{\vect x}\log p_t(\vect x)$, the direction in which data becomes more likely at noise level $t$: $\nabla\log p_t(\vect x_t)\approx-\boldsymbol\epsilon_\theta(\vect x_t,t)/\sqrt{1-\bar\alpha_t}$. Sampling follows the score uphill from noise toward data, like climbing a probability landscape that's smooth when very noisy and sharp when nearly clean. Song et al. (2021) unified this as reversing a stochastic differential equation.
+\end{intuition}
+
+\paragraph{Conditioning and guidance.} Text conditioning enters via cross-attention to text embeddings. Classifier-free guidance trains with the condition randomly dropped, and at sampling time extrapolates: $\hat{\boldsymbol\epsilon} = (1+w)\boldsymbol\epsilon_\theta(\vect x_t, c) - w\,\boldsymbol\epsilon_\theta(\vect x_t,\varnothing)$, trading diversity for fidelity to the prompt.
+
+\paragraph{Latent diffusion.} Diffusing in the latent space of a pretrained autoencoder (Rombach et al., 2022, Stable Diffusion) cuts cost dramatically. Diffusion Transformers (DiT) replaced U-Nets as the denoiser and scale like LLMs, underpinning modern image and video models.
+
+\section{Flow matching}
+
+\term{Flow matching} (Lipman et al., 2022; Liu et al., 2022, rectified flow) learns a velocity field that transports noise to data along simple paths. With the straight-line interpolation $\vect x_t = (1-t)\vect x_0 + t\vect x_1$ between noise $\vect x_0$ and data $\vect x_1$, train
+\begin{equation}
+  \mathcal L = \E_{t,\vect x_0,\vect x_1}\big\|\vect v_\theta(\vect x_t,t) - (\vect x_1-\vect x_0)\big\|^2,
+\end{equation}
+then generate by integrating $\dot{\vect x} = \vect v_\theta(\vect x,t)$ from noise. It's simpler than diffusion, allows fewer sampling steps, and is used in several leading image and video models. Diffusion and flow matching are closely related: both learn to reverse a path from noise to data.
+
+\section{Diffusion for text}
+
+Discrete diffusion language models, which corrupt text by masking tokens and learn to unmask them in parallel (masked diffusion, LLaDA), have become competitive at moderate scale and offer parallel generation and bidirectional editing. Whether they can match autoregressive models at the frontier is open.
+
+\begin{keyidea}
+  Every modality becomes vectors a Transformer can process: patches for images, codec tokens for audio, latents for video. Understanding uses encoders aligned to language (CLIP-style) and connected by projection or cross-attention; generation mostly uses diffusion or flow matching, which learn to reverse a noising process by predicting noise, scores or velocities.
+\end{keyidea}
+
+\section{Research frontier}
+
+\begin{itemize}
+  \item Unified models that understand and generate all modalities with one backbone.
+  \item Video understanding over long durations and efficient visual tokenisation.
+  \item Video generation as a route to world models (\cref{ch:embodied}).
+\end{itemize}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item ViTs turn images into patch tokens; CLIP aligns images and text contrastively.
+    \item VLMs connect encoders by projection, cross-attention or resampling; resolution handling matters.
+    \item Native multimodal models train on interleaved data from the start.
+    \item Speech uses Whisper-style recognition and codec tokens for generation and full-duplex dialogue.
+    \item Diffusion learns noise prediction (scores); flow matching learns velocities; DiTs and latent spaces scale them.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item How many visual tokens does a $1024\times1024$ image produce with $16\times16$ patches? What about with $2\times2$ token merging afterwards?
+  \item Show that if $\vect x_t = \sqrt{\bar\alpha_t}\vect x_0+\sqrt{1-\bar\alpha_t}\boldsymbol\epsilon$, then predicting $\boldsymbol\epsilon$ is equivalent to predicting $\vect x_0$ given $\vect x_t$.
+  \item $\star$ For flow matching with straight paths, explain why a perfectly learned velocity field still produces curved trajectories at generation time, and how rectified flow ``straightens'' them.
+\end{exercises}
+
+\section*{Notes and references}
+Dosovitskiy et al., ``An Image is Worth 16x16 Words'' (2020); Radford et al., ``CLIP'' (2021); Zhai et al., ``SigLIP'' (2023); Alayrac et al., ``Flamingo'' (2022); Liu et al., ``Visual Instruction Tuning'' (LLaVA, 2023); Chameleon Team (2024); Radford et al., ``Whisper'' (2022); Défossez et al., ``EnCodec'' (2022); Défossez et al., ``Moshi'' (2024); Ho et al., ``DDPM'' (2020); Song et al., ``Score-Based Generative Modeling through SDEs'' (2021); Ho and Salimans, ``Classifier-Free Guidance'' (2022); Rombach et al., ``Latent Diffusion'' (2022); Peebles and Xie, ``DiT'' (2023); Lipman et al., ``Flow Matching'' (2022); Liu et al., ``Rectified Flow'' (2022); Nie et al., ``LLaDA'' (2025).

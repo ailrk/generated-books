@@ -1,0 +1,145 @@
+\chapter{Data for Pre-training}
+\label{ch:data}
+
+\epigraph{In God we trust; all others must bring data.}{Attributed to W. Edwards Deming}
+
+Data is the least glamorous and arguably most important ingredient of an LLM. Architectures have converged; data pipelines are where labs differ most, and where the largest gains per unit of effort have come from in recent years. This chapter covers the pipeline as a set of research problems: extraction, deduplication, quality estimation, mixture optimisation, data-constrained training, synthetic data, and contamination.
+
+\section{The data budget}
+
+A frontier model in 2025--2026 trains on roughly 15--40 trillion tokens (more counting repeated epochs and synthetic data). The public web, after filtering, yields perhaps tens of trillions of usable English tokens and a comparable amount in all other languages combined. Epoch AI estimated the effective stock of quality-adjusted public human text at around 300 trillion tokens, with frontier training runs on track to use most of it by the late 2020s. Data is therefore a binding constraint, which explains the field's intense interest in data efficiency, repetition and synthetic data.
+
+\section{From HTML to text}
+
+Common Crawl provides WARC files (raw HTML) and WET files (crude text extractions). Labs re-extract text from HTML with tools such as \texttt{trafilatura} or \texttt{resiliparse}, because default extractions keep navigation, ads and boilerplate. Extraction quality alone measurably affects downstream performance (Li et al., 2024, DCLM). Specialised handling matters for mathematics (preserving LaTeX and MathML), code (preserving indentation) and tables.
+
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[y=0.62cm]
+    \foreach \y/\w/\t/\c in {5/9.0/{raw crawl (100\%)}/ink!15, 4/7.6/{text extraction, language ID}/accent2!15, 3/5.8/{heuristic filters}/accent2!25, 2/4.2/{deduplication}/accent2!40, 1/2.8/{quality classifier}/accent!35, 0/1.8/{final}/accent!60} {
+      \fill[\c] ({-\w/2},\y) rectangle ({\w/2},\y+0.85);
+      \node[font=\scriptsize\sffamily] at (0,\y+0.42) {\t};
+    }
+  \end{tikzpicture}
+  \caption{The web-data funnel (schematic proportions). Typically only a few percent of raw crawled text survives into a high-quality pre-training set.}
+\end{figure}
+\section{Deduplication}
+
+Web data is massively redundant: boilerplate, mirrors, templated pages, quoted passages. Lee et al. (2021) showed that deduplicating training data reduces memorisation tenfold, speeds up training, and doesn't hurt (often improves) perplexity.
+
+\paragraph{Exact deduplication} hashes documents or substrings. Suffix arrays find all repeated substrings above a length threshold in linear time, enabling removal of repeated spans within and across documents.
+
+\paragraph{Near-duplicate detection with MinHash.} Represent each document by its set of $n$-grams (shingles), $S_A$. The Jaccard similarity is $J(A,B) = |S_A\cap S_B|/|S_A\cup S_B|$. Computing it for all pairs among billions of documents is impossible, but MinHash estimates it cheaply.
+
+\begin{derivation}[Why MinHash works]
+  Apply a random hash function $h$ to every shingle and record the minimum, $m_h(A) = \min_{s\in S_A}h(s)$. The shingle achieving the minimum over $S_A\cup S_B$ is equally likely to be any element of the union; the two minima agree exactly when that element lies in the intersection. So
+  \[
+    \Pr[m_h(A) = m_h(B)] = \frac{|S_A\cap S_B|}{|S_A\cup S_B|} = J(A,B).
+  \]
+  With $k$ independent hashes, the fraction of agreeing minima estimates $J$ with standard deviation about $\sqrt{J(1-J)/k}$.
+\end{derivation}
+
+\paragraph{Locality-sensitive hashing (LSH).} To avoid comparing all pairs, split the $k$ MinHash values into $b$ bands of $r$ rows. Two documents become candidates if they agree on all $r$ values in at least one band, which happens with probability $1-(1-J^r)^b$. This S-shaped curve sharply separates similar from dissimilar pairs; choosing $b$ and $r$ sets the threshold. With $b=20$, $r=5$, pairs with $J=0.8$ are caught with probability about 0.9996, and pairs with $J=0.3$ with probability about 0.047.
+
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[width=8.5cm, height=4.6cm, xmin=0, xmax=1, ymin=0, ymax=1.02, axis lines=left,
+      xlabel={Jaccard similarity $J$}, ylabel={P(candidate pair)}, label style={font=\small}, tick label style={font=\scriptsize},
+      legend style={font=\scriptsize, draw=none, at={(0.02,0.98)}, anchor=north west}]
+      \addplot[thick, accent, domain=0:1, samples=100] {1-(1-x^5)^20};
+      \addplot[thick, accent2, dashed, domain=0:1, samples=100] {1-(1-x^10)^10};
+      \addplot[thin, ink!40, domain=0:1, samples=2] {x};
+      \legend{{$b=20, r=5$}, {$b=10, r=10$}, {exact $J$}}
+    \end{axis}
+  \end{tikzpicture}
+  \caption{Banded LSH turns MinHash agreement into a sharp threshold: near-duplicates are almost always caught, dissimilar pairs almost never compared.}
+\end{figure}
+\section{Quality filtering}
+
+Two generations of approaches:
+\begin{itemize}
+  \item \textbf{Heuristics} (C4, Gopher rules, RefinedWeb): word-count limits, symbol-to-word ratios, fraction of lines ending in punctuation, repeated n-gram fractions, stop-word presence, bad-word lists. Cheap and transparent, but blunt.
+  \item \textbf{Model-based classifiers}: train a small classifier (fastText or a small Transformer) to distinguish ``high-quality'' text from random web text, and keep the top-scoring fraction. Positives have included Wikipedia-referenced pages (GPT-3), instruction-like data (DCLM's classifier trained on OpenHermes and ELI5 answers), or pages that an LLM judged educational (FineWeb-Edu).
+\end{itemize}
+
+\begin{worked}[The value of a classifier]
+  In the DCLM benchmark (Li et al., 2024), a 7B model trained on 2.6 trillion tokens of classifier-filtered Common Crawl reached 64\% on MMLU, competitive with models trained on far more or proprietary data, while the same compute on less carefully filtered data scored substantially lower. Changing \emph{only} the filter moved benchmark scores by many points: more than most architectural changes.
+\end{worked}
+
+\paragraph{The diversity trade-off.} Aggressive filtering toward one notion of quality reduces diversity (fewer dialects, genres, viewpoints) and can amplify biases of the classifier. Filters tuned to benchmark performance may also overfit benchmark style. Labs typically blend filtered tiers and keep some broad data.
+
+\section{Data mixtures}
+
+The final corpus mixes domains: web, code, mathematics, books, papers, multilingual, conversational. Proportions matter a lot. Approaches to choosing them:
+\begin{itemize}
+  \item \textbf{Ablations at small scale}, extrapolated with care. Mixture effects can change with scale.
+  \item \textbf{DoReMi} (Xie et al., 2023): train a small proxy model with group distributionally robust optimisation, upweighting domains where it lags a reference model most; use the resulting weights for the large model.
+  \item \textbf{Data mixing laws} (Ye et al., 2024): fit how loss on each domain depends on mixture proportions, then optimise.
+  \item \textbf{Curricula and annealing}: shift toward high-quality, reasoning-heavy and long-context data late in training, as the learning rate decays.
+\end{itemize}
+
+\begin{intuition}[Transfer between domains]
+  Domains help each other unevenly. Code improves structured reasoning and long-range dependency tracking in natural language; mathematics improves step-by-step reasoning; multilingual data can improve English slightly or hurt it slightly depending on capacity. A mixture is a portfolio, with the returns of each asset depending on what else is held.
+\end{intuition}
+
+\section{Repetition and data-constrained scaling}
+
+When unique data runs short, how harmful is repeating it? Muennighoff et al. (2023) trained hundreds of models varying unique data and epochs. Key findings: up to about four epochs, repeated tokens are worth nearly as much as fresh ones; returns diminish quickly beyond that, with negligible value after about 16 epochs. They fit a data-constrained scaling law in which the effective data $D'$ is
+\begin{equation}
+  D' = U_D + U_D R^\star\big(1 - e^{-R_D/R^\star}\big),
+\end{equation}
+where $U_D$ is unique data, $R_D$ the number of repetitions beyond the first, and $R^\star\approx15$ a fitted decay constant. Repetition is a cheap way to stretch high-quality data, especially the best subsets.
+
+\section{Synthetic data}
+
+Synthetic data, text generated by models, has become a major ingredient:
+\begin{itemize}
+  \item \textbf{Textbook-style data}: Microsoft's Phi models (Gunasekar et al., 2023, ``Textbooks Are All You Need'') trained small models largely on LLM-generated textbooks and exercises and got strong reasoning for their size.
+  \item \textbf{Rephrasing}: rewriting web documents into cleaner styles (Wikipedia-like, Q\&A) improves data efficiency (Maini et al., 2024).
+  \item \textbf{Verified reasoning traces}: generating solutions to maths and code problems and keeping only verified-correct ones (rejection sampling), the bridge to RL (\cref{ch:reasoningrl}).
+  \item \textbf{Distillation corpora}: outputs of a stronger model used to train a weaker one.
+\end{itemize}
+
+\paragraph{Model collapse.} Shumailov et al. (2024) showed that recursively training models on their own outputs, generation after generation, progressively loses the tails of the distribution, converging toward bland, low-variance output. Mitigations: keep real data in the mix (accumulating rather than replacing data avoids collapse, per Gerstgrasser et al., 2024), filter synthetic data with verifiers, and promote diversity in generation. As the web fills with machine-generated text, telling human from synthetic data becomes part of data curation.
+
+\section{Contamination}
+
+Benchmark items appear on the web, so they leak into training data. Detection methods include n-gram overlap between test items and the corpus, membership-inference tests (is the model's likelihood on test items anomalously high compared with paraphrases?), and testing on items created after the training cutoff. Contaminated models can show inflated scores even if they've seen only questions without answers. Responsible practice reports decontamination procedures and evaluates on held-out or fresh sets (\cref{ch:eval3}).
+
+\section{Legal and ethical dimensions}
+
+Data choices carry legal risk (copyright, \cref{ch:society3}), privacy risk (personal data, memorisation), and representational consequences (whose languages, dialects and viewpoints the model learns). Practices that have spread include respecting \texttt{robots.txt} and opt-out signals, removing personal identifiers, documenting datasets (``datasheets''), and licensing deals for high-value sources.
+
+\begin{keyidea}
+  Data work is optimisation in disguise: deduplication removes waste, filtering moves the training distribution toward what helps, mixtures allocate a budget across domains, repetition and synthetic data stretch scarce supply. Gains from data pipelines rival or exceed gains from architecture, and they remain the least published part of frontier practice.
+\end{keyidea}
+
+\section{Research frontier}
+
+\begin{itemize}
+  \item Principled data valuation: which documents help which capabilities, and by how much (influence functions, data attribution at scale).
+  \item Synthetic data that adds genuinely new information rather than recycling the generator's knowledge, and theory of when it helps.
+  \item Data efficiency: matching human-like sample efficiency remains far away.
+\end{itemize}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Usable human text is finite; frontier runs approach its limits.
+    \item Extraction quality, deduplication (MinHash + LSH) and filtering each move downstream scores substantially.
+    \item Model-based quality classifiers beat heuristics but trade off diversity.
+    \item Mixtures are tuned by ablation, DoReMi or mixing laws; annealing on high-quality data matters.
+    \item Up to $\sim$4 epochs of repetition costs little; synthetic data helps but risks collapse without real data and verification.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Show that $\Pr[\text{candidate}] = 1-(1-J^r)^b$ for banded LSH, and compute it for $J=0.5$ with $b=20$, $r=5$.
+  \item Using the data-constrained law, compute $D'/U_D$ for 4 epochs ($R_D=3$) and 16 epochs ($R_D=15$) with $R^\star=15$.
+  \item $\star$ Design an experiment to measure whether adding code data improves a model's natural-language reasoning, controlling for total compute.
+\end{exercises}
+
+\section*{Notes and references}
+Raffel et al. (2019) for C4; Rae et al. (2021) for Gopher's filters; Penedo et al., ``RefinedWeb'' (2023) and ``FineWeb'' (2024); Li et al., ``DataComp-LM'' (2024); Lee et al., ``Deduplicating Training Data Makes Language Models Better'' (2021); Broder (1997) on MinHash; Xie et al., ``DoReMi'' (2023); Muennighoff et al., ``Scaling Data-Constrained Language Models'' (2023); Gunasekar et al. (2023); Shumailov et al., ``AI Models Collapse When Trained on Recursively Generated Data'' (2024); Villalobos et al., ``Will We Run Out of Data?'' (2022--2024).

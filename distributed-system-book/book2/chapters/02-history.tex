@@ -1,0 +1,82 @@
+\chapter{A History of Distributed Systems}
+\label{ch:history}
+
+\epigraph{We reject: kings, presidents and voting. We believe in: rough consensus and running code.}{David Clark, IETF, 1992}
+
+The history of distributed systems is a dialogue between theory and practice. Practitioners build something, it fails in surprising ways, theorists explain why, and the explanation shapes the next generation of systems. This chapter follows that dialogue across six decades.
+
+\section{Packet switching and the internet (1960--1985)}
+
+In 1964 Paul Baran at RAND published \emph{On Distributed Communications}, a series of reports proposing a mesh network in which messages were broken into ``message blocks'' that could take independent routes. Independently, in 1965, Donald Davies at Britain's National Physical Laboratory proposed the same idea and coined the word \term{packet}. The ARPANET, funded by the US Department of Defense's Advanced Research Projects Agency, connected its first two nodes in October 1969. Its packet switches, called Interface Message Processors, were built by the firm BBN.
+
+The ARPANET's original host protocol, NCP, assumed a reliable network. As other packet networks appeared (radio networks, satellite networks), Vint Cerf and Bob Kahn designed TCP in 1974 to interconnect them, assuming instead that the underlying networks were unreliable and heterogeneous. TCP was later split into TCP and IP, and the \term{end-to-end argument}, articulated by Jerome Saltzer, David Reed and David Clark in 1984, gave the philosophy a name: functions like reliability and security can only be correctly implemented at the endpoints of communication, so the network in the middle should stay simple.
+
+\begin{history}[The end-to-end argument]
+  Saltzer, Reed and Clark's example was file transfer. Even if every link in a network checked for errors, a file could still be corrupted by a bug in a router's memory or in the receiving computer's disk driver. So the application must check the file end to end anyway, and the link-level checks are only a performance optimisation. The argument has shaped the internet's architecture ever since, and it applies to distributed systems generally: a guarantee is only as strong as the weakest component it passes through, so the endpoint must verify.
+\end{history}
+
+Meanwhile, at Xerox PARC in the 1970s, researchers built Ethernet (Bob Metcalfe and David Boggs, 1973), networked personal workstations (the Alto), and some of the first real distributed services: file servers, print servers, and \term{Grapevine} (1981), a distributed email and naming system that replicated its registration database across servers and used eventual consistency decades before the term existed. Birrell and Nelson's 1984 paper ``Implementing Remote Procedure Calls'' made the RPC the basic building block of distributed programs.
+
+\section{The theory years (1975--1995)}
+
+A remarkable burst of theory established the field's foundations.
+
+\begin{itemize}
+  \item \textbf{1975}: Akkoyunlu, Ekanadham and Huber describe what became known as the \term{two generals problem}, later popularised by Jim Gray: two armies communicating by messengers who may be captured can never be sure they agree on a time to attack. It was the first impossibility result in distributed computing.
+  \item \textbf{1978}: Lamport's ``Time, Clocks, and the Ordering of Events'' introduces happened-before, logical clocks, and state machine replication.
+  \item \textbf{1979--1981}: Jim Gray and others formalise transactions and two-phase commit; Dale Skeen proposes three-phase commit to avoid blocking.
+  \item \textbf{1980--1982}: Pease, Shostak and Lamport study agreement with arbitrary faults, culminating in ``The Byzantine Generals Problem.''
+  \item \textbf{1983}: Michael Ben-Or shows that randomisation can solve consensus in asynchronous systems with probability 1.
+  \item \textbf{1985}: Fischer, Lynch and Paterson prove the impossibility of deterministic asynchronous consensus with one crash failure (FLP). Chandy and Lamport publish the distributed snapshot algorithm.
+  \item \textbf{1987--1988}: Dwork, Lynch and Stockmeyer introduce \term{partial synchrony}, the model in which most practical consensus algorithms are proved correct. Oki and Liskov publish Viewstamped Replication, a consensus-based replication protocol equivalent to what Paxos would later describe.
+  \item \textbf{1989--1990}: Lamport writes ``The Part-Time Parliament'' (Paxos). Herlihy and Wing define linearizability. Schneider's tutorial on state machine replication is published.
+  \item \textbf{1991--1996}: Herlihy's wait-free hierarchy classifies synchronisation primitives by their power to solve consensus. Chandra and Toueg define failure detectors and show the weakest one needed for consensus.
+\end{itemize}
+
+\begin{history}[The Part-Time Parliament]
+  Lamport described his consensus algorithm as the procedure of the parliament of the Greek island of Paxos, whose part-time legislators kept wandering in and out of the chamber. He even delivered a lecture in the costume of an Indiana Jones-style archaeologist. Reviewers at \emph{ACM Transactions on Computer Systems} found the paper hard to follow and asked for the allegory to be removed; Lamport declined, and the paper sat in a drawer. It was finally published in 1998 after Butler Lampson and others began citing it, and Lamport later wrote the plain-English ``Paxos Made Simple'' (2001), whose abstract reads, in full: ``The Paxos algorithm, when presented in plain English, is very simple.''
+\end{history}
+
+At the same time, industry was building fault-tolerant systems: Tandem's NonStop (1976) for banks, Stratus for telecoms, and IBM's systems for airline reservations. Group communication systems such as Ken Birman's \term{ISIS} (late 1980s) provided ordered, reliable multicast to process groups, and were used in the New York Stock Exchange and the French air traffic control system.
+
+\section{The web and the cluster (1995--2005)}
+
+The web changed the scale of the problem. Inktomi, founded by Eric Brewer at Berkeley, built search engines on clusters of commodity workstations, and Brewer and colleagues' 1997 paper ``Cluster-Based Scalable Network Services'' laid out the principles: partition data, replicate for availability, and accept \term{BASE} (basically available, soft state, eventually consistent) semantics instead of the database world's ACID. At PODC 2000 Brewer presented the CAP conjecture.
+
+Akamai, founded in 1998 by Tom Leighton and Danny Lewin of MIT, built the first large content delivery network on consistent hashing. Peer-to-peer systems such as Napster (1999), Gnutella and BitTorrent, and research systems such as Chord, Pastry and Kademlia (2001--2002), explored fully decentralised storage and lookup using \term{distributed hash tables}.
+
+Google, founded in 1998, took the cluster approach to its limit. Its early papers described a design philosophy of commodity hardware and software fault tolerance that was then radical: GFS (2003), MapReduce (2004), Bigtable and Chubby (2006).
+
+\section{Big data and NoSQL (2005--2012)}
+
+Amazon's Dynamo paper (2007) described a leaderless, eventually consistent key-value store built from consistent hashing, vector clocks, sloppy quorums, hinted handoff, Merkle-tree anti-entropy and gossip. Together with Google's papers it seeded an open-source ecosystem: Hadoop (2006), HBase, Cassandra (open-sourced by Facebook in 2008), Riak, Voldemort, MongoDB and Redis. ZooKeeper, developed at Yahoo and published in 2010, gave the ecosystem a coordination service based on its own atomic broadcast protocol, Zab.
+
+This period also brought a reckoning. As teams built on eventually consistent stores, they found that their application code had to handle anomalies that were hard to reason about. Kyle Kingsbury's Jepsen analyses, beginning in 2013, showed that many systems failed to deliver even the guarantees they claimed.
+
+\section{Strong consistency returns (2012--2020)}
+
+Google's \textbf{Spanner} (2012) offered externally consistent distributed transactions across the globe, using Paxos for replication, two-phase commit for transactions, and TrueTime for ordering. Its paper argued that it was better to have programmers deal with performance problems caused by overusing transactions than to have them always coding around the lack of transactions.
+
+\textbf{Raft} (2014) made consensus teachable and implementable; within a few years it ran inside etcd, Consul, CockroachDB, TiKV, and many more. Open-source distributed SQL databases inspired by Spanner (CockroachDB, TiDB, YugabyteDB) appeared, and cloud providers launched their own (Aurora, Cosmos DB, Cloud Spanner). Amazon's 2014 report on using TLA+ marked the start of formal methods in mainstream industry.
+
+Containers and Kubernetes (2014) turned cluster management into a commodity, and Kafka (2011) made the replicated log a standard piece of infrastructure.
+
+\section{The 2020s: cloud as utility, AI as workload}
+
+By the 2020s distributed systems had become infrastructure in the fullest sense. The largest cloud providers ran millions of servers; outages at a single provider disrupted banks, airlines and governments. At the same time, the training of large AI models created a new kind of distributed workload, tightly synchronised computation across tens or hundreds of thousands of accelerators, that revived ideas from high-performance computing, such as collective communication and gang scheduling, and gave them a new urgency. Book~IV tells the economic and political side of that story.
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Packet switching and the end-to-end argument put reliability at the edges of an unreliable network.
+    \item 1975--1996 established the theory: impossibility results, logical time, Byzantine agreement, Paxos, linearizability, failure detectors.
+    \item The web drove the cluster approach and BASE semantics; Google and Amazon's papers defined large-scale architecture.
+    \item NoSQL traded guarantees for scale; experience and Jepsen drove a return to strong consistency with Spanner and Raft.
+    \item Today distributed systems are critical infrastructure, and AI training is the largest new workload.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item State the end-to-end argument in your own words, and give an example from a system you use where an application-level check is needed despite lower-level guarantees.
+  \item Why might a reviewer in 1990 have found Paxos hard to accept, even if the algorithm was correct? What does this suggest about how ideas spread?
+  \item Pick one system from this chapter (Grapevine, ISIS, Dynamo, Spanner) and list which of the three hard facts of \cref{ch:what} its design most directly addresses.
+\end{exercises}

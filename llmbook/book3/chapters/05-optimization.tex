@@ -1,0 +1,146 @@
+\chapter{Optimisation for Deep Learning}
+\label{ch:optim}
+
+\epigraph{The art of optimisation is mostly the art of choosing the step size.}{Folklore}
+
+Training an LLM is a non-convex optimisation problem in billions of dimensions, solved with a few hundred thousand noisy gradient steps. That it works at all is remarkable; why it works, and how to make it work better, is the subject of this chapter. We cover the theory of gradient descent on smooth functions, the role of gradient noise and batch size, the derivation of Adam, preconditioning and the newer matrix-aware optimisers, and learning-rate schedules.
+
+\section{Gradient descent on smooth functions}
+
+Call a function $L$-\term{smooth} if its gradient is $L$-Lipschitz: $\|\nabla f(\vect{x})-\nabla f(\vect{y})\|\le L\|\vect{x}-\vect{y}\|$. Equivalently (for twice-differentiable $f$), the Hessian's eigenvalues are bounded by $L$ in absolute value. Smoothness gives the \term{descent lemma}:
+\begin{equation}
+  f(\vect{x} - \eta\nabla f(\vect{x})) \le f(\vect{x}) - \eta\Big(1 - \frac{L\eta}{2}\Big)\|\nabla f(\vect{x})\|^2 .
+\end{equation}
+So with $\eta<2/L$, each step decreases $f$, and with $\eta = 1/L$ the decrease is at least $\|\nabla f\|^2/(2L)$. Summing over $T$ steps shows that gradient descent finds a point with $\|\nabla f\|^2\le 2L(f(\vect{x}_0)-f^\star)/T$: a guarantee of reaching a \emph{stationary point}, not a global minimum.
+
+\begin{intuition}[Curvature limits the step]
+  In a direction where the loss curves sharply (large Hessian eigenvalue $\lambda$), a step larger than $2/\lambda$ overshoots the valley floor and lands higher on the other side, so oscillations grow. The sharpest direction limits the learning rate for all directions, including flat ones where progress is then painfully slow. Much of optimiser design is about escaping this one-size-fits-all constraint.
+\end{intuition}
+
+\paragraph{The condition number.} For a quadratic with Hessian eigenvalues between $\mu$ and $L$, gradient descent converges at rate governed by $\kappa = L/\mu$: roughly $\kappa$ steps per constant-factor reduction in error. Momentum improves this to about $\sqrt\kappa$. Preconditioning, rescaling the problem so curvature is uniform, can in principle reduce $\kappa$ to 1.
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[scale=0.95]
+    \foreach \rx/\ry/\c in {4.6/1.8/12, 3.4/1.33/22, 2.3/0.9/34, 1.2/0.47/50} \draw[ink!\c!white, draw=ink!\c] (0,0) ellipse ({\rx} and {\ry});
+    \fill[ink] (0,0) circle (1.5pt);
+    \draw[accent, thick, -{Stealth}] (-4,1.5) -- (-3.5,-1.25) -- (-2.9,1.05) -- (-2.3,-0.85) -- (-1.7,0.65) -- (-1.15,-0.45) -- (-0.7,0.27) -- (-0.35,-0.12) -- (-0.08,0.03);
+    \draw[accent2, very thick, -{Stealth}] plot[smooth] coordinates {(-4,1.5) (-3.1,0.55) (-2.0,0.12) (-1.0,-0.06) (-0.1,0)};
+    \node[font=\scriptsize\sffamily, accent, anchor=south] at (-3.0,1.9) {gradient descent: zigzags};
+    \node[font=\scriptsize\sffamily, accent2, anchor=north] at (-1.8,-1.55) {momentum / preconditioning: direct};
+  \end{tikzpicture}
+  \caption{On an ill-conditioned quadratic (elongated contours), plain gradient descent bounces across the steep direction; momentum averages the oscillations away and preconditioning removes them.}
+\end{figure}
+
+
+\section{Non-convexity is less scary than it looks}
+
+Deep-learning losses are non-convex, but in practice gradient descent rarely gets stuck in bad local minima. In very high dimensions, most critical points with high loss are \emph{saddle points} (some directions curve up, others down), and noisy gradient descent escapes saddles efficiently. Empirically, different training runs from different random seeds reach solutions with nearly identical loss, often connected by low-loss paths (\term{mode connectivity}).
+
+\paragraph{The edge of stability.} Cohen et al. (2021) observed that in full-batch training the sharpness (top Hessian eigenvalue) rises until it reaches about $2/\eta$ and then hovers there, while the loss keeps decreasing non-monotonically. Training self-organises to the edge of the stable step size. Similar behaviour, adapted to preconditioning, appears with Adam. Classical analyses that assume a fixed small step size miss this regime entirely.
+
+\section{Stochastic gradients and batch size}
+
+With mini-batches of size $B$, the gradient estimate $\vect{g}_B$ is unbiased with covariance $\Sigma/B$, where $\Sigma$ is the per-example gradient covariance. Noise has two effects: it slows convergence near the optimum, and it may help find flatter, better-generalising solutions.
+
+\paragraph{Critical batch size.} McCandlish et al. (2018) introduced the \term{gradient noise scale}
+\begin{equation}
+  B_{\text{noise}} = \frac{\tr(\Sigma)}{\|\vect{G}\|^2},
+\end{equation}
+the ratio of gradient variance to squared true gradient. For $B\ll B_{\text{noise}}$, doubling the batch nearly halves the number of steps needed (perfect data parallelism). For $B\gg B_{\text{noise}}$, larger batches waste compute. The critical batch size grows as the loss falls, since the true gradient shrinks while noise doesn't, which is why LLM training often ramps up the batch size over time, reaching tens of millions of tokens per batch.
+
+\section{Momentum}
+
+Heavy-ball momentum keeps a velocity:
+\begin{equation}
+  \vect{m}_t = \beta\vect{m}_{t-1} + \vect{g}_t, \qquad \theta_{t+1} = \theta_t - \eta\vect{m}_t .
+\end{equation}
+In consistent directions, the velocity builds up to about $\vect{g}/(1-\beta)$, an effective step $1/(1-\beta)$ times larger. In oscillating directions, successive gradients cancel. With $\beta = 0.9$ the effective averaging window is about 10 steps.
+
+\section{Adam, derived}
+
+Adam (Kingma and Ba, 2014) combines momentum with per-coordinate scaling:
+\begin{align}
+  \vect{m}_t &= \beta_1\vect{m}_{t-1} + (1-\beta_1)\vect{g}_t, &
+  \vect{v}_t &= \beta_2\vect{v}_{t-1} + (1-\beta_2)\vect{g}_t^{2}, \\
+  \hat{\vect{m}}_t &= \frac{\vect{m}_t}{1-\beta_1^t}, &
+  \hat{\vect{v}}_t &= \frac{\vect{v}_t}{1-\beta_2^t}, \\
+  \theta_{t+1} &= \theta_t - \eta\left(\frac{\hat{\vect{m}}_t}{\sqrt{\hat{\vect{v}}_t}+\epsilon} + \lambda\theta_t\right).
+\end{align}
+The final $\lambda\theta_t$ term is decoupled weight decay (AdamW, Loshchilov and Hutter, 2017).
+
+\begin{derivation}[Why these pieces?]
+  \textbf{Bias correction.} Starting from $\vect{m}_0 = \vect{0}$, $\E[\vect{m}_t] = (1-\beta_1^t)\E[\vect{g}]$ if gradients are stationary, so dividing by $1-\beta_1^t$ removes the bias toward zero in early steps; similarly for $\vect{v}$.
+
+  \textbf{Scale invariance.} If the loss is multiplied by a constant $c$, both $\hat{\vect m}$ and $\sqrt{\hat{\vect v}}$ scale by $c$, so the update is unchanged. Each coordinate moves by roughly $\eta$ per step regardless of its gradient's magnitude: Adam behaves like \emph{sign descent} with smoothing.
+
+  \textbf{Diagonal preconditioning.} $\sqrt{\hat{\vect v}}$ estimates the root-mean-square gradient per coordinate. Dividing by it approximates preconditioning by the inverse square root of the diagonal of the gradient second-moment matrix, a crude stand-in for curvature that works surprisingly well when parameters have very different gradient scales, as embeddings, norms and attention weights do.
+\end{derivation}
+
+Typical LLM settings: $\beta_1 = 0.9$, $\beta_2 = 0.95$ (lower than the default 0.999, for stability with large, shifting gradients), $\epsilon = 10^{-8}$, weight decay 0.1, and gradient-norm clipping at 1.0.
+
+\paragraph{Memory cost.} Adam stores $\vect m$ and $\vect v$: two extra numbers per parameter, often in 32-bit precision. With 16-bit weights and gradients, training memory is about 16 bytes per parameter before activations (\cref{ch:systems}).
+
+\section{Beyond diagonal: Shampoo, SOAP and Muon}
+
+Adam treats each weight as independent. But a weight matrix $W\in\R^{m\times n}$ has structure: its gradient $G = \sum_b \vect\delta_b\vect x_b^\top$ is a sum of outer products (\cref{ch:geometry}). Matrix-aware optimisers exploit this.
+
+\paragraph{Shampoo} (Gupta et al., 2018) preconditions with Kronecker-factored statistics: maintain $L = \sum GG^\top$ and $R = \sum G^\top G$ and update with $L^{-1/4}GR^{-1/4}$. It approximates full-matrix AdaGrad at a fraction of the cost. SOAP (2024) runs Adam in Shampoo's eigenbasis.
+
+\paragraph{Muon} (Jordan et al., 2024) takes the momentum matrix $M$ and replaces it by its nearest semi-orthogonal matrix: if $M = U\Sigma V^\top$, update with $UV^\top$, computed cheaply with a few Newton--Schulz iterations rather than an explicit SVD. Every singular direction of the update gets the same step size. Viewed through the spectral norm (\cref{ch:geometry}), Muon is steepest descent under a spectral-norm constraint, a natural geometry for linear layers whose job is to map input directions to output directions. Muon showed sizeable efficiency gains in speed-run benchmarks and was adopted for some large-scale training (for example, Moonshot's Kimi models), typically with Adam kept for embeddings and other non-matrix parameters.
+
+\begin{intuition}[Equalising directions]
+  Raw gradients of a weight matrix are dominated by a few large singular directions, so plain updates mostly push the same few directions again and again. Orthogonalising the update gives rare but useful directions an equal share of the step. It's like a teacher who makes sure every student gets a turn, not just the loudest ones.
+\end{intuition}
+
+\section{Learning-rate schedules}
+
+\paragraph{Warm-up.} Early in training, Adam's second-moment estimates are unreliable and the loss landscape is sharp. Ramping the learning rate linearly from near zero over the first few thousand steps avoids early divergence.
+
+\paragraph{Decay.} Cosine decay to about 10\% of the peak is the classic choice. \term{Warmup--stable--decay} (WSD) schedules hold the peak rate for most of training and then decay rapidly over the final 10--20\%. Loss drops sharply during the decay phase. WSD makes it easy to branch off checkpoints for different training lengths, which is useful for scaling-law studies (\cref{ch:scaling3}).
+
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[width=9cm, height=4.4cm, xmin=0, xmax=1, ymin=0, ymax=1.1, axis lines=left,
+      xlabel={fraction of training}, ylabel={learning rate / peak}, label style={font=\small}, tick label style={font=\scriptsize},
+      legend style={font=\scriptsize, draw=none, at={(0.02,0.05)}, anchor=south west}]
+      \addplot[thick, accent2, domain=0:0.05, samples=5, forget plot] {x/0.05};
+      \addplot[thick, accent2, domain=0.05:1, samples=80] {0.1 + 0.9*0.5*(1+cos(deg(pi*(x-0.05)/0.95)))};
+      \addplot[thick, accent, dashed, domain=0:0.05, samples=5, forget plot] {x/0.05};
+      \addplot[thick, accent, dashed, domain=0.05:0.8, samples=2, forget plot] {1};
+      \addplot[thick, accent, dashed, domain=0.8:1, samples=2] {1 - 0.95*(x-0.8)/0.2};
+      \legend{warm-up + cosine, warm-up--stable--decay}
+    \end{axis}
+  \end{tikzpicture}
+  \caption{Two common learning-rate schedules. WSD holds the peak rate and decays sharply at the end; the loss drops quickly during the decay.}
+\end{figure}
+\paragraph{Why does decay help?} One picture: at a high learning rate, SGD bounces around the floor of a valley at a ``temperature'' set by $\eta$ and the gradient noise; lowering $\eta$ cools the system so it settles into the valley floor. The loss landscape picture of a ``river valley,'' a steep-sided valley with a gently sloping floor, captures both phases: high learning rates make fast progress along the river, decay drops you to the river bed.
+
+\section{Research frontier}
+
+\begin{itemize}
+  \item Whether matrix-aware optimisers (Muon, Shampoo, SOAP) deliver consistent gains at frontier scale, and how they interact with hyperparameter transfer (\cref{ch:dynamics}).
+  \item A theory of Adam that explains why it beats SGD so decisively for Transformers (heavy-tailed gradient noise and heterogeneous curvature across parameter blocks are leading explanations).
+  \item Schedule-free optimisation (methods that avoid specifying the training length in advance) and the theory of learning-rate decay.
+\end{itemize}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item On $L$-smooth functions, gradient descent with $\eta<2/L$ decreases the loss; curvature limits the step size.
+    \item High-dimensional non-convex losses are dominated by saddles; training self-organises to the edge of stability.
+    \item The gradient noise scale sets the critical batch size, which grows during training.
+    \item Adam = momentum + per-coordinate RMS scaling + bias correction; AdamW decouples weight decay.
+    \item Matrix-aware optimisers (Shampoo, Muon) precondition whole matrices; warm-up and decay schedules shape the run.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Prove the descent lemma from the inequality $f(\vect y)\le f(\vect x)+\nabla f(\vect x)^\top(\vect y-\vect x)+\frac L2\|\vect y-\vect x\|^2$.
+  \item For $f(x) = \frac{\lambda}{2}x^2$, find the range of $\eta$ for which gradient descent converges, and the $\eta$ that converges in one step.
+  \item Show that Adam's update is invariant to multiplying the loss by a positive constant (ignoring $\epsilon$).
+  \item $\star$ Show that for $M = U\Sigma V^\top$, the matrix $UV^\top$ is the solution of $\max_{\|O\|_2\le1}\langle M,O\rangle$ (inner product $\tr(M^\top O)$). Interpret this as steepest descent in the spectral norm.
+\end{exercises}
+
+\section*{Notes and references}
+Nesterov, \emph{Lectures on Convex Optimization}; Bottou, Curtis and Nocedal, ``Optimization Methods for Large-Scale Machine Learning'' (2018). Kingma and Ba (2014); Loshchilov and Hutter (2017); McCandlish et al., ``An Empirical Model of Large-Batch Training'' (2018); Cohen et al., ``Gradient Descent on Neural Networks Typically Occurs at the Edge of Stability'' (2021); Gupta et al., ``Shampoo'' (2018); Jordan et al., ``Muon'' (2024); Hägele et al. and Wen et al. (2024) on WSD schedules and river-valley landscapes.

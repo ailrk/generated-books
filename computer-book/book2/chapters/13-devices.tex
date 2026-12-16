@@ -1,0 +1,129 @@
+\chapter{Transistors and Scaling}
+\label{ch:devices}
+
+\epigraph{There's plenty of room at the bottom.}{Richard Feynman, 1959}
+
+Every computer described in this book rests on one device: the MOSFET. This chapter explains how it works physically, why shrinking it made everything better for so long, why that stopped, and how the device has been reshaped, from flat to fin to nanosheet, to keep going.
+
+\section{Semiconductors}
+
+In a crystal of pure silicon, each atom shares its four outer electrons with four neighbours. At room temperature a few bonds break, freeing electrons to conduct, but pure silicon is a poor conductor. \term{Doping} changes that. Add a few atoms of phosphorus (five outer electrons) per million and each contributes a free electron: \emph{n-type} silicon. Add boron (three) and each creates a \emph{hole}, a missing electron that moves like a positive charge: \emph{p-type}. The band-gap picture explains this: electrons in a solid occupy energy bands; in silicon a gap of 1.12~eV separates the full valence band from the empty conduction band, and dopants add states just inside the gap.
+
+Where p-type meets n-type, a \term{pn junction} forms. Electrons and holes diffuse across and annihilate, leaving a \emph{depletion region} with a built-in electric field. Forward bias shrinks it and current flows; reverse bias widens it and blocks current. That is a diode, and two junctions back to back form the bipolar transistor that dominated logic until CMOS took over.
+
+\section{The MOSFET}
+
+An n-channel MOSFET is built in p-type silicon with two heavily n-doped regions, source and drain. Between them, above the silicon, lies a thin insulator (originally SiO$_2$) and a conducting gate. With no gate voltage, the path from source to drain crosses two back-to-back junctions and no current flows. Raise the gate above the \term{threshold voltage} $\Vth$ and the gate's field attracts electrons to the surface, forming a thin n-type \emph{inversion layer}, a channel. Current then flows when a drain voltage is applied.
+
+In the classic long-channel model, the saturation drain current is
+\[
+  I_D \approx \tfrac{1}{2}\mu C_{ox}\frac{W}{L}(V_{GS}-\Vth)^2,
+\]
+where $\mu$ is carrier mobility, $C_{ox}$ the gate capacitance per area, $W$ and $L$ the channel width and length. Short modern transistors deviate (velocity saturation makes the dependence closer to linear), but the lessons hold: shorter channels and thinner oxides give more current, so faster switching.
+
+Below threshold the transistor isn't perfectly off. \term{Subthreshold current} falls exponentially with gate voltage, but at room temperature no faster than a factor of ten for every 60~mV, a limit set by the thermal energy $\kB T$ of electrons (the \emph{Boltzmann tyranny}). That number, the \term{subthreshold swing}, will matter shortly.
+
+\section{Dennard scaling}
+
+In 1974 Robert Dennard and colleagues at IBM showed that if every dimension and the voltage shrink by a factor $\kappa$ (about 1.4 per generation), and doping increases by $\kappa$:
+
+\begin{table}[H]
+  \centering\small
+  \begin{tabular}{lc}
+    \toprule
+    Quantity & Scales as \\
+    \midrule
+    Dimensions $L, W, t_{ox}$; voltage $V$ & $1/\kappa$ \\
+    Gate delay & $1/\kappa$ \\
+    Power per transistor ($CV^2f$) & $1/\kappa^2$ \\
+    Transistors per area & $\kappa^2$ \\
+    Power per area & $1$ \\
+    \bottomrule
+  \end{tabular}
+  \caption{Ideal Dennard scaling.}
+\end{table}
+
+Smaller, faster, more numerous, and the chip's power stays the same. From the 1970s to the early 2000s this was the engine of progress: each generation, a chip of the same size and power had twice as many transistors each 40\% faster.
+
+\section{The end of Dennard scaling}
+
+To shrink voltage, you must shrink $\Vth$ too, or the transistor won't turn on strongly. But because of the 60~mV/decade subthreshold limit, lowering $\Vth$ by 60~mV increases off-state leakage tenfold. By the early 2000s, with supplies near 1~V and thresholds around 0.3~V, leakage power had become a large fraction of total power. Gate oxides had thinned to about 1.2~nm, five atomic layers, and electrons tunnelled straight through. Voltage scaling essentially stopped at around 0.7--1.0~V.
+
+With voltage fixed, power per area rises as $\kappa^2$ per generation. Chips hit the limits of cheap air cooling, about 100--150~W per square centimetre for high-end parts. The consequences:
+
+\begin{itemize}
+  \item Clock frequencies stopped rising (around 3--5~GHz since 2004).
+  \item \term{Dark silicon}: a chip can have more transistors than it can power simultaneously. A 2011 study (Esmaeilzadeh et al.) projected large fractions of a chip would have to stay off at any moment at future nodes. Specialised accelerators, which are used intermittently and are very efficient when on, are one way to spend dark silicon.
+  \item Power management became central: dynamic voltage and frequency scaling, power gating, and ``turbo'' modes that briefly exceed sustainable power.
+\end{itemize}
+
+\section{Materials and shapes}
+
+The industry kept shrinking by changing materials and geometry.
+
+\begin{itemize}
+  \item \textbf{Strained silicon} (Intel 90~nm, 2003): stretching or compressing the silicon lattice raises carrier mobility.
+  \item \textbf{High-$k$ metal gate} (Intel 45~nm, 2007): replace SiO$_2$ with hafnium-based dielectrics of higher permittivity, so a physically thicker layer (less tunnelling) gives the same capacitance; replace polysilicon gates with metals. Gordon Moore called it the biggest change in transistor technology since the 1960s.
+  \item \textbf{FinFET} (Intel 22~nm, 2011; TSMC and Samsung 16/14~nm, 2014--15): the channel becomes a vertical fin, wrapped by the gate on three sides, giving the gate much better electrostatic control and reducing leakage. Based on work by Chenming Hu and colleagues at Berkeley in the late 1990s.
+  \item \textbf{Gate-all-around nanosheets} (Samsung 3~nm 2022, TSMC N2 and Intel 18A around 2025): stacked horizontal sheets with the gate surrounding each completely; sheet width can be tuned per transistor.
+  \item \textbf{CFET} (on roadmaps for the 2030s): stack n- and p-type transistors vertically, roughly halving the footprint of a logic cell.
+  \item \textbf{Backside power delivery} (Intel's PowerVia in 18A, TSMC's A16): move power wiring beneath the transistors, freeing the front-side metal for signals and reducing voltage droop.
+\end{itemize}
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[scale=0.8]
+    % planar
+    \fill[ink!10] (0,0) rectangle (2.6,0.6);
+    \fill[accent2!40] (0.9,0.6) rectangle (1.7,0.7);
+    \fill[accent!60] (0.9,0.7) rectangle (1.7,1.3);
+    \node[font=\sffamily\scriptsize] at (1.3,-0.35) {planar};
+    % finfet
+    \begin{scope}[xshift=3.6cm]
+      \fill[ink!10] (0,0) rectangle (2.6,0.3);
+      \fill[ink!25] (1.1,0.3) rectangle (1.5,1.2);
+      \fill[accent!60, opacity=0.8] (0.7,0.3) -- (0.7,1.45) -- (1.9,1.45) -- (1.9,0.3) -- (1.62,0.3) -- (1.62,1.3) -- (0.98,1.3) -- (0.98,0.3) -- cycle;
+      \node[font=\sffamily\scriptsize] at (1.3,-0.35) {FinFET};
+    \end{scope}
+    % GAA
+    \begin{scope}[xshift=7.2cm]
+      \fill[ink!10] (0,0) rectangle (2.6,0.3);
+      \fill[accent!60] (0.6,0.3) rectangle (2.0,1.6);
+      \foreach \y in {0.45,0.85,1.25} \fill[ink!25] (0.8,\y) rectangle (1.8,\y+0.2);
+      \node[font=\sffamily\scriptsize] at (1.3,-0.35) {gate-all-around};
+    \end{scope}
+  \end{tikzpicture}
+  \caption{Cross-sections (schematic): the gate (copper colour) wraps the channel (grey) on one side, three sides, then all sides.}
+\end{figure}
+
+\section{Wires and variability}
+
+Transistors aren't the only problem. Copper interconnect replaced aluminium in 1997 (IBM), with low-$k$ dielectrics between wires; but as wires narrow below the mean free path of electrons in copper (about 40~nm), resistance rises sharply because electrons scatter off surfaces and grain boundaries. Some layers are moving to cobalt, ruthenium or molybdenum. Wire delay and energy now often exceed gate delay.
+
+At these scales, atoms are countable. A transistor's channel may contain only dozens of dopant atoms, and random variation in their number and position makes neighbouring transistors behave differently. Line-edge roughness of a nanometre or two is a significant fraction of feature size. Designers must budget for variability, which erodes the benefits of scaling.
+
+\section{Beyond silicon CMOS}
+
+Many alternatives have been studied: transistors with steeper subthreshold slope (tunnel FETs, negative-capacitance FETs), new channel materials (germanium, III--V compounds, 2D materials like MoS$_2$, carbon nanotubes; MIT demonstrated a 16-bit carbon-nanotube RISC-V processor in 2019), spintronic logic, and others. None has displaced silicon, whose 60-year manufacturing ecosystem is a formidable moat. The likeliest near-term path is incremental: new geometries, 2D-material channels in the 2030s, and 3D integration.
+
+\begin{keyidea}
+  The MOSFET switches by field-induced inversion. Dennard scaling made each generation faster at constant power until the 60~mV/decade subthreshold limit stopped voltage scaling around 2005. Since then, progress has come from new materials (high-$k$, strain), new shapes (FinFET, nanosheet, CFET), backside power and 3D integration, against rising wire resistance and atomic-scale variability.
+\end{keyidea}
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Doping makes n- and p-type silicon; junctions and field effects make transistors.
+    \item MOSFET current rises with shorter channels and thinner oxides; subthreshold swing is limited to about 60~mV/decade at room temperature.
+    \item Dennard scaling kept power density constant until leakage stopped voltage scaling.
+    \item Strain, high-$k$ metal gates, FinFETs, nanosheets and backside power extended scaling.
+    \item Wire resistance and variability are now first-order problems; silicon alternatives remain research.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Under ideal Dennard scaling with $\kappa=1.4$, how do the transistor count, frequency and total power of a fixed-area chip change over three generations?
+  \item If $\Vth$ is lowered from 0.35~V to 0.23~V with a subthreshold swing of 70~mV/decade, by what factor does off-current increase?
+  \item Explain why a high-$k$ dielectric allows a thicker physical gate insulator with the same capacitance.
+  \item A chip has 100 billion transistors, each leaking 1~nA when off, at 0.75~V. What's the leakage power?
+  \item $\star$ Derive the 60~mV/decade limit from the Boltzmann distribution: why is $\ln 10 \cdot \kB T/q \approx 60$~mV at 300~K?
+\end{exercises}

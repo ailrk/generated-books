@@ -1,0 +1,132 @@
+\chapter{The Transformer, Piece by Piece}
+\label{ch:transformer}
+
+\epigraph{Simplicity is prerequisite for reliability.}{Edsger Dijkstra}
+
+With tokens, embeddings and attention in hand, we can assemble a complete modern Transformer. We'll follow a token from input to prediction, examine each component, count the parameters of a real model, and see the three main families of Transformer.
+
+\section{The forward pass at a glance}
+
+\begin{enumerate}
+  \item \textbf{Tokenise} the text into IDs $x_1,\ldots,x_n$.
+  \item \textbf{Embed}: look up each ID in the embedding table, giving vectors $\vect{h}_1^{(0)},\ldots,\vect{h}_n^{(0)}$, each of width $d$.
+  \item \textbf{Repeat $L$ times} (one Transformer block per layer):
+  \begin{align}
+    \vect{h} &\leftarrow \vect{h} + \mathrm{Attention}(\mathrm{Norm}(\vect{h})),\\
+    \vect{h} &\leftarrow \vect{h} + \mathrm{MLP}(\mathrm{Norm}(\vect{h})).
+  \end{align}
+  \item \textbf{Final norm and unembed}: multiply the last position's vector by the unembedding matrix to get a logit for every token in the vocabulary.
+  \item \textbf{Softmax} the logits to get the next-token distribution.
+\end{enumerate}
+
+That's the whole architecture of a GPT-style model. The rest of this chapter looks at each piece.
+
+\section{The residual stream}
+
+The most useful way to picture a Transformer is as a set of parallel \term{residual streams}, one per token position, running from the embedding at the bottom to the unembedding at the top. Each block \emph{reads} from the stream (through a normalisation), computes something, and \emph{adds} the result back. Nothing is ever overwritten; contributions accumulate.
+
+\begin{intuition}[A shared workspace]
+  Picture each token's residual stream as a whiteboard. Attention layers are moments when a token can read other tokens' whiteboards and copy useful notes onto its own. MLP layers are moments when each token, alone, looks at its whiteboard and writes down inferences. After dozens of rounds, the whiteboard of the last token holds everything needed to predict the next one.
+\end{intuition}
+
+This additive structure has a lovely consequence: you can take the residual stream at any intermediate layer, apply the final unembedding to it, and see what the model would predict \emph{if it stopped there}. This trick, called the \term{logit lens}, shows predictions gradually sharpening from layer to layer: vague guesses in early layers, confident answers in later ones.
+
+\section{Normalisation}
+
+Each block normalises its input before using it. The original Transformer used LayerNorm after each sublayer (``post-norm''). Modern models normalise \emph{before} each sublayer (``pre-norm''), which keeps the residual stream itself untouched and makes deep models far more stable to train. Most now use \term{RMSNorm}, which just rescales the vector to a fixed root-mean-square size and then applies a learned per-dimension gain $\vect{g}$:
+\begin{equation}
+  \mathrm{RMSNorm}(\vect{x}) = \frac{\vect{x}}{\sqrt{\tfrac{1}{d}\sum_i x_i^2 + \epsilon}} \odot \vect{g}.
+\end{equation}
+
+\section{The MLP block}
+
+The MLP (also called the feed-forward network) is applied to each position independently. A modern version uses a \term{gated linear unit} such as SwiGLU:
+\begin{equation}
+  \mathrm{MLP}(\vect{x}) = W_{\text{down}}\Big(\mathrm{SiLU}(W_{\text{gate}}\vect{x}) \odot W_{\text{up}}\vect{x}\Big),
+\end{equation}
+where $\odot$ is element-wise multiplication. The hidden width $d_{\text{ff}}$ is typically about 3.5 times $d$ (for gated MLPs) or 4 times $d$ (for plain ones). In most models, MLPs hold about two-thirds of all parameters.
+
+\begin{intuition}[MLPs as key--value memories]
+  Each row of $W_{\text{gate}}$/$W_{\text{up}}$ acts like a pattern detector (a ``key''), and the matching column of $W_{\text{down}}$ is what gets written to the residual stream when that pattern fires (a ``value''). Studies have found MLP neurons that fire on particular concepts and push toward related tokens. Some facts, such as ``the Eiffel Tower is in \ldots\ Paris,'' can even be located and edited in specific MLP layers. The MLPs look like a huge associative memory the model consults at every layer.
+\end{intuition}
+
+\section{Position: rotary embeddings}
+
+Attention by itself ignores order: it treats the context as a set. Position information must be added. The original Transformer added fixed sine waves to the embeddings. Most modern LLMs use \term{rotary position embeddings} (RoPE, 2021): split each query and key vector into pairs of coordinates, and rotate each pair by an angle proportional to the token's position, with different pairs rotating at different speeds.
+
+Why rotation? Because the dot product between a rotated query at position $m$ and a rotated key at position $n$ depends only on the \emph{difference} $m-n$, the angle between them. So attention scores automatically depend on relative distance, which is usually what matters linguistically. Fast-rotating pairs capture fine local order; slow-rotating pairs capture coarse, long-range position. Extending a model's context window often involves stretching these rotation frequencies so that longer distances map onto angles the model has seen in training.
+
+\section{The output layer}
+
+At the top, a final norm is applied and the vector is multiplied by the unembedding matrix $W_U$ (size $|\mathcal{V}|\times d$) to produce logits. Each row of $W_U$ is an ``output embedding'' for a token, and the logit is its dot product with the final hidden state. So predicting the next token is, in the end, asking which token's output vector best aligns with where the residual stream has ended up.
+
+\section{Counting parameters}
+
+\begin{worked}[Parameters of an 8-billion-parameter model]
+  Consider a model shaped like Meta's Llama~3 8B: $d = 4096$, $L = 32$ layers, MLP width $d_{\text{ff}} = 14{,}336$, vocabulary 128{,}256, and grouped-query attention with 8 key/value heads of size 128 (so $W_K$ and $W_V$ map 4096 $\to$ 1024).
+  \begin{itemize}[leftmargin=1em]
+    \item Attention per layer: $W_Q$ and $W_O$: $2\times4096^2 \approx 33.6$M; $W_K$ and $W_V$: $2\times4096\times1024\approx 8.4$M. Total $\approx 42$M.
+    \item MLP per layer: three matrices of $4096\times14{,}336$: $\approx 176$M.
+    \item Per layer $\approx 218$M; times 32 layers $\approx 6.98$B.
+    \item Embedding and unembedding (untied): $2\times128{,}256\times4096\approx1.05$B.
+    \item Norm gains: negligible.
+  \end{itemize}
+  Total: about $8.0$ billion parameters. MLPs account for about 70\%.
+\end{worked}
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[xbar stacked, width=10cm, height=2.6cm, xmin=0, xmax=8.03, bar width=14pt, axis lines=none,
+      ytick=\empty, xtick=\empty, enlarge y limits=0.6, legend style={font=\scriptsize, draw=none, at={(0.5,-0.15)}, anchor=north, legend columns=3}]
+      \addplot[fill=accent!60, draw=white] coordinates {(5.64,0)};
+      \addplot[fill=accent2!55, draw=white] coordinates {(1.34,0)};
+      \addplot[fill=ink!25, draw=white] coordinates {(1.05,0)};
+      \legend{MLPs 5.6B (70\%), attention 1.3B (17\%), embed./unembed. 1.05B (13\%)}
+    \end{axis}
+  \end{tikzpicture}
+  \caption{Where the parameters of an 8B Transformer live.}
+\end{figure}
+
+
+Two quick consequences. Stored in 16-bit precision, 8 billion parameters take 16\,GB. And generating one token costs about $2\times8\times10^9 = 1.6\times10^{10}$ operations, plus attention over the context.
+
+\section{Three families}
+
+The original Transformer had two halves: an \emph{encoder} that reads the input with bidirectional attention (every token sees every other) and a \emph{decoder} that generates output with causal attention, cross-attending to the encoder. Later work split these apart:
+
+\begin{table}[H]
+  \centering
+  \small
+  \begin{tabular}{@{}p{2.4cm}p{3.0cm}p{3.2cm}p{2.6cm}@{}}
+    \toprule
+    Family & Attention & Training task & Examples \\
+    \midrule
+    Encoder-only & bidirectional & fill in masked words & BERT, RoBERTa \\
+    Encoder--decoder & bidirectional + causal & text-to-text & T5, original Transformer \\
+    Decoder-only & causal & next-token prediction & GPT series, Llama, Claude, Gemini \\
+    \bottomrule
+  \end{tabular}
+  \caption{The three Transformer families.}
+\end{table}
+
+Encoders produce excellent representations for classification and search, and BERT-style models still power many embedding and ranking systems. But decoder-only models won the race to general-purpose AI, for practical reasons: one simple objective that uses every token of raw text as training signal, a natural fit for generation, and the discovery that with enough scale they can do the encoder's jobs too, simply by being prompted.
+
+\section{Depth, width and what layers do}
+
+Interpretability studies suggest a rough division of labour across depth. Early layers handle local and syntactic processing: assembling words from tokens, resolving simple ambiguities. Middle layers hold the richest abstract representations, the best place to probe for concepts like truth or sentiment. Late layers convert those representations into a concrete prediction of the next token. Models are surprisingly robust to removing or reordering individual middle layers, which suggests a degree of redundancy and iterative refinement rather than a strict pipeline.
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item A decoder-only Transformer = embed $\to$ $L\times$(attention + MLP, each pre-normed and added to the residual stream) $\to$ unembed.
+    \item The residual stream accumulates contributions; the logit lens reads predictions from intermediate layers.
+    \item MLPs (often SwiGLU) hold most parameters and act like key--value memories.
+    \item RoPE encodes relative position through rotations of queries and keys.
+    \item Decoder-only models won because of a simple, scalable objective and natural generation.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Repeat the parameter count for a model with $d=8192$, $L=80$, $d_{\text{ff}}=28{,}672$, 8 KV heads of size 128, and the same vocabulary. (You should get roughly 70 billion.)
+  \item Why does pre-norm make deep Transformers easier to train than post-norm? (Hint: think about what happens to the residual stream.)
+  \item Explain in words why rotating queries and keys makes their dot product depend only on relative position.
+\end{exercises}

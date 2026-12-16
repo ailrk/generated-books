@@ -1,0 +1,94 @@
+\chapter{Equality, Homotopy Type Theory and Cubical Methods}
+\label{ch:hott}
+
+\epigraph{Isomorphic structures should be equal.}{The univalence principle, informally}
+
+Equality in intensional type theory turned out to be one of the deepest topics in the field. This chapter follows the story: the independence of uniqueness of identity proofs, the homotopical interpretation of identity types, Voevodsky's univalence axiom, higher inductive types, and cubical type theory, which gives univalence computational meaning.
+
+\section{The structure of identity types}
+
+From J alone one can prove that $\mathrm{Id}$ is an equivalence relation, that functions preserve it ($\mathrm{ap}_f : \mathrm{Id}(a,b)\to\mathrm{Id}(f\,a,f\,b)$), and that type families respect it (\term{transport}: $\mathrm{Id}(a,b)\to P\,a\to P\,b$). But can one prove \term{UIP}, that any two proofs $p,q:\mathrm{Id}_A(a,b)$ are equal? Equivalently, Streicher's axiom K: every $p:\mathrm{Id}_A(a,a)$ equals $\kw{refl}_a$.
+
+\begin{theorem}[Hofmann and Streicher, 1994]
+  UIP is not provable in intensional MLTT. In the \term{groupoid model}, types are interpreted as groupoids and identity types as their hom-sets, which may have many distinct elements.
+\end{theorem}
+
+The groupoid model suggested that identity types carry higher structure: proofs of equality between proofs of equality, and so on. A tower of these is an $\infty$-groupoid, and by Grothendieck's homotopy hypothesis, $\infty$-groupoids are spaces up to homotopy.
+
+\section{The homotopy interpretation}
+
+Awodey and Warren (2009) and Voevodsky (2006--09) independently showed that MLTT has models in homotopy-theoretic settings (model categories, Kan simplicial sets):
+\begin{center}
+\begin{tabular}{@{}ll@{}}
+\toprule
+\textbf{Type theory} & \textbf{Homotopy theory} \\
+\midrule
+type $A$ & space \\
+term $a:A$ & point \\
+$p:\mathrm{Id}_A(a,b)$ & path from $a$ to $b$ \\
+$\mathrm{Id}_{\mathrm{Id}_A(a,b)}(p,q)$ & homotopy between paths \\
+type family $P:A\to\mathcal{U}$ & fibration \\
+transport & path lifting \\
+$\Sigma$-type & total space \\
+$\Pi$-type & space of sections \\
+\bottomrule
+\end{tabular}
+\end{center}
+Types stratify by \term{homotopy level}: contractible types (level $-2$), \term{propositions} (any two elements equal; level $-1$), \term{sets} (identity types are propositions; level 0, satisfying UIP), groupoids (level 1), and so on.
+
+\section{Univalence}
+
+\begin{definition}
+  A function $f:A\to B$ is an \term{equivalence} if it has contractible fibres (equivalently, a two-sided inverse with coherence). Let $A\simeq B$ be the type of equivalences. There is a canonical map $\mathrm{idtoeqv}:\mathrm{Id}_\mathcal{U}(A,B)\to A\simeq B$ (by J).
+\end{definition}
+\begin{definition}[Univalence axiom; Voevodsky]
+  $\mathrm{idtoeqv}$ is an equivalence. Hence $\mathrm{Id}_\mathcal{U}(A,B)\simeq(A\simeq B)$.
+\end{definition}
+Consequences: equivalent types are equal, so every construction transports along equivalences automatically (\term{structure identity principle}: isomorphic groups, rings, or data structures are equal). Univalence implies function extensionality, and is incompatible with UIP for the universe (the type $\mathrm{Id}_\mathcal{U}(\Bool,\Bool)$ has two elements, identity and negation). Voevodsky proved univalence consistent via the simplicial set model (Kapulkin and Lumsdaine's exposition, 2012--21).
+
+\section{Higher inductive types}
+
+\term{Higher inductive types} (HITs) have constructors for points and for paths:
+\begin{lstlisting}
+data S1 : Type where
+  base : S1
+  loop : base = base
+\end{lstlisting}
+The circle $S^1$'s eliminator says: to map out of $S^1$, give a point and a loop at it. In HoTT one can \emph{prove} $\pi_1(S^1)\cong\Z$ (Licata and Shulman, 2013) synthetically. HITs also give quotients, propositional truncation $\|A\|$ (``there merely exists''), set truncation, pushouts and suspensions, with uses in programming (quotient types for finite multisets) as well as mathematics.
+
+The \emph{Homotopy Type Theory} book (Univalent Foundations Program, 2013), written collaboratively at the IAS, developed this \term{univalent foundations} programme.
+
+\section{The computation problem and cubical type theory}
+
+An axiom like univalence breaks canonicity: transporting along $\mathrm{ua}(e)$ is stuck, so a closed term of type $\Nat$ might not reduce to a numeral. The fix is to make univalence a theorem of a type theory whose identity types have computational structure.
+
+\term{Cubical type theory} (Bezem, Coquand and Huber 2014; Cohen, Coquand, Huber and M\"ortberg, 2015 ``CCHM''; Angiuli, Harper and Wilson's Cartesian cubical, 2017) introduces an abstract interval $\mathbb{I}$ with endpoints $0, 1$. A path $p : \mathrm{Path}_A(a,b)$ is a function $\mathbb{I}\to A$ with $p\,0\equiv a$, $p\,1\equiv b$. Then:
+\begin{itemize}
+  \item Function extensionality is trivial: $\lambda i.\lambda x.\,h\,x\,i$.
+  \item \term{Kan operations} (composition and transport) are defined by recursion on the type structure, giving computational meaning to J.
+  \item \term{Glue types} make univalence provable, and transport along it computes.
+  \item HITs have computational eliminators.
+\end{itemize}
+Canonicity for cubical type theory was proved by Huber (2018), and normalisation by Sterling and Angiuli (2021) using \term{synthetic Tait computability}. Cubical Agda (Vezzosi, M\"ortberg and Abel, 2019) implements it; redtt, cooltt and Arend are other implementations.
+
+\section{Other approaches and current directions}
+
+\begin{itemize}
+  \item \textbf{Observational type theory}: define equality by recursion on types (function equality is pointwise, etc.), with definitional UIP; XTT (Sterling, Angiuli and Gratzer) and Pujet and Tabareau's ``Observational Equality: Now for Good'' (2022).
+  \item \textbf{Two-level type theory} (Annenkov, Capriotti, Kraus and Sattler): an outer level with strict equality for metatheory alongside an inner HoTT.
+  \item \textbf{Directed type theory and synthetic $\infty$-categories} (Riehl and Shulman, 2017): types as $(\infty,1)$-categories.
+  \item \textbf{Modal and cohesive type theory} (Shulman; Gratzer, Kavvos, Nuyts and Birkedal's multimodal type theory, 2020).
+  \item \textbf{Programming applications}: univalent transport of proofs between representations (Tabareau, Tanter and Sozeau's univalent parametricity, 2018); quotient types for data structures; proof reuse across isomorphic definitions in Rocq and Agda.
+\end{itemize}
+
+\begin{keyidea}
+  Asking what equality means in type theory led to a new foundation of mathematics in which equality is structure rather than property. Cubical type theory shows that this structure can be computed with, restoring the slogan that every proof in type theory is a program.
+\end{keyidea}
+
+\begin{exercises}
+  \item Prove using J that transport along $p\cdot q$ equals transport along $q$ after transport along $p$.
+  \item Show that $\mathrm{isProp}(A)$ is itself a proposition, assuming function extensionality.
+  \item Show that univalence implies there are two distinct paths $\Bool = \Bool$.
+  \item In Cubical Agda, prove function extensionality and compute the transport of $\kw{true}$ along the path induced by $\mathit{not}$.
+  \item Define the propositional truncation as a HIT and prove its universal property.
+\end{exercises}

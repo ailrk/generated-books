@@ -1,0 +1,83 @@
+\documentclass[11pt,twoside,openright]{book}
+\input{../preamble}
+
+\title{Sand and Symbols, Book II: The Working Picture}
+\begin{document}
+
+\frontmatter
+\begin{titlepage}
+  \centering
+  \vspace*{2.2cm}
+  {\sffamily\color{accent}\large\scshape A Reader's Guide to Computing\par}
+  \vspace{0.8cm}
+  {\sffamily\bfseries\fontsize{38}{44}\selectfont Sand and\\[4pt] Symbols\par}
+  \vspace{0.8cm}
+  {\color{accent}\rule{0.35\textwidth}{1.2pt}\par}
+  \vspace{0.8cm}
+  {\large\itshape Theory, machines and the many kinds of computers,\\ from automata to accelerators\par}
+  \vfill
+  \begin{tikzpicture}
+    \foreach \i in {0,...,7} { \foreach \j in {0,...,3} {
+      \pgfmathsetmacro{\c}{int(20+mod(\i*7+\j*13,60))}
+      \fill[accent!\c] (\i*0.62,\j*0.62) rectangle ++(0.5,0.5);
+    }}
+    \draw[ink!60, thick] (-0.15,-0.15) rectangle (4.97,2.49);
+    \foreach \i in {0,...,7} {\draw[ink!50] (\i*0.62+0.25,-0.15) -- ++(0,-0.3); \draw[ink!50] (\i*0.62+0.25,2.49) -- ++(0,0.3);}
+  \end{tikzpicture}
+  \vfill
+  {\sffamily\large\color{accent}Book II \quad\textbullet\quad The Working Picture\par}\vspace{4pt}
+  {\sffamily\small December 2026\par}
+\end{titlepage}
+
+\cleardoublepage
+\tableofcontents
+
+\input{chapters/00-preface}
+
+\mainmatter
+
+\part{Foundations}
+\input{chapters/01-what}
+\input{chapters/02-history}
+
+\part{The Theory of Computation}
+\input{chapters/03-automata}
+\input{chapters/04-computability}
+\input{chapters/05-complexity}
+\input{chapters/06-algorithms}
+\input{chapters/07-information}
+
+\part{Building the Machine}
+\input{chapters/08-numbers}
+\input{chapters/09-logic}
+\input{chapters/10-cpu}
+\input{chapters/11-microarch}
+\input{chapters/12-memory}
+\input{chapters/13-devices}
+\input{chapters/14-fab}
+\input{chapters/15-design}
+
+\part{The Software Bridge}
+\input{chapters/16-os-compilers}
+
+\part{The Landscape of Computation}
+\input{chapters/17-parallel}
+\input{chapters/18-gpus}
+\input{chapters/19-accelerators}
+\input{chapters/20-datacenter}
+\input{chapters/21-embedded}
+\input{chapters/22-quantum}
+\input{chapters/23-unconventional}
+
+\part{Looking Ahead}
+\input{chapters/24-trends}
+
+\appendix
+\input{chapters/A1-tiny-cpu}
+\input{chapters/A2-answers}
+\input{chapters/A3-glossary}
+
+\backmatter
+\input{chapters/99-reading}
+
+\end{document}

@@ -1,0 +1,84 @@
+\chapter{Program Logics: From Hoare to Iris}
+\label{ch:logics3}
+
+\epigraph{Separation logic is a logic of resources, and the key resource is memory.}{Peter O'Hearn}
+
+This chapter develops program logics at research depth: the metatheory of Hoare logic (soundness, relative completeness and its limits), separation logic's semantics and frame rule, concurrent separation logic and its descendants, and Iris, a higher-order concurrent separation logic framework in which many of these logics can be derived. It ends with incorrectness logic and the turn toward under-approximation.
+
+\section{Hoare logic metatheory}
+
+\paragraph{Soundness.} Validity $\models\hoare{P}{c}{Q}$: for all states $\sigma\models P$, if $\langle c,\sigma\rangle\bigstep\sigma'$ then $\sigma'\models Q$. Soundness of the rules is by induction on derivations; the while rule needs induction on the big-step derivation.
+
+\paragraph{Relative completeness} (Cook, 1978). If the assertion language is \term{expressive} (can express the weakest precondition of every command, as first-order arithmetic can for IMP via G\"odel coding), then every valid triple is derivable from the rules plus all valid assertions. Completeness is relative because validity of arithmetic assertions is not recursively enumerable.
+
+\paragraph{Clarke's incompleteness} (1979). For languages with procedures as parameters, recursion, static scope, global variables and internal procedures together, no sound Hoare logic can be relatively complete in Cook's sense. This was an early sign that higher-order features need different program logics.
+
+\paragraph{Total correctness and termination.} Rules with variants. Termination of higher-order programs relates to logical relations; for concurrent programs, liveness requires fairness assumptions and rely-guarantee style reasoning (Liang and Feng's LiLi, 2016).
+
+\section{Separation logic semantics}
+
+States are pairs $(s, h)$ of a store and a finite partial heap. Heaps form a partial commutative monoid under disjoint union $\uplus$. Assertions are interpreted as sets of states:
+\[
+\begin{array}{rcl}
+(s,h)\models\kw{emp} &\iff& h = \emptyset \\
+(s,h)\models e\mapsto e' &\iff& h = \{\sem{e}s\mapsto\sem{e'}s\} \\
+(s,h)\models P\sepand Q &\iff& \exists h_1,h_2.\ h = h_1\uplus h_2\land(s,h_1)\models P\land(s,h_2)\models Q \\
+(s,h)\models P\wand Q &\iff& \forall h'.\ h'\perp h\land(s,h')\models P\implies(s,h\uplus h')\models Q
+\end{array}
+\]
+This is a model of the logic of bunched implications (O'Hearn and Pym, 1999), with $\land/\to$ and $\sepand/\wand$ as two conjunction--implication pairs.
+
+\paragraph{The frame rule and fault avoidance.} Triples are interpreted with \term{fault avoidance}: $\hoare{P}{c}{Q}$ means $c$ run from a state satisfying $P$ does not fault (access unallocated memory) and ends in $Q$. Soundness of the frame rule follows from two operational properties (Yang and O'Hearn, 2002): \term{safety monotonicity} (if $c$ is safe on $h$ it is safe on any extension of $h$) and the \term{frame property} (executions on $h\uplus h_F$ from a safe $h$ leave $h_F$ untouched). Fault avoidance is essential: without it, a command could access memory outside its footprint and still satisfy its spec.
+
+\paragraph{Inductive predicates and entailment.} Data structures are described by inductive predicates (list segments, trees). Entailment checking is undecidable in general, decidable for fragments like the symbolic-heap fragment with list segments (Berdine, Calcagno and O'Hearn, 2004), with tools such as Smallfoot, SLAyer, and SL-COMP.
+
+\paragraph{Abstract separation logic.} Calcagno, O'Hearn and Yang (2007) generalised separation logic to any \term{separation algebra} (partial commutative monoid) of resources, foreshadowing Iris. Fractional permissions (Boyland 2003; Bornat et al.\ 2005) are an instance: $x\overset{q}{\mapsto}v$ with $q\in(0,1]$, where $q=1$ allows writing and smaller fractions allow reading, combining as $x\overset{q_1}{\mapsto}v\sepand x\overset{q_2}{\mapsto}v\dashv\vdash x\overset{q_1+q_2}{\mapsto}v$.
+
+\section{Concurrent separation logic and its descendants}
+
+O'Hearn's CSL (2004, 2007) proved disjoint-parallel threads and resource invariants for locks:
+\[
+  \inferrule{\hoare{P_1}{c_1}{Q_1} \\ \hoare{P_2}{c_2}{Q_2}}{\hoare{P_1\sepand P_2}{c_1\parallel c_2}{Q_1\sepand Q_2}} \qquad
+  \inferrule{\hoare{P\sepand I}{c}{Q\sepand I}}{I\vdash\hoare{P}{\kw{with}\ r\ \kw{do}\ c}{Q}}
+\]
+Brookes (2004, 2007) proved soundness via action traces. Ownership transfer through lock invariants makes CSL powerful for coarse-grained concurrency but insufficient for fine-grained algorithms (lock-free data structures) that share memory without locks.
+
+The next decade produced many logics for fine-grained concurrency:
+\begin{itemize}
+  \item \textbf{Rely-guarantee} (Jones, 1981) and its combination with separation: RGSep (Vafeiadis and Parkinson, 2007), SAGL, LRG.
+  \item \textbf{Concurrent abstract predicates} (Dinsdale-Young et al., 2010) and \textbf{TaDA} (da Rocha Pinto, Dinsdale-Young and Gardner, 2014) with logical atomicity.
+  \item \textbf{Views} (Dinsdale-Young et al., 2013): a general framework.
+  \item \textbf{FCSL} (Nanevski et al., 2014), \textbf{CaReSL} (Turon, Dreyer and Birkedal, 2013), \textbf{iCAP} (Svendsen and Birkedal, 2014), \textbf{GPS} and \textbf{RSL} for weak memory (Turon, Vafeiadis, Dreyer; Vafeiadis and Narayan, 2013--14).
+\end{itemize}
+Parkinson's ``The Next 700 Separation Logics'' (2010) lamented the proliferation; Iris was the response.
+
+\section{Iris}
+
+Iris (Jung, Swasey, Sieczkowski, Svendsen, Turon, Birkedal and Dreyer, POPL 2015; ``Iris from the ground up'', JFP 2018) is a higher-order concurrent separation logic built on a small base logic. Its key ideas:
+\begin{itemize}
+  \item \textbf{Resource algebras} (cameras): user-defined partial commutative monoids (with a step-indexed structure) for \term{ghost state}. Ghost ownership $\mathrm{Own}(a)$ is an assertion; frame-preserving updates $a\leadsto b$ change it. Most protocols (authoritative state, tokens, fractional permissions, monotone counters, state transition systems) are encoded as resource algebras.
+  \item \textbf{Invariants} $\boxed{P}^\iota$: assertions holding at all times, accessible atomically and then restored. Invariants are impredicative: they can contain any assertion, including invariants and Hoare triples.
+  \item \textbf{Later modality} $\triangleright$ and L\"ob induction, to make impredicative invariants and recursive predicates sound (the model is step-indexed; \cref{ch:coind}).
+  \item \textbf{Update modalities}: the basic update $\dot{\Rrightarrow}$ for ghost-state updates and the fancy update ${}^{\mathcal{E}_1}\!\Rrightarrow^{\mathcal{E}_2}$ tracking which invariants are open.
+  \item \textbf{Weakest preconditions} defined in the base logic, with Hoare triples derived; language-independence: Iris is instantiated for each language by giving its operational semantics.
+  \item \textbf{Logical atomicity} (Jung et al.; Birkedal, Dinsdale-Young, Guéneau, Jaber, Svendsen and Tzevelekos 2021): specifying concurrent data structures as if each operation were atomic, related to linearizability.
+\end{itemize}
+Iris is mechanised in Rocq with the MoSeL/IPM proof mode (Krebbers, Timany and Birkedal, 2017), which makes separation-logic proofs feel like ordinary Rocq proofs.
+
+\paragraph{Applications.} RustBelt; semantic typing for OCaml, Scala (DOT), and gradual typing; verified concurrent data structures; ReLoC and other relational logics for contextual refinement; logics for weak memory (iRC11), crash safety (Perennial, Chajed et al.\ 2019, verifying a concurrent, crash-safe mail server and a journaling file system), distributed systems (Aneris, Krogh-Jespersen et al.\ 2020; Trillium), probabilistic programs (Clutch, Gregersen et al.\ 2024), and effect handlers (Hazel).
+
+\section{Incorrectness and under-approximation}
+
+Hoare logic proves the \emph{absence} of bugs by over-approximating reachable states. O'Hearn's \term{incorrectness logic} (2019) proves their \emph{presence}: $[P]\,c\,[Q]$ means every state in $Q$ is reachable from some state in $P$. Post-conditions under-approximate, so any error state in $Q$ is a true positive. The consequence rule flips (shrinking $Q$ is sound, enlarging is not), and the logic supports dropping paths, which is what makes industrial bug-finding scale. Incorrectness separation logic (Raad, Berdine, Dang, Dreyer, O'Hearn and Villard, 2020) underlies Meta's Pulse analyser. Outcome logic (Zilberstein, Dreyer and Silva, 2023) unifies correctness and incorrectness reasoning across effects; Hyper Hoare logic (Dardinier and M\"uller, 2024) handles hyperproperties such as noninterference.
+
+\begin{keyidea}
+  Program logics evolved from Hoare's rules for assignment and loops to frameworks in which ownership, ghost state, invariants and atomicity are all user-definable resources. Iris showed that a small, higher-order base logic suffices to derive most bespoke logics, and that the same tool can verify type systems, data structures and distributed protocols.
+\end{keyidea}
+
+\begin{exercises}
+  \item Prove the frame rule sound for a simple heap language using safety monotonicity and the frame property.
+  \item Show that the frame rule is unsound without fault avoidance.
+  \item In Iris or on paper, verify a spin lock with the specification: $\kw{acquire}$ gives $R$, $\kw{release}$ takes $R$, for an arbitrary lock invariant $R$.
+  \item Define an authoritative counter resource algebra and use it to prove that two threads each incrementing a shared counter once yield 2.
+  \item Give an incorrectness-logic proof that a program with a null dereference on one branch can fault.
+\end{exercises}

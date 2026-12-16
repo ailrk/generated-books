@@ -1,0 +1,86 @@
+\chapter{Logic, Proofs and Programs}
+\label{ch:logic}
+
+\epigraph{Proofs are programs, and propositions are types.}{The Curry--Howard correspondence, in one line}
+
+Programming languages and mathematical logic are closely related. Computation was first defined by logicians (\cref{ch:history}), and many PL researchers work in departments that also teach logic. Over the twentieth century people found that the relationship goes deeper than shared history: in a precise sense, \emph{writing a program and proving a theorem are the same activity}. This chapter introduces that idea, and the proof assistants built on it.
+
+\section{A minute of logic}
+
+Logic studies valid reasoning. A \term{proposition} is a statement that can be true or false: ``it is raining'', ``$2+2=4$'', ``every even number greater than 2 is the sum of two primes''. Propositions combine with connectives: \emph{and} ($A \land B$), \emph{or} ($A \lor B$), \emph{implies} ($A \to B$), \emph{not} ($\lnot A$), and quantifiers \emph{for all} ($\forall x$) and \emph{there exists} ($\exists x$).
+
+A \term{proof} is a step-by-step argument, each step following from earlier ones by a fixed rule. For example, the rule called \emph{modus ponens}: from $A \to B$ and $A$, conclude $B$. Gerhard Gentzen's \term{natural deduction} (1935) organised these rules so that each connective has an \emph{introduction} rule (how to prove it) and an \emph{elimination} rule (how to use it). To prove $A \to B$, assume $A$ and derive $B$. To use $A \to B$, supply a proof of $A$ and get $B$.
+
+\section{Constructive logic}
+
+Mathematicians in the early twentieth century argued over what counts as a proof. The \term{intuitionists}, led by L.\,E.\,J.~Brouwer, insisted that to prove ``there exists an $x$ with property $P$'', you must actually exhibit such an $x$. That meant rejecting the classical \term{law of excluded middle}, ``$A$ or not $A$'', as a general principle, since asserting it gives no way of knowing \emph{which} of the two holds.
+
+\term{Constructive} (or intuitionistic) logic seemed to most mathematicians an odd restriction. For computer science it turned out to be exactly right: a constructive proof contains an algorithm. A constructive proof that every list can be sorted is, in effect, a sorting program.
+
+\section{The Curry--Howard correspondence}
+
+In 1934 Haskell Curry noticed that the types of certain basic functions looked like axioms of logic. In 1969 William Howard made the observation precise (his notes circulated for years before being published in 1980): the simply typed lambda calculus and natural deduction for intuitionistic logic are \emph{the same system} written in two notations.
+
+\begin{center}
+\begin{tabular}{@{}ll@{}}
+\toprule
+\textbf{Logic} & \textbf{Programming} \\
+\midrule
+proposition & type \\
+proof & program \\
+$A \to B$ (implication) & function from $A$ to $B$ \\
+$A \land B$ (conjunction) & pair of an $A$ and a $B$ \\
+$A \lor B$ (disjunction) & tagged union: an $A$ or a $B$ \\
+true & the unit type (one value) \\
+false & the empty type (no values) \\
+proof simplification & running the program \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+For example, the proposition $A \to (B \to A)$ (``if $A$, then if $B$, then $A$'') is proved by the program $\lam{a}{\lam{b}{a}}$, which takes an $A$, ignores a $B$, and gives back the $A$. Its type is exactly the proposition. A proposition with no proof corresponds to a type with no program, such as $A \to B$ for unrelated $A$ and $B$: there is no way to write a function that turns any value into a value of an arbitrary other type.
+
+\begin{keyidea}
+  Under Curry--Howard, \emph{a type checker is a proof checker}. If a type expresses a theorem, then writing a program of that type proves the theorem, and the compiler checks the proof. The more expressive the type system, the more theorems it can state.
+\end{keyidea}
+
+The correspondence has since been extended far beyond its starting point: classical logic corresponds to programs with control operators like exceptions and continuations; linear logic to resource-aware programs; modal logic to staged computation and distributed programs. Philip Wadler's lecture ``Propositions as Types'' (2015) tells the story beautifully.
+
+\section{Dependent types and proof assistants}
+
+To state interesting theorems as types, you need types that talk about values: ``for every natural number $n$, $n + 0 = n$''. That is what \term{dependent types} provide. Per Martin-L\"of's intuitionistic type theory (1970s) and Thierry Coquand and G\'erard Huet's Calculus of Constructions (1985) are dependently typed languages in which both mathematics and programs can be written.
+
+On top of these theories people built \term{proof assistants}: software in which you write definitions, state theorems and construct proofs interactively, with every step checked by a small trusted kernel. The main ones today:
+
+\begin{itemize}
+  \item \textbf{Rocq} (formerly Coq, from INRIA in France, 1989 onwards), used for the CompCert compiler and the proof of the Four Colour Theorem.
+  \item \textbf{Isabelle/HOL} (Cambridge and Munich), based on higher-order logic, used for the seL4 kernel.
+  \item \textbf{Lean} (Leonardo de Moura, Microsoft Research then the Lean Focused Research Organization, 2013 onwards), whose mathematics library \emph{Mathlib} has drawn in thousands of mathematicians.
+  \item \textbf{Agda} and \textbf{Idris}, dependently typed programming languages; \textbf{HOL4} and \textbf{HOL Light}, minimalist provers in the LCF tradition.
+\end{itemize}
+
+Here is a tiny proof in Lean:
+\begin{lstlisting}[language=Lean]
+theorem add_zero' (n : Nat) : n + 0 = n := by
+  induction n with
+  | zero => rfl
+  | succ k ih => simp
+\end{lstlisting}
+
+\begin{history}[LCF and the trusted kernel]
+  Robin Milner's LCF system (Edinburgh, 1972--79) introduced the idea that makes proof assistants trustworthy: theorems are values of an abstract type that can only be produced by a small set of trusted functions, one per inference rule. Any amount of clever automation can be built on top, and it can never produce a false theorem. To implement LCF, Milner designed a language for writing proof strategies: the Meta Language, ML.
+\end{history}
+
+\section{Why this matters}
+
+Proof assistants were long considered too laborious for anything but small examples. That changed in the 2000s. Georges Gonthier and colleagues formally verified the Four Colour Theorem (2005) and the Feit--Thompson theorem (2012). Thomas Hales's Flyspeck project finished a formal proof of the Kepler conjecture in 2014. In 2020--22 the Lean community checked a cutting-edge result of Peter Scholze's at his request. Mathematicians including Terence Tao began running collaborative formalisation projects in Lean, and AI systems started producing Lean proofs of competition problems. The same tools verify compilers, operating systems and cryptographic code (\cref{ch:formal}).
+
+\begin{summarybox}
+\begin{itemize}
+  \item Logic studies valid proofs; natural deduction organises them by introduction and elimination rules.
+  \item Constructive logic requires proofs to provide evidence, which makes proofs into algorithms.
+  \item The Curry--Howard correspondence identifies propositions with types and proofs with programs.
+  \item Dependent types let types express arbitrary mathematical statements.
+  \item Proof assistants (Rocq, Isabelle, Lean, Agda) check proofs mechanically and now verify both mathematics and software.
+\end{itemize}
+\end{summarybox}

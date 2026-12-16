@@ -1,0 +1,161 @@
+\chapter{A Small Typed Language, Implemented}
+\label{app:interp}
+
+This appendix implements a typed functional language, essentially the STLC of \cref{ch:stlc} extended with integers, \texttt{let} and recursion, in OCaml. It has an abstract syntax, a type checker that follows the typing rules one for one, and an environment-based big-step evaluator. The whole thing is under 150 lines. Try extending it with the features in the exercises.
+
+\section{Syntax}
+
+\begin{lstlisting}[language=ML]
+type ty =
+  | TInt
+  | TBool
+  | TArrow of ty * ty
+
+type binop = Add | Sub | Mul | Lt | Eq
+
+type expr =
+  | Int    of int
+  | Bool   of bool
+  | Var    of string
+  | Binop  of binop * expr * expr
+  | If     of expr * expr * expr
+  | Fun    of string * ty * expr               (* fun (x : t) -> e *)
+  | App    of expr * expr
+  | Let    of string * expr * expr             (* let x = e1 in e2 *)
+  | LetRec of string * string * ty * ty * expr * expr
+      (* let rec f (x : t1) : t2 = e1 in e2 *)
+\end{lstlisting}
+
+\section{Type checking}
+
+Each case of \texttt{typeof} corresponds to one typing rule. The context $\Gamma$ is an association list.
+
+\begin{lstlisting}[language=ML]
+exception Type_error of string
+
+let rec string_of_ty = function
+  | TInt -> "int"
+  | TBool -> "bool"
+  | TArrow (a, b) -> "(" ^ string_of_ty a ^ " -> " ^ string_of_ty b ^ ")"
+
+let expect what expected actual =
+  if expected <> actual then
+    raise (Type_error (Printf.sprintf "%s: expected %s but got %s"
+             what (string_of_ty expected) (string_of_ty actual)))
+
+let rec typeof (ctx : (string * ty) list) (e : expr) : ty =
+  match e with
+  | Int _ -> TInt                                           (* T-Int *)
+  | Bool _ -> TBool                                         (* T-True/False *)
+  | Var x ->                                                (* T-Var *)
+      (try List.assoc x ctx
+       with Not_found -> raise (Type_error ("unbound variable " ^ x)))
+  | Binop (op, e1, e2) ->
+      expect "left operand" TInt (typeof ctx e1);
+      expect "right operand" TInt (typeof ctx e2);
+      (match op with Add | Sub | Mul -> TInt | Lt | Eq -> TBool)
+  | If (c, t, f) ->                                         (* T-If *)
+      expect "condition" TBool (typeof ctx c);
+      let tt = typeof ctx t in
+      expect "else branch" tt (typeof ctx f);
+      tt
+  | Fun (x, tx, body) ->                                    (* T-Abs *)
+      TArrow (tx, typeof ((x, tx) :: ctx) body)
+  | App (f, a) ->                                           (* T-App *)
+      (match typeof ctx f with
+       | TArrow (targ, tres) -> expect "argument" targ (typeof ctx a); tres
+       | t -> raise (Type_error ("applying a non-function of type "
+                                 ^ string_of_ty t)))
+  | Let (x, e1, e2) ->
+      typeof ((x, typeof ctx e1) :: ctx) e2
+  | LetRec (f, x, t1, t2, body, e2) ->
+      let ft = TArrow (t1, t2) in
+      expect "recursive body" t2 (typeof ((x, t1) :: (f, ft) :: ctx) body);
+      typeof ((f, ft) :: ctx) e2
+\end{lstlisting}
+
+\section{Evaluation}
+
+Values include \term{closures}, which pair a function with the environment where it was defined (\cref{ch:syntax2}). Recursive closures use a mutable reference to tie the knot (Landin's knot, \cref{ch:effects2}).
+
+\begin{lstlisting}[language=ML]
+type value =
+  | VInt of int
+  | VBool of bool
+  | VClosure of string * expr * env ref
+
+and env = (string * value) list
+
+exception Runtime_error of string    (* unreachable for well-typed programs *)
+
+let rec eval (env : env) (e : expr) : value =
+  match e with
+  | Int n -> VInt n
+  | Bool b -> VBool b
+  | Var x -> List.assoc x env
+  | Binop (op, e1, e2) ->
+      (match op, eval env e1, eval env e2 with
+       | Add, VInt a, VInt b -> VInt (a + b)
+       | Sub, VInt a, VInt b -> VInt (a - b)
+       | Mul, VInt a, VInt b -> VInt (a * b)
+       | Lt,  VInt a, VInt b -> VBool (a < b)
+       | Eq,  VInt a, VInt b -> VBool (a = b)
+       | _ -> raise (Runtime_error "bad operands"))
+  | If (c, t, f) ->
+      (match eval env c with
+       | VBool true -> eval env t
+       | VBool false -> eval env f
+       | _ -> raise (Runtime_error "non-boolean condition"))
+  | Fun (x, _, body) -> VClosure (x, body, ref env)
+  | App (f, a) ->
+      (match eval env f with
+       | VClosure (x, body, cenv) ->
+           let v = eval env a in                     (* call-by-value *)
+           eval ((x, v) :: !cenv) body
+       | _ -> raise (Runtime_error "applying a non-function"))
+  | Let (x, e1, e2) -> eval ((x, eval env e1) :: env) e2
+  | LetRec (f, x, _, _, body, e2) ->
+      let cenv = ref env in
+      let clo = VClosure (x, body, cenv) in
+      cenv := (f, clo) :: env;                       (* tie the knot *)
+      eval ((f, clo) :: env) e2
+\end{lstlisting}
+
+\section{Running it}
+
+\begin{lstlisting}[language=ML]
+let run e =
+  let t = typeof [] e in
+  let v = eval [] e in
+  (match v with
+   | VInt n -> Printf.printf "%d : %s\n" n (string_of_ty t)
+   | VBool b -> Printf.printf "%b : %s\n" b (string_of_ty t)
+   | VClosure _ -> Printf.printf "<fun> : %s\n" (string_of_ty t))
+
+(* let rec fact (n : int) : int = if n < 1 then 1 else n * fact (n - 1)
+   in fact 10 *)
+let fact10 =
+  LetRec ("fact", "n", TInt, TInt,
+    If (Binop (Lt, Var "n", Int 1), Int 1,
+        Binop (Mul, Var "n", App (Var "fact", Binop (Sub, Var "n", Int 1)))),
+    App (Var "fact", Int 10))
+
+let () = run fact10                       (* prints 3628800 : int *)
+let () = try run (If (Int 1, Int 2, Int 3))
+         with Type_error m -> print_endline ("type error: " ^ m)
+         (* prints: type error: condition: expected bool but got int *)
+\end{lstlisting}
+
+\begin{keyidea}
+  The type checker rejects every program for which \texttt{eval} could raise \texttt{Runtime\_error}. That is the type safety theorem of \cref{ch:stlc}, here as a property of two OCaml functions. You can test it, or, in a proof assistant, prove it.
+\end{keyidea}
+
+\section*{Extensions to try}
+\begin{enumerate}
+  \item Add pairs: \texttt{Pair}, \texttt{Fst}, \texttt{Snd}, and \texttt{TProd}.
+  \item Add sums with \texttt{Inl}, \texttt{Inr} and \texttt{Case}.
+  \item Remove the type annotation from \texttt{Fun} and implement Hindley--Milner inference with unification (\cref{ch:poly}).
+  \item Add mutable references with a store (\cref{ch:effects2}).
+  \item Write a small-step evaluator using substitution, and test that it agrees with \texttt{eval}.
+  \item Write a parser using \texttt{ocamllex} and \texttt{menhir}, or a hand-written recursive descent parser.
+\end{enumerate}

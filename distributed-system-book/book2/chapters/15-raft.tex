@@ -1,0 +1,115 @@
+\chapter{Raft}
+\label{ch:raft}
+
+\epigraph{Our approach was unusual in that our primary goal was understandability.}{Diego Ongaro and John Ousterhout, 2014}
+
+Raft solves the same problem as Multi-Paxos, a replicated log tolerating crash failures, but was designed from the start to be easy to understand and implement. It decomposes the problem into leader election, log replication and safety, and reduces the state space by insisting that logs only flow from leader to followers. In a user study at Stanford and Berkeley, students answered questions about Raft significantly better than about Paxos. This chapter presents Raft in enough detail to implement it; \cref{app:raft} does exactly that.
+
+\section{State}
+
+Each server stores, \textbf{persistently} (written to disk before responding to any RPC):
+\begin{itemize}
+  \item $\textit{currentTerm}$: the latest term the server has seen;
+  \item $\textit{votedFor}$: the candidate it voted for in the current term, if any;
+  \item $\textit{log}[\,]$: entries, each with a command and the term in which the leader received it.
+\end{itemize}
+And in memory: $\textit{commitIndex}$ (highest log index known committed) and $\textit{lastApplied}$. Leaders additionally track, for each follower, $\textit{nextIndex}$ (next entry to send) and $\textit{matchIndex}$ (highest entry known replicated).
+
+Raft has two RPCs: \textsc{RequestVote} and \textsc{AppendEntries} (which doubles as a heartbeat when empty).
+
+\section{Terms}
+
+Time is divided into \term{terms}, numbered consecutively. Each term begins with an election; if a candidate wins, it leads for the rest of the term. Terms act as a logical clock: every RPC carries the sender's term; a server that sees a higher term updates its own and reverts to follower; a server that receives a request with a stale term rejects it.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}
+    \foreach \x/\w/\c/\l in {0/3.2/accent!25/term 1, 3.3/2.4/accent2!25/term 2, 5.8/0.7/ink!15/term 3, 6.6/3.0/accent3!25/term 4} {
+      \fill[\c] (\x,0) rectangle ++(\w,0.6);
+      \node[font=\scriptsize\sffamily] at (\x+\w/2,0.95) {\l};
+      \fill[ink!60] (\x,0) rectangle ++(0.35,0.6);
+    }
+    \node[font=\scriptsize\sffamily, ink!70, align=center] at (6.15,-0.5) {split vote,\\no leader};
+    \node[font=\scriptsize\sffamily, ink!70] at (1.6,-0.35) {election \textbar\ normal operation};
+  \end{tikzpicture}
+  \caption{Terms. Each starts with an election (dark band); term 3 had a split vote and no leader.}
+\end{figure}
+
+\section{Leader election}
+
+Followers expect periodic \textsc{AppendEntries} from a leader. If a follower hears nothing for an \term{election timeout}, chosen randomly (e.g.\ 150--300\,ms), it:
+\begin{enumerate}
+  \item increments $\textit{currentTerm}$, becomes a candidate, votes for itself;
+  \item sends \textsc{RequestVote}(term, candidateId, lastLogIndex, lastLogTerm) to all others.
+\end{enumerate}
+A server grants its vote if (a) the request's term is at least its own, (b) it hasn't voted for someone else in this term, and (c) the candidate's log is \emph{at least as up to date} as its own: the candidate's last entry has a higher term, or the same term and an index at least as large.
+
+A candidate that collects votes from a majority becomes leader and immediately sends heartbeats. If it receives \textsc{AppendEntries} from a leader with term $\ge$ its own, it steps down. If the election times out with no winner (split vote), it starts a new term. Randomised timeouts make repeated split votes unlikely: usually one server times out first and wins before others start.
+
+\section{Log replication}
+
+The leader appends each client command to its log and sends \textsc{AppendEntries}(term, prevLogIndex, prevLogTerm, entries[], leaderCommit) to each follower. The \term{consistency check}: a follower accepts only if its log contains an entry at prevLogIndex with term prevLogTerm. If not, it rejects, and the leader decrements that follower's nextIndex and retries, walking backwards until the logs match; then the follower deletes any conflicting entries after that point and appends the leader's.
+
+This maintains the \term{Log Matching Property}: if two logs contain an entry with the same index and term, the logs are identical in all entries up to that index.
+
+An entry is \term{committed} once the leader has replicated it on a majority \emph{and} it is from the leader's current term. Committing an entry also commits all entries before it. The leader advances commitIndex and tells followers through leaderCommit; everyone applies committed entries to their state machine in order.
+
+\begin{worked}[Repairing a follower's log]
+  \begin{center}\small
+  \begin{tabular}{l|cccccc}
+    index & 1 & 2 & 3 & 4 & 5 & 6\\ \hline
+    leader (term 4) & 1 & 1 & 2 & 3 & 4 & 4\\
+    follower F & 1 & 1 & 2 & 2 & 2 & \\
+  \end{tabular}
+  \end{center}
+  Entries show their terms. The leader sends AppendEntries with prevLogIndex 5, prevLogTerm 4: F's entry 5 has term 2, so F rejects. Leader retries with prevLogIndex 4, prevLogTerm 3: F's entry 4 has term 2, reject. Retry with prevLogIndex 3, prevLogTerm 2: match. F deletes its entries 4 and 5 (uncommitted leftovers from an old term-2 leader) and appends the leader's entries 4--6. (Optimisations let the follower report the conflicting term and its first index, skipping back a whole term at once.)
+\end{worked}
+
+\section{Safety}
+
+Why can't a committed entry be lost? The \term{Leader Completeness Property}: if an entry is committed in some term, it is present in the logs of all leaders of later terms.
+
+The argument: a committed entry is stored on a majority. A candidate needs votes from a majority. The two majorities share a voter, who has the entry. That voter grants its vote only if the candidate's log is at least as up to date as its own, which (by Log Matching and how terms grow) implies the candidate also has the entry.
+
+\begin{pitfall}[Committing entries from previous terms]
+  A new leader must not consider an entry from an \emph{earlier} term committed merely because it's now on a majority. Figure 8 of the Raft paper gives the scenario: an old-term entry reaches a majority, the leader crashes, and a different server with a conflicting log wins the next election with votes from servers that lack the entry, then overwrites it. The rule ``only count replicas for current-term entries'' fixes this. In practice, a new leader commits a no-op entry at the start of its term, which commits all earlier entries indirectly.
+\end{pitfall}
+
+\section{Client interaction and reads}
+
+Clients send commands to the leader (followers redirect them). To get exactly-once semantics despite retries, clients attach a unique ID and sequence number to each command, and the state machine remembers the last result for each client, so duplicates return the stored result.
+
+Linearizable reads need care. A leader that has been partitioned away may still think it's leader and serve stale reads. Options:
+\begin{itemize}
+  \item Put reads through the log (simple, slow).
+  \item \textbf{ReadIndex}: the leader records its commitIndex, confirms it's still leader by exchanging a round of heartbeats with a majority, waits until it has applied up to that index, then serves the read.
+  \item \textbf{Leader leases}: after a successful heartbeat round, the leader assumes no other leader can be elected for an election-timeout period, and serves reads locally until then. Fast, but relies on bounded clock drift.
+\end{itemize}
+
+\section{Membership changes}
+
+Changing the set of servers is dangerous: switching directly from configuration $C_{\text{old}}$ to $C_{\text{new}}$ could, during the transition, allow two disjoint majorities, one of each configuration, to elect two leaders. Raft offers two solutions. The original \term{joint consensus}: first commit a transitional configuration $C_{\text{old,new}}$ in which decisions need separate majorities of both, then commit $C_{\text{new}}$. The simpler \term{single-server change}, from Ongaro's PhD thesis: add or remove one server at a time, since any majority of $n$ and any majority of $n\pm1$ always overlap. (A bug in the original single-server algorithm, involving changes during leader transitions, was found in 2015 and fixed by requiring a new leader to commit an entry in its term before changing membership.)
+
+\section{Log compaction}
+
+Logs can't grow forever. Each server periodically takes a \term{snapshot} of its state machine at some applied index, writes it to disk, and discards log entries up to that index. A leader that needs to send a follower entries it has discarded sends the snapshot instead, using the \textsc{InstallSnapshot} RPC.
+
+\section{Raft in production}
+
+Raft spread rapidly after 2014: etcd (and through it every Kubernetes cluster), HashiCorp Consul and Vault, CockroachDB, TiKV, YugabyteDB, RethinkDB, Kafka's KRaft mode (replacing ZooKeeper), and many more. Production implementations add \term{pre-vote} (a candidate first checks it could win before incrementing its term, so a flapping node doesn't disrupt a healthy cluster), \term{check-quorum} (a leader steps down if it can't reach a majority), pipelining and batching of AppendEntries, and leadership transfer. Multi-Raft systems such as CockroachDB and TiKV run tens of thousands of independent Raft groups, one per data range, on each server.
+
+\begin{summarybox}
+  \begin{itemize}[leftmargin=1em]
+    \item Raft persists currentTerm, votedFor and the log; it uses RequestVote and AppendEntries.
+    \item Terms act as logical clocks; randomised election timeouts elect a leader quickly.
+    \item AppendEntries' consistency check maintains Log Matching; leaders repair followers by walking back.
+    \item Voting only for up-to-date candidates and committing only current-term entries give Leader Completeness.
+    \item Practical Raft needs client sessions, ReadIndex or leases, safe membership changes, snapshots, pre-vote and check-quorum.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item A five-server cluster: S1's log has terms [1,1,2,3], S2 [1,1,2], S3 [1,1,2,3,3], S4 [1,1], S5 [1,1,2,3]. Which servers could win an election in term 4, and from whom could each get votes?
+  \item Why must votedFor be persisted? Describe a scenario with two leaders in the same term if it isn't.
+  \item Why do randomised timeouts make split votes unlikely? If timeouts are uniform on [150, 300]\,ms and the network delay is 5\,ms, estimate the probability that the two earliest of five servers time out within 5\,ms of each other.
+\end{exercises}

@@ -1,0 +1,62 @@
+\chapter{Glossary}
+\label{app:glossary}
+
+\begin{description}[leftmargin=1.2em, font=\sffamily\bfseries, itemsep=3pt]
+  \item[Activation] An intermediate vector computed inside a network while processing input.
+  \item[Adam / AdamW] The standard optimiser for LLMs: gradient descent with momentum and per-parameter step sizes (W: with weight decay).
+  \item[Agent] A model that acts in a loop (reason, call tools, observe results) to complete a task.
+  \item[Alignment] Making an AI system pursue the goals its designers intend.
+  \item[Attention] The mechanism by which each token gathers information from other tokens via query--key matching.
+  \item[Autoregressive] Generating one token at a time, each conditioned on all previous ones.
+  \item[Backpropagation] Computing gradients by applying the chain rule backwards through a network.
+  \item[Base model] A pre-trained model before post-training: a powerful text continuer, not an assistant.
+  \item[Batch] A group of examples (or requests) processed together.
+  \item[BPE] Byte-pair encoding: a tokenisation method that repeatedly merges frequent adjacent symbols.
+  \item[Chain of thought] Intermediate reasoning written out before a final answer.
+  \item[Context window] The maximum number of tokens a model can take as input.
+  \item[Contamination] Test data leaking into training data, inflating benchmark scores.
+  \item[Cross-entropy] The average negative log-probability a model assigns to the true data; the training loss.
+  \item[Decoding] The procedure for choosing output tokens from the model's distributions.
+  \item[Distillation] Training a smaller model to imitate a larger one.
+  \item[DPO] Direct preference optimisation: training directly on preference pairs without a separate reward model.
+  \item[Embedding] A learned vector representing a token (or text) in a meaningful space.
+  \item[Emergence] Abilities that appear (or seem to appear) abruptly with scale.
+  \item[Feature] A direction in activation space corresponding to an interpretable concept.
+  \item[Fine-tuning] Further training of a pre-trained model on specific data.
+  \item[FLOP] Floating-point operation; training cost is about $6ND$ FLOPs.
+  \item[GQA] Grouped-query attention: query heads share key/value heads to shrink the KV cache.
+  \item[Gradient] The vector of partial derivatives of the loss with respect to the parameters.
+  \item[Hallucination] Fluent but false output, such as invented facts or citations.
+  \item[In-context learning] Performing a task from instructions or examples in the prompt, without weight updates.
+  \item[Inference] Running a trained model to produce output.
+  \item[Interpretability] The study of what computations happen inside a model.
+  \item[Jailbreak] A prompt that bypasses a model's safety training.
+  \item[KL divergence] A measure of how one probability distribution differs from another.
+  \item[KV cache] Stored keys and values of past tokens, reused during generation.
+  \item[Logits] Raw scores before softmax; differences are log-probability ratios.
+  \item[LoRA] Low-rank adaptation: cheap fine-tuning by learning small low-rank weight updates.
+  \item[MCP] Model Context Protocol: a standard for connecting models to tools and data.
+  \item[Mixture of experts] An architecture where a router activates only a few sub-networks per token.
+  \item[MLP] Multilayer perceptron; in a Transformer, the per-token feed-forward block.
+  \item[Open weights] Models whose parameters are publicly downloadable.
+  \item[Parameter] A learned number in the model (also called a weight).
+  \item[Perplexity] $e^{\text{loss}}$: the effective number of choices a model is uncertain between.
+  \item[Post-training] Fine-tuning and RL that turn a base model into an assistant.
+  \item[Pre-training] Large-scale next-token training on raw text.
+  \item[Prompt injection] Hijacking a model via instructions hidden in content it processes.
+  \item[Quantisation] Storing numbers with fewer bits to save memory and time.
+  \item[RAG] Retrieval-augmented generation: fetching relevant documents into the prompt.
+  \item[Residual stream] The running vector per token to which each block adds its output.
+  \item[Reward model] A model trained to score responses according to preferences.
+  \item[RLHF] Reinforcement learning from human feedback.
+  \item[RLVR] Reinforcement learning with verifiable rewards (e.g.\ correct answers, passing tests).
+  \item[RoPE] Rotary position embeddings: encoding position by rotating queries and keys.
+  \item[Scaling laws] Empirical power laws relating loss to parameters, data and compute.
+  \item[Softmax] The function turning logits into probabilities.
+  \item[Superposition] Representing more features than dimensions using nearly perpendicular directions.
+  \item[Sycophancy] A model's tendency to tell users what they want to hear.
+  \item[Temperature] A parameter scaling logits before sampling; lower is more deterministic.
+  \item[Test-time compute] Computation spent at inference (e.g.\ longer reasoning) to improve answers.
+  \item[Token] A unit of text (usually a subword) that the model reads and writes.
+  \item[Transformer] The attention-based neural network architecture behind modern LLMs.
+\end{description}

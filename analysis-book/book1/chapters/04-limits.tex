@@ -1,0 +1,84 @@
+\chapter{Limits}
+\label{ch:limits}
+
+\epigraph{The concept of limit is the cornerstone of analysis.}{A common textbook opening}
+
+The limit is the central idea of analysis. This chapter explains what it means for a sequence to converge, the famous $\epsilon$--$N$ definition, how to reason with limits, and some important examples.
+
+\section{Sequences}
+
+A sequence is an infinite list of numbers $a_1, a_2, a_3, \ldots$ Examples:
+\begin{itemize}
+  \item $1, \frac12, \frac13, \frac14, \ldots$ heads to 0;
+  \item $1, 1.4, 1.41, 1.414, \ldots$ heads to $\sqrt2$;
+  \item $1, -1, 1, -1, \ldots$ heads nowhere;
+  \item $1, 2, 4, 8, \ldots$ grows without bound.
+\end{itemize}
+Saying ``$a_n$ heads to $L$'' or ``gets closer and closer to $L$'' is imprecise. The sequence $1.1, 1.01, 1.001, \ldots$ gets closer and closer to 0, but its limit is 1. We need a sharper idea.
+
+\section{The definition}
+
+\begin{definition}
+A sequence $(a_n)$ \emph{converges} to $L$ if for every $\epsilon>0$ there is an $N$ such that $|a_n-L|<\epsilon$ for all $n\geq N$.
+\end{definition}
+
+In words: however small a tolerance $\epsilon$ you choose, eventually all terms are within $\epsilon$ of $L$. This is the game of Chapter~\ref{ch:what}: the challenger picks $\epsilon$; you must find a point $N$ beyond which every term passes the test.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}
+  \begin{axis}[width=9cm, height=4.5cm, xmin=0, xmax=21, ymin=0.3, ymax=1.7, axis lines=left, xlabel={$n$}, ylabel={$a_n$}, tick label style={font=\scriptsize}, label style={font=\small}]
+    \fill[accent2!15] (axis cs:0,0.9) rectangle (axis cs:21,1.1);
+    \addplot[ink!40, dashed, domain=0:21] {1};
+    \addplot[only marks, mark=*, mark size=1.5pt, accent, samples at={1,...,20}] {1+0.6*(-1)^x/x};
+    \draw[ink!60, dashed] (axis cs:6.5,0.3) -- (axis cs:6.5,1.7);
+    \node[font=\scriptsize, anchor=west] at (axis cs:7,1.5) {after $N$: all terms in band};
+    \node[font=\scriptsize, accent2] at (axis cs:18,1.17) {$L\pm\epsilon$};
+  \end{axis}
+\end{tikzpicture}
+\caption{Convergence: for the band $L\pm\epsilon$, all terms beyond some $N$ lie inside. Every narrower band works too, with a larger $N$.}
+\end{figure}
+
+\begin{worked}[$1/n\to0$]
+Given $\epsilon>0$, choose $N>1/\epsilon$. Then for $n\geq N$, $|1/n-0| = 1/n\leq1/N<\epsilon$. Done. For $\epsilon = 0.001$, $N = 1001$ works.
+\end{worked}
+
+The definition, due essentially to Cauchy (1821) and made fully precise by Weierstrass, replaces the vague ``infinitely close'' with statements about ordinary numbers. Its logical structure, ``for every $\epsilon$ there exists $N$ such that for all $n$'', with three nested quantifiers, is notoriously hard for students at first. It rewards the effort: every limit statement in analysis has this shape.
+
+\section{Limit laws}
+
+Limits behave well with arithmetic: if $a_n\to a$ and $b_n\to b$, then $a_n+b_n\to a+b$, $a_nb_n\to ab$, and $a_n/b_n\to a/b$ if $b\neq0$. The \emph{squeeze theorem}: if $a_n\leq c_n\leq b_n$ and $a_n, b_n\to L$, then $c_n\to L$. A convergent sequence has exactly one limit and is bounded.
+
+\section{Monotone sequences and $e$}
+
+By completeness, a sequence that always increases and stays below some bound must converge. This gives existence of limits without knowing their values in advance.
+
+\begin{worked}[Compound interest and $e$]
+Invest one pound at 100\% annual interest. Compounded once, you get 2. Twice, at 50\% each half-year, $(1.5)^2 = 2.25$. Monthly, $(1+\frac{1}{12})^{12}\approx2.613$. Daily, $\approx2.7146$. The sequence $(1+\frac1n)^n$ increases and is bounded (by 3), so it converges. Its limit is $e = 2.71828\ldots$, discovered in this way by Jacob Bernoulli in 1683.
+\end{worked}
+
+\section{Cauchy sequences}
+
+How can we tell a sequence converges without knowing the limit? Cauchy's criterion: a sequence converges if and only if its terms get arbitrarily close to \emph{each other}: for every $\epsilon$ there is $N$ with $|a_m-a_n|<\epsilon$ for all $m, n\geq N$. In the rationals, Cauchy sequences may fail to converge (to $\sqrt2$); in the reals they always do. This is completeness again.
+
+\section{Subsequences and Bolzano--Weierstrass}
+
+A bounded sequence need not converge ($1,-1,1,-1,\ldots$), but it always has a convergent subsequence (pick every other term). The \emph{Bolzano--Weierstrass theorem}: every bounded sequence of reals has a convergent subsequence. The proof is a beautiful use of completeness: repeatedly halve an interval containing infinitely many terms, and the nested intervals shrink to a point that some subsequence approaches. This compactness property underlies the existence of maxima, minima and solutions throughout analysis.
+
+\section{Limits of functions}
+
+The same idea applies to functions: $\lim_{x\to a}f(x) = L$ if for every $\epsilon>0$ there is $\delta>0$ such that $|f(x)-L|<\epsilon$ whenever $0<|x-a|<\delta$. This is the $\epsilon$--$\delta$ definition. It lets us talk about limits like $\lim_{x\to0}\frac{\sin x}{x} = 1$, where the function is undefined at the point itself.
+
+\begin{pitfall}[Limits are not values]
+$\lim_{x\to a}f(x)$ need not equal $f(a)$, or $f(a)$ may not exist. The limit describes behaviour \emph{near} $a$, not \emph{at} $a$. When the limit does equal the value, the function is continuous there (Chapter~\ref{ch:continuity}).
+\end{pitfall}
+
+\begin{summarybox}
+  \begin{itemize}
+    \item $a_n\to L$ means: for every $\epsilon>0$, eventually all terms are within $\epsilon$ of $L$.
+    \item Limits respect arithmetic and squeezing.
+    \item Increasing bounded sequences converge (completeness); $(1+1/n)^n\to e$.
+    \item Cauchy sequences converge in the reals; bounded sequences have convergent subsequences.
+    \item The $\epsilon$--$\delta$ definition extends limits to functions.
+  \end{itemize}
+\end{summarybox}

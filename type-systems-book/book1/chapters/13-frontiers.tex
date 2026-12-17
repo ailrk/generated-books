@@ -1,0 +1,49 @@
+\chapter{Frontiers}
+\label{ch:frontiers}
+
+\epigraph{The limits of my language mean the limits of my world.}{Ludwig Wittgenstein}
+
+Type systems research is very active. This chapter surveys some of the directions, each treated fully in Book~III.
+
+\section{Types for protocols: session types}
+
+Distributed systems are built from processes exchanging messages. Bugs arise when one side sends what the other does not expect, or both wait for each other forever. \term{Session types} (Kohei Honda, 1993; Honda, Vasconcelos and Kubo, 1998) describe communication protocols as types: ``send an integer, then receive a boolean, then either close or repeat''. A type checker verifies that each participant follows the protocol, and the two sides' types must be \emph{dual} (one sends where the other receives). Using linearity (each channel endpoint used exactly once per step), session types guarantee absence of communication mismatches and, in some systems, deadlocks. \emph{Multiparty} session types (Honda, Yoshida and Carbone, 2008) extend this to many participants via a global protocol projected onto each. A 2010 discovery by Caires and Pfenning, and independently Wadler, showed session types correspond to linear logic propositions under Curry--Howard, giving them a logical foundation. Libraries implement session types in Rust, Scala, Haskell, OCaml and TypeScript.
+
+\section{Refinement types}
+
+A \term{refinement type} restricts a base type with a logical predicate: $\{v : \Int \mid v > 0\}$ is the positive integers. Function types can relate inputs and outputs: \texttt{div : Int -> \{d:Int | d != 0\} -> Int}. Checking refinements requires proving logical formulas, delegated to automated \emph{SMT solvers} like Z3. Liquid Haskell (Vazou, Jhala and colleagues, 2014--) infers many refinements automatically using predicate abstraction (``liquid types'', Rondon, Kawaguchi and Jhala, 2008). F* (Microsoft Research and INRIA) combines refinement and dependent types and has verified cryptography (the HACL* library, used in Firefox, Linux, Windows) and parts of TLS. Refinement types occupy a sweet spot: much of the power of dependent types for common properties (bounds, non-nullness, sortedness) with mostly automatic proofs.
+
+\section{Quantitative and graded types}
+
+Linear types count uses as zero, one or many. \emph{Quantitative type theory} (McBride 2016; Atkey 2018), used in Idris 2, annotates each variable with a usage count, allowing types to mention values that are erased at run time (used zero times). \emph{Graded} type systems (Granule, Orchard and colleagues, 2019) generalize counts to any algebraic structure: security levels, privacy budgets, resource costs, sensitivity. A function from a database to a statistic can have a type certifying it is $\epsilon$-differentially private (Reed and Pierce's Fuzz, 2010).
+
+\section{Types for security}
+
+\emph{Information-flow types} label data with security levels (public, secret) and prevent secret data from influencing public outputs, a property called \emph{noninterference} (Goguen and Meseguer, 1982; Volpano, Smith and Irvine's type system, 1996). Jif (Java with information flow) and FlowCaml implemented this; modern work targets constant-time cryptography (preventing timing leaks, as in the Jasmin language) and smart contracts. \emph{Capability} type systems control which code can access which resources, an idea being revived in Scala 3's capture checking and in WebAssembly's component model.
+
+\section{Effects and handlers, typed}
+
+Algebraic effects (\cref{ch:effects}) are spreading, and typing them precisely is an active area: effect rows and polymorphism (Koka), lexically scoped handlers with capabilities (Effekt; Brachthäuser, Schuster and Ostermann, 2020), effect-safe typing for OCaml 5 (in progress), and the combination of effects with ownership and linearity.
+
+\section{Types and AI}
+
+Large language models write a growing share of code. Types interact with this in several ways: types are a source of signal for models (they appear in training data and prompts) and a check on their output (type errors flag hallucinated APIs); type checkers are used to filter or repair generated code; and in proof assistants, models generate proofs that the type checker verifies, so that the result is trustworthy even though the generator is not. DeepMind's AlphaProof (2024), systems trained on Lean's mathlib, and ``autoformalization'' projects translating informal mathematics into formal statements suggest that types may become the interface between fallible AI and verified results.
+
+\section{Foundations: cubical and beyond}
+
+On the theoretical side, cubical type theory (Cohen, Coquand, Huber and Mörtberg, 2015) made univalence compute, and implementations (Cubical Agda, 2019; redtt, cooltt) followed. \emph{Two-level type theory}, \emph{higher observational type theory}, \emph{modal} type theories (for staging, guarded recursion and synthetic homotopy theory) and \emph{multimodal} frameworks are exploring how to build type theories with exactly the reasoning principles mathematicians and programmers want.
+
+\begin{keyidea}
+The trajectory of type systems is toward expressing more of what programmers and mathematicians care about (protocols, resources, effects, security, specifications, mathematical structures) while keeping checking automatic, or at least mechanically verifiable.
+\end{keyidea}
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Session types check communication protocols and correspond to linear logic.
+    \item Refinement types attach predicates checked by SMT solvers; Liquid Haskell and F* are leading examples.
+    \item Quantitative and graded types track usage, erasure, privacy and cost.
+    \item Information-flow and capability types enforce security properties.
+    \item Types increasingly mediate between AI-generated code and proofs and trustworthy results.
+    \item Cubical, modal and two-level type theories push the foundations forward.
+  \end{itemize}
+\end{summarybox}

@@ -1,0 +1,106 @@
+\chapter{Iterative Methods for Large Systems}
+\label{ch:iterative2}
+
+\epigraph{The conjugate gradient method is the most prominent iterative method for solving sparse systems of linear equations.}{Jonathan Shewchuk, \emph{An Introduction to the Conjugate Gradient Method Without the Agonizing Pain}}
+
+When $\mat{A}$ has millions or billions of rows but only a handful of nonzeros in each, factoring it is often impossible: fill-in destroys sparsity, and memory runs out. Iterative methods need only the ability to multiply $\mat{A}$ by a vector. This chapter covers classical splitting methods, Krylov subspaces, conjugate gradients, GMRES and preconditioning.
+
+\section{Splitting methods}
+
+Write $\mat{A} = \mat{M}-\mat{N}$ with $\mat{M}$ easy to invert, and iterate
+\[
+  \mat{M}\vect{x}_{k+1} = \mat{N}\vect{x}_k+\vect{b}.
+\]
+The error $\vect{e}_k = \vect{x}_k-\vect{x}$ satisfies $\vect{e}_{k+1} = \mat{M}\inv\mat{N}\vect{e}_k$, so the method converges for every starting point iff $\rho(\mat{M}\inv\mat{N})<1$.
+\begin{itemize}
+  \item \emph{Jacobi}: $\mat{M} = \diag(\mat{A})$. Each unknown is updated from the old values of its neighbours.
+  \item \emph{Gauss--Seidel}: $\mat{M}$ = lower triangle of $\mat{A}$. Use new values as soon as they are computed.
+  \item \emph{SOR} (successive over-relaxation): Gauss--Seidel with an extrapolation parameter $\omega$; with the optimal $\omega$, convergence for the model Poisson problem improves from $\Oh(n^2)$ to $\Oh(n)$ iterations on an $n\times n$ grid (David Young's 1950 thesis).
+\end{itemize}
+These converge for diagonally dominant matrices and (Gauss--Seidel, SOR with $0<\omega<2$) for SPD matrices. They are slow for large problems: on the Poisson equation, Jacobi needs $\Oh(N)$ iterations for $N$ unknowns in 2D. But they have one valuable property: they damp high-frequency components of the error very quickly. That makes them ideal \emph{smoothers} in multigrid.
+
+\section{Krylov subspaces}
+
+The \term{Krylov subspace} of order $k$ is
+\[
+  \mathcal{K}_k(\mat{A},\vect{b}) = \spn(\vect{b},\mat{A}\vect{b},\mat{A}^2\vect{b},\ldots,\mat{A}^{k-1}\vect{b}).
+\]
+It contains exactly the vectors $p(\mat{A})\vect{b}$ for polynomials $p$ of degree less than $k$. By Cayley--Hamilton, $\mat{A}\inv\vect{b}$ is $q(\mat{A})\vect{b}$ for some polynomial of degree less than $n$, so $\vect{x}\in\mathcal{K}_n$. Krylov methods choose, at step $k$, the ``best'' approximation from $\mathcal{K}_k$, for some definition of best. Since $\mat{A}$ is accessed only through products, each step costs one matrix--vector product plus some vector operations.
+
+The power basis $\vect{b},\mat{A}\vect{b},\ldots$ is terribly conditioned (all vectors tend toward the dominant eigenvector). The \term{Arnoldi process} builds an orthonormal basis instead, by Gram--Schmidt on $\mat{A}\vect{q}_k$ against $\vect{q}_1,\ldots,\vect{q}_k$, producing
+\[
+  \mat{A}\mat{Q}_k = \mat{Q}_{k+1}\tilde{\mat{H}}_k,
+\]
+with $\tilde{\mat{H}}_k\in\R^{(k+1)\times k}$ upper Hessenberg. For symmetric $\mat{A}$, $\mat{H}_k$ is tridiagonal and the recurrence has only three terms: the \term{Lanczos process} (Cornelius Lanczos, 1950). Each new vector need only be orthogonalized against the previous two.
+
+\section{Conjugate gradients}
+
+For SPD $\mat{A}$, define the \emph{energy norm} $\norm{\vect{v}}_{\mat{A}} = (\vect{v}\T\mat{A}\vect{v})^{1/2}$. The \term{conjugate gradient} (CG) method chooses $\vect{x}_k\in\mathcal{K}_k$ minimizing $\norm{\vect{x}_k-\vect{x}}_{\mat{A}}$, equivalently minimizing $\phi(\vect{x}) = \tfrac12\vect{x}\T\mat{A}\vect{x}-\vect{b}\T\vect{x}$ over $\mathcal{K}_k$. Remarkably, it does so with a short recurrence:
+\begin{center}
+\begin{minipage}{0.75\textwidth}
+$\vect{x}_0 = \vect{0}$, $\vect{r}_0 = \vect{p}_0 = \vect{b}$. For $k = 0,1,\ldots$:\\
+\quad $\alpha_k = \vect{r}_k\T\vect{r}_k/\vect{p}_k\T\mat{A}\vect{p}_k$\\
+\quad $\vect{x}_{k+1} = \vect{x}_k+\alpha_k\vect{p}_k$, \quad $\vect{r}_{k+1} = \vect{r}_k-\alpha_k\mat{A}\vect{p}_k$\\
+\quad $\beta_k = \vect{r}_{k+1}\T\vect{r}_{k+1}/\vect{r}_k\T\vect{r}_k$, \quad $\vect{p}_{k+1} = \vect{r}_{k+1}+\beta_k\vect{p}_k$
+\end{minipage}
+\end{center}
+The residuals are mutually orthogonal, and the search directions are mutually $\mat{A}$-orthogonal (``conjugate''): $\vect{p}_i\T\mat{A}\vect{p}_j = 0$ for $i\neq j$. In exact arithmetic CG terminates in at most $n$ steps. Its real value is that it often gets close much sooner.
+
+\begin{theorem}[CG convergence]
+\[
+  \frac{\norm{\vect{x}_k-\vect{x}}_{\mat{A}}}{\norm{\vect{x}_0-\vect{x}}_{\mat{A}}}\leq\min_{p\in\mathcal{P}_k,\,p(0)=1}\max_{\lambda\in\Lambda(\mat{A})}|p(\lambda)|\leq2\left(\frac{\sqrt\kappa-1}{\sqrt\kappa+1}\right)^k,
+\]
+where $\kappa = \lambda_{\max}/\lambda_{\min}$.
+\end{theorem}
+\begin{proof}[Idea]
+$\vect{x}_k-\vect{x} = p(\mat{A})(\vect{x}_0-\vect{x})$ for a polynomial with $p(0) = 1$, and CG picks the best one in the energy norm. Expand in eigenvectors to get the min--max. For the second bound, take $p$ a scaled and shifted Chebyshev polynomial on $[\lambda_{\min},\lambda_{\max}]$.
+\end{proof}
+
+So CG needs about $\sqrt\kappa$ iterations, versus $\kappa$ for steepest descent. And the first bound shows more: if the eigenvalues are clustered, a low-degree polynomial can be small on all clusters, and CG converges in roughly as many steps as there are clusters, regardless of $\kappa$.
+
+In floating point, the Lanczos vectors lose orthogonality, and CG does not terminate in $n$ steps; but it still converges, with delays. Understanding this (Paige's thesis, 1971; Greenbaum, 1989) was a major achievement.
+
+\section{Nonsymmetric systems: GMRES and friends}
+
+For general $\mat{A}$, \term{GMRES} (Saad and Schultz, 1986) chooses $\vect{x}_k\in\mathcal{K}_k$ minimizing the residual $\norm{\vect{b}-\mat{A}\vect{x}_k}_2$. Using Arnoldi, this reduces to a small $(k+1)\times k$ least-squares problem with $\tilde{\mat{H}}_k$. The cost per step grows with $k$ (each new vector is orthogonalized against all previous ones), so in practice GMRES is \emph{restarted} every $m$ steps, which can stall convergence. GMRES convergence is governed by how small a polynomial with $p(0) = 1$ can be on the spectrum, but for non-normal matrices eigenvalues alone do not determine it; the field of values or pseudospectra are needed, and in fact any nonincreasing convergence curve is possible for some matrix with any prescribed eigenvalues (Greenbaum, Pták and Strakoš, 1996).
+
+Short-recurrence alternatives (BiCG, BiCGSTAB, QMR, IDR($s$)) avoid growing cost by giving up optimality, using a second Krylov space with $\mat{A}\T$. They are cheaper per step but convergence can be erratic.
+
+\section{Preconditioning}
+
+Convergence depends on the spectrum, so change it. Solve $\mat{M}\inv\mat{A}\vect{x} = \mat{M}\inv\vect{b}$ instead, where $\mat{M}\approx\mat{A}$ and systems with $\mat{M}$ are cheap. The ideal is $\kappa(\mat{M}\inv\mat{A})$ small or eigenvalues clustered. Common choices:
+\begin{itemize}
+  \item \emph{Jacobi}: $\mat{M} = \diag(\mat{A})$. Cheap, sometimes surprisingly effective.
+  \item \emph{Incomplete factorizations} (ILU, incomplete Cholesky): perform elimination but drop fill-in outside a chosen pattern or below a threshold.
+  \item \emph{Multigrid}: solve on a hierarchy of coarser grids. Smoothing removes high-frequency error on the fine grid; what remains is smooth and can be represented and corrected on a coarse grid, where it looks high-frequency again. For elliptic PDEs, multigrid achieves convergence independent of grid size, so total cost $\Oh(N)$: optimal. \emph{Algebraic multigrid} builds the hierarchy from the matrix alone.
+  \item \emph{Domain decomposition}: split the domain into subdomains, solve locally (in parallel), and coordinate with a coarse problem.
+  \item \emph{Physics-based}: approximate the operator by a simpler one (e.g.\ drop some coupling terms) that can be solved quickly.
+\end{itemize}
+
+\begin{keyidea}
+Krylov methods find the best polynomial approximation to $\mat{A}\inv$ applied to $\vect{b}$, using only matrix--vector products. Their speed depends on the spectrum. Preconditioning reshapes the spectrum, and for most real problems the choice of preconditioner matters far more than the choice of Krylov method.
+\end{keyidea}
+
+\section{Large eigenvalue problems}
+
+The same Krylov machinery finds a few eigenvalues of huge matrices. The eigenvalues of $\mat{H}_k = \mat{Q}_k\T\mat{A}\mat{Q}_k$ (Ritz values) approximate extreme eigenvalues of $\mat{A}$ well long before $k = n$. Implicitly restarted Arnoldi (Sorensen, 1992; the ARPACK library, behind \texttt{eigs} in MATLAB and SciPy) and Krylov--Schur keep the basis small by filtering out unwanted directions. For interior eigenvalues, shift-and-invert or Jacobi--Davidson methods are used.
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Splitting methods (Jacobi, Gauss--Seidel, SOR) converge iff $\rho(\mat{M}\inv\mat{N})<1$; slow alone, excellent as smoothers.
+    \item Krylov methods seek the best approximation in $\spn(\vect{b},\mat{A}\vect{b},\ldots)$; Arnoldi and Lanczos build orthonormal bases.
+    \item CG minimizes the energy-norm error for SPD systems; about $\sqrt\kappa$ iterations, fewer with clustered eigenvalues.
+    \item GMRES minimizes the residual for general systems; non-normality complicates its analysis.
+    \item Preconditioning (ILU, multigrid, domain decomposition) is usually decisive.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Show that Jacobi converges for strictly diagonally dominant matrices.
+  \item For the 1D Poisson matrix $\mathrm{tridiag}(-1,2,-1)$ of size $n$, find the eigenvalues of the Jacobi iteration matrix and the number of iterations needed to reduce the error by $10^{-6}$.
+  \item Prove that the CG residuals are mutually orthogonal.
+  \item Show that CG on a matrix with only $m$ distinct eigenvalues converges in at most $m$ steps (exact arithmetic).
+  \item Derive the bound $2((\sqrt\kappa-1)/(\sqrt\kappa+1))^k$ using Chebyshev polynomials.
+  \item (Computer) Solve the 2D Poisson equation on a $200\times200$ grid with CG, with and without incomplete Cholesky preconditioning. Plot residual against iteration.
+  \item Explain why preconditioned CG can be written so that only $\mat{M}\inv$ applied to vectors is needed, preserving symmetry if $\mat{M}$ is SPD.
+\end{exercises}

@@ -1,0 +1,92 @@
+\chapter{Differentiation of Integrals and Maximal Functions}
+\label{ch:differentiation3}
+
+\epigraph{The maximal function controls everything.}{A guiding principle of real-variable harmonic analysis}
+
+When is a function the derivative of its integral? This chapter develops the Hardy--Littlewood maximal function, the Lebesgue differentiation theorem, covering lemmas, functions of bounded variation and absolute continuity, and differentiation in other geometries.
+
+\section{The maximal function}
+
+For $f\in L^1_{loc}(\R^n)$, define
+\[
+  Mf(x) = \sup_{r>0}\frac{1}{|B(x,r)|}\int_{B(x,r)}|f(y)|\,\dd y.
+\]
+
+\begin{lemma}[Vitali covering]
+From any finite collection of balls one can select disjoint balls $B_1,\ldots,B_k$ such that the union of the original balls is contained in $\bigcup3B_i$.
+\end{lemma}
+\begin{proof}
+Greedy: pick the largest ball, discard all balls meeting it (they lie in its triple), and repeat.
+\end{proof}
+
+\begin{theorem}[Hardy--Littlewood maximal theorem]
+$M$ is weak type $(1,1)$: $|\{Mf>\lambda\}|\leq\frac{3^n}{\lambda}\|f\|_1$, and strong type $(p,p)$ for $1<p\leq\infty$: $\|Mf\|_p\leq C_{n,p}\|f\|_p$.
+\end{theorem}
+\begin{proof}
+For a compact $K\subseteq\{Mf>\lambda\}$, each $x\in K$ has a ball $B_x$ with $\int_{B_x}|f|>\lambda|B_x|$; finitely many cover $K$; Vitali gives disjoint $B_i$ with $|K|\leq3^n\sum|B_i|\leq\frac{3^n}{\lambda}\int|f|$. Strong type follows from Marcinkiewicz with the trivial $L^\infty$ bound.
+\end{proof}
+$M$ is not bounded on $L^1$: $M\one_{B(0,1)}(x)\sim|x|^{-n}$. On $L\log L$ of a finite measure set, $Mf$ is integrable (Stein, 1969). For the centred maximal function the constant $C_{n,p}$ can be taken independent of $n$ (Stein, 1982), and the $L^1$ weak-type constant grows at most like $n$ (Stein--Strömberg, 1983); whether it is bounded independently of $n$ is open. Aldaz (2011) showed the weak-type constant for cubes tends to infinity with $n$.
+
+\section{Lebesgue differentiation}
+
+\begin{theorem}[Lebesgue differentiation theorem]
+For $f\in L^1_{loc}(\R^n)$, for almost every $x$,
+\[
+  \lim_{r\to0}\frac{1}{|B(x,r)|}\int_{B(x,r)}|f(y)-f(x)|\,\dd y = 0.
+\]
+\end{theorem}
+\begin{proof}
+True for continuous $f$. Given $f$ and $\epsilon$, write $f = g+h$ with $g$ continuous and $\|h\|_1<\epsilon$. The $\limsup$ of the averages for $f$ is at most that for $h$, which is $\leq Mh(x)+|h(x)|$. So $|\{\limsup>2\lambda\}|\leq|\{Mh>\lambda\}|+|\{|h|>\lambda\}|\leq(3^n+1)\epsilon/\lambda$. Let $\epsilon\to0$.
+\end{proof}
+Points where this holds are \emph{Lebesgue points}. Corollaries: almost every point of a measurable set $E$ is a point of density ($|E\cap B(x,r)|/|B(x,r)|\to1$); approximate identities with radially decreasing integrable majorants converge a.e., as they are dominated by $Mf$.
+
+The theorem extends to families of sets with bounded eccentricity, but fails for arbitrary rectangles: the \emph{strong maximal function} (over rectangles with sides parallel to the axes) is bounded on $L^p$, $p>1$, and differentiates $L\log L$ (Jessen--Marcinkiewicz--Zygmund, 1935) but not $L^1$ (Saks). Over rectangles in all orientations, differentiation fails even for $L^\infty$ functions, because of Kakeya-type sets (Busemann--Feller, Besicovitch). This is the first appearance of Kakeya in analysis (Chapter~\ref{ch:kakeya3}).
+
+\section{Besicovitch covering and general measures}
+
+\begin{theorem}[Besicovitch covering]
+For any family of balls in $\R^n$ with bounded radii and centres $A$, there are $N_n$ subfamilies of disjoint balls whose union covers $A$.
+\end{theorem}
+Unlike Vitali, Besicovitch needs no doubling of the measure, so it gives differentiation theorems for every Radon measure $\mu$ on $\R^n$: $\frac{\nu(B(x,r))}{\mu(B(x,r))}\to\frac{\dd\nu}{\dd\mu}(x)$ $\mu$-a.e. In general metric spaces, differentiation holds for doubling measures, which is the start of analysis on metric measure spaces.
+
+\section{Functions of one variable}
+
+\begin{theorem}[Lebesgue]
+A monotone function on $[a,b]$ is differentiable a.e., and $\int_a^bf'\leq f(b)-f(a)$.
+\end{theorem}
+Strict inequality occurs for the Cantor function ($f' = 0$ a.e.). A function of \emph{bounded variation} (BV) is a difference of monotone functions (Jordan), hence differentiable a.e.
+
+\begin{definition}
+$F$ is \emph{absolutely continuous} on $[a,b]$ if for every $\epsilon$ there is $\delta$ such that $\sum|F(b_i)-F(a_i)|<\epsilon$ for any disjoint intervals with $\sum(b_i-a_i)<\delta$.
+\end{definition}
+
+\begin{theorem}[Fundamental theorem for Lebesgue integrals]
+$F$ is absolutely continuous iff $F(x) = F(a)+\int_a^xf$ for some $f\in L^1$; then $F' = f$ a.e.
+\end{theorem}
+Every BV function decomposes as absolutely continuous + jump + singular continuous (Cantor-like) parts, matching the Lebesgue decomposition of the associated measure $\dd F$.
+
+\section{Rademacher's theorem}
+
+\begin{theorem}[Rademacher]
+A Lipschitz function $f:\R^n\to\R^m$ is differentiable almost everywhere.
+\end{theorem}
+Proof idea: directional derivatives exist a.e.\ along each line (one-variable theorem plus Fubini), are given by the weak gradient, and a countable dense set of directions suffices by Lipschitz continuity. Rademacher's theorem underlies geometric measure theory (Chapter~\ref{ch:gmt3}) and the area and coarea formulas. Its extensions to Carnot groups (Pansu, 1989) and to metric measure spaces (Cheeger, 1999) opened analysis on singular spaces, with applications to embeddings: the Heisenberg group does not bi-Lipschitz embed in $L^1$ (Cheeger--Kleiner, 2006), quantified by Naor and Young (2018) with consequences for approximation algorithms.
+
+\section{Sobolev and BV functions}
+
+Weakly differentiable functions in $W^{1,p}$ ($p>n$) are Hölder continuous and differentiable a.e.\ (Morrey); for $p\leq n$ they may be unbounded but have Lebesgue points outside sets of small capacity. BV functions on $\R^n$ (with distributional gradient a finite measure) model images with edges (Rudin--Osher--Fatemi total variation denoising, 1992) and sets of finite perimeter (De Giorgi).
+
+\begin{frontier}[Maximal functions and differentiation]
+Open problems include dimension-free weak $(1,1)$ bounds for the centred Hardy--Littlewood maximal function over balls; sharp $L^p$ bounds for maximal functions along curves and surfaces (circular maximal function: Bourgain 1986; spherical: Stein 1976); maximal functions over lacunary or arbitrary sets of directions; and the regularity of maximal functions ($\|\nabla Mf\|_1\leq C\|\nabla f\|_1$ is known in one dimension, Tanaka 2002, Kurka 2015 for the centred operator, and open in higher dimensions).
+\end{frontier}
+
+\begin{exercises}
+  \item Show $M\one_{[0,1]}(x)\geq\frac{1}{2|x|}$ for $|x|\geq1$, so $M$ is not bounded on $L^1(\R)$.
+  \item Prove the Vitali covering lemma with constant 3.
+  \item Show that almost every point of a measurable set is a density point.
+  \item Prove that a monotone function has at most countably many discontinuities and is differentiable a.e.\ (you may use the Vitali covering theorem for intervals).
+  \item Show the Cantor function is continuous, BV, not absolutely continuous, with $f' = 0$ a.e.
+  \item Prove that an absolutely continuous function with $F' = 0$ a.e.\ is constant.
+  \item Prove Rademacher's theorem in one dimension directly from Lebesgue's theorem.
+  \item Show that the strong maximal function in $\R^2$ is bounded on $L^p$, $p>1$, by dominating it by iterated one-dimensional maximal functions.
+\end{exercises}

@@ -1,0 +1,79 @@
+\chapter{Types for Resources: Ownership and Linearity}
+\label{ch:resources}
+
+\epigraph{Fearless concurrency.}{Rust's slogan}
+
+Ordinary types say what kind of value something is. \emph{Substructural} types also say how many times it may be used, and who may use it when. They can guarantee that memory is freed exactly once, that a file is closed, that two threads never write the same data at once. This chapter explains the idea and its most successful application, Rust.
+
+\section{The problem with copying}
+
+In most type systems, if you have a value you can use it as often as you like: copy it, pass it to two functions, ignore it. For numbers that is fine. For \emph{resources} it is not:
+\begin{itemize}
+  \item a block of memory must be freed exactly once: freeing twice corrupts the allocator; never freeing leaks; using after freeing reads garbage;
+  \item a file handle or network connection should be closed exactly once and not used afterwards;
+  \item a lock must be released by whoever acquired it;
+  \item a mutable buffer shared between threads invites data races.
+\end{itemize}
+In C and C++, these rules are the programmer's responsibility, and violating them is the dominant source of security vulnerabilities. Microsoft and Google have each reported that around 70\% of the serious security bugs in their large C/C++ codebases are memory-safety errors.
+
+\section{Linear types}
+
+Jean-Yves Girard's \emph{linear logic} (1987) treats logical assumptions as resources that must be used exactly once. Translated to types (Wadler, 1990; Lafont), a \term{linear} value must be used exactly once: not copied, not discarded. An \term{affine} value may be used at most once (dropping is allowed). A type system that tracks this can guarantee that every resource is consumed properly: a linear file handle must be passed to \texttt{close} (or to something that eventually closes it), and cannot be used afterward because it has been consumed.
+
+Linear types were studied for decades in research languages (Clean's uniqueness types, 1990s; Cyclone's regions, 2002; ATS; Vault). They made it to the mainstream through Rust.
+
+\section{Rust's ownership}
+
+Rust (Graydon Hoare, started 2006; sponsored by Mozilla from 2009; 1.0 in 2015) has three rules:
+\begin{enumerate}
+  \item Every value has exactly one \emph{owner} (a variable).
+  \item When the owner goes out of scope, the value is dropped (its memory freed, its file closed).
+  \item Ownership can be \emph{moved} to another variable; after a move, the old variable may not be used.
+\end{enumerate}
+\begin{lstlisting}[language=Rust]
+let s = String::from("hello");
+let t = s;              // ownership moves to t
+println!("{}", s);      // compile error: s was moved
+\end{lstlisting}
+Values are affine by default. Types that are cheap and safe to copy (integers, and types that opt in with \texttt{Copy}) are exempt.
+
+Moving everything around would be impractical, so Rust adds \emph{borrowing}: temporary access without taking ownership, through references.
+\begin{itemize}
+  \item Any number of \emph{shared} references \texttt{\&T} may exist at once, but none can mutate.
+  \item Exactly one \emph{mutable} reference \texttt{\&mut T} may exist, and while it does, no other references to that value may be used.
+\end{itemize}
+This ``aliasing XOR mutation'' rule is enforced by the \emph{borrow checker}, which also ensures references never outlive the value they point to (using \emph{lifetimes}, sometimes written explicitly as \texttt{'a}).
+
+\begin{lstlisting}[language=Rust]
+let mut v = vec![1, 2, 3];
+let first = &v[0];      // shared borrow
+v.push(4);              // compile error: cannot mutate v while borrowed
+println!("{}", first);  // (push might reallocate, leaving first dangling)
+\end{lstlisting}
+That error prevents a real bug: \texttt{push} may move the vector's storage, leaving \texttt{first} pointing to freed memory. In C++, the same code compiles and has undefined behaviour.
+
+\begin{keyidea}
+Rust's type system tracks ownership and borrowing so that memory is freed exactly once, never used after freeing, and never mutated while shared. The same rule that prevents use-after-free also prevents data races between threads, because a data race requires two accesses, at least one a write, to the same location at the same time, which ``aliasing XOR mutation'' forbids. Memory safety and thread safety come from one discipline, with no garbage collector.
+\end{keyidea}
+
+\section{Concurrency}
+
+Rust extends ownership to threads with two traits: \texttt{Send} (safe to transfer ownership to another thread) and \texttt{Sync} (safe to share references between threads). Types that are not thread-safe, such as the non-atomic reference-counted pointer \texttt{Rc}, do not implement them, so the compiler rejects attempts to send them across threads. Shared mutable state must go through types like \texttt{Mutex<T>}, whose API only gives access to the inner value while the lock is held. The result is what the Rust community calls ``fearless concurrency'': if it compiles, it has no data races (deadlocks are still possible).
+
+\section{The cost and the escape hatch}
+
+The borrow checker rejects some correct programs, particularly those with complex aliasing, like doubly linked lists or graphs with cycles. Learning to satisfy it is the main hurdle for new Rust programmers. Rust's checker has become more permissive over time (``non-lexical lifetimes'' in 2018; the in-development \emph{Polonius} analysis). For truly necessary low-level code, Rust offers \texttt{unsafe} blocks in which the programmer takes responsibility; the standard library uses them internally to implement safe abstractions like \texttt{Vec} and \texttt{Mutex}. The idea is to confine unsafety to small, carefully reviewed modules with safe interfaces. The RustBelt project (Jung, Jourdan, Krebbers and Dreyer, 2018) proved mathematically, using the Iris separation logic framework, that Rust's type system is sound and that key \texttt{unsafe} library components respect it.
+
+\section{Beyond Rust}
+
+Linear and ownership types are spreading: Linear Haskell (GHC 9.0, 2021) adds linear function arrows; Idris 2 uses \emph{quantitative type theory} to track usage counts; Swift added ownership modifiers and noncopyable types (2023--24); C++ explored lifetime annotations; Mojo, Vale, Austral and Hylo experiment with ownership designs; OCaml 5 research adds modes for locality and uniqueness. Session types (\cref{ch:frontiers}) use linearity to check communication protocols.
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Resources (memory, files, locks) must be used a controlled number of times; ordinary types cannot express this.
+    \item Linear types require exactly-once use; affine types at-most-once. They come from linear logic.
+    \item Rust's ownership, moves and borrowing (aliasing XOR mutation) guarantee memory safety without garbage collection.
+    \item The same rule prevents data races; \texttt{Send} and \texttt{Sync} extend it to threads.
+    \item \texttt{unsafe} confines exceptions; RustBelt proved the core sound. Ownership ideas are spreading to other languages.
+  \end{itemize}
+\end{summarybox}

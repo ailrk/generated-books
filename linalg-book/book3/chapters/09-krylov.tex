@@ -1,0 +1,71 @@
+\chapter{Krylov Methods and Preconditioning: Theory}
+\label{ch:krylov3}
+
+\epigraph{Krylov subspace methods are among the most important algorithms of the twentieth century.}{After Jack Dongarra and Francis Sullivan}
+
+This chapter develops the theory of Krylov methods: their polynomial characterization, the role of potential theory, the behaviour of CG and Lanczos in finite precision, non-normality and GMRES, the theory of preconditioning including multigrid, and current directions such as communication-avoiding and pipelined Krylov methods.
+
+\section{Krylov methods as polynomial approximation}
+
+Every Krylov method for $\mat{A}\vect{x} = \vect{b}$ with $\vect{x}_0 = \vect{0}$ produces $\vect{x}_k = q_{k-1}(\mat{A})\vect{b}$ and residual $\vect{r}_k = p_k(\mat{A})\vect{b}$ with $p_k(z) = 1-zq_{k-1}(z)$, a polynomial of degree $k$ with $p_k(0) = 1$. For normal $\mat{A} = \mat{U}\mat{\Lambda}\mat{U}\Hm$ (GMRES) or SPD $\mat{A}$ (CG, energy norm):
+\[
+  \frac{\norm{\vect{r}_k}}{\norm{\vect{b}}}\leq\min_{p\in\mathcal{P}_k,\,p(0)=1}\max_{\lambda\in\Lambda(\mat{A})}|p(\lambda)|.
+\]
+Convergence is therefore a question in approximation theory: how small can a polynomial normalized at 0 be on the spectrum? \emph{Potential theory} gives the asymptotic answer. If the spectrum fills a compact set $E\subset\C$ not surrounding 0, the optimal rate is $e^{-g_E(0)}$ per step, where $g_E$ is the Green's function of the complement of $E$ with pole at infinity. For an interval $[a,b]$, $0<a<b$, this gives the familiar $(\sqrt\kappa-1)/(\sqrt\kappa+1)$; for a disk of radius $r$ centred at $c$, the rate is $r/|c|$. Eigenvalues near 0, or a spectrum surrounding 0, ruin convergence.
+
+\paragraph{Superlinear convergence.} CG often accelerates as it proceeds: once the Krylov space has ``resolved'' the extreme eigenvalues (Ritz values have converged to them), the remaining effective condition number is smaller. Van der Sluis and van der Vorst (1986) quantified this, and Beckermann and Kuijlaars (2001) gave an elegant potential-theoretic description in terms of constrained energy problems.
+
+\section{CG and Lanczos in finite precision}
+
+In exact arithmetic, CG is equivalent to the Lanczos process and to Gaussian quadrature: the Ritz values at step $k$ are the nodes of the $k$-point Gauss quadrature rule for the spectral measure $\mu(\lambda) = \sum_i|\vect{u}_i\T\vect{b}|^2\delta(\lambda-\lambda_i)$. In floating point, Lanczos vectors lose orthogonality as soon as a Ritz value converges, and duplicate (``ghost'') copies of converged eigenvalues appear.
+
+Paige's analysis (1971--80) showed that loss of orthogonality occurs precisely in the direction of converged Ritz vectors, so it is a symptom of convergence rather than a breakdown. Greenbaum (1989) proved that finite-precision CG behaves like exact CG applied to a larger matrix whose eigenvalues lie in tiny intervals around those of $\mat{A}$. Consequently, the error bound becomes a min--max over the union of these intervals, explaining delayed convergence: each extra copy of an eigenvalue costs extra iterations. This backward analysis of a nonlinear, recursive algorithm is one of the deepest results in numerical linear algebra; Meurant and Strakoš (2006) survey it.
+
+\section{Non-normality and GMRES}
+
+For non-normal $\mat{A}$, eigenvalues do not determine GMRES. Greenbaum, Pták and Strakoš (1996) showed that \emph{any} nonincreasing residual history is attainable by GMRES for some matrix with \emph{any} prescribed eigenvalues. Useful bounds come from sets larger than the spectrum:
+\begin{itemize}
+  \item \emph{Field of values} $W(\mat{A}) = \{\vect{x}\Hm\mat{A}\vect{x}: \norm{\vect{x}} = 1\}$: by Crouzeix's theorem, $\norm{p(\mat{A})}\leq C\max_{W(\mat{A})}|p|$ with $C\leq1+\sqrt2$ (Crouzeix and Palencia, 2017); Crouzeix conjectures $C = 2$. So GMRES converges at the rate determined by $W(\mat{A})$ if $0\notin W(\mat{A})$.
+  \item \emph{Pseudospectra}: $\norm{p(\mat{A})}\leq\frac{L_\eps}{2\pi\eps}\max_{\Lambda_\eps(\mat{A})}|p|$, where $L_\eps$ is the boundary length.
+\end{itemize}
+For nonsymmetric problems from convection-dominated flows or Helmholtz equations, these explain the plateaus and stagnation observed in practice.
+
+\section{Preconditioning theory}
+
+\paragraph{Spectral equivalence.} If $c_1\mat{M}\preceq\mat{A}\preceq c_2\mat{M}$ for SPD $\mat{A},\mat{M}$, then $\kappa(\mat{M}\inv\mat{A})\leq c_2/c_1$. A family of preconditioners is \emph{optimal} if this ratio is bounded independently of problem size. Proving such bounds for multigrid and domain decomposition, for elliptic PDEs, is a large theory using Sobolev spaces and finite element analysis (Bramble, Pasciak, Xu, Widlund, Toselli).
+
+\paragraph{Multigrid.} For the Poisson equation, a two-grid method combines a smoother $\mat{S}$ (a few Jacobi or Gauss--Seidel sweeps) with a coarse-grid correction $\mat{I}-\mat{P}\mat{A}_c\inv\mat{R}\mat{A}$, where $\mat{P}$ interpolates from coarse to fine, $\mat{R} = \mat{P}\T$ restricts, and $\mat{A}_c = \mat{R}\mat{A}\mat{P}$ (Galerkin coarse operator). The error propagation matrix of one cycle is $\mat{S}^{\nu}(\mat{I}-\mat{P}\mat{A}_c\inv\mat{R}\mat{A})\mat{S}^\nu$. Its norm is bounded by a constant less than 1 independent of grid size because smoothing reduces high-frequency error components and the coarse correction handles the low-frequency ones, which the coarse grid represents accurately. Recursion gives V- and W-cycles with $\Oh(N)$ total cost. \emph{Algebraic multigrid} (Ruge and Stüben, 1987; smoothed aggregation, Vaněk, Mandel and Brezina 1996) constructs $\mat{P}$ from the matrix entries alone, choosing coarse variables by strength of connection; AMG solvers like BoomerAMG (hypre) and ML/MueLu (Trilinos) run on the largest supercomputers.
+
+\paragraph{Saddle-point systems.} Problems like Stokes flow give $\begin{pmatrix}\mat{A}&\mat{B}\T\\ \mat{B}&\mat{0}\end{pmatrix}$, indefinite. Block preconditioners built from approximations to $\mat{A}$ and the Schur complement $\mat{B}\mat{A}\inv\mat{B}\T$ cluster the eigenvalues of the preconditioned system at a few points (Murphy, Golub and Wathen, 2000: with exact blocks, exactly three eigenvalues), so MINRES or GMRES converges in a handful of iterations.
+
+\section{Matrix functions by Krylov methods}
+
+Many applications need $f(\mat{A})\vect{b}$: exponential integrators need $e^{t\mat{A}}\vect{b}$; network analysis needs resolvents; lattice QCD needs $\mat{A}^{-1/2}\vect{b}$ and sign functions. The Arnoldi approximation $f(\mat{A})\vect{b}\approx\norm{\vect{b}}\mat{Q}_kf(\mat{H}_k)\vect{e}_1$ converges at rates governed by how well $f$ can be approximated by polynomials on the spectrum or field of values. \emph{Rational Krylov} methods (Ruhe), using shifted solves, converge far faster for functions with singularities near the spectrum. Stochastic trace estimation (Hutchinson's estimator $\E[\vect{z}\T f(\mat{A})\vect{z}] = \tr f(\mat{A})$ for random sign vectors $\vect{z}$, improved by Hutch++ of Meyer, Musco, Musco and Woodruff, 2021, to optimal $\Oh(1/\eps)$ matrix--vector products) combined with Lanczos quadrature estimates log-determinants for Gaussian processes and spectral densities.
+
+\section{Krylov methods on modern machines}
+
+Each Krylov iteration needs a matrix--vector product and inner products. On large parallel machines, each inner product is a global reduction across all processes, whose latency does not shrink with more processors; it becomes the bottleneck.
+\begin{itemize}
+  \item \emph{$s$-step} (communication-avoiding) Krylov methods compute $s$ basis vectors at once (via a matrix powers kernel) and orthogonalize them together, replacing $s$ reductions by one. Numerical stability requires well-conditioned polynomial bases (Newton or Chebyshev) instead of monomials (Carson and Demmel, 2014--15).
+  \item \emph{Pipelined} methods (Ghysels and Vanroose, 2014) overlap reductions with matrix--vector products by rearranging recurrences, at some cost in numerical stability.
+  \item \emph{Low-synchronization Gram--Schmidt} variants for GMRES (Świrydowicz, Langou, Ananthan, Yang and Thomas, 2021) reduce the number of reductions per iteration to one.
+  \item \emph{Randomized Krylov}: sketched GMRES and randomized Gram--Schmidt (Balabanov and Grigori, 2022; Nakatsukasa and Tropp, 2024) orthogonalize against a random sketch rather than exactly, cutting cost while preserving convergence.
+\end{itemize}
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Krylov convergence is polynomial approximation on the spectrum; potential theory gives asymptotic rates.
+    \item Finite-precision CG behaves like exact CG on a matrix with clustered nearby eigenvalues (Greenbaum); loss of orthogonality signals convergence (Paige).
+    \item GMRES on non-normal matrices is governed by fields of values (Crouzeix) or pseudospectra, not eigenvalues.
+    \item Optimal preconditioners (multigrid, domain decomposition, block preconditioners) give size-independent iteration counts.
+    \item Krylov methods compute $f(\mat{A})\vect{b}$ and trace estimates; $s$-step, pipelined and randomized variants address communication costs.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Show that the CG Ritz values at step $k$ are the zeros of the $k$-th orthogonal polynomial for the spectral measure of $(\mat{A},\vect{b})$.
+  \item For a spectrum consisting of $[1,2]$ plus one outlier at $1000$, show that CG converges at essentially the rate for $\kappa = 2$ after one extra iteration.
+  \item Compute the field of values of $\begin{pmatrix}1&2\\0&1\end{pmatrix}$ and show $0\notin W$. Predict GMRES convergence.
+  \item Show that with the exact Schur complement, the block diagonal preconditioner $\diag(\mat{A},\mat{B}\mat{A}\inv\mat{B}\T)$ for a saddle-point system yields eigenvalues $1$ and $(1\pm\sqrt5)/2$.
+  \item Show that Hutchinson's estimator is unbiased with variance $2(\norm{\mat{A}}_F^2-\sum a_{ii}^2)$ for Rademacher vectors and symmetric $\mat{A}$.
+\end{exercises}

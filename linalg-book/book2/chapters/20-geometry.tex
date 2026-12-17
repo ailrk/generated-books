@@ -1,0 +1,94 @@
+\chapter{Geometry, Graphics and Vision}
+\label{ch:geometry2}
+
+\epigraph{Geometry is the right foundation of all painting.}{Albrecht Dürer}
+
+Computer graphics, robotics and computer vision live in three-dimensional space, and their mathematics is linear algebra with some projective geometry added. This chapter covers rigid motions, homogeneous coordinates, rotations and quaternions, perspective projection, and camera geometry.
+
+\section{Rigid motions}
+
+A \term{rigid motion} preserves distances. Every rigid motion of $\R^3$ that preserves orientation has the form $\vect{x}\mapsto\mat{R}\vect{x}+\vect{t}$ with $\mat{R}$ a rotation ($\mat{R}\T\mat{R} = \mat{I}$, $\det\mat{R} = 1$) and $\vect{t}$ a translation. The rotations form the group $SO(3)$; rigid motions form $SE(3)$.
+
+\begin{theorem}[Euler, 1775]
+Every rotation of $\R^3$ is a rotation about some axis through some angle.
+\end{theorem}
+\begin{proof}
+The eigenvalues of $\mat{R}$ have modulus 1, come in conjugate pairs, and multiply to $\det\mat{R} = 1$. With three eigenvalues, one must be real and positive, hence 1. Its eigenvector is the axis; on the orthogonal plane, $\mat{R}$ acts as a 2D rotation.
+\end{proof}
+The trace gives the angle: $\tr\mat{R} = 1+2\cos\theta$. Rodrigues' formula builds the matrix from a unit axis $\vect{k}$ and angle $\theta$:
+\[
+  \mat{R} = \mat{I}+\sin\theta\,[\vect{k}]_\times+(1-\cos\theta)[\vect{k}]_\times^2,
+\]
+where $[\vect{k}]_\times$ is the skew-symmetric matrix with $[\vect{k}]_\times\vect{v} = \vect{k}\times\vect{v}$. Equivalently $\mat{R} = e^{\theta[\vect{k}]_\times}$: rotations are exponentials of skew-symmetric matrices, the beginning of Lie theory.
+
+\section{Homogeneous coordinates}
+
+Translation is not linear, but it becomes linear one dimension up. Represent the point $(x,y,z)$ as $(x,y,z,1)$. Then
+\[
+  \begin{pmatrix}\mat{R} & \vect{t}\\ \vect{0}\T & 1\end{pmatrix}\begin{pmatrix}\vect{x}\\1\end{pmatrix} = \begin{pmatrix}\mat{R}\vect{x}+\vect{t}\\1\end{pmatrix}.
+\]
+Every affine transformation is a $4\times4$ matrix, and composition is matrix multiplication. Directions (vectors, as opposed to points) get a 0 in the last coordinate, so translations do not affect them. Normals to surfaces transform by the inverse transpose of the linear part, a classic source of bugs when non-uniform scaling is involved.
+
+More generally, $(x,y,z,w)$ with $w\neq0$ represents the point $(x/w,y/w,z/w)$: all nonzero multiples of a vector represent the same point. This is \term{projective space}. Points with $w = 0$ are ``points at infinity'', where parallel lines meet. Projective transformations ($4\times4$ invertible matrices acting on homogeneous coordinates) include perspective.
+
+\section{Perspective projection}
+
+A pinhole camera at the origin looking down the $z$-axis maps a point $(X,Y,Z)$ to the image point $(fX/Z, fY/Z)$, where $f$ is the focal length. Division by $Z$ is not linear, but in homogeneous coordinates it is:
+\[
+  \begin{pmatrix}x\\y\\w\end{pmatrix} = \begin{pmatrix}f&0&0&0\\0&f&0&0\\0&0&1&0\end{pmatrix}\begin{pmatrix}X\\Y\\Z\\1\end{pmatrix},\qquad\text{image point }(x/w,y/w).
+\]
+Graphics pipelines use a $4\times4$ version that also keeps a depth value (mapped nonlinearly into $[0,1]$ or $[-1,1]$) for hidden-surface removal, followed by the ``perspective divide'' in hardware. The full chain for a vertex is
+\[
+  \text{clip} = \mat{P}_{\text{proj}}\,\mat{V}_{\text{view}}\,\mat{M}_{\text{model}}\,\vect{x}_{\text{object}},
+\]
+with the three matrices typically multiplied once per object.
+
+\section{Representing rotations}
+
+Several representations compete:
+\begin{center}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Representation & Numbers & Trade-offs \\ \midrule
+Rotation matrix & 9 & direct to apply; drifts off $SO(3)$ under rounding \\
+Euler angles & 3 & intuitive; gimbal lock singularities \\
+Axis--angle / rotation vector & 3 & minimal; singular at $\theta = 0,\pi$ \\
+Unit quaternion & 4 & smooth, compact, easy to renormalize; double cover \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+A \term{quaternion} is $q = a+bi+cj+dk$ with $i^2 = j^2 = k^2 = ijk = -1$. Unit quaternions $q = \cos\frac\theta2+\sin\frac\theta2(k_1i+k_2j+k_3k)$ represent the rotation by $\theta$ about $\vect{k}$ via $\vect{v}\mapsto q\vect{v}\bar q$ (treating $\vect{v}$ as a pure imaginary quaternion). Both $q$ and $-q$ give the same rotation: unit quaternions form the 3-sphere $S^3$, a double cover of $SO(3)$. Composition is quaternion multiplication (16 multiplications instead of 27 for matrices), renormalizing is just dividing by the length, and \emph{slerp} (spherical linear interpolation) gives smooth constant-speed interpolation between orientations, which is why animation and spacecraft attitude control use quaternions.
+
+\begin{history}[Gimbal lock and Apollo]
+Euler angles describe a rotation as three successive rotations about coordinate axes, like the nested gimbals of an inertial navigation platform. When the middle angle reaches $90^\circ$, the first and third axes align and one degree of freedom is lost: \emph{gimbal lock}. The Apollo guidance computer used a three-gimbal platform and had to avoid orientations near lock; during Apollo 11 the astronauts were warned when approaching it, and Michael Collins reportedly asked mission control to ``send me a fourth gimbal for Christmas.''
+\end{history}
+
+\section{Camera geometry and computer vision}
+
+A real camera is modelled by a $3\times4$ \term{camera matrix} $\mat{P} = \mat{K}[\mat{R}\mid\vect{t}]$, where $[\mat{R}\mid\vect{t}]$ places the world in the camera's frame and the upper triangular \emph{intrinsic matrix} $\mat{K}$ encodes focal length, pixel aspect ratio and image centre. Given correspondences between known 3D points and image points, $\mat{P}$ is estimated by least squares on the linear equations $\vect{x}_i\times\mat{P}\vect{X}_i = \vect{0}$ (the direct linear transform), and $\mat{K}$, $\mat{R}$ recovered by RQ factorization.
+
+Two cameras viewing the same scene are related by the \term{fundamental matrix} $\mat{F}$, a $3\times3$ matrix of rank 2: corresponding image points satisfy $\vect{x}'^{\top}\mat{F}\vect{x} = 0$. Each correspondence gives one linear equation in the entries of $\mat{F}$; eight correspondences determine it (the eight-point algorithm, Longuet-Higgins 1981, made numerically reliable by Hartley's normalization in 1997), and the rank-2 constraint is imposed by zeroing the smallest singular value. With calibrated cameras, the \emph{essential matrix} $\mat{E} = [\vect{t}]_\times\mat{R}$ is recovered and decomposed by SVD into the relative rotation and translation. Structure from motion and SLAM (simultaneous localization and mapping) build 3D models from video by solving huge sparse nonlinear least-squares problems (\emph{bundle adjustment}) whose inner loop is sparse linear algebra.
+
+\section{Shapes and alignment}
+
+Given two corresponding point sets $\{\vect{p}_i\}$ and $\{\vect{q}_i\}$, the best rotation aligning them (minimizing $\sum\norm{\mat{R}\vect{p}_i-\vect{q}_i}^2$ after centring) is found by the SVD of the $3\times3$ cross-covariance $\mat{H} = \sum\vect{p}_i\vect{q}_i\T = \mat{U}\mat{\Sigma}\mat{V}\T$: $\mat{R} = \mat{V}\diag(1,1,\det(\mat{V}\mat{U}\T))\mat{U}\T$ (the Kabsch algorithm, 1976, used to compare protein structures; the sign correction prevents a reflection). This is orthogonal Procrustes in three dimensions.
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Rigid motions are $\mat{R}\vect{x}+\vect{t}$; every 3D rotation has an axis (Euler).
+    \item Homogeneous coordinates make translations and perspective into matrix multiplications.
+    \item Rotations can be stored as matrices, Euler angles, axis--angle or quaternions; quaternions are smooth and compact.
+    \item Camera matrices, fundamental and essential matrices encode imaging geometry; they are estimated by linear least squares and SVD.
+    \item Point-set alignment is solved by SVD (Kabsch/Procrustes).
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Write the $4\times4$ matrix that rotates by $90^\circ$ about the $z$-axis and then translates by $(1,2,3)$. Write the one that does these in the opposite order.
+  \item Show that the eigenvalues of a 3D rotation by $\theta$ are $1, e^{\pm i\theta}$, and hence $\tr\mat{R} = 1+2\cos\theta$.
+  \item Verify that $q\vect{v}\bar q$ rotates $\vect{v} = i$ by $90^\circ$ about $k$ when $q = \frac{1}{\sqrt2}(1+k)$.
+  \item Show that under the map $\vect{x}\mapsto\mat{M}\vect{x}$, normals must transform by $\mat{M}^{-\top}$ to remain perpendicular to tangent vectors.
+  \item Show that the fundamental matrix has rank 2. (Hint: $\mat{F}\vect{e} = \vect{0}$ for the epipole $\vect{e}$.)
+  \item Implement the Kabsch algorithm and test it on a random point cloud rotated by a known rotation plus noise.
+\end{exercises}

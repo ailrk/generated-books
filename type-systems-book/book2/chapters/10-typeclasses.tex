@@ -1,0 +1,103 @@
+\chapter{Type Classes and Traits}
+\label{ch:typeclasses2}
+
+\epigraph{How to make ad-hoc polymorphism less ad hoc.}{Philip Wadler and Stephen Blott, title of their 1989 paper}
+
+Overloading, using one name for different operations at different types, was traditionally ad hoc: a fixed set of built-in overloaded operators, resolved by special rules. Type classes, invented for Haskell, made overloading systematic, extensible and compatible with type inference. Their descendants, Rust's traits, Swift's protocols, Scala's givens, Lean's instances and C++ concepts, are now everywhere. This chapter explains how they work.
+
+\section{Classes and instances}
+
+\begin{lstlisting}[language=Haskell]
+class Show a where
+  show :: a -> String
+
+instance Show Bool where
+  show True = "True"; show False = "False"
+
+instance Show a => Show [a] where
+  show xs = "[" ++ intercalate "," (map show xs) ++ "]"
+\end{lstlisting}
+A \emph{class} declares an interface: a set of method types parameterized by a type variable. An \emph{instance} provides implementations for a particular type, possibly conditionally (\texttt{Show [a]} requires \texttt{Show a}). Functions using methods get \emph{qualified types}:
+\[
+  \mathit{print} : \forall\alpha.\ \mathit{Show}\ \alpha\Rightarrow\alpha\to\ty{IO}\ ()
+\]
+read ``for all $\alpha$ such that $\mathit{Show}\ \alpha$ holds''. Inference extends HM with \emph{constraints}: using \texttt{show} at an unknown type $\alpha$ emits $\mathit{Show}\ \alpha$; at generalization, unresolved constraints on generalized variables move into the type scheme; constraints on known types are resolved by instances (Mark Jones's \emph{qualified types}, 1992).
+
+\section{Dictionary-passing translation}
+
+The standard implementation translates type classes away. Each class becomes a record type (a \emph{dictionary}) of its methods; each instance becomes a dictionary value (or a function from dictionaries to dictionaries, for conditional instances); each qualified type $C\,\alpha\Rightarrow\tau$ becomes a function taking a dictionary:
+\begin{lstlisting}[language=Haskell]
+data ShowDict a = ShowDict { show :: a -> String }
+showBool :: ShowDict Bool
+showList :: ShowDict a -> ShowDict [a]
+print    :: ShowDict a -> a -> IO ()
+\end{lstlisting}
+At each call site, the compiler constructs the needed dictionary from instances: \texttt{print [True]} becomes \texttt{print (showList showBool) [True]}. This \emph{elaboration} is type-directed: the meaning of the program depends on its types, so type classes are a feature of a Church-style language. Compilers specialize hot paths to avoid dictionary overhead.
+
+Rust's traits are implemented differently by default: monomorphization, generating specialized code for each type, with \emph{trait objects} (\texttt{dyn Trait}) using vtables (dictionaries attached to values) when dynamic dispatch is needed.
+
+\section{Coherence and the orphan problem}
+
+If two instances of \texttt{Show Bool} were in scope, which should be used? Haskell requires \emph{coherence}: every type has at most one instance of a class, so the meaning of a program is independent of how constraints are resolved. Coherence matters: a \texttt{Set} implemented as a balanced tree is only correct if the same \texttt{Ord} instance is used for every insertion and lookup.
+
+Global uniqueness is hard to guarantee with separate compilation. An \emph{orphan instance}, defined in a module that defines neither the class nor the type, could conflict with another library's orphan. Haskell warns about orphans; Rust forbids them outright (the \emph{orphan rule}: you can implement a trait for a type only if your crate defines the trait or the type), sacrificing flexibility for guaranteed coherence. Scala's implicits and Lean's instances take the opposite position: instances are scoped and prioritized, allowing local overrides, with coherence the programmer's responsibility.
+
+\section{Extensions}
+
+\paragraph{Superclasses.} \texttt{class Eq a => Ord a} means every \texttt{Ord} instance has an \texttt{Eq} instance; dictionaries contain superclass dictionaries.
+
+\paragraph{Default methods and deriving.} Classes may give default implementations; compilers can derive instances (\texttt{deriving (Eq, Show)}) for algebraic data types generically.
+
+\paragraph{Multi-parameter classes and functional dependencies.} \texttt{class Convert a b} relates two types. Without restrictions, inference becomes ambiguous; Mark Jones's \emph{functional dependencies} (2000), \texttt{| a -> b}, declare that \texttt{a} determines \texttt{b}, improving inference.
+
+\paragraph{Associated types and type families.} Instead of a second class parameter, a class can declare a type-level function (Chakravarty, Keller, Peyton Jones and Marlow, 2005):
+\begin{lstlisting}[language=Rust]
+trait Iterator { type Item; fn next(&mut self) -> Option<Self::Item>; }
+\end{lstlisting}
+Rust's associated types and Haskell's type families make many type-level relationships expressible.
+
+\paragraph{Higher-kinded classes.} \texttt{Functor}, \texttt{Monad}, \texttt{Traversable} abstract over type constructors; they made Haskell's monadic programming practical and require higher-kinded type variables (\cref{ch:higher2}).
+
+\section{Termination and decidability of resolution}
+
+Instance resolution is a form of logic programming: instances are Horn clauses (\texttt{Show a => Show [a]} is $\forall a.\,\mathit{Show}(a)\Rightarrow\mathit{Show}(\ty{List}\,a)$), and resolving a constraint is proof search. Unrestricted instances make resolution undecidable. Haskell 98 imposes syntactic conditions (instance heads are a type constructor applied to distinct variables; contexts mention only those variables) that guarantee termination; GHC's \texttt{UndecidableInstances} lifts them, at the programmer's risk. Overlapping instances (choose the most specific) further complicate resolution and coherence. Lean 4 uses \emph{tabled} resolution (memoizing subgoals) to handle the large, cyclic instance graphs of mathlib's algebraic hierarchy (Selsam, Ullrich and de Moura, 2020).
+
+\begin{keyidea}
+Type classes are qualified types plus type-directed elaboration: constraints are inferred along with types, resolved by searching instance declarations (a logic program), and compiled to dictionary passing or monomorphization. Coherence, the uniqueness of instances, is what makes the elaborated program's meaning well defined.
+\end{keyidea}
+
+\section{Comparison with other mechanisms}
+
+\begin{center}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Mechanism & Resolution & Coherence \\ \midrule
+Haskell type classes & global, by type & enforced (mostly) \\
+Rust traits & global, orphan rule & enforced \\
+Scala 3 givens & lexical scope, priority & not enforced \\
+Lean 4 instances & scoped, priority, tabled & not enforced \\
+ML modules & explicit functor application & n/a (explicit) \\
+C++20 concepts & constraint checking on templates & n/a \\
+Java/C\# interfaces & nominal implementation by class & n/a \\
+\bottomrule
+\end{tabular}
+\end{center}
+The ML module approach (\cref{ch:existentials2}) achieves similar abstraction explicitly: pass a structure satisfying a signature. ``Modular implicits'' (White, Bour and Yallop, 2014) proposed adding implicit module arguments to OCaml, a convergence of the two traditions.
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Classes declare interfaces; instances implement them per type, possibly conditionally.
+    \item Inference adds constraints to HM (qualified types); elaboration passes dictionaries or monomorphizes.
+    \item Coherence (unique instances) ensures well-defined meaning; Rust's orphan rule enforces it.
+    \item Extensions: superclasses, deriving, multi-parameter classes, functional dependencies, associated types, higher kinds.
+    \item Resolution is logic programming; syntactic restrictions guarantee termination.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Translate \texttt{elem :: Eq a => a -> [a] -> Bool} and the instance \texttt{Eq a => Eq [a]} into dictionary-passing style.
+  \item Give an example where two incoherent instances of \texttt{Ord} cause a \texttt{Set} to misbehave.
+  \item Write instances that make Haskell 98-style resolution loop if the termination conditions are dropped.
+  \item Explain the ambiguity in \texttt{show (read s)} and how Haskell's defaulting rules or annotations resolve it.
+  \item Implement a small resolver for instance declarations (as Horn clauses) and test it on \texttt{Show [[Bool]]}.
+\end{exercises}

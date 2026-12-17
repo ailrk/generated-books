@@ -1,0 +1,67 @@
+\chapter{Subtyping: Algebraic, Semantic and Path-Dependent}
+\label{ch:subtyping3}
+
+\epigraph{Types are sets of values, and subtyping is set inclusion.}{The semantic subtyping slogan}
+
+Subtyping and type inference have a troubled relationship: HM's principal types do not extend naively to subtyping. This chapter covers three modern approaches that resolve old difficulties: algebraic subtyping (MLsub), semantic (set-theoretic) subtyping, and Scala's path-dependent types (DOT), along with the undecidability results that bound the design space.
+
+\section{Why subtyping complicates inference}
+
+With subtyping, constraints are inequalities $\tau_1\leq\tau_2$, not equalities. Constraint sets can be solved (Mitchell, 1984; Fuh and Mishra, 1988), but the resulting types are large sets of constraints that are hard to simplify and read: a function's principal ``type'' might be $\alpha\to\beta$ with $\{\alpha\leq\{x:\gamma\},\gamma\leq\beta,\ldots\}$. Simplification (Pottier, 1998; Trifonov and Smith, 1996) helped but remained complex. For decades the conventional wisdom was that ML-style inference and subtyping don't mix, and languages with subtyping used local inference.
+
+\section{Algebraic subtyping}
+
+Stephen Dolan's thesis (2016) and Dolan and Mycroft's MLsub (POPL 2017) showed that the difficulty comes from the choice of type language. Design the types \emph{algebraically}, so that they form a distributive lattice with unions $\sqcup$ and intersections $\sqcap$, recursive types, and (crucially) restrict unions to positive (output) positions and intersections to negative (input) positions (\emph{polarity}). Then:
+\begin{itemize}
+  \item every constraint set has a principal solution expressible as a type;
+  \item principal types are compact (no constraint sets), e.g.\ $\mathit{choose}:\alpha\to\alpha\to\alpha$ generalizes with subtyping to $\alpha\to\beta\to\alpha\sqcup\beta$;
+  \item subtyping between polar types is decidable by an automata-theoretic algorithm; types can be simplified by automaton minimization;
+  \item inference is a straightforward extension of HM, with \emph{biunification} replacing unification.
+\end{itemize}
+Parreaux's \emph{Simple-sub} (2020) showed MLsub can be implemented in about 500 lines without the automata theory, and MLstruct (Parreaux and Chau, 2022) extended it with full union, intersection and negation types for structural and nominal data, used in the MLscript language. Algebraic subtyping is the most elegant reconciliation of HM inference and subtyping known.
+
+\section{Semantic subtyping}
+
+Frisch, Castagna and Benzaken (2002, 2008) took the view that types \emph{denote} sets of values, and subtyping \emph{is} set inclusion of denotations. Types include union $\tau_1\vee\tau_2$, intersection $\tau_1\wedge\tau_2$, negation $\neg\tau$ (complement), plus products, arrows and base types; this is a Boolean algebra of types. Subtyping $\tau_1\leq\tau_2$ reduces to emptiness: $\tau_1\wedge\neg\tau_2 = \emptyset$. Deciding emptiness requires normalizing to disjunctive normal form and checking each conjunct, with special care for arrows (interpreted so that $\tau_1\to\tau_2$ denotes functions that, given a $\tau_1$, return a $\tau_2$: a circular definition resolved by interpreting arrows as sets of finite input--output relations, which gives the same inclusions). The algorithm is complex but practical and handles recursive types.
+
+Semantic subtyping powers CDuce (XML processing), was the basis of Typed Racket-style occurrence typing refinements, Ballerina's type system, and the new type system for \emph{Elixir} (Castagna, Duboc and Valim, 2023--), a gradual set-theoretic system designed to type existing dynamic Elixir code, which began shipping in Elixir 1.17--1.19 (2024--25). Type tests and pattern matching are naturally typed: matching a value of type $\tau$ against a pattern of type $p$ gives $\tau\wedge p$ in the branch and $\tau\wedge\neg p$ after it. Castagna and colleagues extended the framework to polymorphism (2014--15), gradual typing (2019) and inference with intersection types for overloaded functions.
+
+\section{Path-dependent types and DOT}
+
+Scala has \emph{abstract type members} and \emph{path-dependent types}: if \texttt{g: Graph} has a type member \texttt{Node}, then \texttt{g.Node} is a type depending on the value \texttt{g}; nodes of different graphs are incompatible. The DOT calculus (Dependent Object Types; Amin, Moors and Odersky, 2012; Amin, Grütter, Odersky, Rompf and Stucki, 2016) is Scala's core: objects with type and value members, intersection types, recursive self types $\mu(x.T)$, and type members with lower and upper bounds $\{A:S..U\}$.
+
+DOT's soundness was elusive for years. The problem: a type member with bounds $\{A:S..U\}$ introduces subtyping $S<:x.A<:U$, so a value with ``bad bounds'' (where $S$ is not a subtype of $U$, e.g.\ $\top<:x.A<:\bot$) would make every type a subtype of every other. The resolution: such objects can never be constructed (object creation checks bounds are consistent), and subtyping assumptions from a variable are only usable once the variable is bound to an actual value, so in a call-by-value semantics with only paths to values, bad bounds are never ``realized''. Rompf and Amin's ``Type soundness for dependent object types'' (2016) gave the first proof via a big-step semantics; Rapoport, Kabir, He and Lhoták (2017) gave a simple syntactic proof; mechanizations followed. Scala 3 (2021) is designed around DOT, though its full type system (with implicits, match types and more) exceeds what DOT covers.
+
+\section{Undecidability results}
+
+Subtyping is a frequent source of undecidability:
+\begin{itemize}
+  \item F$_{<:}$ subtyping (Pierce, 1992).
+  \item Java generics with wildcards (Grigore, 2017): subtyping is undecidable, and Grigore built a Java program whose type checking simulates a Turing machine.
+  \item Scala's type system is undecidable (many features suffice); DOT subtyping itself is undecidable (Hu and Lhoták, 2020).
+  \item TypeScript's type system is Turing-complete (conditional and recursive types).
+  \item Generics with variance and inheritance: Kennedy and Pierce (2007) identified decidable fragments (e.g.\ forbidding certain expansive inheritance patterns) used to guide C\# and Java designs.
+\end{itemize}
+In practice, compilers impose depth limits and occasionally hang on adversarial inputs. Whether undecidability matters depends on whether realistic programs hit the hard cases, which they mostly do not.
+
+\begin{keyidea}
+Subtyping and inference were reconciled by changing the type language: algebraic subtyping uses polarized lattices for compact principal types; semantic subtyping uses Boolean algebras of set-denoting types decided by emptiness. Path-dependent types need careful treatment of bounds for soundness. Many expressive subtyping systems are undecidable, which practical compilers handle with limits.
+\end{keyidea}
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Subtyping constraints complicate HM; constraint-set types were unwieldy.
+    \item Algebraic subtyping (MLsub, Simple-sub, MLstruct) gives principal compact types with biunification.
+    \item Semantic subtyping interprets types as sets with union, intersection and negation; it underlies CDuce and Elixir's new types.
+    \item DOT formalizes Scala's path-dependent types; soundness relies on bad bounds being unrealizable.
+    \item F$_{<:}$, Java wildcards, Scala and DOT subtyping are undecidable.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Infer the MLsub type of $\lam{x}{\lam{y}{\kw{if}\ \kw{true}\ \kw{then}\ x\ \kw{else}\ y}}$ and compare with HM.
+  \item In semantic subtyping, show that $(\Int\to\Int)\wedge(\Bool\to\Bool)\leq(\Int\vee\Bool)\to(\Int\vee\Bool)$ and explain why the converse fails.
+  \item Give the type of a pattern match on \texttt{x : Int \textbar{} String} that handles \texttt{Int} first, in each branch, using set-theoretic types.
+  \item Explain the ``bad bounds'' problem in DOT with an example of a type $\{A:\top..\bot\}$.
+  \item Look up Grigore's encoding and explain at a high level how Java wildcards simulate a Turing machine tape.
+\end{exercises}

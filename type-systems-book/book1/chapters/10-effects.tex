@@ -1,0 +1,80 @@
+\chapter{Types for Effects}
+\label{ch:effects}
+
+\epigraph{A monad is just a monoid in the category of endofunctors, what's the problem?}{A joke attributed to James Iry, paraphrasing Saunders Mac Lane}
+
+A function's type usually says what it takes and returns. It does not say whether it prints to the screen, reads a file, throws an exception, mutates a global variable or launches missiles. \term{Effect} types make these visible. This chapter covers why that matters and the main approaches: checked exceptions, monads, effect systems and algebraic effects.
+
+\section{Why track effects?}
+
+Consider two functions of type \texttt{Int -> Int}. One computes a square. The other computes a square and, as a side effect, writes to a log file and charges a credit card. To a caller, and to a compiler, they look identical. But they are not interchangeable: you can call the first twice or not at all, cache its results, or run it in parallel; with the second, you cannot.
+
+Knowing a function is \emph{pure} (has no effects beyond computing its result) enables:
+\begin{itemize}
+  \item \emph{reasoning}: equal inputs give equal outputs, so you can replace a call by its result;
+  \item \emph{optimization}: common subexpression elimination, reordering, parallelization, memoization;
+  \item \emph{testing}: no setup or mocking needed;
+  \item \emph{security}: a function that cannot do I/O cannot exfiltrate data.
+\end{itemize}
+
+\section{Checked exceptions}
+
+Java's checked exceptions (1995) were the first mainstream effect system: a method must declare the exceptions it may throw (\texttt{throws IOException}), and callers must catch or redeclare them. They proved unpopular because they composed badly: higher-order functions like \texttt{map} could not be generic over the exceptions their argument might throw, so developers wrapped everything in unchecked exceptions. Kotlin, C\# and Scala dropped them. The lesson for effect system design: effects must be polymorphic, so that \texttt{map} can say ``I throw whatever my argument throws''.
+
+\section{Monads}
+
+Haskell (1990) committed to purity: every function is pure. But programs must do I/O. The solution, from Eugenio Moggi's 1989 work on semantics and Philip Wadler's 1992 application to programming, was \term{monads}. An effectful computation returning a value of type \texttt{a} gets a different type, such as \texttt{IO a}:
+\begin{lstlisting}[language=Haskell]
+getLine  :: IO String
+putStrLn :: String -> IO ()
+
+main :: IO ()
+main = do
+  name <- getLine
+  putStrLn ("Hello, " ++ name)
+\end{lstlisting}
+A value of type \texttt{IO String} is not a string but a \emph{description of an action} that, when run, produces a string. Pure code cannot run it; actions are sequenced with \texttt{do}-notation (or the \texttt{>>=} ``bind'' operator) and ultimately run by the runtime from \texttt{main}. The type \texttt{String -> String} guarantees purity; \texttt{String -> IO String} admits effects.
+
+Monads are not just for I/O. \texttt{Maybe} is a monad for computations that may fail; \texttt{Either e} for computations that may fail with an error; \texttt{State s} for computations with mutable state; lists for nondeterminism; parsers, probability distributions and continuations are monads too. The common interface (\texttt{return} and \texttt{>>=}, with three laws) captures ``sequencing computations with some extra structure''. Monads spread beyond Haskell: JavaScript promises and \texttt{async/await}, C\#'s LINQ, Rust's \texttt{?} operator on \texttt{Result} and \texttt{Option}, Scala's \texttt{for} comprehensions are all monadic patterns.
+
+Combining several effects (state and failure and I/O) requires \emph{monad transformers}, which stack monads, and these are notoriously awkward.
+
+\section{Effect systems}
+
+Gifford and Lucassen (1986) proposed \term{effect systems}: annotate function types with the effects they may perform, such as reading or writing particular memory regions. Talpin and Jouvelot (1992) added effect inference. A modern example is Koka (Daan Leijen, Microsoft Research, 2012--), where a function's type includes a row of effects:
+\begin{lstlisting}
+fun square(x : int) : total int   { x * x }
+fun greet(name : string) : console () { println("Hello " ++ name) }
+fun map(xs : list<a>, f : a -> e b) : e list<b>
+\end{lstlisting}
+\texttt{total} means no effects (and termination); \texttt{console} means console I/O. \texttt{map} is polymorphic in the effect \texttt{e} of its argument, solving the checked-exception problem. Effect rows are inferred.
+
+\section{Algebraic effects and handlers}
+
+The most influential recent idea is \term{algebraic effects with handlers} (Plotkin and Power, 2003; Plotkin and Pretnar, 2009). An effect is a set of operations (like \texttt{get} and \texttt{put} for state, or \texttt{yield} for generators). Code \emph{performs} operations without knowing how they are implemented; a \emph{handler}, installed around the code, gives them meaning. The handler receives the operation and a \emph{continuation} representing the rest of the computation, which it may resume once, several times, or not at all.
+\begin{lstlisting}[language=OCaml]
+effect Ask : string
+let greet () = "Hello, " ^ perform Ask
+let () = match greet () with
+  | s -> print_endline s
+  | effect Ask k -> continue k "world"
+\end{lstlisting}
+(Syntax as in OCaml 5's effect handlers, slightly simplified.) Exceptions, generators, async/await, backtracking, probabilistic programming and dependency injection can all be expressed as handlers, and they compose without transformer stacks. OCaml 5 (2022) shipped effect handlers as the basis of its new concurrency library (initially untyped in the effect sense; typed effect systems for OCaml are an active research topic). Koka, Eff, Effekt, Unison, Frank and Helium are research and niche languages built around them, and WebAssembly is adding stack-switching primitives to support them.
+
+\begin{keyidea}
+Effect types make side effects visible and checkable. Monads encode effects in return types; effect systems annotate function types with effect rows; algebraic effects separate the operations a program uses from the handlers that implement them. The common goal: know from a function's type what it might do.
+\end{keyidea}
+
+\section{Async and colored functions}
+
+A practical effect most programmers meet is asynchrony. In JavaScript, Python, Rust and C\#, an \texttt{async} function returns a future or promise and can only be awaited from another \texttt{async} function. Bob Nystrom's essay ``What color is your function?'' (2015) described the resulting split of every codebase into ``red'' (async) and ``blue'' (sync) functions. Effect polymorphism, or effect handlers that let any function suspend (as in OCaml 5, Go's goroutines, Java's virtual threads since 2023), are proposed cures.
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Effects (I/O, exceptions, state, async) are invisible in ordinary types but matter for reasoning, optimization and security.
+    \item Checked exceptions failed largely for lack of effect polymorphism.
+    \item Monads encode effects in types (\texttt{IO a}, \texttt{Maybe a}); they underlie promises, async and error propagation.
+    \item Effect systems annotate function types with inferred effect rows (Koka).
+    \item Algebraic effects and handlers separate operations from implementations; OCaml 5 adopted them.
+  \end{itemize}
+\end{summarybox}

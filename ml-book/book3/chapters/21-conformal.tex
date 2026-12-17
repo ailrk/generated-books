@@ -1,0 +1,54 @@
+\chapter{Conformal Prediction and Distribution-Free Inference}
+\label{ch:conformal3}
+
+\epigraph{Valid prediction sets with no assumptions beyond exchangeability.}{The conformal promise}
+
+Conformal prediction wraps any predictive model to produce prediction sets with finite-sample coverage guarantees. This chapter covers full and split conformal prediction, conditional coverage and its limits, adaptive methods, conformal under distribution shift, and conformal risk control.
+
+\section{Split conformal prediction}
+
+Split data into a training set (fit any model $\hat f$) and a calibration set of size $n$. Compute nonconformity scores $s_i = s(x_i,y_i)$, e.g.\ $|y_i-\hat f(x_i)|$. Let $\hat q$ be the $\lceil(n+1)(1-\alpha)\rceil/n$ empirical quantile of the scores. For a new $x$, output $C(x) = \{y: s(x,y)\leq\hat q\}$.
+
+\begin{theorem}[Vovk, Gammerman, Shafer; Lei et al., 2018]
+If calibration and test points are exchangeable, $\Prob(y_{n+1}\in C(x_{n+1}))\geq1-\alpha$, and $\leq1-\alpha+\frac{1}{n+1}$ if scores are almost surely distinct.
+\end{theorem}
+\begin{proof}
+By exchangeability, the rank of $s_{n+1}$ among $s_1,\ldots,s_{n+1}$ is uniform on $\{1,\ldots,n+1\}$ (ties aside). The event $s_{n+1}\leq\hat q$ is the event that its rank is at most $\lceil(n+1)(1-\alpha)\rceil$.
+\end{proof}
+The guarantee is marginal (averaged over $x$ and the calibration data), finite-sample, and holds for any model and any score; the model's quality affects only the size of the sets. \emph{Full conformal} prediction avoids splitting by refitting with each candidate $y$, costly but data-efficient; \emph{jackknife+} and \emph{CV+} (Barber, Candès, Ramdas, Tibshirani, 2021) offer intermediate tradeoffs with coverage $\geq1-2\alpha$.
+
+\section{Scores and adaptivity}
+
+\begin{itemize}
+  \item Regression: absolute residuals give constant-width intervals; normalized residuals $|y-\hat f(x)|/\hat\sigma(x)$ adapt to heteroscedasticity; \emph{conformalized quantile regression} (Romano, Patterson, Candès, 2019) uses fitted quantiles $[\hat q_{\alpha/2}(x),\hat q_{1-\alpha/2}(x)]$ with score $\max(\hat q_{\alpha/2}(x)-y,y-\hat q_{1-\alpha/2}(x))$.
+  \item Classification: $1-\hat p_y(x)$ gives smallest average sets; adaptive prediction sets (APS, Romano, Sesia, Candès, 2020) and RAPS accumulate sorted probabilities for better conditional behaviour.
+\end{itemize}
+
+\section{Conditional coverage}
+
+Ideally $\Prob(y\in C(x)\mid x)\geq1-\alpha$ for every $x$. This is impossible in finite samples without assumptions, for any method with finite-length sets (Vovk 2012; Lei and Wasserman 2014; Barber, Candès, Ramdas, Tibshirani 2021). Achievable relaxations: coverage conditional on groups (Mondrian conformal), on the label (class-conditional), or over a class of covariate shifts (Gibbs, Cherian, Candès, 2023, conditional guarantees over function classes via quantile regression).
+
+\section{Beyond exchangeability}
+
+\begin{itemize}
+  \item \emph{Covariate shift}: weighted conformal prediction with likelihood ratio weights (Tibshirani, Barber, Candès, Ramdas, 2019).
+  \item \emph{General non-exchangeable data}: coverage degrades by a total-variation term (Barber, Candès, Ramdas, Tibshirani, 2023).
+  \item \emph{Online / adversarial}: adaptive conformal inference (Gibbs and Candès, 2021) adjusts $\alpha_t$ online to achieve long-run coverage under arbitrary shifts; conformal PID control (Angelopoulos, Candès, Tibshirani, 2023).
+  \item \emph{Causal inference}: conformal intervals for individual treatment effects (Lei and Candès, 2021).
+\end{itemize}
+
+\section{Conformal risk control and selection}
+
+Conformal risk control (Angelopoulos, Bates, Fisch, Lei, Schuster, 2022) bounds the expected value of any monotone loss (false negative rate in segmentation, token-level errors), generalizing coverage. Learn-then-test (Angelopoulos et al., 2021) calibrates hyperparameters with multiple testing guarantees. Conformal p-values support outlier detection with false discovery rate control (Bates, Candès, Lei, Romano, Sesia, 2023) and selection of candidates in drug discovery (Jin and Candès, 2023). For large language models, conformal methods filter generations, calibrate abstention, and give factuality guarantees (Mohri and Hashimoto, 2024).
+
+\begin{frontier}[Conformal research]
+Efficiency (smallest sets) with guarantees; conditional coverage via richer function classes; conformal for structured and generative outputs; time series; and interplay with Bayesian uncertainty (when do Bayesian credible sets have frequentist coverage?).
+\end{frontier}
+
+\begin{exercises}
+  \item Prove the split conformal coverage guarantee, including the upper bound.
+  \item Implement split conformal regression with absolute residuals and with CQR on heteroscedastic data; compare widths conditional on $x$.
+  \item Show why constant-width intervals under-cover in high-variance regions and over-cover elsewhere.
+  \item Derive the weighted conformal quantile under covariate shift with known likelihood ratio.
+  \item Implement adaptive conformal inference on a time series with a distribution shift and plot running coverage.
+\end{exercises}

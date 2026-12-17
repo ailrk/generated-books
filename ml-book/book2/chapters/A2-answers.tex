@@ -1,0 +1,50 @@
+\chapter{Answers to Selected Exercises}
+\label{app:answers}
+
+\section*{Chapter \ref{ch:what2}}
+\textbf{1.} $\E[(h-y)^2\mid x] = (h(x)-\E[y\mid x])^2+\Var(y\mid x)$. \textbf{4.} $n\geq\log(2\cdot10^6/0.05)/(2\cdot10^{-4})\approx87{,}600$. \textbf{5.} Logistic: $\log\frac{\eta}{1-\eta}$; hinge: $\sign(2\eta-1)$.
+
+\section*{Chapter \ref{ch:probability2}}
+\textbf{1.} $\hat\lambda = \bar x$ for Poisson; $\hat\lambda = 1/\bar x$ for exponential rate. \textbf{3.} $n\geq\frac{\ln(2/0.01)}{2(0.02)^2}\approx6623$. \textbf{5.} Posterior $\mathrm{Beta}(9,5)$: mean $9/14\approx0.643$, MAP $8/12 = 0.667$.
+
+\section*{Chapter \ref{ch:decision2}}
+\textbf{1.} Predict positive iff $c_{FN}p>c_{FP}(1-p)$. \textbf{5.} Observed 0.6 versus predicted 0.8: overconfident; Platt scaling maps 0.8 to about 0.6.
+
+\section*{Chapter \ref{ch:regression2}}
+\textbf{2.} $\operatorname{tr}H = \operatorname{tr}((X^\top X)^{-1}X^\top X) = d$.
+
+\section*{Chapter \ref{ch:optimization2}}
+\textbf{1.} Hessian $X^\top SX$ with $S\preceq\frac14I$. \textbf{3.} $\beta = S_\lambda(z) = \sign(z)\max(|z|-\lambda,0)$. \textbf{5.} The iteration matrix $I-\eta A$ must have spectral radius $<1$.
+
+\section*{Chapter \ref{ch:selection2}}
+\textbf{4.} $(1-1/n)^n\to e^{-1}$.
+
+\section*{Chapter \ref{ch:regularization2}}
+\textbf{4.} $\hat\beta = 0$ is optimal iff $\|X^\top y\|_\infty\leq\lambda$.
+
+\section*{Chapter \ref{ch:kernels2}}
+\textbf{1.} $\phi(x) = (x_1^2,x_2^2,\sqrt2x_1x_2,\sqrt{2c}x_1,\sqrt{2c}x_2,c)$ in two dimensions.
+
+\section*{Chapter \ref{ch:svm2}}
+\textbf{1.} $b = y_s-w^\top x_s$ for any support vector $x_s$.
+
+\section*{Chapter \ref{ch:neighbors2}}
+\textbf{3.} $0.1^{1/d}$: $0.1$, $0.79$, $0.977$.
+
+\section*{Chapter \ref{ch:trees2}}
+\textbf{2.} Parent with 300/100 (100 errors). Split into (200/100) and (100/0): still 100 errors, but Gini falls from $0.375$ to $\frac34\cdot\frac49 = 0.333$ because one child is pure.
+
+\section*{Chapter \ref{ch:boosting2}}
+\textbf{3.} Squared: $y-F$; absolute: $\sign(y-F)$; log loss: $y-p$; Huber: residual clipped at $\pm\delta$. \textbf{4.} $w^* = -G/(H+\lambda)$; objective reduction $\frac12G^2/(H+\lambda)$.
+
+\section*{Chapter \ref{ch:em2}}
+\textbf{4.} E-step: posterior probability each sequence came from coin A; M-step: weighted head proportions.
+
+\section*{Chapter \ref{ch:graphical2}}
+\textbf{4.} Each node needs one parameter per parent configuration.
+
+\section*{Chapter \ref{ch:bayesian2}}
+\textbf{3.} $y = X\beta+\epsilon$ with independent Gaussians gives covariance $\tau^2XX^\top+\sigma^2I$.
+
+\section*{Chapter \ref{ch:evaluation2}}
+\textbf{1.} $0.85\pm1.96\sqrt{0.85\cdot0.15/400}\approx0.85\pm0.035$. \textbf{2.} $\chi^2 = \frac{(|32-18|-1)^2}{50} = 3.38$, $p\approx0.066$: not significant at 5\%.

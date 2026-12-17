@@ -1,0 +1,65 @@
+\chapter{A Technical History}
+\label{ch:history2}
+
+\epigraph{If you want to understand a theory, look at its history.}{After Imre Lakatos}
+
+Book~I told the story of types broadly. This chapter retells it with attention to the technical ideas and how each solved a problem left by the last.
+
+\section{Types in logic (1900--1970)}
+
+\paragraph{Ramified and simple types.} Russell's 1908 ramified type theory stratified both by type and by ``order'' of definition to block impredicative definitions; it needed an \emph{axiom of reducibility} that made the ramification largely pointless. Chwistek (1921) and Ramsey (1926) proposed the simpler \emph{simple theory of types}, and Church's 1940 formulation in lambda calculus notation (with base types $\iota$ for individuals and $o$ for propositions) became the standard. Church's simple type theory is still the logic of HOL, HOL Light and Isabelle/HOL.
+
+\paragraph{Combinatory logic and Curry.} Curry's functionality theory (1934, developed with Feys, 1958) assigned types to combinators extrinsically, the origin of Curry-style typing. Curry observed that the types of $\mathsf{K}$ and $\mathsf{S}$ are the axioms of implicational intuitionistic logic.
+
+\paragraph{Natural deduction and normalization.} Gentzen (1935) introduced natural deduction and sequent calculus and proved cut elimination. Prawitz (1965) proved normalization for natural deduction. Tait (1967) introduced the \emph{reducibility} method to prove normalization of typed lambda calculi with recursors (Gödel's System T, 1958, which Gödel had used in his Dialectica interpretation). Howard's 1969 notes made the propositions-as-types correspondence explicit, including dependent types for first-order logic.
+
+\section{Polymorphism and inference (1970--1985)}
+
+\paragraph{System F.} Girard (1972) introduced System F (and F$\omega$) to give a functional interpretation of second-order arithmetic, and proved normalization using \emph{reducibility candidates}, a generalization of Tait's method able to handle impredicative quantification. Reynolds (1974) independently invented the polymorphic lambda calculus for programming, and in 1983 introduced relational parametricity. Reynolds (1984) also showed that System F has no set-theoretic model in which function types are full function spaces (``polymorphism is not set-theoretic'').
+
+\paragraph{ML and inference.} Hindley (1969) gave principal type schemes for combinatory logic; Milner (1978) independently developed Algorithm W with let-polymorphism for ML, part of the LCF theorem prover at Edinburgh. Damas and Milner (1982) proved principality. ML's design (with Gordon, Wadsworth and others) introduced the idea of a typed metalanguage whose type system guarantees that values of type \texttt{thm} can only be produced by sound inference rules: the ``LCF approach'' to trustworthy theorem proving, still used by HOL and Isabelle.
+
+\paragraph{Abstract types and modules.} Mitchell and Plotkin (1985) showed that abstract types are existential types. MacQueen's Standard ML module system (1984) with signatures, structures and functors posed new typing problems (sharing, generativity) that occupied the next two decades (Harper and Lillibridge's translucent sums, Leroy's manifest types, 1994; Dreyer's and Rossberg's F-ing modules, 2010).
+
+\section{Dependent types and type theory (1970--1995)}
+
+Martin-Löf's intuitionistic type theory went through versions: an impredicative one (1971) shown inconsistent by Girard's paradox; predicative versions with intensional (1973, 1986) and extensional (1979--84) equality. De Bruijn's Automath (1967--) was the first proof checker based on dependent types. Coquand and Huet's Calculus of Constructions (1985--88) combined dependent types with System F's impredicativity; Coquand and Paulin-Mohring added inductive types (1990), giving the Calculus of Inductive Constructions behind Coq. Barendregt's \emph{lambda cube} (1991) organized eight systems, from simply typed lambda calculus to the Calculus of Constructions, by which dependencies they allow (terms on types, types on types, types on terms). NuPRL (Constable, 1986) took the extensional route.
+
+\section{Subtyping and objects (1980--2000)}
+
+Reynolds (1980) and Cardelli (1984, ``A semantics of multiple inheritance'') introduced subtyping for records and functions, including contravariance. Cardelli and Wegner (1985) introduced bounded quantification (System F$_{<:}$, as later named); Pierce (1992) proved its subtyping undecidable. Object calculi (Abadi and Cardelli, 1996) and encodings of objects (Pierce and Turner 1994; Bruce; Fisher and Mitchell) clarified the type theory of object-oriented languages. Amadio and Cardelli (1991) gave subtyping for recursive types. Featherweight Java (1999) became the standard core calculus for Java's type system, used to design Java generics (Bracha, Odersky, Stoutamire and Wadler's GJ, 1998).
+
+\section{Soundness and the syntactic method (1990s)}
+
+Before 1994, soundness was usually proved denotationally: build a mathematical model of the language and show typed terms denote non-error values (Milner 1978 did this for ML). Such models are hard to build for languages with state, exceptions and continuations. Wright and Felleisen (1994), building on Felleisen and Hieb's evaluation contexts, proved soundness \emph{syntactically}, by progress and preservation over a small-step operational semantics, a method simple enough to scale to full languages. Harper's group used it for Standard ML; it is now universal.
+
+\section{Substructural and effect types (1987--)}
+
+Girard's linear logic (1987) inspired linear type systems (Wadler 1990; Abramsky 1993), uniqueness types (Clean, 1993), and region-based memory management (Tofte and Talpin, 1994, for ML Kit). Effect systems (Gifford and Lucassen, 1986) and monads (Moggi 1989, Wadler 1992) developed in parallel. Cyclone (2002) brought regions to C; Rust (2010s) synthesized these ideas into ownership and borrowing.
+
+\section{Into the 21st century}
+
+\begin{itemize}
+  \item \emph{GADTs and type-level programming} in Haskell (Xi, Chen and Chen's guarded recursive types 2003; Peyton Jones et al.\ 2006); type families (2005--08); OutsideIn(X) inference (Vytiniotis et al., 2011).
+  \item \emph{Gradual typing} (Siek and Taha 2006; Tobin-Hochstadt and Felleisen 2006) and its industrial uptake (TypeScript 2012).
+  \item \emph{Refinement types} (Freeman and Pfenning 1991; Xi and Pfenning's DML 1998; liquid types 2008).
+  \item \emph{Mechanized metatheory}: the POPLmark challenge (2005) pushed researchers to verify type safety proofs in proof assistants.
+  \item \emph{Homotopy type theory} (2006--13) and \emph{cubical type theory} (2015--).
+  \item \emph{Bidirectional typing} became the standard implementation technique for complex type systems (Dunfield and Krishnaswami's survey, 2021).
+\end{itemize}
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Logic gave simple types, natural deduction, normalization (Tait, Girard) and Curry--Howard.
+    \item The 1970s--80s gave System F, parametricity, Hindley--Milner, abstract types as existentials, and modules.
+    \item Dependent type theory developed through Martin-Löf, Automath, CoC and CIC.
+    \item Subtyping theory and core calculi (F$_{<:}$, Featherweight Java) tamed objects and generics.
+    \item Wright--Felleisen's syntactic soundness made proofs routine; substructural, effect, gradual and refinement types followed.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Explain how Russell's paradox is blocked by simple types: write the paradoxical set comprehension and show where it is ill-typed.
+  \item Give the types of the combinators $\mathsf{K} = \lam{x}{\lam{y}{x}}$ and $\mathsf{S} = \lam{x}{\lam{y}{\lam{z}{x\,z\,(y\,z)}}}$, and identify the corresponding axioms of logic.
+  \item Look up Barendregt's lambda cube and place Haskell 98 (approximately), System F, and Lean on it, with justification.
+\end{exercises}

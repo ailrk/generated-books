@@ -1,0 +1,49 @@
+\chapter{The Static--Dynamic Pendulum}
+\label{ch:pendulum4}
+
+\epigraph{History doesn't repeat itself, but it does rhyme.}{Attributed to Mark Twain}
+
+The popularity of static and dynamic typing has swung back and forth for sixty years. This chapter traces the pendulum and the forces behind each swing.
+
+\section{1950s--1980s: types for machines}
+
+Early typed languages (FORTRAN, ALGOL, Pascal, C) used types mainly to tell the compiler how to store and operate on data. Lisp (1958) and Smalltalk (1972--80) offered dynamic typing with garbage collection, interactive development and reflection, beloved in AI research and by a devoted community but niche commercially. Strong static typing for safety (ALGOL 68, Pascal, Ada in 1983, ML) was respected in academia and defence but considered rigid by many practitioners.
+
+\section{1990s: the dynamic web and typed enterprise}
+
+Two worlds formed. Enterprise software moved to C++ and then Java (1995) and C\# (2000), statically typed, verbose, with heavyweight tooling. The web was built in dynamic languages: Perl (CGI scripts), PHP (1995), JavaScript (created in ten days by Brendan Eich at Netscape, 1995), Python (1991), and later Ruby (1995). Dynamic languages were fast to write, ran anywhere with an interpreter, and suited small scripts that grew.
+
+\section{2000s: dynamic languages ascendant}
+
+Ruby on Rails (2004) and Django (2005) made dynamic languages the default for start-ups. Python became the language of scientific computing (NumPy 2006) and later machine learning. JavaScript became a platform, with Ajax (2005), Node.js (2009) and V8's fast JIT. Influential voices argued that tests made static types unnecessary. Java's verbosity (before lambdas and type inference) became a symbol of what developers wanted to escape.
+
+\section{2010s: types return}
+
+Several forces reversed the swing:
+\begin{itemize}
+  \item \emph{Scale}: start-ups that succeeded found themselves maintaining millions of lines of dynamic code. Facebook's PHP codebase led to Hack (2014); Dropbox's Python led to mypy investment; Microsoft's own large JavaScript applications led to TypeScript (2012).
+  \item \emph{Inference}: modern typed languages (Scala, Kotlin, Swift, Go, Rust, and C\# and Java with \texttt{var}) needed far fewer annotations.
+  \item \emph{Gradual typing}: types could be added incrementally to existing dynamic code.
+  \item \emph{Tooling}: editors and language servers made the benefits of types immediate and visible.
+  \item \emph{Security}: memory-safety vulnerabilities in C/C++ made safe systems languages compelling.
+\end{itemize}
+By 2020, the most loved and fastest-growing languages in developer surveys were mostly statically typed (Rust, TypeScript, Kotlin, Swift, Go), and the dynamic ecosystems had added optional types.
+
+\section{Why the pendulum moved}
+
+\begin{intuition}[Types as a scaling technology]
+At small scale, types are overhead. At large scale (many people, much code, long lifetimes) they are infrastructure. As software organizations grew and codebases aged, the balance shifted. Inference and gradual typing lowered the cost side; security and tooling raised the benefit side.
+\end{intuition}
+
+\section{2020s: a synthesis}
+
+The current state is a synthesis rather than a victory. Dynamic languages keep their flexibility and interactivity, with optional types layered on; static languages adopted dynamic conveniences (type inference, REPLs, scripting modes, \texttt{dynamic} escape hatches). Python and JavaScript remain dynamically typed at run time while being statically checked in practice. Some argue the next swing will be driven by AI: if machines write much of the code, types may matter even more as checks on machine output, or less if models make interfaces self-describing. Early evidence (\cref{ch:ai4}) suggests more.
+
+\begin{summarybox}
+  \begin{itemize}
+    \item 1950s--80s: types for efficiency; Lisp and Smalltalk championed dynamic typing.
+    \item 1990s--2000s: enterprise Java/C\# vs a dynamic web (PHP, JavaScript, Python, Ruby).
+    \item 2010s: scale, inference, gradual typing, tooling and security brought types back.
+    \item 2020s: synthesis; dynamic languages statically checked, static languages ergonomic.
+  \end{itemize}
+\end{summarybox}

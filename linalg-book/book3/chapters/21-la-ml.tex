@@ -1,0 +1,76 @@
+\chapter{Linear Algebra and Machine Learning}
+\label{ch:laml3}
+
+\epigraph{Deep learning is mostly matrix multiplication, plus a little nonlinearity to keep it interesting.}{A common quip}
+
+Modern machine learning is linear algebra at enormous scale, and it raises new linear-algebraic questions: what structure do learned matrices have, why does gradient descent on overparameterized factorizations generalize, how can attention's quadratic cost be reduced, and how should matrices be compressed and computed in low precision? This chapter surveys the main results.
+
+\section{Matrix factorization and implicit regularization}
+
+Consider fitting a matrix $\mat{M}$ from partial or linear measurements by gradient descent on a factorization $\mat{W} = \mat{W}_L\cdots\mat{W}_1$ with no explicit regularization and more parameters than needed. Many solutions fit the data exactly; which one does gradient descent find?
+
+\begin{itemize}
+  \item \emph{Linear regression}: gradient descent on an underdetermined least-squares problem from zero initialization converges to the minimum-norm solution $\mat{A}\pinv\vect{b}$, since iterates stay in the row space.
+  \item \emph{Matrix sensing with factorization}: Gunasekar, Woodworth, Bhojanapalli, Neyshabur and Srebro (2017) conjectured that gradient flow on $\mat{U}\mat{U}\T$ from small initialization finds the minimum nuclear norm solution, and proved it in a special case. Arora, Cohen, Hu and Luo (2019) showed the bias is better described as towards low \emph{rank} and grows stronger with depth; Razin and Cohen (2020) gave examples where nuclear norm is not minimized while rank is. Li, Luo and Lyu (2021) described small-initialization gradient flow as \emph{greedy low-rank learning}: it fits one rank-one component at a time, like a continuous version of incremental SVD.
+  \item \emph{Linear networks}: for deep linear networks, gradient flow conserves the ``balancedness'' $\mat{W}_{j+1}\T\mat{W}_{j+1}-\mat{W}_j\mat{W}_j\T$, and with balanced initialization the end-to-end matrix evolves by a preconditioned flow that accelerates along large singular directions (Arora, Cohen and Hazan, 2018). Saxe, McClelland and Ganguli (2014) solved the learning dynamics exactly: singular modes are learned sequentially, with sigmoidal time courses, in order of their strength.
+\end{itemize}
+
+\section{The spectra of learned weights}
+
+Empirically, weight matrices of trained networks differ from random initialization mostly in a few directions: the change $\Delta\mat{W}$ during fine-tuning has low ``intrinsic rank'' (Aghajanyan, Zettlemoyer and Gupta, 2020). This motivated \term{LoRA} (Hu et al., 2021): freeze $\mat{W}_0$ and learn $\mat{W} = \mat{W}_0+\mat{B}\mat{A}$ with $\mat{B}\in\R^{d\times r}$, $\mat{A}\in\R^{r\times k}$, $r\ll\min(d,k)$, reducing trainable parameters by factors of $10^3$--$10^4$ with little loss. Variants include DoRA (magnitude and direction decomposition), and GaLore (Zhao et al., 2024), which projects gradients onto a low-rank subspace refreshed by SVD, reducing optimizer memory during full training.
+
+Heavy-tailed self-regularization (Martin and Mahoney): the empirical spectral densities of well-trained layers deviate from Marchenko--Pastur by heavy power-law tails whose exponents correlate with test accuracy, suggesting diagnostics that need no test data.
+
+\section{Attention as linear algebra}
+
+Self-attention computes, for queries $\mat{Q}$, keys $\mat{K}$ and values $\mat{V}$ (each $n\times d$, from a sequence of length $n$),
+\[
+  \mathrm{Attn}(\mat{Q},\mat{K},\mat{V}) = \softmax\Big(\frac{\mat{Q}\mat{K}\T}{\sqrt d}\Big)\mat{V},
+\]
+with softmax applied row-wise. The $n\times n$ attention matrix costs $\Oh(n^2d)$ time and $\Oh(n^2)$ memory. Approaches to reduce this:
+\begin{itemize}
+  \item \emph{IO-aware exact computation}: FlashAttention (Dao, Fu, Ermon, Rudra and Ré, 2022; versions 2 and 3) never materializes the $n\times n$ matrix, computing softmax in blocks with running maxima and sums (an online, numerically stable softmax) entirely in fast on-chip memory. Same flops, far less memory traffic: a direct application of the communication-avoiding ideas of \cref{ch:communication3}.
+  \item \emph{Kernel approximations}: $\exp(\vect{q}\T\vect{k})$ is a positive definite kernel, so $\exp(\vect{q}\T\vect{k})\approx\phi(\vect{q})\T\phi(\vect{k})$ with random features (Performer; Choromanski et al., 2021) gives linear-time attention $\phi(\mat{Q})(\phi(\mat{K})\T\mat{V})$.
+  \item \emph{Low rank and sparsity}: Linformer projects keys and values to low dimension; sparse attention patterns (local windows plus global tokens) reduce cost.
+  \item \emph{Linear recurrences}: state-space models (S4, Mamba) and linear attention compute sequence mixing via structured matrices (semiseparable matrices, in Dao and Gu's ``state space duality'', 2024), linking back to the hierarchical and displacement structures of \cref{ch:structured3}.
+\end{itemize}
+Complexity theory sets limits: under the Strong Exponential Time Hypothesis, exact attention, or approximation to high accuracy with large entries, needs nearly quadratic time (Keles, Wijewardena and Hegde, 2023; Alman and Song, 2023), while for bounded entries $\norm{\mat{Q}}_\infty,\norm{\mat{K}}_\infty = o(\sqrt{\log n})$ nearly linear time is achievable via polynomial approximation of $\exp$.
+
+\section{Optimization with matrix structure}
+
+Preconditioned optimizers exploit layer structure. \emph{K-FAC} (Martens and Grosse, 2015) approximates the Fisher information of a layer by a Kronecker product $\mat{A}\otimes\mat{G}$ of input and gradient covariances, making its inverse cheap. \emph{Shampoo} (Gupta, Koren and Singer, 2018) preconditions the gradient matrix $\mat{G}$ by $\mat{L}^{-1/4}\mat{G}\mat{R}^{-1/4}$ with accumulated left and right covariances, requiring matrix roots computed by Newton or eigendecomposition; a distributed version won the 2024 AlgoPerf training benchmark. \emph{Muon} (2024) orthogonalizes the momentum matrix, replacing $\mat{G} = \mat{U}\mat{\Sigma}\mat{V}\T$ by $\mat{U}\mat{V}\T$ via a few Newton--Schulz iterations (a polar decomposition), and has been used to train large language models efficiently. These optimizers turned matrix functions (inverse roots, polar factors) into performance-critical kernels on GPUs.
+
+\section{Low precision and quantization}
+
+Training uses BF16 or FP8 matrix multiplications with FP32 accumulation; inference increasingly uses 8-, 4- or even fewer-bit weights. The linear algebra of quantization:
+\begin{itemize}
+  \item \emph{Outliers}: a few activation channels have huge magnitude, ruining uniform quantization. Remedies rescale between weights and activations (SmoothQuant) or apply random orthogonal (Hadamard) rotations that spread outliers across channels before quantizing (QuaRot, SpinQuant, 2024), exploiting the fact that $\mat{W}\mat{x} = (\mat{W}\mat{H}\T)(\mat{H}\mat{x})$ for orthogonal $\mat{H}$, the same incoherence idea behind SRHT sketches.
+  \item \emph{Second-order rounding}: GPTQ (Frantar et al., 2022) quantizes weights column by column, updating remaining columns to compensate for rounding error using the inverse Hessian of a layer-wise least-squares objective, which amounts to a Cholesky-based error feedback, reminiscent of lattice decoding (Babai's nearest plane algorithm).
+  \item \emph{Microscaling formats} (MX, 2023): blocks of 32 values share an 8-bit exponent, with 4--8-bit elements, standardizing block floating point in hardware.
+\end{itemize}
+
+\section{Kernels, neural tangent kernel and random features}
+
+In the infinite-width limit with appropriate scaling, training a network by gradient descent is equivalent to kernel regression with the \emph{neural tangent kernel} $K(\vect{x},\vect{x}') = \inner{\nabla_\theta f(\vect{x})}{\nabla_\theta f(\vect{x}')}$ (Jacot, Gabriel and Hongler, 2018). The training dynamics are governed by the eigendecomposition of the NTK Gram matrix: components along large eigenvalues are learned fast (``spectral bias''). Random features models, linear regression on $\sigma(\mat{W}\vect{x})$ with random fixed $\mat{W}$, are exactly analysable with RMT, reproducing double descent: test error peaks when the number of features equals the number of samples, where the feature matrix is square and its smallest singular value approaches zero, then descends again in the overparameterized regime (Mei and Montanari, 2019; Hastie, Montanari, Rosset and Tibshirani, 2022).
+
+\begin{frontier}[Open questions]
+Why is implicit regularization towards low rank so effective, and can it be characterized for nonlinear networks? What are the best structured matrix families for efficient training (low rank, sparse, butterfly, Monarch, Kronecker)? Can low-precision training be analysed with the probabilistic rounding tools of \cref{ch:stability3}? Is there a sub-quadratic attention mechanism with the quality of softmax attention? Each is an active research area mixing linear algebra, optimization and empirical science.
+\end{frontier}
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Gradient descent on factorizations is implicitly biased towards low rank or minimum norm; deep linear networks learn singular modes sequentially.
+    \item Fine-tuning updates are low rank (LoRA); weight spectra carry diagnostic information.
+    \item Attention is quadratic; FlashAttention avoids memory traffic, kernel and structured approximations reduce flops, and complexity results bound what is possible.
+    \item Structured preconditioners (K-FAC, Shampoo, Muon) make matrix functions performance-critical.
+    \item Quantization uses rotations, Hessian-aware rounding and block floating point; NTK and random features connect networks to kernels and RMT.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Show that gradient descent on $\min\norm{\mat{A}\vect{x}-\vect{b}}^2$ from $\vect{x}_0 = \vect{0}$ converges to $\mat{A}\pinv\vect{b}$ when $\mat{A}$ has full row rank.
+  \item Show that for the two-layer linear model $\mat{W}_2\mat{W}_1$, gradient flow preserves $\mat{W}_2\T\mat{W}_2-\mat{W}_1\mat{W}_1\T$.
+  \item Derive the online softmax update: given running max $m$ and sum $\ell$ for a prefix, how do they update when a new block of scores arrives?
+  \item Show that orthogonal rotation $\mat{H}$ preserves $\mat{W}\vect{x}$ and explain why a random Hadamard rotation reduces $\norm{\mat{H}\vect{x}}_\infty/\norm{\vect{x}}_2$ with high probability.
+  \item Show that the Newton--Schulz iteration $\mat{X}_{k+1} = \frac12\mat{X}_k(3\mat{I}-\mat{X}_k\T\mat{X}_k)$ converges to the polar factor when $\norm{\mat{X}_0}_2<\sqrt3$.
+\end{exercises}

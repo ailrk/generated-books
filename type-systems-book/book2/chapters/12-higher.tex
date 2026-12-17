@@ -1,0 +1,103 @@
+\chapter{Type Operators, Kinds and GADTs}
+\label{ch:higher2}
+
+\epigraph{Types are to values as kinds are to types.}{The kind system in one line}
+
+In System F, type variables stand for types. In System F$\omega$, they may also stand for \emph{type operators}, functions from types to types, like \texttt{List} or \texttt{Map k}. This chapter covers kinds and type operators, type-level computation, generalized algebraic data types (GADTs), and the type-level programming features of Haskell, Scala, Rust and TypeScript.
+
+\section{Kinds}
+
+A \term{kind} classifies types:
+\[
+  \kappa ::= \star\mid\kappa_1\Rightarrow\kappa_2
+\]
+$\star$ (or \texttt{Type}) is the kind of proper types such as $\Int$ and $\Int\to\Bool$. $\ty{List}$ has kind $\star\Rightarrow\star$; $\ty{Map}$ has kind $\star\Rightarrow\star\Rightarrow\star$; a monad transformer like \texttt{StateT s} has kind $(\star\Rightarrow\star)\Rightarrow\star\Rightarrow\star$. A kinding judgement $\Gamma\vdash\tau:\kappa$ ensures type expressions are well formed: $\ty{List}\ \Int:\star$ but $\ty{List}\ \ty{List}$ is ill-kinded.
+
+\section{System F$\omega$}
+
+F$\omega$ (Girard 1972) adds type-level lambda abstraction and application:
+\[
+  \tau ::= \alpha\mid\tau_1\to\tau_2\mid\forall\alpha{:}\kappa.\,\tau\mid\lam{\alpha{:}\kappa}{\tau}\mid\tau_1\,\tau_2
+\]
+Types now compute: $(\lam{\alpha{:}\star}{\alpha\to\alpha})\,\Int$ is \emph{definitionally equal} to $\Int\to\Int$. Typing includes a conversion rule: if $e:\tau$ and $\tau\equiv\tau'$ (equal after type-level beta reduction) then $e:\tau'$. Type-level computation in F$\omega$ is the simply typed lambda calculus one level up, so it terminates and type equality is decidable (normalize and compare).
+
+F$\omega$ can express abstractions over type constructors:
+\[
+  \mathit{Functor} = \lam{f{:}\star\Rightarrow\star}{\forall\alpha.\forall\beta.\,(\alpha\to\beta)\to f\,\alpha\to f\,\beta}
+\]
+and modules with abstract type constructors (F-ing modules targets F$\omega$). It is also the core of GHC's intermediate language, System FC.
+
+\section{Higher-kinded polymorphism in practice}
+
+\begin{lstlisting}[language=Haskell]
+class Functor f where
+  fmap :: (a -> b) -> f a -> f b
+
+class Functor f => Applicative f where ...
+class Applicative m => Monad m where
+  (>>=) :: m a -> (a -> m b) -> m b
+
+traverse :: (Traversable t, Applicative f) => (a -> f b) -> t a -> f (t b)
+\end{lstlisting}
+Haskell infers kinds and supports higher-kinded variables in classes. Inference with higher-kinded variables requires care: unifying $f\,\alpha$ with $\ty{Either}\ \ty{String}\ \Int$ has a unique solution only if type application is \emph{generative} (distinct constructors are distinct, and $f\,\alpha = g\,\beta$ implies $f = g$, $\alpha = \beta$), which is why Haskell does not allow type-level lambdas in source programs and type synonyms must be fully applied.
+
+Scala supports higher-kinded types (with type lambdas, simplified in Scala 3). Rust approximates them with \emph{generic associated types} (stabilized 2022). Java, C\#, TypeScript and Go lack them; libraries emulate them with ``lightweight higher-kinded polymorphism'' tricks (Yallop and White, 2014: defunctionalize type constructors to a brand type).
+
+\section{GADTs}
+
+An ordinary algebraic data type's constructors all return the same type, e.g.\ every constructor of \texttt{Expr} returns \texttt{Expr}. A \term{generalized algebraic data type} lets each constructor return a different instance:
+\begin{lstlisting}[language=Haskell]
+data Expr a where
+  IntE  :: Int -> Expr Int
+  BoolE :: Bool -> Expr Bool
+  Add   :: Expr Int -> Expr Int -> Expr Int
+  If    :: Expr Bool -> Expr a -> Expr a -> Expr a
+  Eq    :: Expr Int -> Expr Int -> Expr Bool
+
+eval :: Expr a -> a
+eval (IntE n)   = n
+eval (BoolE b)  = b
+eval (Add x y)  = eval x + eval y
+eval (If c t e) = if eval c then eval t else eval e
+eval (Eq x y)   = eval x == eval y
+\end{lstlisting}
+\texttt{Expr a} is the type of expressions \emph{whose value has type} \texttt{a}. Ill-typed object-language expressions like \texttt{Add (BoolE True) (IntE 1)} are rejected by Haskell's type checker. \texttt{eval} returns a plain \texttt{a} with no tags or failure cases, because pattern matching on \texttt{IntE n} \emph{refines} the type: in that branch the checker learns \texttt{a = Int}.
+
+Formally, a GADT constructor carries type equality constraints: \texttt{IntE :: (a \textasciitilde{} Int) => Int -> Expr a}. Matching brings the equality into scope as a local assumption. Type inference with GADTs loses principal types in general (Simonet and Pottier, 2007); GHC requires type annotations on functions that match on GADTs and uses OutsideIn(X) to handle local assumptions. GADTs originated as ``guarded recursive datatypes'' (Xi, Chen and Chen, 2003) and ``first-class phantom types'' (Cheney and Hinze, 2003); OCaml added them in 4.00 (2012).
+
+GADTs give a fragment of dependent typing: typed abstract syntax, length-indexed vectors (with type-level naturals), well-typed interpreters and compilers, type-safe printf, and existential packaging with evidence.
+
+\section{Type-level computation}
+
+Languages have grown type-level programming facilities:
+\begin{itemize}
+  \item \emph{Haskell type families} (closed and open), \texttt{DataKinds} (promote data constructors to types, so \texttt{Nat} values become types), and \texttt{TypeLits}, approximating dependent types; the \texttt{singletons} library links type- and term-level values.
+  \item \emph{TypeScript} conditional types \texttt{T extends U ? X : Y} with \texttt{infer}, mapped types, template literal types and recursive aliases; the system is Turing-complete and widely used in library typings.
+  \item \emph{Scala 3} match types and compile-time operations.
+  \item \emph{Rust} associated types, const generics (types indexed by constants like array length) and trait-based computation.
+  \item \emph{C++} templates and \texttt{constexpr}, the original (accidental) type-level language.
+\end{itemize}
+Unrestricted type-level computation makes type checking undecidable (it can loop); compilers impose recursion limits.
+
+\begin{keyidea}
+Kinds classify types; type operators are functions on types. F$\omega$ adds type-level lambda calculus, enabling abstraction over type constructors (Functor, Monad). GADTs let constructors refine their result types, and matching on them yields local type equalities: a step toward dependent types within a conventional language.
+\end{keyidea}
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Kinds ($\star$, $\kappa_1\Rightarrow\kappa_2$) classify type expressions.
+    \item F$\omega$ has type-level lambda and a conversion rule; type equality is decidable.
+    \item Higher-kinded polymorphism underlies Functor/Monad abstractions; inference relies on generative type application.
+    \item GADTs refine types under pattern matching, giving typed interpreters and indexed data; principal types are lost.
+    \item Type families, conditional types and const generics provide type-level computation in mainstream languages.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Give kinds for \texttt{Either}, \texttt{Either String}, \texttt{StateT}, and \texttt{Fix} where \texttt{newtype Fix f = Fix (f (Fix f))}.
+  \item Write \texttt{Functor} instances for \texttt{Either e} and \texttt{((->) r)}.
+  \item Extend the \texttt{Expr} GADT with pairs and projections, and extend \texttt{eval}.
+  \item Define length-indexed vectors with \texttt{DataKinds} and a type family for addition; write \texttt{append}.
+  \item Write a TypeScript type \texttt{Reverse<T>} that reverses a tuple type.
+  \item Explain why unifying \texttt{f a} with \texttt{Int -> Bool} has multiple solutions if type-level lambdas are allowed.
+\end{exercises}

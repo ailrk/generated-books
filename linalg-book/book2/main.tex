@@ -1,0 +1,81 @@
+\documentclass[11pt,twoside,openright]{book}
+\input{../preamble}
+
+\title{The Shape of Space, Book II: The Working Picture}
+\begin{document}
+
+\frontmatter
+\begin{titlepage}
+  \centering
+  \vspace*{2.2cm}
+  {\sffamily\color{accent}\large\scshape A Reader's Guide to Linear Algebra\par}
+  \vspace{0.8cm}
+  {\sffamily\bfseries\fontsize{38}{44}\selectfont The Shape\\[4pt] of Space\par}
+  \vspace{0.8cm}
+  {\color{accent}\rule{0.35\textwidth}{1.2pt}\par}
+  \vspace{0.8cm}
+  {\large\itshape Vector spaces, spectral theory and matrix computations:\\ a complete course with proofs and exercises\par}
+  \vfill
+  \begin{tikzpicture}[scale=0.8]
+    \foreach \i in {0,...,5} { \foreach \j in {0,...,5} {
+      \pgfmathsetmacro{\v}{int(max(0, 70 - 14*abs(\i-\j)))}
+      \fill[accent!\v] (\i*0.6,-\j*0.6) rectangle ++(0.55,-0.55);
+    } }
+    \draw[ink!50, thick] (-0.1,0.1) -- (-0.2,0.1) -- (-0.2,-3.6) -- (-0.1,-3.6);
+    \draw[ink!50, thick] (3.65,0.1) -- (3.75,0.1) -- (3.75,-3.6) -- (3.65,-3.6);
+  \end{tikzpicture}
+  \vfill
+  {\sffamily\large\color{accent}Book II \quad\textbullet\quad The Working Picture\par}\vspace{4pt}
+  {\sffamily\small December 2026\par}
+\end{titlepage}
+
+\cleardoublepage
+\tableofcontents
+
+\input{chapters/00-preface}
+
+\mainmatter
+
+\part{Orientation}
+\input{chapters/01-what}
+\input{chapters/02-history}
+
+\part{Vector Spaces and Linear Maps}
+\input{chapters/03-spaces}
+\input{chapters/04-maps}
+\input{chapters/05-elimination}
+\input{chapters/06-determinants}
+\input{chapters/07-inner}
+
+\part{Spectral Theory}
+\input{chapters/08-eigen}
+\input{chapters/09-symmetric}
+\input{chapters/10-svd}
+\input{chapters/11-jordan}
+\input{chapters/12-functions}
+
+\part{Computation}
+\input{chapters/13-floating}
+\input{chapters/14-direct}
+\input{chapters/15-eigalg}
+\input{chapters/16-iterative}
+\input{chapters/17-sparse-hw}
+
+\part{Applications}
+\input{chapters/18-graphs}
+\input{chapters/19-data}
+\input{chapters/20-geometry}
+\input{chapters/21-fourier-quantum}
+
+\part{Looking Ahead}
+\input{chapters/22-trends}
+
+\appendix
+\input{chapters/A1-notation}
+\input{chapters/A2-answers}
+\input{chapters/A3-glossary}
+
+\backmatter
+\input{chapters/99-reading}
+
+\end{document}

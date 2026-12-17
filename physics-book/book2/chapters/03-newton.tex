@@ -1,0 +1,67 @@
+\chapter{Kinematics and Newton's Laws}
+\label{ch:newton2}
+
+\epigraph{Nature is pleased with simplicity.}{Isaac Newton}
+
+This chapter develops the description of motion in one, two and three dimensions, Newton's laws in vector form, and the standard techniques for solving problems with forces: free-body diagrams, friction, circular motion and drag.
+
+\section{Kinematics}
+
+Position $\vb{r}(t)$, velocity $\vb{v} = \dot{\vb{r}}$, acceleration $\vb{a} = \dot{\vb{v}} = \ddot{\vb{r}}$. For constant acceleration (as in free fall near Earth):
+\[
+  \vb{v}(t) = \vb{v}_0+\vb{a}t,\qquad\vb{r}(t) = \vb{r}_0+\vb{v}_0t+\tfrac12\vb{a}t^2,\qquad v^2 = v_0^2+2a\,\Delta x\ (\text{1D}).
+\]
+
+\paragraph{Projectile motion.} Horizontal and vertical motions are independent: horizontal velocity is constant, vertical acceleration is $-g$. Launched at speed $v_0$ and angle $\theta$ on level ground, a projectile has range $R = v_0^2\sin2\theta/g$, maximized at $45^\circ$, and follows a parabola. (Air resistance reduces the optimal angle; for a baseball it is around $35^\circ$.)
+
+\paragraph{Circular motion.} At constant speed $v$ on a circle of radius $r$, acceleration points to the centre with magnitude $a_c = v^2/r = \omega^2r$, where $\omega = v/r$ is the angular velocity. This \emph{centripetal} acceleration requires a net inward force.
+
+\paragraph{Reference frames.} Velocities add (at low speed): a ball thrown at 10~m/s forward from a train moving at 30~m/s moves at 40~m/s relative to the ground (Galilean relativity). Newton's laws hold in \emph{inertial frames}, those not accelerating. In a rotating frame, fictitious forces appear: centrifugal ($m\omega^2r$ outward) and Coriolis ($-2m\vb{\omega}\times\vb{v}$), which deflects winds and ocean currents, making hurricanes rotate anticlockwise in the northern hemisphere.
+
+\section{Newton's laws in vector form}
+
+\[
+  \sum\vb{F} = m\vb{a}\qquad(\text{or }\sum\vb{F} = \dot{\vb{p}}\text{ with }\vb{p} = m\vb{v}).
+\]
+The vector sum of all forces on a body determines its acceleration. The third law: $\vb{F}_{AB} = -\vb{F}_{BA}$.
+
+\paragraph{Free-body diagrams.} Isolate one object, draw every force acting \emph{on it} (gravity $m\vb{g}$, normal forces, tension, friction, drag, applied forces), choose axes, and write $\sum F_x = ma_x$, $\sum F_y = ma_y$. Most errors come from including forces that act on other bodies or forgetting one.
+
+\begin{worked}[Block on an incline]
+A block of mass $m$ on a frictionless incline at angle $\theta$. Forces: weight $mg$ downward, normal force $N$ perpendicular to the surface. Along the incline: $mg\sin\theta = ma$, so $a = g\sin\theta$. Perpendicular: $N = mg\cos\theta$. With kinetic friction coefficient $\mu_k$, friction $\mu_kN$ opposes motion: $a = g(\sin\theta-\mu_k\cos\theta)$.
+\end{worked}
+
+\section{Friction and drag}
+
+\emph{Static friction} prevents sliding up to a maximum $f_s\leq\mu_sN$; \emph{kinetic friction} acts during sliding, $f_k = \mu_kN$, usually with $\mu_k<\mu_s$ (which is why it is harder to start pushing a heavy box than to keep it moving). Friction arises from microscopic contacts and adhesion between surfaces; Amontons's laws (independent of contact area, proportional to load) are empirical approximations explained by the fact that real contact area is proportional to load.
+
+\emph{Drag} in fluids: at low speeds or small sizes (low Reynolds number), drag is linear in speed (Stokes: $F = 6\pi\eta rv$ for a sphere); at high speeds, quadratic: $F = \frac12C_D\rho Av^2$. A falling object reaches \emph{terminal velocity} when drag balances weight: about 55~m/s for a skydiver spread-eagled, 90~m/s head-down, a few m/s for a raindrop.
+
+\section{Circular motion and gravity problems}
+
+A car rounding a flat curve needs friction to supply $mv^2/r$; the maximum safe speed is $v = \sqrt{\mu_sgr}$. Banking the road at angle $\theta$ lets the normal force supply some centripetal force: with no friction, $\tan\theta = v^2/(rg)$. A satellite in circular orbit: $GMm/r^2 = mv^2/r$ gives $v = \sqrt{GM/r}$ and period $T = 2\pi\sqrt{r^3/GM}$, Kepler's third law.
+
+\section{Systems of particles}
+
+For several interacting particles, internal forces cancel in pairs (third law), so the total momentum changes only by external forces: $\sum\vb{F}_{\mathrm{ext}} = M\ddot{\vb{R}}$, where $\vb{R} = \sum m_i\vb{r}_i/M$ is the \emph{centre of mass}. A system's centre of mass moves as if all mass were concentrated there and all external forces acted there. A diver's centre of mass follows a parabola whatever twists the body makes; an exploding shell's fragments have a centre of mass continuing on the original trajectory.
+
+\paragraph{Variable mass: the rocket equation.} A rocket ejecting exhaust at speed $u$ relative to itself gains speed $\Delta v = u\ln(m_0/m_f)$ (Tsiolkovsky, 1903). With $u\approx\SI{4.4}{km/s}$ (hydrogen--oxygen) and the need for $\Delta v\approx\SI{9.4}{km/s}$ to reach low orbit (including losses), the mass ratio is about 8: most of a rocket is fuel, and staging is essential.
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Kinematics: $\vb{v} = \dot{\vb{r}}$, $\vb{a} = \dot{\vb{v}}$; constant-acceleration formulas; projectiles; centripetal acceleration $v^2/r$.
+    \item Newton's second law in vector form; free-body diagrams.
+    \item Friction (static, kinetic) and drag (linear, quadratic) and terminal velocity.
+    \item Fictitious forces in non-inertial frames; Coriolis effects.
+    \item Centre of mass motion; the rocket equation.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item A ball is thrown at 20~m/s at $30^\circ$ above horizontal from a 10~m cliff. Where does it land?
+  \item Find the acceleration of two masses $m_1>m_2$ connected over a frictionless pulley (Atwood machine) and the string tension.
+  \item A car of mass 1200~kg rounds a curve of radius 50~m. With $\mu_s = 0.8$, what is the maximum speed? At what banking angle could it take the curve at 20~m/s without friction?
+  \item Estimate the terminal velocity of a 1~mm raindrop using quadratic drag with $C_D = 0.5$.
+  \item Compute the Coriolis acceleration on a car driving north at 30~m/s at latitude $45^\circ$. Compare with $g$.
+  \item What mass ratio does a single-stage rocket with $u = 3$~km/s need to reach $\Delta v = 9.4$~km/s?
+\end{exercises}

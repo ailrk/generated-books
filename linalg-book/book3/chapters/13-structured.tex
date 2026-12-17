@@ -1,0 +1,66 @@
+\chapter{Structured and Hierarchical Matrices}
+\label{ch:structured3}
+
+\epigraph{Data-sparse, not sparse.}{Wolfgang Hackbusch's characterization of hierarchical matrices}
+
+Many dense matrices that arise in practice are not sparse but are \emph{data-sparse}: describable by far fewer than $n^2$ parameters. Toeplitz matrices have $2n-1$; matrices from integral equations and kernels have off-diagonal blocks of low numerical rank. This chapter covers displacement structure, hierarchical matrices ($\mathcal{H}$, $\mathcal{H}^2$, HSS), the fast multipole method, butterfly factorizations and their uses.
+
+\section{Displacement rank}
+
+A Toeplitz matrix $\mat{T}$ ($t_{ij} = t_{i-j}$) satisfies $\mat{T}-\mat{Z}\mat{T}\mat{Z}\T = $ (rank $\leq2$), where $\mat{Z}$ is the down-shift. More generally, $\mat{A}$ has \term{displacement rank} $r$ with respect to operators $(\mat{F},\mat{G})$ if $\nabla_{\mat{F},\mat{G}}(\mat{A}) = \mat{F}\mat{A}-\mat{A}\mat{G}$ has rank $r$ (Kailath, Kung and Morf, 1979). Toeplitz, Hankel, Cauchy ($\frac1{x_i-y_j}$) and Vandermonde matrices and their inverses and products all have small displacement rank, and the \emph{generators} (the factors of the low-rank displacement) can be manipulated directly. Levinson--Durbin solves Toeplitz systems in $\Oh(n^2)$; ``superfast'' algorithms (Bitmead--Anderson, Brent--Gustavson--Yun) in $\Oh(n\log^2n)$, though with stability issues. A robust route converts Toeplitz to Cauchy-like form via FFTs (which preserves displacement structure) and applies Gaussian elimination with pivoting on generators (Gohberg, Kailath and Olshevsky, 1995), or uses the hierarchical low-rank structure that Cauchy matrices possess (Martinsson, Rokhlin and Tygert, 2005; Xia, Xi and Gu, 2012).
+
+\section{Low rank of off-diagonal blocks}
+
+Consider the kernel matrix $K_{ij} = \kappa(\vect{x}_i,\vect{y}_j)$ for a smooth kernel like $\log|x-y|$ or $1/|x-y|$, with points in two well-separated clusters. Expanding $\kappa(x,y)$ in a Taylor or multipole series about the cluster centres gives $\kappa(x,y)\approx\sum_{k<p}u_k(x)v_k(y)$ with error decaying geometrically in $p$. So the block $\mat{K}_{XY}$ has numerical rank $\Oh(\log(1/\eps))$ (in 2D) or $\Oh(\log^{d-1}(1/\eps))$-ish (in $d$ dimensions). Blocks between nearby clusters are not low rank, but there are only $\Oh(n)$ entries in them if handled hierarchically.
+
+\section{Hierarchical matrices}
+
+Build a cluster tree by recursively bisecting the index set (geometrically). A block $(X,Y)$ is \emph{admissible} if $\min(\diam X,\diam Y)\leq\eta\,\dist(X,Y)$. Partition the matrix recursively: admissible blocks are stored in low-rank form $\mat{U}\mat{V}\T$ of rank $k$; inadmissible blocks are subdivided until small, then stored densely.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[scale=0.38, yscale=-1]
+  \foreach \x/\y/\s in {8/0/8,0/8/8, 4/0/4,0/4/4,12/8/4,8/12/4, 2/0/2,0/2/2,6/4/2,4/6/2,10/8/2,8/10/2,14/12/2,12/14/2}
+    { \filldraw[fill=accent2!15, draw=ink!60] (\x,\y) rectangle ++(\s,\s); \node[font=\tiny, ink!60] at (\x+\s/2,\y+\s/2) {$UV^{\!\top}$}; }
+  \foreach \i in {0,...,7} \filldraw[fill=accent!50, draw=ink!60] (2*\i,2*\i) rectangle ++(2,2);
+  \draw[ink!80, thick] (0,0) rectangle (16,16);
+\end{tikzpicture}
+\caption{A hierarchical (HODLR) partition: at each level the off-diagonal blocks are stored in low-rank form $\mat{U}\mat{V}\T$ (light); only the small diagonal blocks at the finest level are dense (dark). Strongly admissible $\mathcal{H}$-matrices refine further, keeping blocks between neighbouring clusters dense.}
+\end{figure}
+
+With $n$ points and rank $k$, an $\mathcal{H}$-matrix needs $\Oh(kn\log n)$ storage and matrix--vector products. Hackbusch (1999) and Grasedyck and Hackbusch (2003) developed $\mathcal{H}$-arithmetic: addition, multiplication, inversion and LU factorization, each in $\Oh(k^2n\log^2n)$ with truncation back to rank $k$ after each operation. The inverse of a finite element stiffness matrix for an elliptic PDE is (approximately) an $\mathcal{H}$-matrix even though the matrix itself is sparse, a deep fact proved by Bebendorf and Hackbusch (2003); so $\mathcal{H}$-LU gives near-linear direct solvers and preconditioners.
+
+\paragraph{$\mathcal{H}^2$ and HSS.} If the low-rank bases are \emph{nested}, so that the basis $\mat{U}_X$ for a cluster is expressed via the bases of its children, storage drops to $\Oh(kn)$. These are $\mathcal{H}^2$-matrices; with weak admissibility (all off-diagonal blocks low rank) they are hierarchically semiseparable (HSS) or HODLR matrices. HSS matrices admit $\Oh(k^2n)$ factorizations and solves (Chandrasekaran, Gu, Xia and others) and are used inside sparse multifrontal solvers to compress the dense frontal matrices (STRUMPACK, MUMPS's block low-rank mode), cutting the cost of 3D sparse direct solvers substantially.
+
+\paragraph{Constructing the low-rank blocks.} Computing all entries of each block defeats the purpose. Adaptive cross approximation (ACA; Bebendorf, 2000) builds a low-rank approximation from a few rows and columns chosen by partial pivoting, needing $\Oh(k(m+n))$ entries. Randomized methods with matrix--vector products only (\emph{peeling}: Lin, Lu and Ying, 2011; Martinsson, 2016) construct $\mathcal{H}$- and HSS forms from black-box products.
+
+\section{The fast multipole method}
+
+Greengard and Rokhlin's FMM (1987) computes $\phi_i = \sum_jq_j\kappa(\vect{x}_i,\vect{x}_j)$ for $N$ particles in $\Oh(N)$ time. It is an $\mathcal{H}^2$ matrix--vector product with analytic bases: multipole expansions (outgoing, centred at source boxes) and local expansions (incoming, centred at target boxes), with translation operators M2M, M2L and L2L between levels. The \emph{kernel-independent FMM} (Ying, Biros and Zorin, 2004) replaces analytic expansions with equivalent densities on surfaces, needing only kernel evaluations. FMM was named one of the top ten algorithms of the twentieth century and is used in astrophysics, molecular dynamics, electromagnetics (with the high-frequency variant of Rokhlin) and boundary integral methods.
+
+\section{Butterfly factorizations}
+
+Oscillatory kernels, like the Fourier kernel $e^{ixy}$ or the Helmholtz kernel at high frequency, do not have low-rank off-diagonal blocks in the usual sense. But they satisfy a \emph{complementary low-rank} property: a block $X\times Y$ is low rank if $|X|\cdot|Y|$ is small, even if each is large. Pairing large source clusters with small target clusters at each level, and vice versa, gives the \term{butterfly} structure, with $\Oh(n\log n)$ complexity (Michielssen and Boag, 1996; O'Neil, Woolfe and Rokhlin, 2010; Li, Yang, Martin, Ho and Ying, 2015). The FFT is the prototypical butterfly. Butterfly factorizations compute fast Fourier integral operators, special function transforms and spherical harmonic transforms.
+
+In machine learning, products of sparse butterfly-structured factors (Dao et al., 2019--22: \emph{Monarch} matrices and kaleidoscope matrices) have been proposed as expressive, hardware-efficient replacements for dense weight matrices, a structured alternative to low-rank adaptation.
+
+\section{Tensor-structured matrices}
+
+When the index set is a grid $\{1..n\}^d$, matrices often have \emph{Kronecker} or \emph{tensor-train} structure. A Laplacian on a $d$-dimensional grid is $\sum_k\mat{I}\otimes\cdots\otimes\mat{T}\otimes\cdots\otimes\mat{I}$; its inverse can be approximated by sums of Kronecker products via exponential sums $\frac1x\approx\sum_jw_je^{-\alpha_jx}$, giving storage $\Oh(dn\log^2(1/\eps))$ instead of $n^d$. Tensor-train (matrix product operator) formats (Oseledets, 2011) generalize this and make high-dimensional PDEs (e.g.\ the chemical master equation, many-electron Schrödinger equations) tractable when solutions have low TT rank (\cref{ch:tensors3}).
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Displacement rank captures Toeplitz, Hankel, Cauchy and Vandermonde structure; generators allow fast and superfast algorithms.
+    \item Smooth kernels have low-rank off-diagonal blocks between separated clusters; $\mathcal{H}$-matrices exploit this with $\Oh(n\log n)$ storage and arithmetic.
+    \item Nested bases ($\mathcal{H}^2$, HSS) give linear complexity and accelerate sparse direct solvers.
+    \item FMM is an analytic $\mathcal{H}^2$ product; butterflies handle oscillatory kernels; Kronecker and TT formats handle grids in high dimension.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Show that for Toeplitz $\mat{T}$, $\mat{T}-\mat{Z}\mat{T}\mat{Z}\T$ has nonzeros only in the first row and column, hence rank at most 2.
+  \item Show that the Cauchy matrix $c_{ij} = 1/(x_i-y_j)$ satisfies $\diag(\vect{x})\mat{C}-\mat{C}\diag(\vect{y}) = \vect{1}\vect{1}\T$.
+  \item For $\kappa(x,y) = 1/(x-y)$ with $x\in[0,1]$, $y\in[3,4]$, expand in powers of $(x-\frac12)/(y-\frac12)$ and bound the error of truncation at $p$ terms.
+  \item Show that a HODLR matrix with off-diagonal blocks of rank $k$ at every level has storage $\Oh(kn\log n)$.
+  \item (Computer) Build the matrix $\log|x_i-x_j|$ ($i\ne j$) for 2000 random points on $[0,1]$ and plot the singular values of an off-diagonal block between $[0,0.25]$ and $[0.5,1]$.
+\end{exercises}

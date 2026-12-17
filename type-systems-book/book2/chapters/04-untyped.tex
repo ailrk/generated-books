@@ -1,0 +1,92 @@
+\chapter{The Untyped Lambda Calculus}
+\label{ch:untyped2}
+
+\epigraph{Everything is a function.}{The lambda calculus's one idea}
+
+Before types, a language to type. The untyped lambda calculus, Church's 1930s system, has three constructs and can express every computable function. Understanding what goes wrong in it motivates everything typed that follows.
+
+\section{Syntax and reduction}
+
+\[
+  e ::= x\mid\lam{x}{e}\mid e_1\,e_2
+\]
+Variables, functions (\emph{abstractions}) and applications. Application associates left; abstraction extends as far right as possible. A variable is \emph{free} if not bound by an enclosing $\lambda$. Terms are identified up to renaming of bound variables.
+
+The single computation rule is \term{beta-reduction}:
+\[
+  (\lam{x}{e})\,e'\ \longrightarrow_\beta\ [e'/x]e,
+\]
+where $[e'/x]e$ substitutes $e'$ for free occurrences of $x$ in $e$, renaming bound variables in $e$ as needed to avoid capturing free variables of $e'$ (\emph{capture-avoiding substitution}). A term with no beta-redex is in \emph{normal form}.
+
+\section{Encodings}
+
+Everything can be encoded with functions.
+\begin{itemize}
+  \item \emph{Booleans}: $\kw{tru} = \lam{t}{\lam{f}{t}}$, $\kw{fls} = \lam{t}{\lam{f}{f}}$, and $\kw{if} = \lam{b}{\lam{x}{\lam{y}{b\,x\,y}}}$.
+  \item \emph{Pairs}: $\kw{pair} = \lam{a}{\lam{b}{\lam{s}{s\,a\,b}}}$, $\kw{fst} = \lam{p}{p\,\kw{tru}}$, $\kw{snd} = \lam{p}{p\,\kw{fls}}$.
+  \item \emph{Church numerals}: $\overline{n} = \lam{s}{\lam{z}{s^n\,z}}$, so $\overline{2} = \lam{s}{\lam{z}{s\,(s\,z)}}$. Successor: $\lam{n}{\lam{s}{\lam{z}{s\,(n\,s\,z)}}}$. Addition: $\lam{m}{\lam{n}{\lam{s}{\lam{z}{m\,s\,(n\,s\,z)}}}}$.
+\end{itemize}
+A Church numeral \emph{is} its own iterator: $\overline{n}\,f\,x$ applies $f$ $n$ times. Data types in general can be encoded as their own fold (Böhm and Berarducci, 1985), a technique that reappears in typed form in System F.
+
+\section{Recursion and the Y combinator}
+
+Recursion seems to need names: $\mathit{fact} = \lam{n}{\kw{if}\ (n = 0)\ 1\ (n\times\mathit{fact}\,(n-1))}$ refers to itself. The \term{fixed-point combinator}
+\[
+  Y = \lam{f}{(\lam{x}{f\,(x\,x)})\,(\lam{x}{f\,(x\,x)})}
+\]
+satisfies $Y\,F\to_\beta F\,(Y\,F)$ (up to one more step), so $Y\,F$ is a fixed point of $F$. Writing $F = \lam{\mathit{fact}}{\lam{n}{\ldots}}$, $Y\,F$ is the factorial function. Under call-by-value, $Y$ loops; the variant $Z = \lam{f}{(\lam{x}{f\,(\lam{v}{x\,x\,v})})\,(\lam{x}{f\,(\lam{v}{x\,x\,v})})}$ works.
+
+The key to $Y$ is \emph{self-application} $x\,x$. The simplest nonterminating term,
+\[
+  \Omega = (\lam{x}{x\,x})\,(\lam{x}{x\,x})\ \longrightarrow_\beta\ \Omega,
+\]
+reduces to itself forever.
+
+\section{Evaluation strategies}
+
+A term may contain several redexes; which to reduce first?
+\begin{itemize}
+  \item \emph{Normal order}: leftmost outermost first. Finds a normal form whenever one exists (the standardization theorem).
+  \item \emph{Call-by-name}: like normal order but never reduces under $\lambda$. Arguments are passed unevaluated.
+  \item \emph{Call-by-value}: arguments are reduced to values (abstractions) before substitution; never reduces under $\lambda$. Used by ML, Scheme, most languages.
+  \item \emph{Call-by-need} (lazy): call-by-name with sharing; each argument evaluated at most once. Used by Haskell.
+\end{itemize}
+Call-by-value rules (values $v ::= \lam{x}{e}$):
+\begin{mathpar}
+  \inferrule{ }{(\lam{x}{e})\,v\step[v/x]e} \and
+  \inferrule{e_1\step e_1'}{e_1\,e_2\step e_1'\,e_2} \and
+  \inferrule{e_2\step e_2'}{v_1\,e_2\step v_1\,e_2'}
+\end{mathpar}
+The term $(\lam{x}{\lam{y}{y}})\,\Omega$ reaches the normal form $\lam{y}{y}$ under call-by-name but loops under call-by-value.
+
+\begin{theorem}[Church--Rosser, 1936]
+Beta-reduction is \emph{confluent}: if $e\to^*e_1$ and $e\to^*e_2$, there is $e_3$ with $e_1\to^*e_3$ and $e_2\to^*e_3$. Hence normal forms are unique.
+\end{theorem}
+The standard modern proof uses \emph{parallel reduction} (Tait and Martin-Löf): reduce any set of redexes simultaneously; this relation has the diamond property, and its transitive closure is that of $\to_\beta$. Takahashi (1995) gave an elegant version via complete developments.
+
+\section{What goes wrong without types}
+
+The untyped calculus is Turing-complete (Church and Kleene; Turing proved equivalence with his machines in 1937), so all the usual undecidability results hold: whether a term has a normal form is undecidable. And when we add primitive data (numbers, booleans) to the pure calculus, terms can get stuck: $\kw{true}\,\kw{0}$ applies a boolean as a function; $\kw{succ}\,(\lam{x}{x})$ takes the successor of a function. In the pure calculus, nothing gets stuck (every value is a function, and any function can be applied to any argument), but encodings can be misused silently: adding a Church boolean to a Church numeral produces a meaningless function. Types will rule out both problems.
+
+\begin{keyidea}
+The untyped lambda calculus is a complete model of computation built from functions alone. Self-application gives recursion and nontermination. Adding primitive data creates stuck states; types exist to rule them out, and in their simplest form they rule out self-application and hence nontermination too.
+\end{keyidea}
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Terms: variables, abstractions, applications; computation is capture-avoiding beta-reduction.
+    \item Booleans, pairs and numerals are encoded as functions; data types as their own folds.
+    \item The Y combinator gives recursion via self-application; $\Omega$ loops.
+    \item Strategies: normal order, call-by-name, call-by-value, call-by-need. Church--Rosser gives unique normal forms.
+    \item With primitive data, untyped terms can get stuck; types prevent it.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Compute $\kw{plus}\ \overline{1}\ \overline{2}$ to normal form.
+  \item Define multiplication and exponentiation on Church numerals. (Exponentiation is surprisingly short.)
+  \item Define predecessor on Church numerals. (Hint: iterate on pairs $(n-1,n)$; this was Kleene's insight at the dentist.)
+  \item Verify that $Y\,F =_\beta F\,(Y\,F)$.
+  \item Show that call-by-value and call-by-name can give different results (one terminating, one not) but never two different normal forms.
+  \item Implement capture-avoiding substitution for named terms in a language of your choice, and test it on $[y/x](\lam{y}{x\,y})$.
+\end{exercises}

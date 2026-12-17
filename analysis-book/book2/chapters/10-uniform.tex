@@ -1,0 +1,118 @@
+\chapter{Sequences and Series of Functions}
+\label{ch:uniform2}
+
+\epigraph{The sum of a series of continuous functions is continuous: this theorem admits exceptions.}{Niels Henrik Abel, correcting Cauchy, 1826}
+
+This chapter introduces uniform convergence and the theorems that justify exchanging limits with continuity, integrals and derivatives. It then treats power series, the elementary transcendental functions, the Weierstrass approximation theorem, and the Arzelà--Ascoli theorem.
+
+\section{Pointwise and uniform convergence}
+
+\begin{definition}
+$f_n\to f$ \emph{pointwise} on $A$ if $f_n(x)\to f(x)$ for each $x\in A$. $f_n\to f$ \emph{uniformly} on $A$ if $\|f_n-f\|_\infty = \sup_{x\in A}|f_n(x)-f(x)|\to0$.
+\end{definition}
+
+In the uniform case, one $N$ works for all $x$. $x^n\to0$ pointwise on $[0,1)$, but not uniformly ($\sup = 1$); it converges uniformly on $[0,r]$ for $r<1$.
+
+\begin{theorem}[Cauchy criterion]
+$(f_n)$ converges uniformly on $A$ iff for every $\epsilon>0$ there is $N$ with $\|f_m-f_n\|_\infty<\epsilon$ for $m,n\geq N$.
+\end{theorem}
+
+\begin{theorem}[Weierstrass M-test]
+If $|f_n(x)|\leq M_n$ on $A$ and $\sum M_n<\infty$, then $\sum f_n$ converges uniformly (and absolutely) on $A$.
+\end{theorem}
+
+\section{Exchange theorems}
+
+\begin{theorem}[Continuity]
+A uniform limit of continuous functions is continuous.
+\end{theorem}
+\begin{proof}
+The $\epsilon/3$ argument: choose $n$ with $\|f_n-f\|_\infty<\epsilon/3$ and $\delta$ with $|f_n(x)-f_n(c)|<\epsilon/3$ for $|x-c|<\delta$. Then
+\[
+  |f(x)-f(c)|\leq|f(x)-f_n(x)|+|f_n(x)-f_n(c)|+|f_n(c)-f(c)|<\epsilon.\qedhere
+\]
+\end{proof}
+
+\begin{theorem}[Integration]
+If $f_n$ are integrable on $[a,b]$ and $f_n\to f$ uniformly, then $f$ is integrable and $\int_a^bf_n\to\int_a^bf$.
+\end{theorem}
+\begin{proof}
+$|\int f_n-\int f|\leq(b-a)\|f_n-f\|_\infty$; integrability of $f$ follows since upper and lower sums of $f$ and $f_n$ differ by at most $(b-a)\|f_n-f\|_\infty$.
+\end{proof}
+
+\begin{theorem}[Differentiation]
+Suppose $f_n$ are differentiable on $[a,b]$, $(f_n(x_0))$ converges for some $x_0$, and $f_n'$ converge uniformly. Then $f_n$ converge uniformly to a differentiable $f$ with $f' = \lim f_n'$.
+\end{theorem}
+\begin{proof}[Proof under the extra assumption that $f_n'$ are continuous]
+$f_n(x) = f_n(x_0)+\int_{x_0}^xf_n'$. Let $g = \lim f_n'$, continuous. By the integration theorem, $f_n(x)\to f(x) = \lim f_n(x_0)+\int_{x_0}^xg$ uniformly, and $f' = g$ by FTC.
+\end{proof}
+
+\begin{pitfall}[Uniform convergence of $f_n$ is not enough]
+$f_n(x) = \frac{\sin(nx)}{\sqrt n}\to0$ uniformly, but $f_n'(x) = \sqrt n\cos(nx)$ does not converge. Control of derivatives is needed.
+\end{pitfall}
+
+\begin{theorem}[Dini]
+If $f_n$ are continuous on a compact set $K$, increase pointwise to a continuous $f$, then the convergence is uniform.
+\end{theorem}
+
+\section{Power series}
+
+By the M-test, a power series $\sum c_nx^n$ with radius $R$ converges uniformly on $[-r,r]$ for every $r<R$. The differentiated series $\sum nc_nx^{n-1}$ has the same radius (since $n^{1/n}\to1$). Hence:
+
+\begin{theorem}
+A power series is $C^\infty$ inside its interval of convergence, differentiable term by term, and $c_n = f^{(n)}(0)/n!$.
+\end{theorem}
+
+\section{The elementary functions}
+
+Define $\exp(x) = \sum x^n/n!$ ($R = \infty$). Term-by-term differentiation gives $\exp' = \exp$. The Cauchy product gives $\exp(x+y) = \exp(x)\exp(y)$. Hence $\exp>0$, strictly increasing, $\exp(x)\to\infty$ as $x\to\infty$ and $0$ as $x\to-\infty$; its inverse is $\ln:(0,\infty)\to\R$ with $\ln'(x) = 1/x$. Define $a^x = \exp(x\ln a)$; $e = \exp(1)$.
+
+Define $\sin x = \sum\frac{(-1)^nx^{2n+1}}{(2n+1)!}$ and $\cos x = \sum\frac{(-1)^nx^{2n}}{(2n)!}$. Then $\sin' = \cos$, $\cos' = -\sin$, and $\sin^2+\cos^2 = 1$ (differentiate). Since $\cos2<0<\cos0$, $\cos$ has a smallest positive zero, which defines $\pi/2$. Periodicity and the addition formulas follow from the differential equations. Thus all of trigonometry is derived from power series, without geometry.
+
+\section{Weierstrass approximation}
+
+\begin{theorem}[Weierstrass, 1885]
+Every continuous function on $[a,b]$ is a uniform limit of polynomials.
+\end{theorem}
+\begin{proof}[Bernstein's proof, for {$[0,1]$}]
+Let $B_nf(x) = \sum_{k=0}^nf(k/n)\binom nkx^k(1-x)^{n-k}$. The weights are the binomial probabilities, summing to 1, with mean $x$ and variance $x(1-x)/n\leq1/(4n)$. Given $\epsilon$, choose $\delta$ from uniform continuity. Split $|B_nf(x)-f(x)|\leq\sum|f(k/n)-f(x)|\binom nkx^k(1-x)^{n-k}$ into terms with $|k/n-x|<\delta$ (contributing $<\epsilon$) and the rest (contributing at most $2\|f\|_\infty\cdot\frac{1}{4n\delta^2}$ by Chebyshev's inequality). For large $n$ the total is $<2\epsilon$.
+\end{proof}
+
+The \emph{Stone--Weierstrass theorem} generalizes this: a subalgebra of continuous functions on a compact space that contains constants and separates points is uniformly dense. Trigonometric polynomials are dense in continuous periodic functions.
+
+\section{Equicontinuity and Arzelà--Ascoli}
+
+\begin{definition}
+A family $\mathcal F$ of functions on $K$ is \emph{equicontinuous} if for every $\epsilon$ there is $\delta$ with $|f(x)-f(y)|<\epsilon$ for all $f\in\mathcal F$ and $|x-y|<\delta$.
+\end{definition}
+
+\begin{theorem}[Arzelà--Ascoli]
+A sequence of functions on a compact interval that is uniformly bounded and equicontinuous has a uniformly convergent subsequence.
+\end{theorem}
+\begin{proof}[Sketch]
+Enumerate the rationals $q_1,q_2,\ldots$ in the interval. By Bolzano--Weierstrass and a diagonal argument, extract a subsequence converging at every $q_j$. Equicontinuity and compactness upgrade this to uniform convergence (an $\epsilon/3$ argument with a finite $\delta$-net of rationals).
+\end{proof}
+This is the Bolzano--Weierstrass theorem for function spaces; it is used to prove existence of solutions to differential equations (Peano's theorem, Chapter~\ref{ch:odes2}) and in calculus of variations.
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Uniform convergence: $\sup|f_n-f|\to0$; Cauchy criterion; M-test.
+    \item Uniform limits preserve continuity and integrals; derivatives need uniform convergence of $f_n'$.
+    \item Power series are smooth and differentiable term by term; $\exp$, $\ln$, $\sin$, $\cos$, $\pi$ are defined by them.
+    \item Weierstrass approximation (Bernstein polynomials); Stone--Weierstrass.
+    \item Arzelà--Ascoli: bounded equicontinuous sequences have uniformly convergent subsequences.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Show $f_n(x) = nx/(1+n^2x^2)$ converges pointwise but not uniformly on $[0,1]$.
+  \item Show $\sum_{n\geq1}\frac{\cos nx}{n^2}$ defines a continuous function on $\R$.
+  \item Find a sequence of continuous $f_n\to0$ pointwise on $[0,1]$ with $\int f_n\to1$.
+  \item Prove that $\zeta(s) = \sum n^{-s}$ is continuous and differentiable on $(1,\infty)$.
+  \item Show $\exp(x+y) = \exp(x)\exp(y)$ using the Cauchy product.
+  \item Prove that $\sin$ and $\cos$ are periodic with period $2\pi$, where $\pi/2$ is the first positive zero of $\cos$.
+  \item Show that $\sum\frac{x}{(1+x)^n}$ converges on $[0,\infty)$ but not uniformly. Compute the sum.
+  \item Prove Dini's theorem, and show compactness is needed.
+  \item Show that if $f$ is continuous on $[0,1]$ and $\int_0^1f(x)x^n\,\dd x = 0$ for all $n\geq0$, then $f\equiv0$.
+  \item Show the family $\{\sin(nx)\}$ is not equicontinuous on $[0,\pi]$ and has no uniformly convergent subsequence.
+\end{exercises}

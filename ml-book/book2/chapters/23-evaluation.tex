@@ -1,0 +1,60 @@
+\chapter{Evaluation and Comparison}
+\label{ch:evaluation2}
+
+\epigraph{If you torture the data long enough, it will confess to anything.}{Ronald Coase}
+
+Honest evaluation is what separates real progress from self-deception. This chapter covers metrics, uncertainty in estimates, statistical comparison of models, imbalanced data, and pitfalls.
+
+\section{Metrics}
+
+\paragraph{Regression.} MSE and RMSE (penalize large errors), MAE (robust), MAPE (scale-free but unstable near zero), $R^2$, and quantile/pinball loss for intervals. Coverage and width for prediction intervals.
+
+\paragraph{Classification.} Confusion matrix; accuracy; precision, recall, F$_\beta$; specificity; balanced accuracy; Matthews correlation coefficient; ROC AUC; precision--recall AUC (average precision); log loss and Brier score for probabilities; calibration error. Multiclass: macro and micro averaging; top-$k$ accuracy.
+
+\paragraph{Ranking.} Precision@$k$, recall@$k$, mean reciprocal rank, NDCG.
+
+Choose metrics that reflect the decision's costs; report several; prefer proper scoring rules for probabilistic outputs.
+
+\section{Uncertainty in estimates}
+
+A test-set metric is an estimate with sampling error. For accuracy $\hat a$ on $n$ test examples, the standard error is $\sqrt{\hat a(1-\hat a)/n}$: with $n = 1000$ and $\hat a = 0.9$, about $\pm0.019$ at 95\%. Bootstrap the test set for other metrics. Cross-validation estimates have variance from both data and fold assignment; repeated CV reduces the latter.
+
+\section{Comparing models}
+
+\begin{itemize}
+  \item \emph{Paired tests} on the same test set: McNemar's test for classifiers (counts of disagreements); paired bootstrap of metric differences.
+  \item \emph{Across CV folds}: folds overlap, so naive $t$-tests are anticonservative; corrected resampled $t$-test (Nadeau and Bengio, 2003), $5\times2$ CV $t$-test (Dietterich, 1998).
+  \item \emph{Across many datasets}: Friedman test with Nemenyi post-hoc, critical difference diagrams (Demšar, 2006); Bayesian signed-rank tests (Benavoli et al., 2017).
+\end{itemize}
+
+\section{Imbalanced data}
+
+When positives are rare: use precision--recall metrics; adjust decision thresholds by cost; reweight classes in the loss; resample (undersampling majority, oversampling minority, SMOTE). Resampling distorts probabilities, which must be recalibrated; with good probabilistic models and threshold tuning, resampling is often unnecessary (van den Goorbergh et al., 2022).
+
+\section{Pitfalls}
+
+\begin{itemize}
+  \item \emph{Leakage}: target information in features (e.g.\ future data, post-outcome variables, identifiers correlated with labels), preprocessing on full data, duplicates across splits. Kapoor and Narayanan (2023) documented leakage in hundreds of published ML-based science papers.
+  \item \emph{Distribution mismatch}: test data not representative of deployment (different hospitals, time periods).
+  \item \emph{Overfitting to benchmarks}: repeated use of the same test set; adaptive data analysis (Dwork et al., 2015) and holdout reuse methods address this.
+  \item \emph{Optimistic baselines}: comparing a tuned new method to an untuned baseline.
+  \item \emph{Ignoring variance}: claiming improvements smaller than the noise.
+\end{itemize}
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Choose metrics matching the decision; proper scoring rules for probabilities.
+    \item Quantify uncertainty with standard errors and bootstrap.
+    \item Compare models with paired tests and corrected CV tests; Friedman/Nemenyi across datasets.
+    \item Handle imbalance with appropriate metrics, thresholds, weights; recalibrate after resampling.
+    \item Avoid leakage, mismatch, benchmark overfitting and weak baselines.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Compute a 95\% confidence interval for accuracy 0.85 on 400 test examples.
+  \item Two classifiers disagree on 50 test cases: A is right on 32, B on 18. Apply McNemar's test.
+  \item Show that F1 is the harmonic mean of precision and recall and explain why it ignores true negatives.
+  \item Construct an example of leakage via preprocessing and quantify the optimism by simulation.
+  \item Explain why naive paired $t$-tests across CV folds have inflated type I error.
+\end{exercises}

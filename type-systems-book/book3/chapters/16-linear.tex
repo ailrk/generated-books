@@ -1,0 +1,65 @@
+\chapter{Linear Logic, Quantitative and Graded Types}
+\label{ch:linear3}
+
+\epigraph{Linear logic is not an alternative logic; it is an extension of usual logic.}{Jean-Yves Girard}
+
+This chapter develops the logical foundations of resource-aware type systems: linear logic's proof theory and semantics, quantitative type theory combining linearity with dependent types, and graded modal type systems that generalize usage counting to arbitrary semirings.
+
+\section{Linear logic}
+
+Girard's linear logic (1987) splits classical and intuitionistic connectives into \emph{multiplicative} ($\otimes$, $\parr$, $\lolli$, units $1$, $\bot$) and \emph{additive} ($\&$, $\oplus$, units $\top$, $0$) versions, plus the \emph{exponentials} $!$ (``of course'', reusable) and $?$ (``why not''). Classical linear logic has an involutive negation $A^\perp$ with De Morgan dualities ($(A\otimes B)^\perp = A^\perp\parr B^\perp$, $(!A)^\perp = ?A^\perp$), and $A\lolli B = A^\perp\parr B$. Sequent calculus rules omit weakening and contraction except for formulas marked with $?$ (on the right, equivalently $!$ on the left).
+
+Key proof-theoretic results: cut elimination (Girard); \emph{proof nets}, a graphical syntax quotienting proofs by inessential rule permutations, with correctness criteria (Danos--Regnier); \emph{focusing} (Andreoli, 1992), which organizes proof search into alternating phases of invertible and non-invertible rules and underlies logic programming languages (Lolli, LLF) and much of proof theory since. Light and soft linear logics (Girard, 1998; Lafont, 2004) restrict exponentials to characterize polynomial time: the normalizable proofs compute exactly the polytime functions, a basis for \emph{implicit computational complexity}.
+
+\section{Semantics of linearity}
+
+Linear logic's models are \emph{symmetric monoidal closed categories} (for $\otimes$, $\lolli$) with finite products and coproducts (additives) and a comonad $!$ satisfying conditions (Benton's linear--non-linear adjunction, 1994; Bierman; Seely). Examples: coherence spaces (Girard's original), relational models, games, and vector spaces: in finite-dimensional vector spaces, $\otimes$ is the tensor product and linear maps are linear maps, so linear logic is literally ``logic of linear algebra''. \emph{Differential linear logic} (Ehrhard and Regnier, 2003--06) adds a derivative operator inspired by such models, with connections to probabilistic and quantum computation.
+
+Benton's LNL presentation separates a linear and a non-linear world connected by an adjunction $F\dashv G$, with $!A = F(G\,A)$; this is the template for languages mixing linear and unrestricted types (Linear Haskell, Rust's \texttt{Copy}, Granule).
+
+\section{Quantitative type theory}
+
+Combining linearity with dependent types is hard: a type may mention a variable that the term uses linearly, and type checking is not a ``use''. McBride (2016) proposed annotating each variable with a usage from a semiring and counting type-level occurrences as zero uses. Atkey's \emph{quantitative type theory} (QTT, 2018) formalized this: contexts $x_1\overset{\rho_1}{:}A_1,\ldots$ with $\rho_i$ from a semiring $R$ (e.g.\ $\{0,1,\omega\}$), and judgements $\Gamma\vdash t\overset{\sigma}{:}A$ with $\sigma\in\{0,1\}$ indicating whether the term is being used at run time ($\sigma = 1$) or only in types ($\sigma = 0$). Context addition and scaling implement usage accounting:
+\[
+  \inferrule{\Gamma_1\vdash f\overset{\sigma}{:}(x\overset{\rho}{:}A)\to B \\ \Gamma_2\vdash a\overset{\sigma\rho}{:}A}{\Gamma_1+\rho\Gamma_2\vdash f\,a\overset{\sigma}{:}B[a/x]}
+\]
+Zero-usage variables are \emph{erased} at run time: type arguments, proofs, and indices can be marked $0$, guaranteeing erasure. Idris 2 (Brady, 2021) is implemented in QTT with semiring $\{0,1,\omega\}$, supporting linear resources, erased arguments and precise control over what survives compilation. Later work (Choudhury, Eades, Eisenberg and Weirich's GraD, 2021; Moon, Eades and Orchard's Graded Modal Dependent Type Theory, 2021) refined QTT's treatment of usage in types.
+
+\section{Graded modal types and coeffects}
+
+\emph{Graded} types index a modality by elements of an algebraic structure. \emph{Coeffects} (Petricek, Orchard and Mycroft, 2014; Brunel, Gaboardi, Mazza and Zdancewic, 2014) track how a computation uses its context: how many times each variable is used, at what security level, with what precision, how far in the future (dataflow), with what privacy budget. A graded comonad $\Box_r A$ (``an $A$ usable according to $r$'') with $r$ in a semiring generalizes $!A$:
+\begin{itemize}
+  \item usage semirings: exact counts $\Nat$, intervals $[m,n]$, $\{0,1,\omega\}$;
+  \item security lattices: $\Box_{\mathit{Secret}}A$ may only influence secret outputs;
+  \item sensitivity: Reed and Pierce's Fuzz (2010) types functions with metric sensitivity, so that $!_kA\lolli B$ is $k$-Lipschitz, and differential privacy follows by adding calibrated noise; DFuzz and Duet extended this;
+  \item resource bounds and cost.
+\end{itemize}
+Granule (Orchard, Liepelt and Eades, 2019) implements graded modal types with multiple semirings, indexed types and SMT-based checking of grade constraints. \emph{Graded monads} (Katsumata, 2014) dually index effects, giving a uniform account of effect systems.
+
+\section{Linear types in practice}
+
+\begin{itemize}
+  \item \emph{Linear Haskell} (GHC 9.0): multiplicity-polymorphic arrows \texttt{a \%m -> b} with $m\in\{1,\omega\}$; used for safe mutable arrays, resource-safe APIs and zero-copy serialization. Inference with multiplicities and integration with laziness are ongoing.
+  \item \emph{Idris 2}: QTT-based linear and erased arguments.
+  \item \emph{Rust}: affine ownership plus borrowing (\cref{ch:ownership3}).
+  \item \emph{OCaml modes} (Jane Street, 2023--): \emph{locality} (stack allocation of values that don't escape), \emph{uniqueness} and \emph{linearity} modes, and \emph{portability}/\emph{contention} for data-race freedom in OCaml 5's multicore runtime, designed as ``modes'' on variables rather than types to retain backward compatibility (Lorenzen, White, Dolan, Eisenberg and Lindley, 2024).
+  \item \emph{Austral}, \emph{Vale}, \emph{Hylo}, \emph{Mojo}: new languages exploring linear and ownership designs.
+\end{itemize}
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Linear logic has multiplicative, additive and exponential connectives; focusing and proof nets organize its proof theory; light variants capture polytime.
+    \item Models: symmetric monoidal closed categories with a $!$ comonad; LNL adjunctions mix linear and non-linear worlds.
+    \item QTT combines dependent types with semiring-annotated usage, counting type-level uses as zero and enabling erasure.
+    \item Graded comonads and monads generalize linearity to coeffects and effects: security, sensitivity, privacy, cost.
+    \item Practice: Linear Haskell, Idris 2, Rust, OCaml modes, Granule.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Prove $A\otimes(B\oplus C)\lolli(A\otimes B)\oplus(A\otimes C)$ in linear logic, and show $!(A\&B)\lolli\,!A\otimes\,!B$.
+  \item Explain why $A\lolli A\otimes A$ is not provable.
+  \item In QTT with $\{0,1,\omega\}$, type the identity function with an erased type argument: $\mathit{id}:(A\overset{0}{:}\Type)\to(x\overset{1}{:}A)\to A$.
+  \item Give a Fuzz type for the function $\lam{x}{x+x}$ on reals and explain its sensitivity.
+  \item Explain why OCaml's locality mode allows stack allocation of closures that do not escape.
+\end{exercises}

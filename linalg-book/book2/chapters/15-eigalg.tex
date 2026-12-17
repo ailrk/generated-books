@@ -1,0 +1,93 @@
+\chapter{Computing Eigenvalues}
+\label{ch:eigalg2}
+
+\epigraph{The QR algorithm is one of the jewels of numerical analysis.}{Beresford Parlett}
+
+Since eigenvalues are roots of a polynomial of degree $n$, and Abel and Galois showed polynomials of degree five or more have no general formula in radicals, every eigenvalue algorithm for $n\geq5$ must be iterative. This chapter builds up to the QR algorithm, the method that computes all eigenvalues of a dense matrix in $\Oh(n^3)$ operations, starting from the simplest possible idea.
+
+\section{The power method}
+
+Pick $\vect{x}_0$ and iterate $\vect{x}_{k+1} = \mat{A}\vect{x}_k/\norm{\mat{A}\vect{x}_k}$. If $\mat{A}$ is diagonalizable with $|\lambda_1|>|\lambda_2|\geq\cdots$ and $\vect{x}_0$ has a nonzero component along $\vect{v}_1$, then
+\[
+  \mat{A}^k\vect{x}_0 = c_1\lambda_1^k\Big(\vect{v}_1+\sum_{i\geq2}\frac{c_i}{c_1}\Big(\frac{\lambda_i}{\lambda_1}\Big)^k\vect{v}_i\Big),
+\]
+so $\vect{x}_k$ converges to $\pm\vect{v}_1$ with error $\Oh(|\lambda_2/\lambda_1|^k)$. The Rayleigh quotient $\vect{x}_k\T\mat{A}\vect{x}_k$ estimates $\lambda_1$; for symmetric $\mat{A}$ its error is the square of the vector error, $\Oh(|\lambda_2/\lambda_1|^{2k})$.
+
+The power method needs only matrix--vector products, so it works for huge sparse matrices (PageRank). But it finds only the dominant eigenvalue and converges slowly when $|\lambda_2|\approx|\lambda_1|$.
+
+\section{Inverse iteration and shifts}
+
+The eigenvalues of $(\mat{A}-\sigma\mat{I})\inv$ are $1/(\lambda_i-\sigma)$. The largest corresponds to the $\lambda_i$ nearest $\sigma$. So the power method applied to $(\mat{A}-\sigma\mat{I})\inv$, called \term{inverse iteration}, converges to the eigenvector nearest the \term{shift} $\sigma$, at rate $|\lambda_{\text{nearest}}-\sigma|/|\lambda_{\text{next}}-\sigma|$. Each step solves a linear system with one LU factorization reused.
+
+If we update the shift each step to the current Rayleigh quotient, we get \term{Rayleigh quotient iteration}. For symmetric matrices it converges \emph{cubically}: the number of correct digits roughly triples each step. Two or three steps from a decent starting guess give full precision. The catch is that it converges to \emph{some} eigenvector, not necessarily the one you wanted.
+
+\section{Simultaneous iteration}
+
+To find several eigenvectors, apply the power method to $p$ vectors at once and keep them orthonormal: $\mat{Z}_{k+1} = \mat{A}\mat{Q}_k$, then $\mat{Z}_{k+1} = \mat{Q}_{k+1}\mat{R}_{k+1}$ (QR factorization). The span of the first $j$ columns of $\mat{Q}_k$ converges to the dominant $j$-dimensional invariant subspace, for each $j$, at rate $|\lambda_{j+1}/\lambda_j|$. Taking $p = n$ and $\mat{Q}_0 = \mat{I}$, the matrix $\mat{Q}_k\T\mat{A}\mat{Q}_k$ converges to the Schur form.
+
+\section{The QR algorithm}
+
+Here is an iteration that looks like magic:
+\begin{center}
+\begin{minipage}{0.6\textwidth}
+$\mat{A}_0 = \mat{A}$; for $k = 0, 1, 2, \ldots$:\\
+\quad factor $\mat{A}_k = \mat{Q}_k\mat{R}_k$;\\
+\quad set $\mat{A}_{k+1} = \mat{R}_k\mat{Q}_k$.
+\end{minipage}
+\end{center}
+Each $\mat{A}_{k+1} = \mat{Q}_k\T\mat{A}_k\mat{Q}_k$ is orthogonally similar to $\mat{A}$, so has the same eigenvalues. Under mild conditions $\mat{A}_k$ converges to upper triangular (Schur) form, with the eigenvalues appearing on the diagonal.
+
+\begin{theorem}
+The unshifted QR algorithm is equivalent to simultaneous iteration with $\mat{Q}_0 = \mat{I}$: if $\underline{\mat{Q}}_k = \mat{Q}_0\mat{Q}_1\cdots\mat{Q}_{k-1}$ and $\underline{\mat{R}}_k = \mat{R}_{k-1}\cdots\mat{R}_0$, then $\mat{A}^k = \underline{\mat{Q}}_k\underline{\mat{R}}_k$ and $\mat{A}_k = \underline{\mat{Q}}_k\T\mat{A}\underline{\mat{Q}}_k$.
+\end{theorem}
+It is also, simultaneously, inverse iteration on the last column (since $\mat{A}^{-k} = \underline{\mat{R}}_k^{-1}\underline{\mat{Q}}_k\T$, so $(\mat{A}\T)^{-k}$ has QR factors involving $\underline{\mat{Q}}_k$). That observation is the key to making it fast.
+
+The practical algorithm has three ingredients.
+
+\paragraph{1. Hessenberg reduction.} A QR step on a dense matrix costs $\Oh(n^3)$, too much to repeat. First reduce $\mat{A}$ by Householder similarity transformations to \term{upper Hessenberg} form (zero below the first subdiagonal), costing $\tfrac{10}{3}n^3$ once. Hessenberg form is preserved by QR steps, and each step then costs $\Oh(n^2)$ (using Givens rotations). For symmetric $\mat{A}$, Hessenberg means tridiagonal, and steps cost $\Oh(n)$.
+
+\paragraph{2. Shifts.} Because QR is inverse iteration on the last row, shifting accelerates convergence there: factor $\mat{A}_k-\sigma_k\mat{I} = \mat{Q}_k\mat{R}_k$, set $\mat{A}_{k+1} = \mat{R}_k\mat{Q}_k+\sigma_k\mat{I}$. With the Rayleigh quotient shift $\sigma_k = (\mat{A}_k)_{nn}$, the last subdiagonal entry converges to zero quadratically (cubically for symmetric matrices). The \term{Wilkinson shift}, the eigenvalue of the trailing $2\times2$ block closer to $(\mat{A}_k)_{nn}$, guarantees convergence in the symmetric case.
+
+\paragraph{3. Deflation.} When a subdiagonal entry becomes negligible, the matrix splits into two smaller problems. Typically each eigenvalue takes two or three iterations, so the total cost after Hessenberg reduction is $\Oh(n^3)$ for nonsymmetric and $\Oh(n^2)$ for symmetric tridiagonal matrices (plus the cost of accumulating eigenvectors).
+
+For real nonsymmetric matrices with complex eigenvalues, \emph{Francis's double-shift} uses a pair of complex conjugate shifts implicitly, in real arithmetic, via the \emph{implicit Q theorem}: a Hessenberg reduction is determined by its first column, so one can ``chase a bulge'' down the matrix instead of forming the shifted QR factorization explicitly.
+
+\begin{history}[Francis and Kublanovskaya]
+John Francis, a young programmer at the National Research Development Corporation in London, developed the QR algorithm with double shifts in 1959--61, building on Heinz Rutishauser's LR algorithm (1955). Vera Kublanovskaya in Leningrad found the QR iteration independently in 1961. Francis then left numerical analysis and did not learn of his algorithm's importance until he was tracked down by Gene Golub and Frank Uhlig in 2007, nearly half a century later. The QR algorithm was named among the ten most important algorithms of the 20th century by \emph{Computing in Science and Engineering} (2000).
+\end{history}
+
+\section{Symmetric eigenproblems: more options}
+
+For symmetric tridiagonal matrices, several methods compete with QR:
+\begin{itemize}
+  \item \emph{Divide and conquer} (Cuppen 1981; stabilized by Gu and Eisenstat 1995): split the tridiagonal matrix into two halves via a rank-one modification, solve recursively, and combine by solving a ``secular equation''. Fastest in practice for all eigenvectors.
+  \item \emph{Bisection and inverse iteration}: count eigenvalues below $\sigma$ via Sylvester's inertia (signs of the $\mat{L}\mat{D}\mat{L}\T$ pivots of $\mat{T}-\sigma\mat{I}$), bisect, then find vectors by inverse iteration. Good for a few eigenvalues in an interval.
+  \item \emph{MRRR} (Multiple Relatively Robust Representations; Dhillon and Parlett, 2004): computes $k$ eigenvectors in $\Oh(nk)$ time with guaranteed orthogonality, the theoretically optimal cost.
+\end{itemize}
+
+\section{The SVD algorithm}
+
+The SVD is computed by an analogous route: reduce $\mat{A}$ to \emph{bidiagonal} form by Householder transformations applied on the left and right alternately (Golub and Kahan, 1965), then apply an implicit QR-like iteration to the bidiagonal matrix (Golub and Reinsch, 1970), or a divide-and-conquer method, or the dqds algorithm (Fernando and Parlett), which computes singular values of bidiagonal matrices to high \emph{relative} accuracy. Never compute the SVD via the eigenvalues of $\mat{A}\T\mat{A}$: small singular values would be lost to rounding.
+
+\section{Sensitivity and what can be computed}
+
+For symmetric matrices, the computed eigenvalues are exact for a matrix within $\Oh(u\norm{\mat{A}})$, so each has absolute error $\Oh(u\norm{\mat{A}})$ by Weyl. Small eigenvalues may therefore have poor \emph{relative} accuracy; special algorithms (Jacobi's method, dqds) do better for certain classes. For nonsymmetric matrices the QR algorithm is backward stable, but eigenvalues may be ill-conditioned, as the Jordan block example showed, and no algorithm can fix that. A provably fast and stable algorithm for diagonalizing every matrix (in a suitable approximate sense) was found only in 2020 by Banks, Garza-Vargas, Kulkarni and Srivastava, using random perturbations and the matrix sign function (Book~III).
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Power method: dominant eigenvector at rate $|\lambda_2/\lambda_1|$; inverse iteration targets the eigenvalue nearest a shift; Rayleigh quotient iteration converges cubically for symmetric matrices.
+    \item The QR algorithm is simultaneous iteration in disguise; with Hessenberg reduction, shifts and deflation it costs $\Oh(n^3)$ for all eigenvalues.
+    \item Symmetric tridiagonal problems have fast specialized methods (divide and conquer, MRRR).
+    \item The SVD is computed via bidiagonalization, never via $\mat{A}\T\mat{A}$.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Run 10 steps of the power method on $\begin{pmatrix}2&1\\1&3\end{pmatrix}$ by hand or computer. Compare the convergence rate with $|\lambda_2/\lambda_1|$.
+  \item Show that a QR step preserves upper Hessenberg form.
+  \item Show that one unshifted QR step on $\begin{pmatrix}a&b\\ \eps&d\end{pmatrix}$ multiplies the subdiagonal entry by roughly $d/a$ when $\eps$ is small.
+  \item Prove that if $\sigma$ is an exact eigenvalue, one shifted QR step on an unreduced Hessenberg matrix produces a zero in position $(n,n-1)$.
+  \item Explain why Rayleigh quotient iteration's error satisfies $e_{k+1} = \Oh(e_k^3)$ for symmetric matrices.
+  \item (Computer) Implement the unshifted QR algorithm and apply it to a random symmetric $6\times6$ matrix. Then add Wilkinson shifts and deflation. Compare iteration counts.
+  \item Compute the singular values of $\begin{pmatrix}1&1\\0&10^{-9}\end{pmatrix}$ via the eigenvalues of $\mat{A}\T\mat{A}$ in double precision, and via an SVD routine. Explain the difference.
+\end{exercises}

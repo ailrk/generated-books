@@ -1,0 +1,44 @@
+\chapter{Classical Theory Meets Deep Learning}
+\label{ch:classicaldeep3}
+
+\epigraph{Deep learning is not magic; it is statistics at scale with new inductive biases.}{A common view}
+
+This chapter examines how classical concepts illuminate deep learning and where they fall short: approximation, optimization, generalization, kernel and mean-field limits, feature learning, scaling laws, and in-context learning.
+
+\section{Approximation}
+
+Universal approximation (Cybenko 1989; Hornik 1991; Leshno et al.\ 1993 for non-polynomial activations) shows expressiveness but not efficiency. Barron (1993) gave dimension-free rates for functions with bounded Fourier moment. Depth separation results (Telgarsky 2016; Eldan and Shamir 2016) show deep networks represent some functions exponentially more compactly. Approximation rates for Sobolev and compositional function classes (Yarotsky 2017; Schmidt-Hieber 2020) give statistical rates depending on intrinsic structure.
+
+\section{Optimization}
+
+Neural network losses are non-convex, yet gradient methods reliably find low training loss. Explanations: overparameterization makes landscapes benign (for wide networks, gradient descent converges to global minima: Du et al.\ 2019; Allen-Zhu, Li, Song 2019, in the NTK regime); PL-type conditions hold approximately; and saddle points are escaped. Real training uses large learning rates in the edge-of-stability regime (Cohen et al., 2021), outside classical step-size theory.
+
+\section{Kernel and mean-field limits}
+
+In the \emph{NTK (lazy) regime}, wide networks behave like kernel regression with a fixed kernel; generalization follows RKHS theory. In the \emph{mean-field regime} (Mei, Montanari, Nguyen 2018; Chizat and Bach 2018; Rotskoff and Vanden-Eijnden; Sirignano and Spiliopoulos), two-layer networks evolve as Wasserstein gradient flows over neuron distributions, and learn features. The \emph{maximal update parameterization} ($\mu$P, Yang and Hu, 2021) identifies scalings where feature learning persists at infinite width and enables hyperparameter transfer across model sizes.
+
+\section{Feature learning}
+
+Kernels cannot learn features; networks can, and this provably helps: learning single- and multi-index models $f(x) = g(Ux)$ with SGD requires sample complexity governed by the \emph{information exponent} or \emph{leap complexity} of $g$ (Ben Arous, Gheissari, Jagannath 2021; Abbe, Boix-Adserà, Misiakiewicz 2022--23; Damian, Lee, Soltanolkotabi 2022), while kernel methods need $d^k$ samples for degree-$k$ components. Learning sparse parities with SGD exhibits computational barriers matching SQ lower bounds (Barak et al., 2022). Grokking and emergent capabilities have partial explanations in terms of feature learning dynamics.
+
+\section{Generalization}
+
+Classical uniform convergence bounds are vacuous for large networks. Better explanations combine implicit bias (toward minimum norm, max margin, low rank, flat minima), benign overfitting in high dimensions, PAC-Bayes and compression bounds (non-vacuous for some large models), and algorithm-dependent stability. A fully satisfying theory remains open.
+
+\section{Scaling laws}
+
+Test loss falls as a power law in parameters, data and compute (Kaplan et al., 2020; Hoffmann et al., 2022, ``Chinchilla'' compute-optimal training with roughly 20 tokens per parameter). Theory relates exponents to the spectral decay of the data covariance or kernel (random feature models: Bahri et al., 2021; Maloney, Roberts, Sully, 2022; Paquette et al., 2024 for SGD dynamics), connecting scaling laws to classical nonparametric rates with source and capacity conditions.
+
+\section{In-context learning}
+
+Transformers trained on many tasks can learn new tasks from examples in their prompt. Analyses show transformers can implement ridge regression, gradient descent, and Bayesian posterior prediction in context (Garg et al., 2022; von Oswald et al., 2023; Akyürek et al., 2023; Bai et al., 2023), linking in-context learning to classical estimators and meta-learning; prior-fitted networks (TabPFN) exploit this to perform approximate Bayesian inference on tabular data.
+
+\begin{keyidea}
+Classical ML supplies the language (approximation, estimation, optimization, kernels, Bayesian inference) in which deep learning is understood, and deep learning returns new phenomena (feature learning, benign overfitting, scaling laws, in-context learning) that are expanding classical theory.
+\end{keyidea}
+
+\begin{exercises}
+  \item Explain the difference between the NTK and mean-field scalings for a two-layer network, and which permits feature learning.
+  \item Show that one step of gradient descent on in-context linear regression can be implemented by a linear self-attention layer (sketch, following von Oswald et al.).
+  \item Fit power laws to the test error of kernel ridge regression versus $n$ on synthetic data with polynomial spectral decay and compare with the theoretical exponent.
+\end{exercises}

@@ -1,0 +1,102 @@
+\chapter{Orthogonality and Least Squares}
+\label{ch:orthogonality}
+
+\epigraph{The method of least squares is the automobile of modern statistical analysis.}{Stephen Stigler}
+
+Perpendicular directions are the easiest to work with. If your coordinate axes are perpendicular, moving along one does not change the others, coordinates can be found with a dot product, and lengths obey Pythagoras. This chapter shows how to build perpendicular bases, how to project onto subspaces, and how this leads to the most widely used data-fitting method in the world: least squares.
+
+\section{Orthonormal bases}
+
+A set of vectors is \term{orthonormal} if each has length 1 and every pair is perpendicular: $\vect{q}_i\cdot\vect{q}_j = 0$ for $i\neq j$ and $\vect{q}_i\cdot\vect{q}_i = 1$. The standard basis is orthonormal, and so is any rotated copy of it.
+
+The great convenience of an orthonormal basis is that coordinates are easy. If $\vect{x} = c_1\vect{q}_1 + \cdots + c_n\vect{q}_n$, take the dot product with $\vect{q}_j$: every term but one vanishes, leaving
+\[
+  c_j = \vect{q}_j \cdot \vect{x}.
+\]
+No system of equations to solve; just $n$ dot products. With a non-orthogonal basis, finding coordinates requires elimination.
+
+A square matrix $\mat{Q}$ whose columns are orthonormal is called an \term{orthogonal matrix}. It satisfies $\mat{Q}\T\mat{Q} = \mat{I}$, so its inverse is just its transpose. Orthogonal matrices are rotations and reflections: they preserve lengths and angles. They are the numerically safest matrices there are, since they never magnify errors, and good algorithms use them wherever possible.
+
+\section{Gram--Schmidt: making things perpendicular}
+
+Given any basis, you can straighten it into an orthonormal one. Take the first vector and scale it to length 1. Take the second, subtract its projection onto the first (leaving the part perpendicular to it), and scale to length 1. Take the third, subtract its projections onto the first two, and normalise. Continue. This is the \term{Gram--Schmidt process} (Jørgen Gram 1883, Erhard Schmidt 1907; Laplace had it earlier).
+
+In matrix form, it factors any matrix $\mat{A}$ with independent columns as
+\[
+  \mat{A} = \mat{Q}\mat{R},
+\]
+where $\mat{Q}$ has orthonormal columns and $\mat{R}$ is upper triangular. The \term{QR factorization} is to orthogonality what LU is to elimination. (In practice computers compute it with \emph{Householder reflections} rather than Gram--Schmidt, which can lose orthogonality to rounding errors.)
+
+\section{Projection onto a subspace}
+
+In \cref{ch:vectors} we projected a vector onto a line. The same idea works for any subspace: the projection of $\vect{b}$ onto a subspace is the point of the subspace closest to $\vect{b}$, and the error $\vect{b} - \text{projection}$ is perpendicular to the whole subspace. With an orthonormal basis $\vect{q}_1, \ldots, \vect{q}_k$ for the subspace, the projection is simply
+\[
+  \proj\vect{b} = (\vect{q}_1\cdot\vect{b})\,\vect{q}_1 + \cdots + (\vect{q}_k\cdot\vect{b})\,\vect{q}_k .
+\]
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[scale=1]
+  \fill[accent2!10] (-1,-0.6) -- (4,-0.6) -- (5.2,1.4) -- (0.2,1.4) -- cycle;
+  \node[accent2, font=\small] at (4.3,1.1) {column space};
+  \draw[vec, accent] (0.5,0) -- (2.8,2.8) node[above] {$\vect{b}$};
+  \draw[vec, ink] (0.5,0) -- (2.8,0.7) node[right] {$\mat{A}\hat{\vect{x}}$};
+  \draw[dashed, ink!70] (2.8,2.8) -- (2.8,0.7) node[midway, right, font=\small] {error $\vect{e}$};
+\end{tikzpicture}
+\caption{Least squares: when $\vect{b}$ is not in the column space, the best we can do is the closest point $\mat{A}\hat{\vect{x}}$ in it. The error is perpendicular to the column space.}
+\label{fig:ls}
+\end{figure}
+
+\section{Least squares}
+
+Now the main application. You measure a quantity at several times and believe it follows a straight line, $y = c + mt$. With three measurements, $(t,y) = (0, 1), (1, 2), (2, 2)$, you get three equations in two unknowns:
+\[
+  c = 1, \qquad c + m = 2, \qquad c + 2m = 2 .
+\]
+No line passes through all three points, so the system $\mat{A}\vect{x} = \vect{b}$ has no solution: $\vect{b}$ is not in the column space of $\mat{A}$. Measurements always contain noise, and with more measurements than unknowns, exact solutions are the exception.
+
+The \term{least squares} answer is to choose $\vect{x}$ so that $\mat{A}\vect{x}$ is as close as possible to $\vect{b}$, minimising the sum of squared errors $\norm{\mat{A}\vect{x} - \vect{b}}^2$. Geometrically, $\mat{A}\hat{\vect{x}}$ is the projection of $\vect{b}$ onto the column space (\cref{fig:ls}). The error is then perpendicular to every column of $\mat{A}$, which means $\mat{A}\T(\vect{b} - \mat{A}\hat{\vect{x}}) = \vect{0}$, or
+\[
+  \mat{A}\T\mat{A}\,\hat{\vect{x}} = \mat{A}\T\vect{b}.
+\]
+These are the \term{normal equations} (``normal'' meaning perpendicular). For our three points they give $c = 7/6$, $m = 1/2$: the best line is $y = 7/6 + t/2$.
+
+\begin{keyidea}
+  When $\mat{A}\vect{x} = \vect{b}$ has no solution, least squares finds the $\hat{\vect{x}}$ that makes $\mat{A}\hat{\vect{x}}$ the projection of $\vect{b}$ onto the column space. The error is perpendicular to the columns: $\mat{A}\T(\vect{b} - \mat{A}\hat{\vect{x}}) = \vect{0}$.
+\end{keyidea}
+
+\begin{history}[The asteroid that was lost and found]
+  On New Year's Day 1801, Giuseppe Piazzi discovered Ceres, the first asteroid, and tracked it for 41 days before it disappeared behind the Sun. Astronomers feared it was lost. The 24-year-old Gauss, using a handful of observations and methods that included least squares, predicted where it would reappear. In December 1801 it was found almost exactly where he said. Gauss published the method in 1809, four years after Legendre; the priority dispute lasted for decades.
+\end{history}
+
+\section{Why squares?}
+
+Why minimise the sum of \emph{squared} errors rather than, say, the sum of absolute errors? Three reasons.
+\begin{itemize}
+  \item \emph{Geometry.} Squared distance is Pythagoras; minimising it is projection, which has a clean linear-algebra solution. Absolute values lead to linear programming, which is harder.
+  \item \emph{Statistics.} If measurement errors are independent and normally distributed, least squares gives the most likely parameters. Gauss derived the normal distribution partly to justify his method.
+  \item \emph{Optimality.} The Gauss--Markov theorem says that, under mild assumptions, least squares gives the best unbiased linear estimate.
+\end{itemize}
+The drawback is sensitivity to outliers: one wildly wrong measurement, squared, can drag the fitted line far off. ``Robust'' regression methods exist for this reason.
+
+\begin{industry}[Least squares everywhere]
+  Linear regression in statistics and economics is least squares. GPS receivers compute position by least squares from four or more satellite distances. Camera calibration, the fitting of 3D models to photographs, the adjustment of land surveys, the estimation of a spacecraft's orbit, the training of the final layer of many machine-learning models, all use least squares or its close relatives. It is plausibly the single most used piece of applied mathematics.
+\end{industry}
+
+\section{Fourier: orthogonality for functions}
+
+Orthogonality is not just for arrows. Define the ``dot product'' of two functions on $[0, 2\pi]$ as $\int_0^{2\pi} f(x)g(x)\,\dd x$. Then the functions $1, \cos x, \sin x, \cos 2x, \sin 2x, \ldots$ are mutually perpendicular. Expanding a function in this orthogonal basis is the \term{Fourier series}, and its coefficients are found by ``dot products'' (integrals), exactly as for orthonormal vectors. Least squares in this setting means: the best approximation of a signal by a few frequencies is obtained by keeping its first few Fourier coefficients. This idea underlies MP3 audio, JPEG images (which use a cousin, the discrete cosine transform), and much of signal processing.
+
+\begin{pitfall}[The normal equations can be inaccurate]
+  Solving least squares by forming $\mat{A}\T\mat{A}$ and solving the normal equations is fine on paper but can lose half the available digits on a computer, because forming $\mat{A}\T\mat{A}$ squares the condition number. Good software uses the QR factorization instead: with $\mat{A} = \mat{Q}\mat{R}$, the solution is found from $\mat{R}\hat{\vect{x}} = \mat{Q}\T\vect{b}$.
+\end{pitfall}
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Orthonormal bases make coordinates easy (dot products) and are numerically safe.
+    \item Gram--Schmidt turns any basis into an orthonormal one; in matrix form, $\mat{A} = \mat{Q}\mat{R}$.
+    \item Projection onto a subspace finds the closest point; the error is perpendicular to the subspace.
+    \item Least squares solves overdetermined systems by projecting $\vect{b}$ onto the column space; it is the basis of regression and data fitting.
+    \item Fourier series are orthogonal expansions of functions.
+  \end{itemize}
+\end{summarybox}

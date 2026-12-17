@@ -1,0 +1,72 @@
+\chapter{Probability and Estimation}
+\label{ch:probability2}
+
+\epigraph{Probability is the very guide of life.}{Joseph Butler, 1736}
+
+This chapter reviews the probability and statistics that machine learning uses: distributions, expectation and variance, the multivariate Gaussian, concentration inequalities, maximum likelihood, and Bayesian estimation.
+
+\section{Random variables and distributions}
+
+Discrete: Bernoulli$(p)$, binomial, categorical, Poisson$(\lambda)$. Continuous: uniform, exponential, Gaussian $\N(\mu,\sigma^2)$ with density $\frac{1}{\sqrt{2\pi}\sigma}e^{-(x-\mu)^2/2\sigma^2}$, Beta, Gamma. Expectation $\E[X]$, variance $\Var(X) = \E[X^2]-\E[X]^2$, covariance $\Cov(X,Y) = \E[XY]-\E X\E Y$. Linearity of expectation; $\Var(aX+b) = a^2\Var X$; for independent $X,Y$, $\Var(X+Y) = \Var X+\Var Y$. Conditional expectation and the laws of total expectation $\E[X] = \E[\E[X\mid Y]]$ and total variance $\Var X = \E[\Var(X\mid Y)]+\Var(\E[X\mid Y])$.
+
+\section{The multivariate Gaussian}
+
+$x\sim\N(\mu,\Sigma)$ on $\R^d$ has density $(2\pi)^{-d/2}|\Sigma|^{-1/2}\exp(-\frac12(x-\mu)^\top\Sigma^{-1}(x-\mu))$. Linear maps preserve Gaussianity: $Ax+b\sim\N(A\mu+b,A\Sigma A^\top)$. Marginals and conditionals are Gaussian: partitioning $x = (x_a,x_b)$,
+\[
+  x_a\mid x_b\sim\N\left(\mu_a+\Sigma_{ab}\Sigma_{bb}^{-1}(x_b-\mu_b),\ \Sigma_{aa}-\Sigma_{ab}\Sigma_{bb}^{-1}\Sigma_{ba}\right).
+\]
+This formula underlies linear regression, Kalman filtering, and Gaussian processes.
+
+\section{Limit theorems and concentration}
+
+Law of large numbers: sample means converge to expectations. Central limit theorem: $\sqrt n(\bar X_n-\mu)\to\N(0,\sigma^2)$. Non-asymptotic bounds:
+\begin{itemize}
+  \item Markov: $\Prob(X\geq t)\leq\E X/t$ for $X\geq0$.
+  \item Chebyshev: $\Prob(|X-\mu|\geq t)\leq\sigma^2/t^2$.
+  \item Hoeffding: for independent $X_i\in[a_i,b_i]$, $\Prob(|\bar X-\E\bar X|\geq t)\leq2\exp\left(-\frac{2n^2t^2}{\sum(b_i-a_i)^2}\right)$.
+  \item Bernstein: sharper when variances are small.
+\end{itemize}
+Concentration inequalities are the basic tool of learning theory.
+
+\section{Maximum likelihood}
+
+Given a parametric model $p(x\mid\theta)$ and i.i.d.\ data, the \emph{maximum likelihood estimator} (MLE) maximizes $\sum_i\log p(x_i\mid\theta)$.
+
+\begin{example}
+Bernoulli: $\hat p = \bar x$. Gaussian: $\hat\mu = \bar x$, $\hat\sigma^2 = \frac1n\sum(x_i-\bar x)^2$ (biased; $\frac{1}{n-1}$ gives the unbiased version). Multivariate Gaussian: sample mean and sample covariance.
+\end{example}
+
+Under regularity conditions the MLE is consistent, asymptotically normal with covariance given by the inverse Fisher information $I(\theta)^{-1}/n$, and asymptotically efficient (Cramér--Rao). Maximizing likelihood is equivalent to minimizing the KL divergence $\mathrm{KL}(\hat p_{\text{data}}\|p_\theta)$, linking MLE to cross-entropy loss.
+
+\section{Bias, variance and MSE}
+
+For an estimator $\hat\theta$, $\E(\hat\theta-\theta)^2 = \mathrm{bias}^2+\Var(\hat\theta)$. Biased estimators can have lower MSE: Stein (1956) showed the sample mean is inadmissible for estimating a Gaussian mean in $d\geq3$ dimensions; the James--Stein estimator shrinks toward the origin and dominates it. Shrinkage is a recurring theme (ridge, lasso, empirical Bayes).
+
+\section{Bayesian estimation}
+
+Treat $\theta$ as random with prior $p(\theta)$; the posterior is $p(\theta\mid D)\propto p(D\mid\theta)p(\theta)$. Summaries: posterior mean (minimizes squared loss), MAP estimate (the mode), credible intervals. \emph{Conjugate priors} keep the posterior in the same family: Beta--Bernoulli ($\mathrm{Beta}(a,b)$ prior and $k$ successes in $n$ trials give $\mathrm{Beta}(a+k,b+n-k)$), Gaussian--Gaussian, Gamma--Poisson, Dirichlet--categorical. MAP with a Gaussian prior is ridge regression; with a Laplace prior, lasso.
+
+\section{Information theory}
+
+Entropy $H(p) = -\sum p\log p$; cross-entropy $H(p,q) = -\sum p\log q$; KL divergence $\mathrm{KL}(p\|q) = \sum p\log(p/q)\geq0$ (Gibbs' inequality, from Jensen); mutual information $I(X;Y) = \mathrm{KL}(p_{XY}\|p_Xp_Y)$. Used in decision trees (information gain), feature selection, and variational inference.
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Standard distributions, expectation, variance, conditioning.
+    \item Multivariate Gaussian: closed under linear maps, marginals and conditionals.
+    \item LLN, CLT and concentration inequalities (Hoeffding, Bernstein).
+    \item MLE: consistent, efficient, equivalent to minimizing KL / cross-entropy.
+    \item Bias--variance for estimators; shrinkage can help (James--Stein).
+    \item Bayesian posteriors, conjugate priors; MAP equals regularized MLE.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Derive the MLE for the parameters of a Poisson distribution and of an exponential distribution.
+  \item Derive the conditional distribution of a bivariate Gaussian.
+  \item Use Hoeffding to find $n$ such that a sample proportion is within 0.02 of the truth with probability 0.99.
+  \item Show the MLE of $\sigma^2$ for a Gaussian has bias $-\sigma^2/n$.
+  \item With a $\mathrm{Beta}(2,2)$ prior and 7 heads in 10 tosses, compute the posterior mean and MAP estimate.
+  \item Show that $\mathrm{KL}(p\|q)\geq0$ with equality iff $p = q$.
+  \item Show that maximizing the Gaussian likelihood in $\mu$ with known $\sigma$ is equivalent to least squares.
+\end{exercises}

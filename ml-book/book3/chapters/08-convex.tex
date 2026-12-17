@@ -1,0 +1,64 @@
+\chapter{Convex Optimization for Learning}
+\label{ch:convex3}
+
+\epigraph{The great watershed in optimization isn't between linearity and nonlinearity, but convexity and nonconvexity.}{R.\ Tyrrell Rockafellar}
+
+This chapter develops the convex optimization theory underlying classical ML: duality, first-order methods and their complexity, proximal and splitting methods, and interior-point methods.
+
+\section{Convex analysis}
+
+Convex sets and functions, subgradients ($g\in\partial f(x)$ iff $f(y)\geq f(x)+g^\top(y-x)$), the Fenchel conjugate $f^*(y) = \sup_x(y^\top x-f(x))$ with $f^{**} = f$ for closed convex $f$, and Fenchel--Young $f(x)+f^*(y)\geq x^\top y$. Examples: the conjugate of $\frac12\|x\|^2$ is itself; of $\|x\|_1$ is the indicator of the $\ell^\infty$ ball; of the log-sum-exp is the negative entropy on the simplex. Strong convexity of $f$ is dual to smoothness of $f^*$.
+
+\section{Duality}
+
+For $\min_xf(x)+g(Ax)$, the Fenchel dual is $\max_y-f^*(-A^\top y)-g^*(y)$. Strong duality holds under constraint qualifications. Duality explains SVMs (the dual is a QP in $\alpha$ with box constraints), the lasso (dual is projection onto a polytope; screening rules discard features safely, El Ghaoui et al., 2012), and boosting (AdaBoost is coordinate descent on the exponential loss, whose dual is entropy maximization subject to correlation constraints).
+
+\section{First-order methods and complexity}
+
+Oracle complexity for minimizing convex $f$ to accuracy $\epsilon$ with gradient queries:
+\begin{center}
+\begin{tabular}{lll}
+\toprule
+class & gradient descent & optimal (accelerated) \\ \midrule
+$L$-smooth & $O(L/\epsilon)$ & $O(\sqrt{L/\epsilon})$ \\
+$L$-smooth, $\mu$-strongly convex & $O(\kappa\log\frac1\epsilon)$ & $O(\sqrt\kappa\log\frac1\epsilon)$ \\
+$G$-Lipschitz (subgradient) & $O(G^2/\epsilon^2)$ & $O(G^2/\epsilon^2)$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+Lower bounds (Nemirovski and Yudin, 1983; Nesterov, 2004) show accelerated rates are optimal for dimension-independent first-order methods. Acceleration has many interpretations: estimate sequences, linear coupling of gradient and mirror descent (Allen-Zhu and Orecchia, 2017), discretizations of a second-order ODE (Su, Boyd, Candès, 2014).
+
+\paragraph{Mirror descent} replaces Euclidean geometry with a Bregman divergence, giving $O(\sqrt{\log d/T})$ rates on the simplex with entropy, versus $O(\sqrt{d/T})$ for Euclidean projected gradient.
+
+\paragraph{Frank--Wolfe} (conditional gradient) uses linear minimization over the constraint set instead of projection, producing sparse iterates; useful for nuclear-norm and polytope constraints.
+
+\section{Proximal and splitting methods}
+
+The proximal operator $\mathrm{prox}_{\eta g}(v) = \argmin_x g(x)+\frac{1}{2\eta}\|x-v\|^2$ generalizes projection. Proximal gradient (ISTA) and its acceleration (FISTA) solve smooth + non-smooth problems at smooth rates. \emph{ADMM} (alternating direction method of multipliers; Boyd et al.'s 2011 survey) splits problems into pieces solved separately with coordinated dual updates, suiting distributed optimization and structured problems (graphical lasso, total variation). Primal--dual methods (Chambolle--Pock, 2011) handle saddle-point formulations.
+
+\section{Second-order and interior-point methods}
+
+Newton's method converges quadratically near the optimum; self-concordance (Nesterov and Nemirovski, 1994) gives affine-invariant global analysis. Interior-point methods solve LPs, QPs, SOCPs and SDPs in polynomially many Newton steps and power solvers such as MOSEK and CVXPY's backends; they are ideal for medium-scale problems requiring high accuracy. Recent theoretical breakthroughs solve linear programs in nearly matrix-multiplication time (Cohen, Lee, Song, 2019) and max-flow in almost linear time using interior-point methods on graphs (Chen, Kyng, Liu, Peng, Probst Gutenberg, Sachdeva, 2022).
+
+\section{Coordinate and distributed methods}
+
+Randomized coordinate descent achieves rates depending on coordinate-wise smoothness (Nesterov, 2012); with acceleration and parallelism it solves huge sparse problems. Distributed optimization: synchronous parallel SGD, asynchronous Hogwild! (Recht et al., 2011), communication-efficient methods (local SGD, federated averaging), and decentralized gossip algorithms.
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Subgradients, conjugates and Fenchel duality underlie SVM, lasso and boosting analyses.
+    \item First-order oracle complexity; Nesterov acceleration is optimal.
+    \item Mirror descent adapts geometry; Frank--Wolfe avoids projections.
+    \item Proximal methods, ADMM and primal--dual splitting handle non-smooth and structured problems.
+    \item Interior-point methods for high accuracy; recent breakthroughs in LP and max-flow.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Compute the conjugates of $\frac12\|x\|^2$, $\|x\|_1$, and $\log\sum_ie^{x_i}$.
+  \item Derive the Fenchel dual of the lasso.
+  \item Show that the proximal operator of $\lambda\|x\|_1$ is soft-thresholding and that of the indicator of a convex set is projection.
+  \item Prove the $O(G^2/\epsilon^2)$ rate for the subgradient method with step size $\eta = \epsilon/G^2$.
+  \item Show that mirror descent with the entropy regularizer on the simplex is the exponentiated gradient (Hedge) update.
+  \item Implement ADMM for the lasso and compare with coordinate descent.
+\end{exercises}

@@ -1,0 +1,79 @@
+\chapter{Gradual Typing}
+\label{ch:gradual2}
+
+\epigraph{Gradual typing provides the benefits of both static and dynamic typing in a single language by allowing the programmer to control which portions of their program are statically checked.}{Jeremy Siek}
+
+Gradual typing lets typed and untyped code coexist in one program. This chapter presents the gradually typed lambda calculus, consistency, cast insertion and blame, the gradual guarantee, and the semantic choices (guarded, transient, erasure) with their performance trade-offs.
+
+\section{The dynamic type and consistency}
+
+Siek and Taha (2006) add a type $\star$ (the unknown or dynamic type) to STLC. Instead of type equality, the rules use \term{consistency} $\sim$: two types are consistent if they agree wherever both are known.
+\begin{mathpar}
+  \inferrule{ }{\star\sim\tau} \and \inferrule{ }{\tau\sim\star} \and \inferrule{ }{B\sim B} \and
+  \inferrule{\sigma_1\sim\tau_1 \\ \sigma_2\sim\tau_2}{\sigma_1\to\sigma_2\sim\tau_1\to\tau_2}
+\end{mathpar}
+Consistency is reflexive and symmetric but \emph{not transitive}: $\Int\sim\star$ and $\star\sim\Bool$ but $\Int\not\sim\Bool$. (If it were transitive, everything would be consistent with everything.) The application rule becomes
+\[
+  \inferrule{\Gamma\vdash e_1:\star \\ \Gamma\vdash e_2:\tau}{\Gamma\vdash e_1\,e_2:\star}
+  \qquad
+  \inferrule{\Gamma\vdash e_1:\sigma_1\to\sigma_2 \\ \Gamma\vdash e_2:\tau \\ \tau\sim\sigma_1}{\Gamma\vdash e_1\,e_2:\sigma_2}
+\]
+A fully annotated program is checked as in STLC; a fully unannotated one (all $\star$) accepts everything, like a dynamic language.
+
+\section{Cast insertion and the cast calculus}
+
+The gradual language's meaning is given by translation into a \emph{cast calculus} with explicit run-time casts $\langle\tau\Leftarrow\sigma\rangle^{\ell}e$ (labelled with a blame label $\ell$). Wherever the type checker used consistency instead of equality, a cast is inserted: passing an $\Int$ where $\star$ is expected injects it, $\langle\star\Leftarrow\Int\rangle$; using a $\star$ as an $\Int$ projects it, $\langle\Int\Leftarrow\star\rangle$, which checks the run-time tag and fails if wrong.
+
+Function casts cannot be checked immediately: whether a function of type $\star$ behaves as $\Int\to\Int$ depends on what it does with future arguments. So casts on functions create \emph{wrappers} (Findler and Felleisen's higher-order contracts, 2002):
+\[
+  (\langle\tau_1\to\tau_2\Leftarrow\sigma_1\to\sigma_2\rangle^\ell v)\,w\ \step\ \langle\tau_2\Leftarrow\sigma_2\rangle^\ell(v\,(\langle\sigma_1\Leftarrow\tau_1\rangle^{\bar\ell}w))
+\]
+The argument cast goes in the opposite direction, with the blame label flipped ($\bar\ell$): if the wrapped function receives a bad argument, the fault lies with the caller, not the function.
+
+\section{Blame}
+
+\begin{theorem}[Blame theorem; Wadler and Findler, 2009]
+In a cast $\langle\tau\Leftarrow\sigma\rangle^\ell$ where $\sigma$ is more precise than $\tau$ (a cast to a less precise type, e.g.\ typed to untyped), $\ell$ can never be blamed. Equivalently: well-typed programs can't be blamed.
+\end{theorem}
+When a cast fails at run time, the error blames the boundary on the less precisely typed side. If you annotate part of your program and an error occurs at a boundary, the fault is in the untyped code, or in an annotation that the untyped code violated. This gives gradual typing a meaningful soundness property: typed code is sound \emph{relative to} its untyped context.
+
+\section{The gradual guarantee}
+
+What should happen as types are added or removed? Siek, Vitousek, Cimini and Boyland (2015) proposed the \term{gradual guarantee}. Define \emph{precision} $\sqsubseteq$: $\tau\sqsubseteq\star$ for all $\tau$, lifted structurally. Then:
+\begin{itemize}
+  \item \emph{Static}: if $e$ is well typed and $e'$ is $e$ with some annotations made less precise, $e'$ is also well typed.
+  \item \emph{Dynamic}: if $e$ evaluates to a value, so does the less precise $e'$ (to a related value); if $e'$ evaluates to a value, $e$ either evaluates to a related value or fails with a cast error.
+\end{itemize}
+Removing types never introduces errors; adding types can only introduce cast errors (caught bugs). Many plausible gradual extensions of advanced features (polymorphism, references, effects, refinements) break the guarantee, and much research is about recovering it: e.g.\ gradual parametricity (Ahmed, Jamner, Siek and Wadler, 2017; Toro, Labrada and Tanter, 2019) shows tensions between parametricity and the guarantee. \emph{Abstracting Gradual Typing} (AGT; Garcia, Clark and Tanter, 2016) derives gradual type systems systematically from static ones via abstract interpretation, interpreting $\star$ as the set of all types.
+
+\section{Semantics and performance}
+
+Three strategies for enforcing types at run time:
+\begin{itemize}
+  \item \emph{Guarded} (natural, deep): full casts with wrappers, as above (Typed Racket). Strongest guarantees; costs include wrapper allocation, checking whole data structures at boundaries, and \emph{space leaks}: repeated casts can accumulate wrapper chains, breaking tail calls. \emph{Coercions} with eager composition (Herman, Tomb and Flanagan, 2007; Siek, Thiemann and Wadler's space-efficient coercions, 2015) bound the space.
+  \item \emph{Transient} (shallow; Vitousek, Kent, Siek and Baker, 2014, for Reticulated Python): no wrappers; instead, check only the top-level tag (is it a function? a list?) at every use site in typed code. Cheaper per boundary but checks spread everywhere, and guarantees are weaker (``tag soundness'').
+  \item \emph{Erasure} (optional typing): no checks at all; types are static hints. TypeScript, mypy, Flow, Hack (originally), Dart 1.x in checked mode off. Zero run-time cost, no run-time guarantee.
+\end{itemize}
+Takikawa et al.'s 2016 study of Typed Racket found that some mixtures of typed and untyped modules ran 100$\times$ slower than either extreme, because of boundary checks, prompting the question ``is sound gradual typing dead?''. Subsequent work (Pycket's JIT, 2017; Grift, 2018; Typed Racket's shallow mode, Greenman et al.\ 2022; Muehlboeck and Tate's nominal \emph{Nom}, 2017, showing that with nominal types sound gradual typing can be cheap) reduced the overheads substantially. Industry nonetheless overwhelmingly chose erasure. Dart moved the other way: Dart 2 (2018) made its type system sound, with run-time checks where needed, to enable optimizations.
+
+\section{Occurrence typing}
+
+Untyped code tests types at run time (\texttt{typeof x === "string"}, \texttt{isinstance(x, int)}). Gradual systems must understand these tests to type idiomatic code. \emph{Occurrence typing} (Tobin-Hochstadt and Felleisen, 2008) refines the type of a variable in each branch of a conditional based on predicates: after \texttt{(if (number? x) e1 e2)}, \texttt{x} is a number in \texttt{e1} and not a number in \texttt{e2}. TypeScript's narrowing (type guards, discriminated unions, \texttt{in} checks, user-defined guards \texttt{x is T}) and Python checkers' narrowing are industrial versions. With union types and logical propositions attached to expressions' types, occurrence typing handles most dynamic idioms.
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Gradual typing adds a dynamic type $\star$ and replaces equality with (non-transitive) consistency.
+    \item Semantics by cast insertion; function casts create wrappers with flipped blame for arguments.
+    \item Blame theorem: well-typed code can't be blamed; failures point to less precise code.
+    \item The gradual guarantee: removing types never adds errors; it constrains extensions to advanced features; AGT derives gradual systems systematically.
+    \item Guarded, transient and erasure semantics trade guarantees for performance; occurrence typing types dynamic idioms.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Show that consistency is not transitive and explain why a transitive version would be useless.
+  \item Insert casts into $(\lam{x{:}\star}{x+1})\,\kw{true}$ and evaluate. Where is blame assigned?
+  \item Show how a function cast wrapper accumulates under repeated casts, and how composing casts eagerly avoids it.
+  \item Show that TypeScript's erasure semantics violates the dynamic part of the gradual guarantee's intent: give a program where a typed function receives a wrong-typed value without any error at the boundary.
+  \item Write a TypeScript discriminated union for a JSON value and a function that narrows it correctly in each branch.
+\end{exercises}

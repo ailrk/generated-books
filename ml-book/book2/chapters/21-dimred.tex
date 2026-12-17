@@ -1,0 +1,61 @@
+\chapter{Dimensionality Reduction}
+\label{ch:dimred2}
+
+\epigraph{The purpose of computing is insight, not numbers.}{Richard Hamming}
+
+High-dimensional data often have low-dimensional structure. This chapter covers principal component analysis, its probabilistic and robust variants, factor analysis and ICA, non-negative matrix factorization, random projections, and non-linear embedding methods.
+
+\section{Principal component analysis}
+
+For centred data $X\in\R^{n\times d}$, PCA finds orthonormal directions $v_1,v_2,\ldots$ maximizing variance: $v_1 = \argmax_{\|v\| = 1}v^\top\hat\Sigma v$ with $\hat\Sigma = X^\top X/n$, so $v_j$ are eigenvectors of $\hat\Sigma$ with eigenvalues $\lambda_1\geq\lambda_2\geq\cdots$. Equivalently, PCA gives the best rank-$k$ approximation of $X$ (Eckart--Young), computed by the SVD $X = UDV^\top$: scores $UD$, loadings $V$. The fraction of variance explained by $k$ components is $\sum_{j\leq k}\lambda_j/\sum_j\lambda_j$; choose $k$ by scree plots, explained-variance thresholds, or cross-validation.
+
+Practical points: standardize features with different units; PCA is sensitive to outliers; components are linear combinations that may be hard to interpret (sparse PCA helps). Randomized SVD (Halko, Martinsson, Tropp, 2011) computes leading components of huge matrices quickly.
+
+\paragraph{High dimensions.} When $d/n\to\gamma>0$, sample eigenvalues are biased and spread out (Marchenko--Pastur law); a population spike $\ell$ is detectable only if $\ell>1+\sqrt\gamma$ (BBP phase transition, Baik, Ben Arous, Péché, 2005). Shrinkage of eigenvalues improves covariance estimation (Ledoit--Wolf, 2004).
+
+\section{Probabilistic PCA and factor analysis}
+
+Probabilistic PCA (Tipping and Bishop, 1999): $x = Wz+\mu+\epsilon$, $z\sim\N(0,I_k)$, $\epsilon\sim\N(0,\sigma^2I)$; the MLE spans the principal subspace. Factor analysis allows diagonal noise $\Psi$, modelling feature-specific variance; used in psychometrics (Spearman's $g$, the Big Five personality factors). Both are fitted by EM and handle missing data.
+
+\section{Independent component analysis}
+
+ICA (Comon, 1994; Hyvärinen's FastICA, 1999) finds a linear transformation making components statistically independent, assuming non-Gaussian sources: $x = As$. It solves blind source separation (the cocktail party problem; separating EEG artefacts). Identifiability requires at most one Gaussian source.
+
+\section{Non-negative matrix factorization}
+
+$X\approx WH$ with $W,H\geq0$ (Lee and Seung, 1999) yields parts-based, additive representations: topics in documents, spectra in chemistry, signatures in cancer mutations. Fitted by multiplicative updates or alternating non-negative least squares; non-convex with non-unique solutions.
+
+\section{Random projections}
+
+\begin{theorem}[Johnson--Lindenstrauss, 1984]
+For any $n$ points in $\R^d$ and $\epsilon\in(0,1)$, a random linear map to $\R^k$ with $k = O(\epsilon^{-2}\log n)$ preserves all pairwise distances within a factor $1\pm\epsilon$ with high probability.
+\end{theorem}
+The target dimension is independent of $d$. Random projections speed up nearest-neighbour search, least squares (sketching) and clustering.
+
+\section{Non-linear methods}
+
+\begin{itemize}
+  \item \emph{Multidimensional scaling}: classical MDS embeds points to preserve distances (equivalent to PCA for Euclidean distances); metric and non-metric MDS optimize stress.
+  \item \emph{Isomap} (Tenenbaum, de Silva, Langford, 2000): MDS on geodesic distances along a neighbourhood graph. \emph{LLE} (Roweis and Saul, 2000), Laplacian eigenmaps, diffusion maps (Coifman and Lafon, 2006).
+  \item \emph{Kernel PCA} (Chapter~\ref{ch:kernels2}).
+  \item \emph{t-SNE} (van der Maaten and Hinton, 2008): match neighbour probabilities in high and low dimensions using a heavy-tailed Student-$t$ kernel in the embedding to avoid crowding. \emph{UMAP} (McInnes, Healy, Melville, 2018): fuzzy topological representation, faster and preserving more global structure. Both are standard for visualizing single-cell genomics and embeddings, but cluster sizes and inter-cluster distances in the plots are not meaningful, and results depend on hyperparameters (perplexity, neighbours) and initialization (Kobak and Berens, 2019).
+\end{itemize}
+
+\begin{summarybox}
+  \begin{itemize}
+    \item PCA: variance-maximizing directions = top eigenvectors = best low-rank approximation via SVD.
+    \item High-dimensional PCA: Marchenko--Pastur, BBP threshold, shrinkage.
+    \item PPCA, factor analysis (latent Gaussian models), ICA (non-Gaussian sources), NMF (non-negative parts).
+    \item Johnson--Lindenstrauss random projections preserve distances in $O(\log n/\epsilon^2)$ dimensions.
+    \item MDS, Isomap, LLE, t-SNE and UMAP for non-linear structure and visualization.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Show that the first principal component maximizes $v^\top\hat\Sigma v$ subject to $\|v\| = 1$ via Lagrange multipliers.
+  \item Prove that PCA reconstruction error with $k$ components equals $n\sum_{j>k}\lambda_j$.
+  \item Show that classical MDS on Euclidean distances recovers PCA scores.
+  \item Explain why ICA fails for Gaussian sources (rotational invariance).
+  \item Prove a simple version of Johnson--Lindenstrauss for one pair of points using Gaussian projections and a chi-squared tail bound.
+  \item (Computational) Run PCA, t-SNE and UMAP on MNIST digits and compare.
+\end{exercises}

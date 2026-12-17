@@ -1,0 +1,66 @@
+\chapter{Support Vector Machines}
+\label{ch:svm2}
+
+\epigraph{When solving a problem of interest, do not solve a more general problem as an intermediate step.}{Vladimir Vapnik}
+
+This chapter derives the support vector machine: hard and soft margins, the dual problem, support vectors, kernels, the hinge loss view, multiclass extensions, and support vector regression.
+
+\section{Hard margin}
+
+For separable data with labels $y_i\in\{\pm1\}$, the geometric margin of $(w,b)$ is $\min_iy_i(w^\top x_i+b)/\|w\|$. Fixing the functional margin to 1, maximizing the margin is
+\[
+  \min_{w,b}\tfrac12\|w\|^2\quad\text{s.t.}\quad y_i(w^\top x_i+b)\geq1,
+\]
+a convex quadratic program.
+
+\section{Soft margin}
+
+Allow violations with slacks $\xi_i\geq0$:
+\[
+  \min\tfrac12\|w\|^2+C\sum_i\xi_i\quad\text{s.t.}\quad y_i(w^\top x_i+b)\geq1-\xi_i,\ \xi_i\geq0.
+\]
+Equivalently, unconstrained: $\min\frac12\|w\|^2+C\sum_i\max(0,1-y_i(w^\top x_i+b))$, regularized \emph{hinge loss}. The hinge loss is a convex upper bound on 0--1 loss and is classification-calibrated: its population minimizer is $\sign(2\eta(x)-1)$, the Bayes classifier.
+
+\section{The dual}
+
+The Lagrangian with multipliers $\alpha_i,\mu_i\geq0$ gives, after eliminating $w,b,\xi$,
+\[
+  \max_\alpha\sum_i\alpha_i-\tfrac12\sum_{i,j}\alpha_i\alpha_jy_iy_jx_i^\top x_j\quad\text{s.t.}\quad0\leq\alpha_i\leq C,\ \sum_i\alpha_iy_i = 0,
+\]
+with $w = \sum_i\alpha_iy_ix_i$. KKT complementary slackness: $\alpha_i = 0$ for points strictly outside the margin; $0<\alpha_i<C$ for points on the margin; $\alpha_i = C$ for points inside the margin or misclassified. The points with $\alpha_i>0$ are the \emph{support vectors}; the solution depends only on them. Since the dual involves only inner products, replace $x_i^\top x_j$ by $k(x_i,x_j)$: the decision function is $\sign\left(\sum_i\alpha_iy_ik(x_i,x)+b\right)$.
+
+\section{Solving}
+
+Sequential minimal optimization (SMO, Platt, 1998) updates two $\alpha$'s at a time analytically, the basis of LIBSVM (Chang and Lin). For linear SVMs on large sparse data, dual coordinate descent (LIBLINEAR, 2008) and stochastic subgradient methods (Pegasos, 2007) scale to millions of examples.
+
+\section{Properties and practice}
+
+\begin{itemize}
+  \item Leave-one-out error is at most (number of support vectors)/$n$.
+  \item Margin-based generalization bounds depend on $R^2/\gamma^2$, not on dimension.
+  \item Hyperparameters: $C$ and kernel parameters (e.g.\ RBF width), chosen by CV on a logarithmic grid. Scale features first.
+  \item Outputs are scores, not probabilities; Platt scaling calibrates them.
+\end{itemize}
+
+\section{Extensions}
+
+\emph{Multiclass}: one-versus-rest, one-versus-one (LIBSVM's default), or Crammer--Singer joint formulation. \emph{Support vector regression}: the $\epsilon$-insensitive loss $\max(0,|y-f(x)|-\epsilon)$ ignores small errors, giving sparse solutions. \emph{One-class SVM} (Schölkopf et al., 2001) estimates the support of a distribution for novelty detection. \emph{Structured SVMs} predict structured outputs (sequences, parse trees).
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Hard margin: maximize margin via a QP; soft margin adds slacks and $C$.
+    \item Equivalent to regularized hinge loss; hinge is classification-calibrated.
+    \item Dual depends on inner products; support vectors determine the solution; kernelization.
+    \item SMO, LIBSVM, LIBLINEAR and Pegasos solve SVMs at scale.
+    \item Multiclass, regression, one-class and structured extensions.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Derive the hard-margin SVM dual and express $b$ in terms of a support vector.
+  \item Show that the margin equals $1/\|w\|$ under the normalization $\min_iy_i(w^\top x_i+b) = 1$.
+  \item Derive the soft-margin dual and the box constraints $0\leq\alpha_i\leq C$.
+  \item Show that the population minimizer of the hinge loss is $\sign(2\eta-1)$.
+  \item Prove the leave-one-out bound in terms of support vectors.
+  \item (Computational) Train RBF SVMs on two-moons data for a grid of $C$ and $\gamma$ and plot decision boundaries.
+\end{exercises}

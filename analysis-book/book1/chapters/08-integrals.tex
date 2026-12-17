@@ -1,0 +1,78 @@
+\chapter{Integrals}
+\label{ch:integrals}
+
+\epigraph{The integral is a sum of infinitely many infinitely small pieces, made rigorous.}{After Riemann}
+
+The integral measures accumulation: area under a curve, distance from speed, total mass from density. This chapter explains the Riemann integral, the fundamental theorem of calculus, improper integrals, and the limits of Riemann's approach that led to Lebesgue.
+
+\section{Area as a limit}
+
+To find the area under $f$ between $a$ and $b$, divide $[a,b]$ into $n$ strips, approximate each by a rectangle, and add:
+\[
+  \sum_{i=1}^nf(x_i^*)\,\Delta x.
+\]
+As the strips get thinner, these \emph{Riemann sums} approach the integral $\int_a^bf(x)\,\dd x$. Riemann (1854) defined the integral precisely: $f$ is integrable if the sums converge to the same limit however the partitions are chosen, as long as the strip widths go to zero. Equivalently (Darboux), the upper sums (using the maximum on each strip) and lower sums (using the minimum) squeeze together.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}
+  \begin{axis}[width=8cm, height=4.5cm, axis lines=left, xmin=0, xmax=2.2, ymin=0, ymax=4.6, ticks=none]
+    \foreach \i in {0,...,7} { \edef\temp{\noexpand\fill[accent2!25, draw=accent2!60] (axis cs:{\i*0.25},0) rectangle (axis cs:{(\i+1)*0.25},{(\i*0.25+0.125)^2});} \temp }
+    \addplot[accent, very thick, domain=0:2.1, samples=50] {x^2};
+  \end{axis}
+\end{tikzpicture}
+\caption{Riemann sums with midpoint rectangles approximate the area under $y = x^2$; thinner strips give better approximations.}
+\end{figure}
+
+Every continuous function on a closed interval is integrable, and so is any bounded function with finitely many (or, in fact, countably many) discontinuities. The precise criterion (Lebesgue, 1902): a bounded function is Riemann integrable iff its set of discontinuities has measure zero.
+
+\section{The fundamental theorem of calculus}
+
+Integration and differentiation are inverse operations:
+\begin{theorem}[Fundamental theorem of calculus]
+\begin{enumerate}
+  \item If $f$ is continuous, then $F(x) = \int_a^xf(t)\,\dd t$ is differentiable with $F'(x) = f(x)$.
+  \item If $F' = f$ on $[a,b]$ and $f$ is integrable, then $\int_a^bf(x)\,\dd x = F(b)-F(a)$.
+\end{enumerate}
+\end{theorem}
+This is the theorem that made calculus a calculus: to find an area, find an antiderivative. $\int_0^1x^2\,\dd x = [x^3/3]_0^1 = \frac13$, a result Archimedes found for the parabola by an ingenious geometric argument, now a one-line computation.
+
+\begin{intuition}[Why integration undoes differentiation]
+If $F(x)$ is the area up to $x$, then increasing $x$ by a little $h$ adds a thin strip of height about $f(x)$ and width $h$: $F(x+h)-F(x)\approx f(x)h$. Dividing by $h$ and taking the limit gives $F' = f$.
+\end{intuition}
+
+\section{Techniques and their limits}
+
+Substitution (the chain rule backwards) and integration by parts (the product rule backwards) compute many integrals. But many elementary functions have no elementary antiderivative: $e^{-x^2}$, $\sin x/x$, $1/\ln x$ (Liouville, 1830s--40s, proved this). Their integrals define new functions (the error function, central to probability; the sine integral; the logarithmic integral, which approximates the number of primes). Numerical integration (trapezoidal rule, Simpson's rule, Gaussian quadrature) computes values to any accuracy.
+
+\section{Improper integrals}
+
+Integrals over infinite intervals or of unbounded functions are defined as limits:
+\[
+  \int_1^\infty\frac{\dd x}{x^2} = \lim_{R\to\infty}\left[-\frac1x\right]_1^R = 1,\qquad\int_1^\infty\frac{\dd x}{x} = \infty.
+\]
+The Gaussian integral $\int_{-\infty}^\infty e^{-x^2}\dd x = \sqrt\pi$, computed by a famous trick (square it and use polar coordinates), underlies the normal distribution. A surprising example: \emph{Gabriel's horn}, formed by rotating $y = 1/x$ ($x\geq1$) about the axis, has finite volume $\pi$ but infinite surface area: you could fill it with paint but not paint its surface.
+
+\section{Where Riemann fails}
+
+Riemann's integral has limitations that mattered more and more:
+\begin{itemize}
+  \item The Dirichlet function (1 on rationals, 0 on irrationals) is not Riemann integrable: every strip contains both values, so upper sums are 1 and lower sums 0.
+  \item Limits and integrals do not always commute: a sequence of integrable functions can converge to a non-integrable function, or integrals of a convergent sequence can fail to converge to the integral of the limit. Justifying $\int\lim = \lim\int$ required strong conditions (uniform convergence).
+  \item Spaces of Riemann-integrable functions are not complete, which matters for Fourier analysis and functional analysis.
+\end{itemize}
+Lebesgue's integral (1902) solved all three, by partitioning the range instead of the domain (Chapter~\ref{ch:measure}).
+
+\section{Applications}
+
+Integrals compute areas and volumes, arc lengths, centres of mass, moments of inertia, work done by forces, probabilities (areas under density curves), expected values, total charge from charge density, and accumulated quantities in economics. Multiple integrals extend these to higher dimensions, and the theorems of Green, Gauss and Stokes generalize the fundamental theorem to relate integrals over regions to integrals over their boundaries, the mathematics of Maxwell's equations.
+
+\begin{summarybox}
+  \begin{itemize}
+    \item The Riemann integral is the limit of Riemann sums; continuous functions are integrable.
+    \item The fundamental theorem of calculus: integration and differentiation are inverse.
+    \item Many integrals have no elementary closed form; they define new functions or are computed numerically.
+    \item Improper integrals are limits; the Gaussian integral gives $\sqrt\pi$.
+    \item Riemann integration fails for wild functions and limit exchanges, motivating Lebesgue.
+  \end{itemize}
+\end{summarybox}

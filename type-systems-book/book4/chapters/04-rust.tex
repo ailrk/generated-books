@@ -1,0 +1,47 @@
+\chapter{Rust and the Memory-Safety Movement}
+\label{ch:rust4}
+
+\epigraph{We are trying to make a language that is safe, concurrent, and practical.}{Graydon Hoare, on Rust's goals}
+
+Rust brought ideas from linear logic and region-based memory management into a systems language that competes with C and C++ on performance. This chapter tells its story and its role in a broader policy push for memory-safe software.
+
+\section{Origins}
+
+Graydon Hoare began Rust as a personal project in 2006, reportedly frustrated by a crashing elevator controller. Mozilla sponsored it from 2009, hoping to build a safer, parallel browser engine (Servo). The early language had green threads, garbage collection and typestate; over 2012--14 these were removed in favour of ownership and borrowing with zero-cost abstractions, informed by research on regions (Cyclone), linear types and C++'s RAII idiom. Rust 1.0 shipped in May 2015 with a commitment to backward compatibility. Parts of Servo's work (the Stylo CSS engine, WebRender) shipped in Firefox in 2017--18.
+
+When Mozilla laid off much of the Rust team in 2020, the Rust Foundation was formed in 2021 by AWS, Google, Huawei, Microsoft and Mozilla to support the project; development is governed by community teams.
+
+\section{Adoption}
+
+\begin{itemize}
+  \item \emph{Infrastructure}: AWS (Firecracker microVMs behind Lambda and Fargate, parts of S3), Cloudflare (proxies, Pingora replacing NGINX), Discord, Dropbox (sync engine), Meta (source control).
+  \item \emph{Operating systems}: Linux accepted Rust for kernel modules in 6.1 (December 2022), with drivers (e.g.\ for Apple GPUs and NVMe) following; in 2025 the project discussed Rust becoming a permanent, non-experimental part of the kernel. Android has written new native code in Rust since 2021; Google reported memory-safety vulnerabilities in Android fell from 76\% of the total in 2019 to 24\% in 2024, attributed largely to new code being written in memory-safe languages. Microsoft rewrote parts of Windows (fonts, kernel components) in Rust.
+  \item \emph{Tools}: much new developer tooling (ripgrep, uv, ruff, Biome, Deno, Turbopack) is written in Rust for speed and reliability.
+  \item \emph{Embedded and safety-critical}: Ferrocene, a qualified Rust toolchain for ISO 26262 and IEC 61508 (2023).
+\end{itemize}
+Rust has topped Stack Overflow's ``most admired language'' ranking every year since 2016.
+
+\section{Government and policy}
+
+Memory-safety vulnerabilities became a policy issue. The US National Security Agency (2022) recommended memory-safe languages; CISA and international partners published ``The Case for Memory Safe Roadmaps'' (2023); the White House Office of the National Cyber Director's report ``Back to the Building Blocks'' (February 2024) urged the industry to adopt memory-safe languages and mentioned formal methods. CISA's 2024 guidance asked manufacturers to publish memory-safety roadmaps by 2026. DARPA launched TRACTOR (2024) to explore automatic translation of C to safe Rust, partly with AI. The C++ community responded with proposals for safety profiles and a ``Safe C++'' extension (2024), whose future was debated.
+
+\section{The learning curve}
+
+Rust's borrow checker is famously demanding. Surveys consistently report the learning curve as the main obstacle to adoption, and patterns like graphs and doubly linked lists require \texttt{Rc}/\texttt{RefCell}, arenas, indices or \texttt{unsafe}. The project has worked to reduce friction (non-lexical lifetimes, better error messages, the 2024 edition's refinements, the next-generation trait solver and Polonius borrow checker). Studies of Rust adoption (e.g.\ Google's internal surveys) suggest that developers become productive in a few months and report higher confidence in code correctness.
+
+\section{Safety in practice}
+
+Rust's guarantees hold for safe code; \texttt{unsafe} code (in the standard library and some crates) can have bugs, and RustSec tracks vulnerabilities in the ecosystem, many in \texttt{unsafe} code. Empirical studies find that \texttt{unsafe} is used in a minority of crates, is usually encapsulated, and that memory-safety bugs in Rust are rare and concentrated there. Tools (Miri, Kani, sanitizers) and formal work (RustBelt, Tree Borrows, the 2024 AWS-led challenge to verify the Rust standard library) target the remaining risk.
+
+\begin{keyidea}
+Rust showed that a type system from linear logic and region research could deliver memory and thread safety without garbage collection, at C-like performance. Its success turned memory safety from a research topic into industrial and governmental policy.
+\end{keyidea}
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Rust grew from a personal project (2006) to Mozilla's systems language (1.0 in 2015) to a foundation-supported ecosystem.
+    \item Adoption: AWS, Cloudflare, Android, Linux kernel, Windows, developer tools, safety-critical systems.
+    \item Governments now recommend memory-safe languages; Android's memory-safety bugs fell sharply.
+    \item The borrow checker's learning curve is the main cost; \texttt{unsafe} is the remaining risk, addressed by tools and verification.
+  \end{itemize}
+\end{summarybox}

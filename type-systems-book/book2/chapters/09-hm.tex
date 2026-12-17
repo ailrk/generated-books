@@ -1,0 +1,97 @@
+\chapter{Hindley--Milner Type Inference}
+\label{ch:hm2}
+
+\epigraph{The type discipline is a kind of contract between the programmer and the compiler, and inference means the programmer need not sign it explicitly.}{After Robin Milner}
+
+Hindley--Milner (HM) is the sweet spot of type inference: polymorphic, principal, decidable and fast in practice. This chapter presents the type system, unification, Algorithm W, constraint-based formulations, the value restriction, and the extensions that real languages make.
+
+\section{Types and type schemes}
+
+HM distinguishes \emph{monotypes} and \emph{type schemes}:
+\[
+  \tau ::= \alpha\mid\tau_1\to\tau_2\mid T\,\tau_1\cdots\tau_n\qquad\sigma ::= \tau\mid\forall\alpha.\,\sigma
+\]
+Quantifiers appear only at the outside (rank 1), and only on types of \texttt{let}-bound variables in the context. Terms are unannotated: $e ::= x\mid\lam{x}{e}\mid e_1\,e_2\mid\kw{let}\ x = e_1\ \kw{in}\ e_2$.
+
+\section{The declarative system}
+
+\begin{mathpar}
+  \inferrule{x{:}\sigma\in\Gamma \\ \tau\sqsubseteq\sigma}{\Gamma\vdash x:\tau}\;\rulename{Var}
+  \and
+  \inferrule{\Gamma,x{:}\tau_1\vdash e:\tau_2}{\Gamma\vdash\lam{x}{e}:\tau_1\to\tau_2}\;\rulename{Abs}
+  \and
+  \inferrule{\Gamma\vdash e_1:\tau_1\to\tau_2 \\ \Gamma\vdash e_2:\tau_1}{\Gamma\vdash e_1\,e_2:\tau_2}\;\rulename{App}
+  \and
+  \inferrule{\Gamma\vdash e_1:\tau_1 \\ \Gamma,x{:}\mathrm{gen}_\Gamma(\tau_1)\vdash e_2:\tau_2}{\Gamma\vdash\kw{let}\ x = e_1\ \kw{in}\ e_2:\tau_2}\;\rulename{Let}
+\end{mathpar}
+Here $\tau\sqsubseteq\forall\vec\alpha.\,\tau'$ means $\tau = [\vec\tau/\vec\alpha]\tau'$ for some monotypes (instantiation), and $\mathrm{gen}_\Gamma(\tau) = \forall\vec\alpha.\,\tau$ quantifies over the type variables of $\tau$ not free in $\Gamma$ (generalization). Note that \rn{Abs} binds $x$ to a monotype: lambda-bound variables are not polymorphic.
+
+Why must generalization avoid variables free in $\Gamma$? In $\lam{x}{\kw{let}\ y = x\ \kw{in}\ \ldots}$, $y$'s type is $x$'s type $\alpha$, which is fixed (though unknown) by the enclosing $\lambda$; generalizing it would let $y$ be used at any type, which is unsound.
+
+\section{Unification}
+
+A \emph{substitution} $S$ maps type variables to types. A \emph{unifier} of $\tau_1$ and $\tau_2$ is an $S$ with $S\tau_1 = S\tau_2$. Robinson's algorithm computes a \emph{most general unifier} (mgu), of which every unifier is an instance:
+\begin{itemize}
+  \item $\mathrm{unify}(\alpha,\alpha) = \mathrm{id}$.
+  \item $\mathrm{unify}(\alpha,\tau)$ or $\mathrm{unify}(\tau,\alpha)$ with $\alpha\neq\tau$: fail if $\alpha$ occurs in $\tau$ (\emph{occurs check}), else $[\tau/\alpha]$.
+  \item $\mathrm{unify}(\tau_1\to\tau_2,\tau_1'\to\tau_2')$: $S_1 = \mathrm{unify}(\tau_1,\tau_1')$, $S_2 = \mathrm{unify}(S_1\tau_2,S_1\tau_2')$, return $S_2\circ S_1$. Similarly for type constructors with matching names and arities.
+  \item otherwise fail.
+\end{itemize}
+Naive implementations are exponential in pathological cases; with union--find on mutable type variables (Huet 1976; Martelli and Montanari 1982) unification is almost linear.
+
+\section{Algorithm W}
+
+$W(\Gamma,e)$ returns a substitution $S$ and type $\tau$:
+\begin{itemize}
+  \item $W(\Gamma,x)$: look up $x{:}\forall\vec\alpha.\tau$, return $(\mathrm{id},[\vec\beta/\vec\alpha]\tau)$ with fresh $\vec\beta$.
+  \item $W(\Gamma,\lam{x}{e})$: fresh $\beta$; $(S,\tau) = W((\Gamma,x{:}\beta),e)$; return $(S,S\beta\to\tau)$.
+  \item $W(\Gamma,e_1\,e_2)$: $(S_1,\tau_1) = W(\Gamma,e_1)$; $(S_2,\tau_2) = W(S_1\Gamma,e_2)$; fresh $\beta$; $S_3 = \mathrm{unify}(S_2\tau_1,\tau_2\to\beta)$; return $(S_3S_2S_1,S_3\beta)$.
+  \item $W(\Gamma,\kw{let}\ x = e_1\ \kw{in}\ e_2)$: $(S_1,\tau_1) = W(\Gamma,e_1)$; $(S_2,\tau_2) = W(S_1\Gamma,x{:}\mathrm{gen}_{S_1\Gamma}(\tau_1),e_2)$; return $(S_2S_1,\tau_2)$.
+\end{itemize}
+
+\begin{theorem}[Damas--Milner, 1982]
+\emph{Soundness}: if $W(\Gamma,e) = (S,\tau)$ then $S\Gamma\vdash e:\tau$. \emph{Completeness/principality}: if $S'\Gamma\vdash e:\tau'$ for some $S'$, then $W(\Gamma,e)$ succeeds with $(S,\tau)$, and $\tau'$ is an instance of $\mathrm{gen}_{S\Gamma}(\tau)$ under some substitution agreeing with $S'$ on $\Gamma$.
+\end{theorem}
+
+\section{Constraint-based inference}
+
+Modern presentations separate \emph{constraint generation} from \emph{solving} (Pottier and Rémy's HM(X) presentation, 2005; Odersky, Sulzmann and Wehr, 1999). Generation walks the program emitting equality constraints $\tau_1 = \tau_2$ and scoped ``let'' constraints; solving unifies. Benefits: cleaner proofs, easier extension to new constraint forms (type classes, records, subtyping, units of measure), and better error messages, since one can choose which constraints to blame. GHC's OutsideIn(X) (Vytiniotis, Peyton Jones, Schrijvers and Sulzmann, 2011) is a constraint-based framework handling type classes, GADTs and type families, notably \emph{not} generalizing local \texttt{let}s by default (``let should not be generalized'') to keep inference tractable with these features.
+
+\section{The value restriction}
+
+With references, unrestricted generalization is unsound:
+\begin{lstlisting}[language=OCaml]
+let r = ref [] in        (* if r : 'a list ref for all 'a ... *)
+r := [1];
+List.hd !r ^ "oops"      (* ... reading it as string list would crash *)
+\end{lstlisting}
+Wright's \emph{value restriction} (1995), adopted by SML'97 and OCaml: generalize the type of \texttt{let x = e} only if $e$ is a syntactic value (a function, constant, constructor applied to values). \texttt{ref []} is an application, so \texttt{r} gets a monomorphic type with an unknown variable, fixed at its first use. OCaml relaxes this further (Garrigue, 2004), generalizing variables appearing only covariantly. The cost: partial applications like \texttt{let f = List.map id} are not generalized, so programmers $\eta$-expand (\texttt{let f xs = List.map id xs}).
+
+\section{Extensions in practice}
+
+\begin{itemize}
+  \item \emph{Recursive definitions}: \texttt{let rec f = \ldots} typed with $f$ monomorphic inside its own body (polymorphic recursion is undecidable to infer in general, Henglein 1993; Haskell allows it with a signature).
+  \item \emph{Algebraic data types and pattern matching}: constructors have type schemes; patterns generate constraints; exhaustiveness is checked separately (Maranget's algorithm, 2007).
+  \item \emph{Records}: row polymorphism (Wand 1987, Rémy 1989) infers types like $\{x:\Int;\rho\}\to\Int$ for functions using field $x$ of any record with at least that field. OCaml's objects and polymorphic variants use rows.
+  \item \emph{Type classes} (\cref{ch:typeclasses2}): constraints $C\,\alpha$ in type schemes, solved by instance resolution.
+  \item \emph{Annotations} for higher-rank types, GADTs and polymorphic recursion, checked bidirectionally.
+\end{itemize}
+
+\begin{summarybox}
+  \begin{itemize}
+    \item HM: rank-1 type schemes on let-bound variables; lambda-bound variables are monomorphic.
+    \item Generalize over variables not free in the context; instantiate at each use.
+    \item Robinson unification with occurs check computes most general unifiers.
+    \item Algorithm W is sound and complete and yields principal types (Damas--Milner).
+    \item Constraint-based formulations ease extension; the value restriction restores soundness with references.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Infer by hand the principal types of $\lam{f}{\lam{g}{\lam{x}{f\,(g\,x)}}}$ and $\lam{x}{\lam{y}{\lam{z}{x\,z\,(y\,z)}}}$.
+  \item Show that $\kw{let}\ f = \lam{x}{x}\ \kw{in}\ (f\,1, f\,\kw{true})$ is typable but $(\lam{f}{(f\,1,f\,\kw{true})})\,(\lam{x}{x})$ is not.
+  \item Construct a family of terms whose principal types grow exponentially in the size of the term. (Hint: nest \kw{let}s that pair a variable with itself.)
+  \item Implement unification with the occurs check and test it on $\alpha\to\beta = \beta\to(\gamma\to\alpha)$.
+  \item Explain why removing the occurs check makes inference unsound (or nonterminating), with an example.
+  \item Explain why \texttt{let f = List.map (fun x -> x)} is not generalized under the value restriction and how OCaml's relaxed restriction treats it.
+\end{exercises}

@@ -1,0 +1,67 @@
+\chapter{Semantics of Type Theory}
+\label{ch:semantics3}
+
+\epigraph{A model is a way of interpreting syntax so that the rules become true.}{The basic idea of semantics}
+
+Models of type theory prove consistency, establish independence results (UIP is not provable; univalence is consistent), and guide the design of new theories. This chapter introduces categorical models: categories with families, natural models and comprehension categories; presheaf and set models; the initiality problem; and realizability and other interpretations.
+
+\section{What a model must do}
+
+A model must interpret contexts, types in context, terms of types, and substitution, such that the rules hold. Substitution is the subtle part: in dependent type theory, types depend on contexts, and substituting into a type must commute with all type formers \emph{strictly} (on the nose), not just up to isomorphism, because the syntax has strict substitution.
+
+\section{Categories with families}
+
+Dybjer's \emph{categories with families} (CwFs, 1996) axiomatize this:
+\begin{itemize}
+  \item a category $\mathcal{C}$ of contexts and substitutions, with a terminal object (empty context);
+  \item a presheaf $\mathrm{Ty}:\mathcal{C}^{op}\to\mathbf{Set}$ (types in each context, with substitution $A[\sigma]$);
+  \item a presheaf on the category of elements $\mathrm{Tm}(\Gamma,A)$ (terms of type $A$ in $\Gamma$, with substitution);
+  \item \emph{context comprehension}: for each $\Gamma$ and $A\in\mathrm{Ty}(\Gamma)$, a context $\Gamma.A$ with a projection $p:\Gamma.A\to\Gamma$ and a variable $q\in\mathrm{Tm}(\Gamma.A,A[p])$, universal among such.
+\end{itemize}
+Type formers are then additional structure, natural in $\Gamma$ (stable under substitution). Equivalent formulations: Cartmell's \emph{contextual categories} (1978), Jacobs's \emph{comprehension categories}, and Awodey's \emph{natural models} (2018), where $\mathrm{Tm}\to\mathrm{Ty}$ is a representable natural transformation of presheaves on $\mathcal{C}$, making type formers expressible as operations on presheaves (polynomial functors).
+
+\section{Examples of models}
+
+\begin{itemize}
+  \item \emph{Set model}: contexts are sets, types are families of sets, terms are sections. Validates UIP, funext, excluded middle (classically); shows consistency of extensional type theory relative to set theory with enough inaccessible cardinals for universes.
+  \item \emph{Groupoid model} (Hofmann and Streicher, 1994): types are groupoid fibrations; refutes UIP.
+  \item \emph{Simplicial sets} (Kapulkin and Lumsdaine, 2012--21): types are Kan fibrations; validates univalence; uses classical logic in the metatheory.
+  \item \emph{Cubical sets} (Bezem, Coquand and Huber, 2013; CCHM 2015): constructive model of univalence; basis of cubical type theory.
+  \item \emph{Presheaf models}: for a small category $\mathcal{D}$, presheaves on $\mathcal{D}$ model MLTT with universes (Hofmann, 1997). Choosing $\mathcal{D}$ yields models of guarded recursion (presheaves on $\omega$, the ``topos of trees''; Birkedal, Møgelberg, Schwinghammer and Støvring, 2011), of parametricity (reflexive graphs), and of cubical theories (cubes). This flexibility makes presheaves the workhorse of type-theoretic semantics.
+  \item \emph{Realizability models}: types as partial equivalence relations on untyped terms or codes (NuPRL's semantics; the effective topos), giving computational meaning and validating principles like Church's thesis (every function $\Nat\to\Nat$ is computable).
+  \item \emph{Syntactic models} (``translations''): interpret type theory into itself, adding or removing principles (Boulier, Pédrot and Tabareau, 2017): e.g.\ the forcing translation, the parametricity translation, exceptional type theory.
+\end{itemize}
+
+\section{The coherence problem}
+
+Natural mathematical models (e.g.\ locally cartesian closed categories, where dependent types are slices and $\Pi$ is right adjoint to pullback) interpret substitution as pullback, which is only defined up to isomorphism. Seely (1984) proposed this interpretation; Curien (1993) and Hofmann (1994) noted and resolved the coherence problem by \emph{strictification}: replacing a category with a split comprehension category in which substitution is strict. Voevodsky's \emph{universe} trick and Lumsdaine and Warren's \emph{local universes} (2015) give general strictification methods used in the simplicial model.
+
+\section{Initiality}
+
+A basic expectation: the syntax of a type theory forms the \emph{initial} model, so that interpreting syntax into any model is the unique structure-preserving map. For simple type theories this is standard; for dependent type theories it is surprisingly hard to prove, because of the mutual dependence of typing and equality and the partiality of the interpretation (ill-typed raw terms have no meaning). Streicher (1991) proved it for the Calculus of Constructions; Voevodsky called attention to the gap for richer theories. A large collaborative formalization (Brunerie, de Boer, Lumsdaine, Mörtberg and others, 2018--20) proved initiality for MLTT with standard type formers in Agda. Algebraic approaches (quotient inductive--inductive types, Altenkirch and Kaposi 2016; Uemura's framework for type theories, 2019--21; Bocquet, Kaposi and Sattler's work on second-order generalized algebraic theories) define type theories as algebraic theories whose initial models are syntax by construction, sidestepping the problem.
+
+\section{Semantics guiding design}
+
+Semantics frequently drives new type theories: guarded recursion came from the topos of trees; parametricity modalities from reflexive graph models; cubical type theory from the cubical set model; modal type theories from \emph{dependent right adjoints} (Birkedal, Clouston, Mannaa, Møgelberg, Pitts and Spitters, 2018) and the general framework of multimodal type theory, whose models are 2-categories of CwFs (Gratzer, Kavvos, Nuyts and Birkedal, 2020). \emph{Synthetic} approaches (doing semantics inside a type theory, like synthetic Tait computability) exploit the internal languages of toposes to simplify proofs.
+
+\begin{keyidea}
+Categorical models of dependent type theory (CwFs, natural models) interpret contexts, types, terms and strict substitution. Set, groupoid, simplicial, cubical, presheaf and realizability models prove consistency and independence. Strictification solves the coherence problem; initiality, long folklore, was proved for MLTT in 2020 and is built in by algebraic approaches. Semantics routinely inspires new type theories.
+\end{keyidea}
+
+\begin{summarybox}
+  \begin{itemize}
+    \item CwFs: contexts as a category, types and terms as presheaves, comprehension; type formers as natural structure.
+    \item Models: sets, groupoids (refute UIP), simplicial and cubical sets (univalence), presheaves (guarded, parametric, cubical), realizability, syntactic translations.
+    \item Substitution as pullback is only up to isomorphism; strictification fixes it.
+    \item Initiality for MLTT was formalized (2020); algebraic presentations make syntax initial by construction.
+    \item Semantics drives design: guarded recursion, parametricity modalities, cubical and multimodal theories.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Describe the set model as a CwF: what are $\mathrm{Ty}(\Gamma)$, $\mathrm{Tm}(\Gamma,A)$ and $\Gamma.A$?
+  \item Show that in the groupoid model, the type $\Id_{\Type}(\Bool,\Bool)$ has two distinct elements (if the universe is interpreted as the groupoid of small sets and bijections).
+  \item Explain why substitution in the LCCC interpretation is only defined up to isomorphism, with an example.
+  \item Sketch the topos of trees model and explain why it supports a ``later'' modality $\triangleright$ with $\triangleright A\to A$ fixed points for guarded definitions.
+  \item Explain why initiality fails to be trivial for dependent types but is easy for STLC.
+\end{exercises}

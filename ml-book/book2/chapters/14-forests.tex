@@ -1,0 +1,62 @@
+\chapter{Bagging and Random Forests}
+\label{ch:forests2}
+
+\epigraph{Random forests are an effective tool in prediction. Because of the Law of Large Numbers they do not overfit.}{Leo Breiman, 2001 (with caveats)}
+
+Averaging many decorrelated trees produces some of the most reliable predictors available. This chapter covers bagging, random forests, out-of-bag estimation, variable importance, and variants.
+
+\section{Bagging}
+
+Given a base learner, draw $B$ bootstrap samples, fit $\hat f^{*b}$ to each, and average: $\hat f_{\text{bag}}(x) = \frac1B\sum_b\hat f^{*b}(x)$ (majority vote or averaged probabilities for classification). For $B$ identically distributed predictors with variance $\sigma^2$ and pairwise correlation $\rho$,
+\[
+  \Var\left(\frac1B\sum_b\hat f^{*b}\right) = \rho\sigma^2+\frac{1-\rho}{B}\sigma^2.
+\]
+Bagging reduces the second term; the first, from correlation, remains. Bagging helps unstable, low-bias learners (deep trees) and does little for stable ones (linear regression, $k$-NN with large $k$).
+
+\section{Random forests}
+
+Random forests (Breiman, 2001) reduce $\rho$ by randomizing each split: consider only $m$ randomly chosen features (typically $m = \sqrt d$ for classification, $d/3$ for regression). Trees are grown deep without pruning. Properties:
+\begin{itemize}
+  \item few hyperparameters, robust defaults; performance plateaus as $B$ grows (adding trees never hurts accuracy in expectation);
+  \item handles high-dimensional data, mixed features and interactions;
+  \item parallelizable.
+\end{itemize}
+
+\section{Out-of-bag estimation}
+
+Each bootstrap sample omits about 36.8\% of points. Predicting each point using only trees that did not see it gives the \emph{out-of-bag} (OOB) error, a nearly free estimate of test error, close to cross-validation.
+
+\section{Variable importance}
+
+\begin{itemize}
+  \item \emph{Mean decrease in impurity} (MDI): total impurity reduction from splits on each feature. Fast but biased toward high-cardinality and continuous features.
+  \item \emph{Permutation importance}: increase in OOB error when a feature's values are permuted. Less biased, but misleading with correlated features (permuting creates unrealistic data); conditional permutation importance (Strobl et al., 2008) helps.
+  \item \emph{SHAP values} (TreeSHAP, Lundberg et al., 2020): exact Shapley-value attributions for tree ensembles in polynomial time.
+\end{itemize}
+
+\section{Theory}
+
+Random forests are hard to analyse because of data-dependent splits. Known results: consistency of simplified variants (Biau, Devroye, Lugosi, 2008), consistency of Breiman's forests for additive models (Scornet, Biau, Vert, 2015), asymptotic normality and confidence intervals for \emph{honest} forests, which use separate samples for splitting and estimating (Wager and Athey, 2018), giving causal forests for heterogeneous treatment effects. Forests are adaptive nearest-neighbour methods (Lin and Jeon, 2006): the prediction is a weighted average of training responses with weights from co-occurrence in leaves.
+
+\section{Variants}
+
+\emph{Extremely randomized trees} (Geurts, Ernst, Wehenkel, 2006) choose thresholds at random, further reducing variance and computation. \emph{Quantile regression forests} (Meinshausen, 2006) estimate conditional distributions. \emph{Isolation forests} detect anomalies (Chapter~\ref{ch:anomalyrec2}). \emph{Generalized random forests} (Athey, Tibshirani, Wager, 2019) estimate local solutions of estimating equations. \emph{Mondrian forests} support online learning.
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Bagging averages bootstrap models; variance $\rho\sigma^2+(1-\rho)\sigma^2/B$.
+    \item Random forests decorrelate trees with random feature subsets; robust defaults.
+    \item OOB error estimates test error for free.
+    \item Importance: MDI (biased), permutation, SHAP.
+    \item Theory: honest forests, consistency, adaptive neighbours; extra trees, quantile and generalized forests.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Derive the variance of an average of correlated identically distributed predictors.
+  \item Show that bagging does not change a linear regression fit in expectation, and reduces variance little.
+  \item Show that the probability that a point is OOB for a given tree tends to $e^{-1}$.
+  \item Construct an example where permutation importance with correlated features is misleading.
+  \item Show that a random forest's regression prediction is a weighted average of training responses with weights summing to one.
+  \item (Computational) Compare a single tree, bagged trees and a random forest on a dataset as $B$ varies; plot OOB and test error.
+\end{exercises}

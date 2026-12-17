@@ -1,0 +1,25 @@
+\chapter{Preface}
+
+This second book in the series is a complete course in classical machine learning. Book~I explained the ideas; this book gives the mathematics, the algorithms, and exercises to make them your own.
+
+\section*{Prerequisites}
+
+Linear algebra (matrices, eigenvalues, projections), multivariable calculus (gradients, Hessians), and basic probability. Appendix~\ref{app:toolkit} collects the facts used. Some Python helps for the computational exercises.
+
+\section*{Organization}
+
+\begin{itemize}
+  \item Part I orients: what machine learning is and how it developed.
+  \item Part II lays foundations: probability and estimation, decision theory, linear regression, linear classification, and optimization.
+  \item Part III builds models: model selection, regularization, kernels and support vector machines.
+  \item Part IV covers nonparametric methods and ensembles: nearest neighbours, trees, random forests and boosting.
+  \item Part V treats probabilistic models: generative classifiers, the EM algorithm, graphical models and Bayesian inference.
+  \item Part VI covers unsupervised learning: clustering, dimensionality reduction, anomaly detection and recommendation.
+  \item Part VII is about practice: evaluation, workflow, and trends.
+\end{itemize}
+
+Each chapter ends with exercises; answers to selected ones are in Appendix~\ref{app:answers}, and a glossary in Appendix~\ref{app:glossary}.
+
+\section*{Notation}
+
+Data: $n$ examples $(x_i,y_i)$, $x_i\in\R^d$. Design matrix $X\in\R^{n\times d}$ with rows $x_i^\top$; response vector $y\in\R^n$. Vectors are columns. $\hat\theta$ denotes an estimate. $\E$, $\Var$, $\Prob$ are expectation, variance, probability. $\|\cdot\|$ is the Euclidean norm unless indicated.

@@ -1,0 +1,81 @@
+\documentclass[11pt,twoside,openright]{book}
+\input{../preamble}
+
+\title{The Shape of Space, Book III: Foundations for Research}
+\begin{document}
+
+\frontmatter
+\begin{titlepage}
+  \centering
+  \vspace*{2.2cm}
+  {\sffamily\color{accent}\large\scshape A Reader's Guide to Linear Algebra\par}
+  \vspace{0.8cm}
+  {\sffamily\bfseries\fontsize{38}{44}\selectfont The Shape\\[4pt] of Space\par}
+  \vspace{0.8cm}
+  {\color{accent}\rule{0.35\textwidth}{1.2pt}\par}
+  \vspace{0.8cm}
+  {\large\itshape Matrix analysis, randomized and fast algorithms, random matrices,\\ tensors and the open problems\par}
+  \vfill
+  \begin{tikzpicture}
+    \begin{axis}[width=7cm, height=3.6cm, axis lines=none, xmin=-2.3, xmax=2.3, ymin=0, ymax=0.36]
+      \addplot[fill=accent!20, draw=accent, thick, domain=-2:2, samples=120] {sqrt(4-x^2)/(2*pi)} \closedcycle;
+      \foreach \x in {-1.9,-1.6,-1.35,-1.1,-0.9,-0.7,-0.5,-0.32,-0.15,0,0.15,0.32,0.5,0.7,0.9,1.1,1.35,1.6,1.9} { \addplot[ink!60, thick] coordinates {(\x,0) (\x,0.025)}; }
+    \end{axis}
+  \end{tikzpicture}
+  \vfill
+  {\sffamily\large\color{accent}Book III \quad\textbullet\quad Foundations for Research\par}\vspace{4pt}
+  {\sffamily\small December 2026\par}
+\end{titlepage}
+
+\cleardoublepage
+\tableofcontents
+
+\input{chapters/00-preface}
+
+\mainmatter
+
+\part{Orientation}
+\input{chapters/01-landscape}
+\input{chapters/02-history}
+
+\part{Algebra and Analysis of Matrices}
+\input{chapters/03-multilinear}
+\input{chapters/04-modules}
+\input{chapters/05-perturbation}
+\input{chapters/06-positivity}
+
+\part{Numerical Linear Algebra at the Frontier}
+\input{chapters/07-stability}
+\input{chapters/08-eigensolvers}
+\input{chapters/09-krylov}
+\input{chapters/10-randomized}
+\input{chapters/11-fast-matmul}
+\input{chapters/12-laplacian}
+\input{chapters/13-structured}
+
+\part{Randomness and High Dimensions}
+\input{chapters/14-rmt}
+\input{chapters/15-concentration}
+\input{chapters/16-sparse-recovery}
+\input{chapters/17-interlacing}
+
+\part{Tensors and Complexity}
+\input{chapters/18-tensors}
+\input{chapters/19-gct}
+\input{chapters/20-quantum}
+
+\part{Learning and Machines}
+\input{chapters/21-la-ml}
+\input{chapters/22-communication}
+
+\part{Open Problems}
+\input{chapters/23-open-problems}
+
+\appendix
+\input{chapters/A1-notation}
+\input{chapters/A2-answers}
+
+\backmatter
+\input{chapters/99-bibliography}
+
+\end{document}

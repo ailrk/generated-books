@@ -1,0 +1,44 @@
+\chapter{Signals, Images and Information}
+\label{ch:signals4}
+
+\epigraph{The fundamental problem of communication is that of reproducing at one point either exactly or approximately a message selected at another point.}{Claude Shannon, 1948}
+
+Digital technology runs on Fourier analysis and its descendants. This chapter traces the sampling theorem, the fast Fourier transform, transform compression, wavelets, compressed sensing and medical imaging.
+
+\section{Sampling}
+
+The \emph{sampling theorem} (Whittaker 1915, Nyquist 1928, Kotelnikov 1933, Shannon 1949): a signal with no frequencies above $B$ is determined exactly by samples spaced $1/(2B)$ apart, via sinc interpolation. Sampling too slowly causes \emph{aliasing}, where high frequencies masquerade as low ones (the wagon-wheel effect in films). The theorem underlies every analogue-to-digital converter: audio at 44.1~kHz (CD) or 48~kHz, telephone speech at 8~kHz, and digital imaging (where anti-aliasing filters prevent moiré patterns).
+
+\section{The fast Fourier transform}
+
+The discrete Fourier transform of $N$ samples takes $N^2$ operations directly. Cooley and Tukey (1965) published an $O(N\log N)$ algorithm, which Gauss had found around 1805 to interpolate asteroid orbits. The FFT was motivated partly by Cold War needs (detecting Soviet nuclear tests from seismic data, prompted by Richard Garwin) and became one of the most important algorithms of the century: spectral analysis, fast convolution and filtering, solving PDEs by spectral methods, fast multiplication of large numbers (Schönhage--Strassen, 1971; Harvey and van der Hoeven's $O(n\log n)$ integer multiplication, 2019), and radar, sonar and communication systems.
+
+\section{Communication}
+
+Modern wireless standards (Wi-Fi, 4G, 5G, digital TV) use \emph{orthogonal frequency-division multiplexing} (OFDM): data are placed on many orthogonal subcarrier frequencies and transmitted using an inverse FFT; the receiver applies an FFT. The orthogonality of complex exponentials, Fourier's insight, lets thousands of channels share a band. Shannon's information theory (1948), using probability and analysis, set the limits (channel capacity) that modern codes (turbo codes, LDPC codes, polar codes) approach.
+
+\section{Compression}
+
+JPEG (1992) splits images into $8\times8$ blocks, applies the discrete cosine transform, and quantizes high-frequency coefficients more coarsely, since the eye is less sensitive to them. MP3 and AAC audio use the modified DCT plus psychoacoustic models of masking. Video codecs (H.264, HEVC, AV1) combine transform coding with motion prediction. The principle: in a good basis, natural signals are \emph{sparse} (most coefficients near zero), so discarding small coefficients loses little. Approximation theory quantifies this: smoother functions have faster-decaying coefficients.
+
+\section{Wavelets}
+
+Fourier bases are global; wavelets are localized in both time and frequency. Haar (1910) had the first example; Morlet and Grossmann (1980s) introduced continuous wavelet transforms for seismic data; Meyer, Mallat and Daubechies (1986--88) built orthonormal wavelet bases and fast algorithms via multiresolution analysis. Daubechies's compactly supported wavelets (1988) made practical implementations possible. Wavelets compress images with edges better than Fourier methods (JPEG 2000, used in digital cinema; the FBI's fingerprint standard, 1993), denoise signals by thresholding (Donoho--Johnstone, 1994), and provide unconditional bases for function spaces, showing deep connections with harmonic analysis. In 2023 Daubechies became the first woman to receive the Wolf Prize in Mathematics.
+
+\section{Compressed sensing}
+
+Candès, Romberg and Tao (2006) and Donoho (2006) showed that a sparse signal can be recovered from far fewer random measurements than the sampling theorem would suggest, by solving a convex optimization problem ($\ell^1$ minimization). The key is the \emph{restricted isometry property}: random measurement matrices nearly preserve the lengths of sparse vectors, proved with concentration of measure and random matrix theory. In 2017 the US FDA approved compressed-sensing MRI scanners, which cut scan times by factors of several, a direct path from harmonic analysis research to clinical practice.
+
+\section{Medical imaging}
+
+CT scanning inverts the Radon transform: Radon (1917) proved a function is determined by its integrals along lines; Cormack (1963) rediscovered the inversion in a medical context; Hounsfield built the first CT scanner (1971); they shared the 1979 Nobel Prize in Medicine. Filtered back-projection uses the Fourier slice theorem. MRI samples the Fourier transform of the magnetization density directly. PET reconstruction uses statistical and iterative methods. Inverse problems theory (Tikhonov regularization, Calderón's problem of recovering conductivity from boundary measurements, 1980, solved in many cases by Sylvester--Uhlmann, 1987) supports electrical impedance tomography and seismic imaging.
+
+\begin{summarybox}
+  \begin{itemize}
+    \item The sampling theorem underlies digital audio, imaging and communication.
+    \item The FFT made Fourier analysis computationally practical.
+    \item OFDM and transform compression (JPEG, MP3, video) rest on Fourier ideas and sparsity.
+    \item Wavelets give localized multiscale bases; compressed sensing recovers sparse signals from few measurements.
+    \item CT and MRI are applied integral transforms and inverse problems.
+  \end{itemize}
+\end{summarybox}

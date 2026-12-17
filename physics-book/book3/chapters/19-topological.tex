@@ -1,0 +1,52 @@
+\chapter{Topological Phases of Matter}
+\label{ch:topological3}
+
+\epigraph{Topology is the mathematics of properties that do not change when you deform things.}{The idea behind topological phases}
+
+Since the 1980s, physicists have discovered phases of matter characterized not by broken symmetry but by topology: quantized responses robust to disorder, protected edge states, and exotic excitations. This chapter covers the quantum Hall effects, topological band theory and insulators, topological order and anyons, and topological quantum computing.
+
+\section{The integer quantum Hall effect}
+
+In 1980, Klaus von Klitzing found that the Hall resistance of a 2D electron gas in a strong magnetic field forms plateaus at $R_{xy} = h/(\nu e^2)$ with integer $\nu$, quantized to parts in $10^{9}$ regardless of sample details (Nobel Prize 1985; it now defines resistance standards). Landau levels explain the plateaus' existence; disorder localizes states between them. The precision is explained by topology: Thouless, Kohmoto, Nightingale and den Nijs (TKNN, 1982) showed the Hall conductance is $\frac{e^2}{h}$ times the \emph{Chern number}, the integral of the Berry curvature of the filled bands over the Brillouin zone, an integer topological invariant. Edge states: a quantum Hall sample has chiral conducting channels along its boundary, one per unit of Chern number, which cannot backscatter. Haldane (1988) showed a Chern insulator needs no net magnetic field (quantum anomalous Hall effect), realized in magnetic topological insulator films (Chang et al., 2013).
+
+\section{Topological insulators}
+
+Kane and Mele (2005) found that spin--orbit coupling in time-reversal-symmetric systems gives a $\mathbb{Z}_2$ topological invariant: the \emph{quantum spin Hall} insulator, with counterpropagating helical edge states protected by time reversal (Kramers degeneracy prevents backscattering). Bernevig, Hughes and Zhang predicted it in HgTe quantum wells (2006), observed by König et al.\ (2007). In 3D, topological insulators (Bi$_2$Se$_3$, Bi$_2$Te$_3$; Fu, Kane, Mele, Moore, Balents, Roy 2007; Hsieh et al.\ 2008) have surface states with a single Dirac cone, observed by angle-resolved photoemission.
+
+The \emph{periodic table} of topological insulators and superconductors (Schnyder, Ryu, Furusaki and Ludwig; Kitaev, 2008--09) classifies free-fermion phases by symmetry class (time reversal, particle--hole, chiral: ten Altland--Zirnbauer classes) and dimension using K-theory. Extensions: crystalline symmetry protection (topological crystalline insulators, 2011), higher-order topology with corner and hinge states (2017), and \emph{topological quantum chemistry} (Bradlyn et al., 2017), which found that a large fraction of known materials are topological.
+
+\section{Topological semimetals}
+
+Weyl semimetals have band crossings acting as monopoles of Berry curvature, with Fermi-arc surface states; discovered in TaAs (2015). Dirac and nodal-line semimetals and the chiral anomaly in magnetotransport extend the zoo. These connect to particle physics concepts (Weyl fermions) realized as quasiparticles.
+
+\section{Topological order and anyons}
+
+The \emph{fractional quantum Hall effect} (Tsui, Störmer and Gossard, 1982) shows plateaus at fractional $\nu = 1/3$ and many others. Laughlin's wavefunction (1983) $\prod(z_i-z_j)^3e^{-\sum|z|^2/4}$ explains $\nu = 1/3$: excitations carry charge $e/3$ (observed in shot noise, 1997) and obey fractional (anyonic) statistics, with exchange phase $e^{i\pi/3}$. Direct observation of anyonic braiding came in 2020 (Bartolomei et al.\ collider experiment; Nakamura et al.\ interferometry). Composite fermion theory (Jain, 1989) explains the hierarchy of fractions.
+
+Wen (1989) introduced \emph{topological order}: ground-state degeneracy depending on the topology of space (a torus has degenerate ground states insensitive to local perturbations), anyonic excitations, and long-range entanglement measured by the \emph{topological entanglement entropy} $S = \alpha L-\gamma$ with $\gamma = \ln\mathcal{D}$ (Kitaev and Preskill; Levin and Wen, 2006). Topological orders are described by modular tensor categories and topological quantum field theories (Chern--Simons theory, Witten 1989). Kitaev's toric code (1997) is the simplest exactly solvable example, also the basis of the surface code for quantum error correction. Symmetry-protected topological phases (Haldane spin-1 chain, 1983; classified by group cohomology, Chen, Gu, Liu and Wen 2012) are short-range entangled but have protected edges.
+
+\section{Non-abelian anyons and topological quantum computing}
+
+In \emph{non-abelian} topological phases, braiding anyons applies unitary matrices on a degenerate space: information stored nonlocally, processed by braiding, intrinsically protected from local noise (Kitaev 2003; Freedman, Larsen and Wang). Candidates: the $\nu = 5/2$ fractional quantum Hall state (Moore--Read Pfaffian, Ising anyons; Fibonacci anyons in $\nu = 12/5$ would be universal), Majorana zero modes at ends of topological superconducting nanowires (Kitaev chain; Lutchyn, Oreg and others 2010), and Kitaev spin liquids. Majorana nanowire experiments saw zero-bias peaks (2012) but key claims were retracted (2021); Microsoft's 2025 claim of a topological qubit (``Majorana 1'') was met with skepticism. Meanwhile, non-abelian anyons were simulated on quantum processors (Google and Quantinuum, 2023).
+
+\begin{frontier}[Fractional Chern insulators without magnetic field]
+In 2023, fractional quantum anomalous Hall states, fractional quantum Hall physics at zero magnetic field, were observed in twisted bilayer MoTe$_2$ (Cai et al.; Zeng et al.; Park et al.) and in rhombohedral pentalayer graphene on hBN (Lu et al., 2024), opening routes to anyons in tunable, higher-temperature platforms. Their nature (including possible anomalous Hall crystals) is under intense study.
+\end{frontier}
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Integer QHE: Hall conductance equals a Chern number; chiral edge states.
+    \item Topological insulators: $\mathbb{Z}_2$ invariant, helical edges and Dirac surface states; periodic table; topological quantum chemistry.
+    \item Weyl and Dirac semimetals with Fermi arcs.
+    \item Fractional QHE and topological order: fractional charge, anyons, ground-state degeneracy, topological entanglement entropy.
+    \item Non-abelian anyons for topological quantum computing; Majorana claims contested; zero-field fractional states (2023).
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Compute the Chern number of a two-band model $H = \vb{d}(\vb{k})\cdot\vb{\sigma}$ as the winding of $\hat{\vb{d}}$ over the Brillouin zone, for the Qi--Wu--Zhang model.
+  \item Show that the Laughlin quasihole carries charge $e/3$ at $\nu = 1/3$ (thread a flux quantum).
+  \item Explain why Kramers degeneracy forbids backscattering of helical edge states by nonmagnetic impurities.
+  \item Compute the ground-state degeneracy of the toric code on a torus.
+  \item For Ising anyons, show that $2n$ anyons span a $2^{n-1}$-dimensional space (at fixed total fusion channel).
+\end{exercises}

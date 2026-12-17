@@ -1,0 +1,58 @@
+\chapter{Linear Algebra Everywhere}
+\label{ch:everywhere}
+
+\epigraph{I cannot think of a single field of science or engineering that does not use linear algebra.}{A common remark among applied mathematicians}
+
+This chapter is a tour. Each section takes a field and shows where the ideas of the previous chapters appear in it. The point is not to explain each field fully but to show how often the same few ideas, combinations, transformations, eigenvectors, projections and the SVD, turn out to be the key.
+
+\section{Computer graphics}
+
+Every 3D image on a screen is the end of a pipeline of matrix multiplications. Each object is a mesh of triangles whose corners are vectors. A \emph{model matrix} places the object in the scene (rotate, scale, move); a \emph{view matrix} expresses everything relative to the camera; a \emph{projection matrix} maps the 3D scene onto the 2D screen with perspective. Using homogeneous coordinates (adding a fourth coordinate, set to 1), all three are $4\times4$ matrices, and they can be multiplied together into one. A modern game transforms billions of vertices per second this way.
+
+Rotations deserve special mention. A $3\times3$ rotation matrix has nine numbers but only three degrees of freedom, and accumulating many small rotations in floating point slowly turns it into something that is no longer a rotation. Graphics and robotics often use \emph{quaternions}, Hamilton's four-dimensional numbers from 1843, which represent rotations compactly and interpolate smoothly between them.
+
+\section{Machine learning}
+
+A neural network layer computes $\vect{y} = f(\mat{W}\vect{x} + \vect{b})$: multiply the input by a weight matrix, add a vector, and apply a simple nonlinear function to each entry. A large language model is a stack of such layers, plus \emph{attention}, which computes similarities between word vectors by dot products and uses them to form weighted combinations. Almost all of the computation in training and running these models, well over 90\%, is matrix multiplication.
+
+Linear algebra also describes what the models learn. Words, images and sounds are represented as vectors (\emph{embeddings}), and meaning is encoded in directions and distances. Researchers studying how models work find that concepts often correspond to directions in these spaces. Fine-tuning large models is commonly done with \emph{low-rank adaptation} (LoRA), which adds a low-rank matrix $\mat{B}\mat{A}$ to each big weight matrix, adjusting a model with billions of parameters by training only millions.
+
+\section{Statistics and data science}
+
+Linear regression is least squares (\cref{ch:orthogonality}). The covariance matrix of a set of variables is symmetric, and its eigenvectors are the principal components (\cref{ch:svd}). Factor analysis in psychology (which found the ``g factor'' of general intelligence and the ``Big Five'' personality traits) is low-rank approximation of a correlation matrix. Recommendation systems, as we saw, are low-rank matrix completion. Topic models for text, community detection in networks, and the analysis of genomic data all rest on matrix factorizations.
+
+\section{Physics and engineering}
+
+\emph{Structures.} Engineers analyse buildings, bridges and aircraft with the \emph{finite element method}: divide the structure into small pieces, approximate how each deforms, and assemble the result into a huge sparse linear system $\mat{K}\vect{u} = \vect{f}$, with $\mat{K}$ the stiffness matrix, $\vect{u}$ the displacements and $\vect{f}$ the forces. Vibration modes are eigenvectors of $\mat{K}$ (with a mass matrix), and engineers make sure that no natural frequency matches a likely source of shaking: footsteps, wind, engines, earthquakes.
+
+\emph{Circuits.} Kirchhoff's laws for an electrical network give a linear system whose matrix is the network's \emph{Laplacian}. Chip designers solve such systems with billions of unknowns to check power delivery on a processor.
+
+\emph{Quantum mechanics.} The state of a quantum system is a vector in a complex vector space; observables are Hermitian matrices; possible measurement outcomes are their eigenvalues. A system of $n$ qubits has a state vector with $2^n$ complex components, which is why quantum systems are hard to simulate on ordinary computers, and why quantum computers might be powerful. A quantum computation is a sequence of unitary matrices (the complex version of rotations) applied to that vector.
+
+\emph{Differential equations.} A system of linear differential equations $\dd\vect{x}/\dd t = \mat{A}\vect{x}$ is solved by the \emph{matrix exponential}, $\vect{x}(t) = e^{\mat{A}t}\vect{x}(0)$, and its behaviour is governed by the eigenvalues of $\mat{A}$: negative real parts mean decay to equilibrium, positive mean explosion, imaginary parts mean oscillation. Nonlinear systems are studied by linearizing near equilibria, so the same eigenvalue analysis tells whether an equilibrium is stable.
+
+\section{Networks}
+
+A network of $n$ nodes is described by its \emph{adjacency matrix}. Matrix powers count walks: the $(i,j)$ entry of $\mat{A}^k$ is the number of walks of length $k$ from $i$ to $j$. The dominant eigenvector measures influence (eigenvector centrality, of which PageRank is a variant). The \emph{graph Laplacian} $\mat{L} = \mat{D} - \mat{A}$ (degrees on the diagonal, minus adjacency) has eigenvectors that reveal how the network splits into clusters: the eigenvector for the second-smallest eigenvalue, the \emph{Fiedler vector}, cuts the network into two well-separated pieces. This \emph{spectral clustering} is used for image segmentation, community detection and partitioning computations across processors.
+
+\section{Economics}
+
+Wassily Leontief won the 1973 Nobel Prize in economics for \emph{input--output analysis}. Divide the economy into sectors (steel, coal, transport, \ldots); each sector needs inputs from the others to produce its output. If $\mat{A}$ records how much of sector $i$'s output is needed per unit of sector $j$'s, and $\vect{d}$ is final consumer demand, then the total production $\vect{x}$ must satisfy $\vect{x} = \mat{A}\vect{x} + \vect{d}$, so $\vect{x} = (\mat{I} - \mat{A})\inv\vect{d}$. In 1949 Leontief solved a 42-sector model on Harvard's Mark II computer, one of the first large economic computations. National statistics agencies still produce input--output tables. In finance, portfolio optimization (Markowitz, 1952) balances expected return against risk measured by a covariance matrix, and risk models reduce thousands of stocks to a few factors by low-rank approximation.
+
+\section{Signal processing and imaging}
+
+The discrete Fourier transform is a change of basis to a basis of complex exponentials; the Fast Fourier Transform (Cooley and Tukey, 1965) computes it in $n\log n$ operations instead of $n^2$ by factoring the transform matrix into sparse pieces. Audio compression, radio, Wi-Fi and 5G all depend on it. CT scanners reconstruct images by solving large linear systems relating X-ray measurements to tissue density. MRI machines, since around 2017, use \emph{compressed sensing}, which recovers images from far fewer measurements than once thought necessary by exploiting the fact that images are sparse in a suitable basis, a result that is fundamentally about linear algebra in high dimensions.
+
+\begin{keyidea}
+  Different fields use different words, but the same structures recur: a state is a vector, a process is a matrix, long-run behaviour is an eigenvector, a fit is a projection, a pattern is a low-rank approximation. Learning linear algebra well is learning one language spoken across science.
+\end{keyidea}
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Graphics: chains of $4\times4$ transformation matrices.
+    \item Machine learning: matrix multiplication dominates computation; embeddings encode meaning as directions.
+    \item Statistics: regression, PCA, factor analysis and recommendations are projections and factorizations.
+    \item Physics and engineering: finite elements, vibration modes, circuits, quantum states and differential equations.
+    \item Networks, economics and imaging all reduce key questions to eigenvectors, inverses and changes of basis.
+  \end{itemize}
+\end{summarybox}

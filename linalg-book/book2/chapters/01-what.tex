@@ -1,0 +1,58 @@
+\chapter{What Linear Algebra Is For}
+\label{ch:what2}
+
+\epigraph{Linear algebra is the part of mathematics that works.}{A remark often attributed to applied mathematicians}
+
+Before the definitions, it is worth stating plainly what the subject does, because the definitions are chosen to serve it. This chapter gives a map of the book in the form of five problems, each of which will take several chapters to solve properly.
+
+\section{Five problems}
+
+\paragraph{1. Solve.} Given an $m\times n$ matrix $\mat{A}$ and a vector $\vect{b}\in\R^m$, find all $\vect{x}\in\R^n$ with $\mat{A}\vect{x} = \vect{b}$. We want to know whether solutions exist, how many there are, and how to find them, efficiently and accurately, when $n$ is in the millions.
+
+\paragraph{2. Approximate.} When $\mat{A}\vect{x} = \vect{b}$ has no solution, as it almost never does when $\vect{b}$ comes from measurements and $m > n$, find the $\vect{x}$ that comes closest. This requires a notion of distance, which brings in inner products and orthogonality.
+
+\paragraph{3. Decouple.} A linear dynamical system $\vect{x}_{k+1} = \mat{A}\vect{x}_k$, or $\vect{x}'(t) = \mat{A}\vect{x}(t)$, couples all the variables together. Find coordinates in which the system splits into independent one-dimensional pieces. This is the eigenvalue problem, and the theorems that say when it can be solved (diagonalization, the spectral theorem, the Jordan form) are the core of the theory.
+
+\paragraph{4. Compress.} Given a large matrix, such as a data table, an image or an operator, find a much smaller description that captures most of it. The singular value decomposition solves this optimally.
+
+\paragraph{5. Compute.} Do all of the above on a machine with finite precision and finite memory bandwidth, and know how far to trust the answer. This is numerical linear algebra.
+
+\section{Why abstraction pays}
+
+One could do everything above with arrays of numbers and never mention a vector space. Why not?
+
+Consider the space $\mathcal{P}_2$ of polynomials of degree at most 2, and the map $D$ that takes a polynomial to its derivative. $D$ is linear. In the basis $1, t, t^2$, the polynomial $a + bt + ct^2$ has coordinates $(a, b, c)$, and $D$ sends it to $b + 2ct$, with coordinates $(b, 2c, 0)$. So $D$ is represented by
+\[
+  \mat{D} = \begin{pmatrix} 0 & 1 & 0 \\ 0 & 0 & 2 \\ 0 & 0 & 0 \end{pmatrix}.
+\]
+Choose a different basis and you get a different matrix for the same map. Questions like ``is $D$ invertible?'' (no: constants differentiate to zero) or ``what is the dimension of the space of polynomials with $D^2 p = 0$?'' (two: the linear polynomials) have answers that do not depend on the basis. Abstraction separates the facts about the map from the accidents of its description. That separation is what lets the same theorems apply to arrows, polynomials, signals, quantum states and data.
+
+And there are problems where no basis is natural at all. The solutions of a homogeneous linear differential equation form a vector space; so do the possible current flows in an electrical network that satisfy Kirchhoff's law; so do the magic squares of a given size. The theory tells you the dimension of each, and hence how many independent solutions to look for, before you write down any coordinates.
+
+\section{Why computation pays}
+
+Conversely, abstraction alone can mislead. In exact arithmetic, a matrix either is invertible or is not. In floating point, the meaningful question is how far it is from a singular matrix, and the answer is a number, the smallest singular value, that abstract theory treats as just one property among many. The Jordan form, a centrepiece of abstract theory, is useless for computation: an arbitrarily small perturbation can change it completely. The characteristic polynomial, the textbook route to eigenvalues, is a terrible way to compute them. Numerical linear algebra has its own priorities, chiefly orthogonal transformations, factorizations and backward stability, and the second half of this book takes them seriously.
+
+\begin{keyidea}
+  Abstraction tells you what is true independently of coordinates. Computation tells you what can be found, how fast and how accurately. Each corrects the other's blind spots.
+\end{keyidea}
+
+\section{How the book proceeds}
+
+Part~II defines vector spaces and linear maps and proves the structural theorems: every space has a basis, all bases have the same size, rank plus nullity is dimension. It connects maps to matrices and develops elimination, determinants and inner products. Part~III solves the decoupling and compression problems with eigenvalues and singular values. Part~IV computes. Part~V applies. A reader in a hurry to compute can read \cref{ch:spaces2,ch:maps2,ch:elim2,ch:inner2,ch:eigen2,ch:symmetric2,ch:svd2} and then Part~IV.
+
+\begin{summarybox}
+  \begin{itemize}
+    \item The subject is organised around five problems: solve, approximate, decouple, compress and compute.
+    \item Abstraction separates properties of maps from properties of their matrices, and applies the same theorems to very different objects.
+    \item Computation imposes its own priorities: conditioning, stability, orthogonality and data movement.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Show that the solutions of $y'' + y = 0$ form a vector space under the usual addition of functions. Guess its dimension and a basis.
+  \item The magic squares of size $3\times3$ (all rows, columns and both diagonals sum to the same number) form a vector space. Why? (Its dimension is 3; you will be able to prove this after \cref{ch:maps2}.)
+  \item Write the matrix of the derivative map $D$ on $\mathcal{P}_3$ (degree at most 3) in the basis $1, t, t^2, t^3$. What is $\mat{D}^4$, and why?
+  \item Find the matrix of $D$ on $\mathcal{P}_2$ in the basis $1, 1+t, 1+t+t^2$. It differs from $\mat{D}$ above; check that both give the same derivative of $p(t) = 3 - t + 2t^2$.
+  \item Give an example of a $2\times2$ matrix that is invertible in exact arithmetic but which a computer with 16 significant digits might reasonably treat as singular.
+\end{exercises}

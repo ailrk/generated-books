@@ -1,0 +1,36 @@
+\chapter{From Laboratory to Industry}
+\label{ch:history4}
+
+\epigraph{Every time I fire a linguist, the performance of the speech recognizer goes up.}{Attributed to Frederick Jelinek, IBM, 1980s}
+
+This chapter tells how machine learning moved from research labs into industry, through a series of landmark applications.
+
+\section{Early industrial statistics}
+
+Credit scoring began with Fair, Isaac and Company (founded 1956), whose scorecards replaced loan officers' judgement with statistical models; the FICO score (1989) became the US standard. Insurers used actuarial statistics for centuries and generalized linear models from the 1980s. Direct marketing used regression to target mailings.
+
+\section{Speech and language}
+
+At IBM in the 1970s--80s, Jelinek's group replaced linguistic rules with statistical models (hidden Markov models, n-gram language models) trained on data, a philosophy that reshaped speech recognition and later machine translation (IBM's statistical translation models, 1990s; Google Translate's phrase-based system, 2006). The ``unreasonable effectiveness of data'' (Halevy, Norvig, Pereira, 2009) became an industry creed.
+
+\section{The web}
+
+The web created huge datasets and new problems. Spam filtering with naive Bayes (late 1990s--2002) was among the first consumer ML applications. Search engines learned to rank with gradient boosted trees (Yahoo and Microsoft's LambdaMART in the late 2000s; Yandex's MatrixNet, 2009, a predecessor of CatBoost). Online advertising adopted logistic regression on billions of sparse features for click prediction (Google's ``Ad click prediction: a view from the trenches'', McMahan et al., 2013; Facebook's boosted trees plus logistic regression, He et al., 2014). Amazon's item-to-item recommendations (2003) and the Netflix Prize (2006--09) popularized recommender systems.
+
+\section{Data science as a profession}
+
+The term ``data scientist'' spread around 2008 (attributed to DJ Patil at LinkedIn and Jeff Hammerbacher at Facebook); \emph{Harvard Business Review} called it ``the sexiest job of the 21st century'' (2012). Kaggle (2010) turned modelling into competition, popularizing XGBoost and ensembling. Open-source tools (R, scikit-learn, pandas, XGBoost) and cloud computing lowered barriers. Big data infrastructure (Hadoop, 2006; Spark, 2014) supported large-scale learning.
+
+\section{The deep learning shift}
+
+After 2012, deep learning transformed perception and language tasks, and from 2022 large language models brought AI into public consciousness. Classical ML did not disappear: it moved into the background as the standard tool for structured data, and as a component in larger systems. Many organizations' ``AI'' remains, under the hood, gradient boosted trees on tabular data.
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Credit scoring and actuarial models were early industrial ML.
+    \item IBM's statistical speech recognition established the data-driven philosophy.
+    \item The web brought spam filters, learning to rank, click prediction and recommenders.
+    \item Data science became a profession; Kaggle and open-source tools spread methods.
+    \item Deep learning took over perception; classical ML remains the tabular workhorse.
+  \end{itemize}
+\end{summarybox}

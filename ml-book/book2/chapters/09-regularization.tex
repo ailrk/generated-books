@@ -1,0 +1,70 @@
+\chapter{Regularization and Sparsity}
+\label{ch:regularization2}
+
+\epigraph{Pluralitas non est ponenda sine necessitate.}{William of Ockham}
+
+Regularization controls model complexity by penalizing parameters. This chapter covers ridge regression, the lasso and its geometry, elastic net, group and structured penalties, and the Bayesian interpretation.
+
+\section{Ridge regression}
+
+$\hat\beta_\lambda = \argmin\|y-X\beta\|^2+\lambda\|\beta\|^2 = (X^\top X+\lambda I)^{-1}X^\top y$. Always well defined for $\lambda>0$. With the SVD $X = UDV^\top$, $X\hat\beta_\lambda = \sum_ju_j\frac{d_j^2}{d_j^2+\lambda}u_j^\top y$: directions of small variance (small $d_j$) are shrunk most. Ridge handles collinearity and $d>n$. Features should be standardized; the intercept is not penalized.
+
+\section{The lasso}
+
+$\hat\beta = \argmin\frac12\|y-X\beta\|^2+\lambda\|\beta\|_1$ (Tibshirani, 1996). The $\ell^1$ penalty produces exact zeros: for orthonormal $X$, $\hat\beta_j = S_\lambda(x_j^\top y)$ (soft-thresholding), whereas ridge gives $x_j^\top y/(1+\lambda)$.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[scale=0.85]
+  \begin{scope}
+    \draw[ink!40, -{Stealth}] (-1.8,0) -- (3.4,0); \draw[ink!40, -{Stealth}] (0,-1.8) -- (0,3.4);
+    \fill[accent!20, draw=accent] (1,0) -- (0,1) -- (-1,0) -- (0,-1) -- cycle;
+    \foreach \r in {0.5,1.0,1.554} { \draw[accent2] (1.2,2.0) ellipse ({\r*1.3} and {\r*0.8}); }
+    \fill[accent2] (1.2,2.0) circle (0.05);
+    \fill[ink] (0,1) circle (0.06);
+    \node[font=\small] at (0.3,-2.2) {lasso ($\ell^1$)};
+  \end{scope}
+  \begin{scope}[xshift=5.5cm]
+    \draw[ink!40, -{Stealth}] (-1.8,0) -- (3.4,0); \draw[ink!40, -{Stealth}] (0,-1.8) -- (0,3.4);
+    \fill[accent!20, draw=accent] (0,0) circle (1);
+    \foreach \r in {0.5,1.0,1.479} { \draw[accent2] (1.2,2.0) ellipse ({\r*1.3} and {\r*0.8}); }
+    \fill[accent2] (1.2,2.0) circle (0.05);
+    \fill[ink] (0.307,0.952) circle (0.06);
+    \node[font=\small] at (0.3,-2.2) {ridge ($\ell^2$)};
+  \end{scope}
+\end{tikzpicture}
+\caption{Constrained form: the least squares contours (ellipses around the unconstrained optimum) first touch the $\ell^1$ ball at a corner, giving a sparse solution; the $\ell^2$ ball has no corners.}
+\end{figure}
+
+Computation: coordinate descent (glmnet), LARS (which traces the whole piecewise-linear path), proximal gradient. Optimality (KKT): $x_j^\top(y-X\hat\beta) = \lambda\sign(\hat\beta_j)$ if $\hat\beta_j\neq0$, and $|x_j^\top(y-X\hat\beta)|\leq\lambda$ otherwise.
+
+\paragraph{Theory.} Under conditions on $X$ (restricted eigenvalue, irrepresentability) and $\lambda\asymp\sigma\sqrt{\log d/n}$, the lasso achieves prediction error $O(s\log d/n)$ for $s$-sparse $\beta$ and can recover the support (Bickel, Ritov, Tsybakov, 2009; Zhao and Yu, 2006; Wainwright, 2009). It works with $d\gg n$ if $s\log d\ll n$.
+
+\paragraph{Limitations.} The lasso shrinks large coefficients (bias) and selects arbitrarily among correlated features. Remedies: relaxed lasso, adaptive lasso, non-convex penalties (SCAD, MCP), and best-subset selection via mixed integer programming (Bertsimas, King, Mazumder, 2016). Inference after selection requires care (post-selection inference: Lee, Sun, Sun, Taylor, 2016; knockoffs: Barber and Candès, 2015).
+
+\section{Elastic net and structured penalties}
+
+\emph{Elastic net} $\lambda(\alpha\|\beta\|_1+\frac{1-\alpha}2\|\beta\|^2)$ (Zou and Hastie, 2005) selects groups of correlated features together. \emph{Group lasso} $\sum_g\|\beta_g\|_2$ selects whole groups (e.g.\ all indicator columns of a categorical feature). \emph{Fused lasso} penalizes differences of adjacent coefficients for piecewise constant signals. \emph{Nuclear norm} penalizes matrix rank (matrix completion, Chapter~\ref{ch:anomalyrec2}).
+
+\section{Bayesian view}
+
+Penalized least squares is MAP estimation: ridge with Gaussian prior $\beta\sim\N(0,\frac{\sigma^2}{\lambda}I)$, lasso with Laplace prior. Fully Bayesian sparse priors (spike-and-slab, horseshoe) give posterior uncertainty about which features matter. Regularization also arises implicitly from early stopping, noise injection, and data augmentation.
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Ridge shrinks along low-variance directions; closed form; handles collinearity.
+    \item Lasso gives sparse solutions via soft-thresholding; corners of the $\ell^1$ ball.
+    \item Lasso theory: $s\log d/n$ rates under design conditions.
+    \item Elastic net, group, fused and nuclear-norm penalties encode structure.
+    \item Penalties correspond to priors; implicit regularization from training procedures.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Derive the ridge solution and its SVD form.
+  \item Show that for orthonormal $X$ the lasso solution is soft-thresholding.
+  \item Show that ridge regression equals least squares on augmented data $\begin{pmatrix}X\\\sqrt\lambda I\end{pmatrix}$, $\begin{pmatrix}y\\0\end{pmatrix}$.
+  \item Derive the KKT conditions for the lasso and the smallest $\lambda$ for which $\hat\beta = 0$: $\lambda_{\max} = \|X^\top y\|_\infty$.
+  \item Show that with two identical features, ridge splits the coefficient equally while lasso solutions are not unique.
+  \item (Computational) Plot lasso and ridge coefficient paths on a dataset with correlated features.
+\end{exercises}

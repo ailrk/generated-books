@@ -1,0 +1,47 @@
+\chapter{Trustworthy Machine Learning}
+\label{ch:trust3}
+
+\epigraph{With great power comes great responsibility.}{Popular saying}
+
+Deployed models must be robust, fair, private and interpretable. This chapter covers distribution shift, fairness criteria and their tradeoffs, differential privacy and federated learning, interpretability, and multicalibration.
+
+\section{Distribution shift}
+
+Types: covariate shift ($p(x)$ changes, $p(y\mid x)$ fixed), label shift ($p(y)$ changes, $p(x\mid y)$ fixed), concept shift. Covariate shift can be corrected by importance weighting with density ratios (Shimodaira, 2000; Sugiyama), at the cost of variance; label shift by estimating new class priors with black-box predictors (Lipton, Wang, Smola, 2018). Domain adaptation theory bounds target error by source error plus a divergence between domains plus an irreducible term (Ben-David et al., 2010). Invariant learning (invariant causal prediction; invariant risk minimization, Arjovsky et al.\ 2019) seeks predictors stable across environments, with limited empirical success (Gulrajani and Lopez-Paz, 2021). Distributionally robust optimization minimizes worst-case risk over an uncertainty set (Wasserstein or $f$-divergence balls), and group DRO protects subgroups (Sagawa et al., 2020). Benchmarks (WILDS, Koh et al., 2021) show large gaps between in-distribution and shifted performance.
+
+\section{Fairness}
+
+Group fairness criteria for a classifier $\hat Y$, outcome $Y$ and protected attribute $A$:
+\begin{itemize}
+  \item \emph{Demographic parity}: $\hat Y\perp A$.
+  \item \emph{Equalized odds}: $\hat Y\perp A\mid Y$ (equal TPR and FPR; Hardt, Price, Srebro, 2016); equal opportunity: equal TPR.
+  \item \emph{Calibration within groups}: $\Prob(Y = 1\mid\hat p = p,A = a) = p$.
+\end{itemize}
+\emph{Impossibility}: when base rates differ, calibration and equal error rates cannot hold simultaneously except for perfect predictors (Kleinberg, Mullainathan, Raghavan 2016; Chouldechova 2017), as highlighted by the COMPAS recidivism debate (ProPublica, 2016). Individual fairness (similar individuals treated similarly; Dwork et al., 2012) and counterfactual fairness (Kusner et al., 2017) offer alternatives. Interventions: pre-processing (reweighting, representations), in-processing (constrained optimization; reductions approach, Agarwal et al., 2018), post-processing (group-specific thresholds). Fairness is ultimately normative and context-dependent; technical criteria encode value judgements, and measurement and data-generation processes often matter more than the classifier.
+
+\section{Multicalibration}
+
+Multicalibration (Hébert-Johnson, Kim, Reingold, Rothblum, 2018) requires calibration simultaneously on every subgroup in a rich (computationally identifiable) class. It yields predictors useful for many downstream decisions (omniprediction: Gopalan et al., 2022), connects to boosting and online learning, and offers a computational approach to fairness across intersecting groups.
+
+\section{Privacy}
+
+\emph{Differential privacy} (Dwork, McSherry, Nissim, Smith, 2006): a randomized algorithm $M$ is $(\epsilon,\delta)$-DP if for neighbouring datasets $D,D'$ and all events $S$, $\Prob(M(D)\in S)\leq e^\epsilon\Prob(M(D')\in S)+\delta$. Mechanisms: Laplace and Gaussian noise calibrated to sensitivity, exponential mechanism. Composition theorems, privacy amplification by subsampling, and Rényi/zero-concentrated DP accounting enable DP-SGD (Abadi et al., 2016) for training models. DP is used by the US Census (2020), Apple and Google telemetry. Privacy costs accuracy, especially for small groups. Membership inference and reconstruction attacks show non-private models leak training data. \emph{Federated learning} (McMahan et al., 2017) trains on decentralized data, often combined with secure aggregation and DP.
+
+\section{Interpretability}
+
+\begin{itemize}
+  \item \emph{Inherently interpretable models}: sparse linear models, scoring systems (RiskSLIM, Ustun and Rudin), optimal sparse trees, generalized additive models with interactions (EBMs, Lou, Caruana, Gehrke). Rudin (2019) argues these should be preferred for high-stakes decisions.
+  \item \emph{Post-hoc explanations}: feature attributions (SHAP based on Shapley values, Lundberg and Lee 2017; LIME; integrated gradients), counterfactual explanations (Wachter et al., 2017), partial dependence and ALE plots. Caveats: explanations can be unstable, manipulable (Slack et al., 2020), and disagree with each other; Shapley values have multiple definitions (interventional versus observational) answering different questions.
+\end{itemize}
+
+\begin{frontier}[Trustworthy ML]
+Certified robustness under shift; fairness under unknown or noisy group labels; privacy--utility tradeoffs and auditing; explanations with formal guarantees; algorithmic recourse; and regulatory implementation (EU AI Act requirements for high-risk systems).
+\end{frontier}
+
+\begin{exercises}
+  \item Derive the importance-weighted estimator of target risk under covariate shift and its variance.
+  \item Prove the impossibility of calibration within groups and equal FPR/FNR with different base rates (sketch).
+  \item Show that the Laplace mechanism with scale $\Delta/\epsilon$ is $\epsilon$-DP.
+  \item Compute exact Shapley values for a simple model with three features and compare interventional and conditional definitions.
+  \item (Computational) Train a classifier with and without group-specific thresholds to achieve equal opportunity; report the accuracy cost.
+\end{exercises}

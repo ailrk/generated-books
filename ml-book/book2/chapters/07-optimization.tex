@@ -1,0 +1,55 @@
+\chapter{Optimization for Learning}
+\label{ch:optimization2}
+
+\epigraph{Optimization is the engine of machine learning.}{A common observation}
+
+Training a model means solving an optimization problem. This chapter covers convexity, gradient descent and its convergence, stochastic gradient descent, Newton and quasi-Newton methods, coordinate descent, and constrained optimization with duality.
+
+\section{Convexity}
+
+A set $C$ is convex if it contains the segment between any two of its points; a function $f$ is convex if $f(\theta x+(1-\theta)y)\leq\theta f(x)+(1-\theta)f(y)$. For differentiable $f$: $f(y)\geq f(x)+\nabla f(x)^\top(y-x)$; for twice differentiable, $\nabla^2f\succeq0$. Local minima of convex functions are global. \emph{Strong convexity} with parameter $\mu$: $f(y)\geq f(x)+\nabla f(x)^\top(y-x)+\frac\mu2\|y-x\|^2$. \emph{$L$-smoothness}: $\nabla f$ is $L$-Lipschitz. Least squares, logistic regression, SVMs and lasso are convex problems.
+
+\section{Gradient descent}
+
+$\theta_{t+1} = \theta_t-\eta\nabla f(\theta_t)$.
+\begin{theorem}
+For convex $L$-smooth $f$ with $\eta = 1/L$, $f(\theta_t)-f^*\leq\frac{L\|\theta_0-\theta^*\|^2}{2t}$. If $f$ is also $\mu$-strongly convex, $\|\theta_t-\theta^*\|^2\leq(1-\mu/L)^t\|\theta_0-\theta^*\|^2$.
+\end{theorem}
+The condition number $\kappa = L/\mu$ governs speed. \emph{Nesterov acceleration} (1983) improves rates to $O(1/t^2)$ and $(1-1/\sqrt\kappa)^t$, which are optimal for first-order methods. Line search (Armijo, backtracking) chooses step sizes adaptively.
+
+\section{Stochastic gradient descent}
+
+For $f(\theta) = \frac1n\sum_if_i(\theta)$, use the gradient of a random example or mini-batch: $\theta_{t+1} = \theta_t-\eta_t\nabla f_{i_t}(\theta_t)$. Each step costs $O(1)$ instead of $O(n)$. With decreasing steps $\eta_t\propto1/\sqrt t$, SGD achieves $O(1/\sqrt t)$ for convex problems and $O(1/t)$ for strongly convex ones (Robbins--Monro, 1951; Nemirovski et al., 2009). Variance-reduced methods (SAG, SVRG, SAGA, 2012--14) achieve linear convergence on finite sums. Momentum, Adagrad (2011), RMSProp and Adam (2014) adapt steps per coordinate. For large datasets, a few passes of SGD reach statistical accuracy, and further optimization is wasted (Bottou and Bousquet, 2008).
+
+\section{Second-order methods}
+
+Newton's method $\theta_{t+1} = \theta_t-(\nabla^2f)^{-1}\nabla f$ converges quadratically near the optimum, but each step costs $O(d^3)$. Quasi-Newton methods (BFGS, L-BFGS) build curvature approximations from gradients; L-BFGS is a default for medium-scale smooth problems (e.g.\ logistic regression in scikit-learn).
+
+\section{Coordinate descent}
+
+Optimize one coordinate at a time, with closed-form updates for many problems. For the lasso objective $\frac12\|y-X\beta\|^2+\lambda\|\beta\|_1$, each update is soft-thresholding: $\beta_j\leftarrow S_{\lambda/\|x_j\|^2}\left(\frac{x_j^\top r_{(j)}}{\|x_j\|^2}\right)$, where $r_{(j)}$ is the residual with feature $j$ removed and $S_t(z) = \sign(z)\max(|z|-t,0)$. Coordinate descent with warm starts along a regularization path (glmnet, Friedman, Hastie, Tibshirani, 2010) is extremely fast.
+
+\section{Constrained optimization and duality}
+
+For $\min f(\theta)$ subject to $g_i(\theta)\leq0$, the Lagrangian is $L(\theta,\alpha) = f(\theta)+\sum\alpha_ig_i(\theta)$, $\alpha\geq0$. The dual function $q(\alpha) = \inf_\theta L(\theta,\alpha)$ lower-bounds the optimum (weak duality). For convex problems satisfying Slater's condition, strong duality holds, and optima satisfy the \emph{KKT conditions}: stationarity $\nabla f+\sum\alpha_i\nabla g_i = 0$, primal and dual feasibility, and complementary slackness $\alpha_ig_i = 0$. The SVM dual (Chapter~\ref{ch:svm2}) is the key application.
+
+\paragraph{Proximal methods.} For $f+g$ with $f$ smooth and $g$ simple but non-smooth (e.g.\ $\lambda\|\theta\|_1$), proximal gradient descent alternates a gradient step on $f$ with the proximal operator of $g$ (soft-thresholding for $\ell^1$): ISTA, and its accelerated version FISTA (Beck and Teboulle, 2009).
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Convexity guarantees global optima; smoothness and strong convexity give rates.
+    \item Gradient descent: $O(1/t)$ or linear; Nesterov acceleration is optimal.
+    \item SGD scales to big data; variance reduction and adaptive methods help.
+    \item Newton and L-BFGS use curvature; coordinate descent excels for lasso.
+    \item Lagrangian duality and KKT conditions; proximal methods for non-smooth penalties.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Show that the logistic loss is convex and $L$-smooth with $L = \frac14\lambda_{\max}(X^\top X)$.
+  \item Prove the $O(1/t)$ rate for gradient descent on convex $L$-smooth functions.
+  \item Derive the soft-thresholding solution of $\min_\beta\frac12(z-\beta)^2+\lambda|\beta|$.
+  \item Derive the dual of $\min\frac12\|w\|^2$ subject to $y_iw^\top x_i\geq1$.
+  \item Show that gradient descent on $f(x) = \frac12x^\top Ax$ with $A\succ0$ converges iff $0<\eta<2/\lambda_{\max}(A)$.
+  \item (Computational) Compare GD, SGD and L-BFGS on logistic regression for a dataset with $10^5$ examples.
+\end{exercises}

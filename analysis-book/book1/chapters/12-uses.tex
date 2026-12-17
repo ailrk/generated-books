@@ -1,0 +1,39 @@
+\chapter{Analysis at Work}
+\label{ch:uses}
+
+\epigraph{The book of nature is written in the language of mathematics.}{Galileo Galilei}
+
+Analysis is not only a foundation for calculus; it is the working language of science and engineering. This chapter sketches a few of the places it does its work.
+
+\section{Physics}
+
+Nearly every law of physics is a differential equation: Newton's laws, Maxwell's equations, the heat and wave equations, Navier--Stokes for fluids, Einstein's field equations, Schrödinger's equation. Analysis answers whether solutions exist, whether they are unique, whether they depend continuously on initial data (Hadamard's notion of a \emph{well-posed} problem), and how they behave over time. Quantum mechanics is functional analysis: states are vectors in a Hilbert space, observables are self-adjoint operators, and energy levels are their spectra (von Neumann, 1932).
+
+\section{Signals and images}
+
+Fourier analysis is the mathematics of signals. Audio compression (MP3, AAC) discards frequencies the ear cannot hear; JPEG compresses images using the discrete cosine transform; wavelets (Daubechies, Meyer, Mallat, 1980s) analyse signals at many scales and underlie JPEG 2000 and the FBI fingerprint standard. The \emph{sampling theorem} (Whittaker, Nyquist, Kotelnikov, Shannon) says a signal containing no frequencies above $B$ is determined by samples taken $2B$ times per second, which is why CDs sample at 44.1~kHz (just over twice the 20~kHz limit of hearing). \emph{Compressed sensing} (Candès, Romberg, Tao; Donoho, 2006) showed sparse signals can be recovered from far fewer measurements than that, speeding up MRI scans severalfold.
+
+\section{Probability and finance}
+
+Measure-theoretic probability underlies statistics, insurance and finance. Brownian motion, studied by Bachelier (1900) for stock prices, by Einstein (1905) for pollen grains and made rigorous by Wiener (1923), is a random continuous path that is nowhere differentiable. Itô's stochastic calculus (1944) differentiates and integrates along such paths and led to the Black--Scholes formula for option pricing (1973), which reduces to a heat equation.
+
+\section{Computation}
+
+Numerical analysis designs algorithms that approximate continuous problems and proves error bounds. Newton's method for solving equations converges quadratically (the number of correct digits roughly doubles each step) near a simple root; finite element methods for engineering simulation rest on Sobolev spaces and variational formulations of PDEs; the condition number measures how much errors amplify.
+
+\section{Optimization and machine learning}
+
+Training a neural network minimizes a loss function over millions or billions of parameters by gradient descent: following derivatives downhill. Analysis explains when this converges (convexity, smoothness, step sizes), why stochastic gradients work, and what neural networks can approximate (universal approximation theorems). Optimal transport, a branch of analysis on moving mass efficiently (Monge 1781; Kantorovich 1942; Villani's and Figalli's Fields Medals, 2010 and 2018), appears in generative models, economics and image processing. Diffusion models, the technology behind many AI image generators, are built on stochastic differential equations.
+
+\begin{industry}[Where the analysts are]
+People trained in analysis work across science and industry: in physics and engineering simulation, signal processing for telecommunications and medical imaging, quantitative finance, weather and climate modelling, and machine learning research. The common thread is reasoning carefully about approximation and error.
+\end{industry}
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Physics laws are differential equations; quantum mechanics is functional analysis.
+    \item Fourier analysis, wavelets, sampling and compressed sensing underlie signal and image processing.
+    \item Brownian motion and stochastic calculus underlie modern probability and finance.
+    \item Numerical analysis and optimization put analysis to work on computers and in machine learning.
+  \end{itemize}
+\end{summarybox}

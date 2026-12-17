@@ -1,0 +1,84 @@
+\chapter{Direct Methods: LU, Cholesky and QR in Practice}
+\label{ch:direct2}
+
+\epigraph{Gaussian elimination with partial pivoting is stable in practice, unstable in theory, and the reason why is one of the open problems of numerical analysis.}{After Lloyd N.\ Trefethen}
+
+This chapter analyses the three workhorse factorizations as they are actually computed: their stability, their cost, and the variations that make them fast on real machines.
+
+\section{Stability of Gaussian elimination}
+
+\begin{theorem}[Wilkinson]
+Gaussian elimination with partial pivoting, applied to $\mat{A}\in\R^{n\times n}$ in floating point, produces $\hat{\mat{L}},\hat{\mat{U}}$ with
+\[
+  \hat{\mat{L}}\hat{\mat{U}} = \mat{P}\mat{A}+\mat{E},\qquad\norm{\mat{E}}_\infty\leq c\,n^2\rho_n u\norm{\mat{A}}_\infty,
+\]
+and the computed solution $\hat{\vect{x}}$ satisfies $(\mat{A}+\delta\mat{A})\hat{\vect{x}} = \vect{b}$ with a similar bound on $\delta\mat{A}$. Here $\rho_n = \max_{i,j,k}|a^{(k)}_{ij}|/\max_{i,j}|a_{ij}|$ is the \term{growth factor}.
+\end{theorem}
+
+So elimination is backward stable \emph{provided the growth factor is modest}. Partial pivoting keeps multipliers $\leq1$ in magnitude, which bounds $\rho_n\leq2^{n-1}$, and this bound is attained, by the matrix with $1$ on the diagonal, $-1$ below it, and $1$ in the last column. For $n = 100$, $2^{99}\approx10^{30}$: catastrophic. Yet in practice, on matrices from applications and on random matrices, $\rho_n$ is almost always small, typically growing like $n^{1/2}$ or $n^{2/3}$.
+
+Why? This is one of the long-standing puzzles of the field. \emph{Smoothed analysis} (Spielman and Teng, 2001; Sankar, Spielman and Teng, 2006) showed that for any matrix, adding small random perturbations makes large growth extremely unlikely. Matrices with exponential growth are a set of tiny measure, delicately structured. But a complete explanation of why they do not arise in practice remains open. Some applications (certain integral equations, some two-point boundary value problems) have produced large growth, and robust software guards against it by monitoring $\rho_n$.
+
+\paragraph{Complete pivoting} chooses the largest entry in the whole remaining submatrix, swapping both rows and columns. Its growth factor is much smaller in theory (Wilkinson's bound is about $n^{\frac12\log n}$; the true worst case is still not known, but is at least about $n$), but the search costs $\Oh(n^3)$ comparisons and destroys data locality. \paragraph{Rook pivoting} searches along rows and columns alternately until it finds an entry largest in both its row and column; it is a practical compromise.
+
+\section{Iterative refinement}
+
+Given an approximate solution $\hat{\vect{x}}$, compute the residual $\vect{r} = \vect{b}-\mat{A}\hat{\vect{x}}$, solve $\mat{A}\vect{d} = \vect{r}$ with the existing LU factors, and update $\hat{\vect{x}}\gets\hat{\vect{x}}+\vect{d}$. Each step costs $\Oh(n^2)$. If the residual is computed in higher precision, refinement converges to a solution accurate to working precision whenever $\kappa(\mat{A})u<1$ roughly. Since about 2017, \term{mixed-precision iterative refinement} (Carson and Higham) has become important: factor in fast low precision (half or single, on GPUs and tensor cores), refine in double. The HPL-MxP benchmark measures supercomputers this way, achieving several times the speed of pure double-precision LINPACK with the same final accuracy.
+
+\section{Cholesky}
+
+For SPD $\mat{A}$, $\mat{A} = \mat{R}\T\mat{R}$ is computed column by column:
+\[
+  r_{jj} = \Big(a_{jj}-\sum_{k<j}r_{kj}^2\Big)^{1/2},\qquad r_{ij} = \Big(a_{ij}-\sum_{k<i}r_{ki}r_{kj}\Big)\Big/r_{ii}\quad(i<j).
+\]
+It costs $\tfrac13n^3$ flops and needs no pivoting: the bound $r_{ij}^2\leq a_{jj}$ (from the diagonal formula) means entries cannot grow. It is backward stable. It also serves as a test for positive definiteness: the algorithm succeeds (all square roots of positive numbers) iff $\mat{A}$ is SPD, and checking this way is far cheaper than computing eigenvalues.
+
+For symmetric indefinite matrices, the analogue is $\mat{P}\mat{A}\mat{P}\T = \mat{L}\mat{D}\mat{L}\T$ with $\mat{D}$ block diagonal with $1\times1$ and $2\times2$ blocks (Bunch--Kaufman pivoting). It preserves symmetry and halves the cost relative to LU.
+
+\section{Householder QR}
+
+To compute $\mat{A} = \mat{Q}\mat{R}$ for $\mat{A}\in\R^{m\times n}$, $m\geq n$: at step $k$, choose a Householder reflector $\mat{H}_k$ that zeros entries $k+1,\ldots,m$ of column $k$ of the current matrix, leaving rows $1..k-1$ alone. After $n$ steps,
+\[
+  \mat{H}_n\cdots\mat{H}_1\mat{A} = \begin{pmatrix}\mat{R}\\ \mat{0}\end{pmatrix},\qquad\mat{Q} = \mat{H}_1\cdots\mat{H}_n.
+\]
+Details matter. Choose $\vect{v} = \vect{x}+\sgn(x_1)\norm{\vect{x}}\vect{e}_1$ (the sign avoids cancellation). Never form $\mat{H}_k$ explicitly: applying $\mat{I}-2\vect{v}\vect{v}\T/\vect{v}\T\vect{v}$ to a matrix costs $4\times$(rows)$\times$(columns) flops via a matrix--vector product and a rank-one update. Store the vectors $\vect{v}$ in the zeroed part of $\mat{A}$ and form $\mat{Q}$ only if needed; usually one only needs to apply $\mat{Q}\T$ to a vector. The cost is $2mn^2-\tfrac23n^3$ flops.
+
+\begin{theorem}
+Householder QR is backward stable: the computed $\hat{\mat{R}}$ is the exact $\mat{R}$-factor of $\mat{A}+\delta\mat{A}$ with $\norm{\delta\mat{A}}_F\leq c\,mn\,u\norm{\mat{A}}_F$, and the computed least-squares solution solves a nearby least-squares problem.
+\end{theorem}
+
+\paragraph{Rank-revealing QR.} With \term{column pivoting} (at each step bring the remaining column of largest norm to the front), $\mat{A}\mat{\Pi} = \mat{Q}\mat{R}$ with $|r_{11}|\geq|r_{22}|\geq\cdots$. If $\mat{A}$ has numerical rank $k$, typically $|r_{k+1,k+1}|$ is small and $\mat{R}$'s trailing block reveals it. This is cheaper than the SVD and nearly as reliable, though adversarial examples (Kahan's matrix) defeat it; strong rank-revealing variants (Gu and Eisenstat, 1996) come with guarantees.
+
+\section{Blocked algorithms}
+
+On a modern processor, a level-3 BLAS operation (matrix--matrix) runs at perhaps 90\% of peak; level 2 at a few percent. The algorithms above, written column by column, are level 2. LAPACK reorganizes them into \term{blocked} form. For LU: factor a panel of $b$ columns with the unblocked algorithm (level 2, but only $\Oh(nb^2)$ work), apply the resulting row swaps and a triangular solve to the block row to its right, then update the trailing submatrix by one large matrix product $\mat{A}_{22}\gets\mat{A}_{22}-\mat{L}_{21}\mat{U}_{12}$. Almost all the $\tfrac23n^3$ flops land in that product.
+
+For QR, the product of $b$ Householder reflectors can be written compactly as $\mat{I}-\mat{V}\mat{T}\mat{V}\T$ with $\mat{T}$ small upper triangular (the \emph{compact WY representation}, Schreiber and Van Loan, 1989), so applying $b$ reflectors at once is a pair of matrix products.
+
+\begin{industry}[Who writes the BLAS]
+The reference BLAS is simple Fortran; nobody uses it for speed. Vendors (Intel's oneMKL, AMD's AOCL, Apple's Accelerate, NVIDIA's cuBLAS) and open projects (OpenBLAS, descended from Kazushige Goto's hand-tuned GotoBLAS; BLIS, from the University of Texas) write assembly kernels tuned to each processor's registers, caches and vector units. A well-tuned double-precision matrix multiply on a modern CPU core reaches 90--95\% of theoretical peak. The structure of these kernels (pack blocks of $\mat{A}$ and $\mat{B}$ into contiguous buffers sized for L2 and L1 cache, then run a tiny ``micro-kernel'' on register-sized tiles) was set out by Goto and van de Geijn in 2008 and is now standard.
+\end{industry}
+
+\section{Communication-avoiding and tiled algorithms}
+
+On multicore and distributed machines, even blocked algorithms can be limited by synchronization and communication: panel factorization is sequential, and partial pivoting needs a global search per column. \emph{Tiled} algorithms (PLASMA, and its successors) split the matrix into square tiles and express the factorization as a directed acyclic graph of tile tasks, scheduled dynamically. \emph{Communication-avoiding} variants (CALU with tournament pivoting, TSQR for tall-skinny QR) provably minimize data movement, attaining lower bounds proved by Ballard, Demmel, Holtz and Schwartz (2011). Book~III discusses these lower bounds.
+
+\begin{summarybox}
+  \begin{itemize}
+    \item GEPP is backward stable if the growth factor is small; it can be $2^{n-1}$ but in practice almost never is (smoothed analysis partly explains why).
+    \item Iterative refinement, especially in mixed precision, recovers full accuracy cheaply.
+    \item Cholesky ($\tfrac13n^3$) needs no pivoting and tests positive definiteness.
+    \item Householder QR ($2mn^2-\tfrac23n^3$) is unconditionally backward stable; column pivoting reveals rank.
+    \item Blocked, tiled and communication-avoiding versions run at near-peak speed by casting work as matrix multiplication.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Compute the growth factor of GEPP on Wilkinson's $n\times n$ matrix ($a_{ii} = 1$, $a_{ij} = -1$ for $i>j$, $a_{in} = 1$) for $n = 4$ and in general.
+  \item Show that for SPD $\mat{A}$, Gaussian elimination without pivoting has growth factor at most 1.
+  \item Write out one step of Householder QR on $\begin{pmatrix}3&1\\4&2\\0&5\end{pmatrix}$.
+  \item Show that applying a Householder reflector to an $m\times n$ matrix costs about $4mn$ flops if done as $\mat{A}-\vect{v}(2\vect{v}\T\mat{A}/\vect{v}\T\vect{v})$.
+  \item Explain why iterative refinement with residuals computed in working precision still improves the backward error, even if not the forward error.
+  \item (Computer) Compare the time of a naive triple-loop matrix multiply with a library BLAS call for $n = 1000$, $2000$. Compute the achieved flop rates.
+  \item Show that $\mat{H}_1\mat{H}_2 = \mat{I}-\mat{V}\mat{T}\mat{V}\T$ for two Householder reflectors, and find $\mat{T}$.
+\end{exercises}

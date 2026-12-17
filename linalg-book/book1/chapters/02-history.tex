@@ -1,0 +1,67 @@
+\chapter{A Short History}
+\label{ch:history}
+
+\epigraph{The introduction of numbers as coordinates is an act of violence.}{Hermann Weyl}
+
+Linear algebra is old in its methods and young in its ideas. People were solving systems of linear equations two thousand years ago. The notion of a vector space, which is what the subject is really about, was only written down in 1888, ignored for decades, and became standard in the 1930s. Its rise to the centre of applied mathematics came with the computer.
+
+\section{Rods on a counting board}
+
+The oldest surviving systematic method for linear equations is in the Chinese text \emph{The Nine Chapters on the Mathematical Art} (\emph{Jiuzhang suanshu}), compiled around the first century BCE from older material. Chapter~8, \emph{Fangcheng} (``rectangular arrays''), sets out problems such as: three bundles of good grain, two of medium and one of poor yield 39 \emph{dou}; two good, three medium and one poor yield 34; one good, two medium and three poor yield 26. How much does a bundle of each yield?
+
+The solution lays the coefficients out as columns of counting rods on a board and eliminates entries by subtracting multiples of one column from another, until the array is triangular and the answer can be read off. It is, in all essentials, the method now called Gaussian elimination. The Chinese mathematicians also handled negative numbers in the process, using red and black rods, centuries before European mathematics accepted negatives.
+
+\section{Determinants before matrices}
+
+In Europe, the study of linear systems began with \emph{determinants}, a single number computed from the coefficients that tells whether a system has a unique solution. Seki Takakazu in Japan (1683) and Gottfried Leibniz in Germany (1693) found them independently. Gabriel Cramer published his rule for solving systems with determinants in 1750. For more than a century, determinants were the subject; there was no concept of a matrix as an object in its own right. A treatise on determinants by Thomas Muir, published between 1890 and 1923, ran to five volumes.
+
+Carl Friedrich Gauss developed elimination systematically around 1809 for a practical purpose: computing the orbit of the asteroid Pallas from astronomical observations. Observations contain errors, so there were more equations than unknowns and no exact solution. Gauss invented the \emph{method of least squares} (Adrien-Marie Legendre had published it first, in 1805, leading to a priority dispute) and solved the resulting ``normal equations'' by elimination. The method was later refined for hand computation by geodesists who surveyed whole countries by triangulation, producing systems with hundreds of unknowns.
+
+\section{Matrices and the algebra of transformations}
+
+In 1850 James Joseph Sylvester coined the word \emph{matrix} (Latin for ``womb'') for a rectangular array from which determinants could be ``born''. His friend Arthur Cayley, in his 1858 \emph{Memoir on the Theory of Matrices}, made the decisive step: he treated matrices as objects that could be added and multiplied, defined matrix multiplication as composition of linear substitutions, and noted that it is not commutative. He also stated the Cayley--Hamilton theorem, that every square matrix satisfies its own characteristic equation.
+
+Meanwhile, the idea of a vector was emerging from geometry and physics. William Rowan Hamilton invented quaternions in 1843 (famously carving the formula $i^2 = j^2 = k^2 = ijk = -1$ into Brougham Bridge in Dublin) as a way to multiply directions in space. Josiah Willard Gibbs and Oliver Heaviside, in the 1880s, stripped quaternions down to the dot and cross products of the vector analysis that physics students still learn.
+
+\begin{history}[Grassmann, the prophet without honour]
+  The most remarkable figure is Hermann Grassmann, a secondary-school teacher in Stettin. His \emph{Ausdehnungslehre} (``theory of extension'', 1844) introduced, in a style so abstract that almost no one could read it, the ideas of linear independence, dimension, subspaces and the exterior product, in any number of dimensions. It was largely ignored. Grassmann eventually gave up mathematics and became a respected scholar of Sanskrit. The modern theory of vector spaces is, in large part, Grassmann's theory rediscovered.
+\end{history}
+
+Giuseppe Peano gave the first axiomatic definition of a vector space in 1888, explicitly building on Grassmann. It too was ignored for decades.
+
+\section{Infinite dimensions}
+
+The abstract view won through analysis, not algebra. Around 1900, mathematicians studying integral equations, notably David Hilbert, realised that functions could be treated like vectors with infinitely many coordinates. A function can be expanded in a Fourier series, a sum of sines and cosines, with the coefficients playing the role of coordinates. Hilbert's spaces of such functions, and Stefan Banach's more general spaces in the 1920s, made linear algebra in infinite dimensions (functional analysis) a central field.
+
+Then physics forced the issue. In 1925 Werner Heisenberg found a new mechanics for atoms in which physical quantities did not commute; Max Born recognised that Heisenberg's arrays were matrices. Erwin Schrödinger's wave mechanics, published months later, turned out to be the same theory in another basis. John von Neumann's \emph{Mathematical Foundations of Quantum Mechanics} (1932) put the theory on the footing of linear operators on Hilbert space, where it still stands. The states of a quantum system are vectors; measurable quantities are linear operators; possible measurement results are eigenvalues.
+
+By the 1930s, textbooks such as van der Waerden's \emph{Moderne Algebra} (1930) presented vector spaces and linear maps in the modern style. Paul Halmos's \emph{Finite-Dimensional Vector Spaces} (1942) brought the abstract approach to students.
+
+\section{The computer changes everything}
+
+The digital computer turned linear algebra from a branch of pure mathematics into the workhorse of science. Some of the first serious computations on electronic machines were linear systems, and a surprising number of computing pioneers worked on them.
+
+\begin{itemize}
+  \item John von Neumann and Herman Goldstine (1947) analysed whether Gaussian elimination could be trusted on a machine with rounding errors. Their pessimistic bounds suggested that systems with more than a few dozen unknowns might be hopeless.
+  \item Alan Turing (1948), in a paper on rounding errors in matrix processes, introduced the \emph{condition number} and the LU factorization in their modern form, and was more optimistic.
+  \item James Wilkinson, working on Turing's Pilot ACE computer at the National Physical Laboratory, developed \emph{backward error analysis} in the 1950s and 1960s. He showed that elimination with pivoting gives the exact answer to a slightly perturbed problem, which is as good as can be hoped for. This settled the question and founded numerical linear algebra.
+  \item Magnus Hestenes and Eduard Stiefel (1952) invented the conjugate gradient method for large systems. John Francis and Vera Kublanovskaya independently invented the QR algorithm for eigenvalues around 1959--61; it was later named one of the top ten algorithms of the twentieth century.
+\end{itemize}
+
+\begin{industry}[Software that lasts]
+  In the 1970s, Cleve Moler, Jack Dongarra and colleagues wrote LINPACK and EISPACK, carefully engineered libraries of linear algebra routines. Moler wrote a simple interactive program to let students use them without writing Fortran: he called it MATLAB (``matrix laboratory''), and it became a company and a standard engineering tool. The BLAS (Basic Linear Algebra Subprograms, 1979 onwards) and LAPACK (1992) defined interfaces that are still used today, inside NumPy, R, Julia and every machine learning framework. The world's supercomputers are ranked by how fast they solve one big dense linear system (the LINPACK benchmark).
+\end{industry}
+
+\section{The present}
+
+Since 2010 the centre of gravity has moved again. Neural networks are, computationally, long chains of matrix multiplications, and the chips built to train them (GPUs, TPUs and their successors) are essentially matrix multiplication engines. At the same time, theoretical computer scientists have reopened old questions: how fast can two matrices be multiplied, can linear systems be solved in time close to the size of the input, how does randomness help? Some of these questions, as we will see in the last chapters, remain open.
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Elimination for linear systems is at least 2000 years old (\emph{The Nine Chapters}).
+    \item Determinants (17th century) came long before matrices (Sylvester and Cayley, 1850s).
+    \item The abstract vector space (Grassmann 1844, Peano 1888) was ignored until infinite-dimensional analysis and quantum mechanics made it indispensable in the early 20th century.
+    \item Computers made numerical linear algebra central; Wilkinson's backward error analysis showed it could be trusted.
+    \item Today, linear algebra is the computational core of machine learning and scientific computing.
+  \end{itemize}
+\end{summarybox}

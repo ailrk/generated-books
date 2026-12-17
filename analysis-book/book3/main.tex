@@ -1,0 +1,81 @@
+\documentclass[11pt,twoside,openright]{book}
+\input{../preamble}
+
+\title{Closer and Closer, Book III: Foundations for Research}
+\begin{document}
+
+\frontmatter
+\begin{titlepage}
+  \centering
+  \vspace*{2.2cm}
+  {\sffamily\color{accent}\large\scshape A Reader's Guide to Mathematical Analysis\par}
+  \vspace{0.8cm}
+  {\sffamily\bfseries\fontsize{38}{44}\selectfont Closer and\\[4pt] Closer\par}
+  \vspace{0.8cm}
+  {\color{accent}\rule{0.35\textwidth}{1.2pt}\par}
+  \vspace{0.8cm}
+  {\large\itshape Measure, functional and harmonic analysis, PDE,\\ and the frontiers of modern analysis\par}
+  \vfill
+  \begin{tikzpicture}[scale=1.0]
+    \foreach \a in {0,12,...,168} { \draw[accent!60, line width=0.6pt] ({2.5+1.4*cos(\a)},{1.4*sin(\a)}) -- ({2.5-1.4*cos(\a)},{-1.4*sin(\a)}); }
+    \draw[accent2, thick] (2.5,0) circle (1.4);
+    \fill[accent] (2.5,0) circle (0.05);
+  \end{tikzpicture}
+  \vfill
+  {\sffamily\large\color{accent}Book III \quad\textbullet\quad Foundations for Research\par}\vspace{4pt}
+  {\sffamily\small December 2026\par}
+\end{titlepage}
+
+\cleardoublepage
+\tableofcontents
+
+\input{chapters/00-preface}
+
+\mainmatter
+
+\part{Orientation}
+\input{chapters/01-landscape}
+\input{chapters/02-history}
+
+\part{Measure and Integration}
+\input{chapters/03-measure}
+\input{chapters/04-integration}
+\input{chapters/05-lp}
+\input{chapters/06-differentiation}
+
+\part{Functional Analysis}
+\input{chapters/07-banach}
+\input{chapters/08-hilbert}
+\input{chapters/09-operators}
+\input{chapters/10-distributions}
+\input{chapters/11-weak}
+
+\part{Harmonic Analysis}
+\input{chapters/12-fourier}
+\input{chapters/13-singular}
+\input{chapters/14-restriction-kakeya}
+\input{chapters/15-additive}
+
+\part{Complex and Geometric Analysis}
+\input{chapters/16-complex}
+\input{chapters/17-gmt}
+\input{chapters/18-transport}
+
+\part{PDE, Dynamics and Probability}
+\input{chapters/19-elliptic}
+\input{chapters/20-dispersive-fluids}
+\input{chapters/21-ergodic}
+\input{chapters/22-stochastic}
+
+\part{Frontiers}
+\input{chapters/23-computer-assisted}
+\input{chapters/24-open-problems}
+
+\appendix
+\input{chapters/A1-notation}
+\input{chapters/A2-answers}
+
+\backmatter
+\input{chapters/99-bibliography}
+
+\end{document}

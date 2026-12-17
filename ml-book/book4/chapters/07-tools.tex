@@ -1,0 +1,40 @@
+\chapter{Tools and Open Source}
+\label{ch:tools4}
+
+\epigraph{Given enough eyeballs, all bugs are shallow.}{Linus's law, as stated by Eric Raymond}
+
+Machine learning's spread owes much to open-source software. This chapter surveys the tool ecosystem and its history.
+
+\section{Languages}
+
+R, descended from S (Bell Labs, 1976), became the language of statisticians, with CRAN's tens of thousands of packages (glmnet, randomForest, caret, tidymodels). Python became dominant in ML through NumPy (2006), SciPy, pandas (McKinney, 2008), matplotlib, and Jupyter notebooks (2014, from IPython). Julia offers speed with high-level syntax. SQL remains central for data preparation.
+
+\section{scikit-learn}
+
+scikit-learn began as a Google Summer of Code project (Cournapeau, 2007) and was developed at INRIA from 2010 (Pedregosa et al., \emph{JMLR} 2011). Its consistent estimator API (\texttt{fit}, \texttt{predict}, \texttt{transform}), pipelines, model selection tools and documentation set the standard for ML libraries. It is among the most widely used ML libraries in the world, funded by a consortium of companies and institutions.
+
+\section{Boosting libraries}
+
+XGBoost (Tianqi Chen, 2014; paper with Guestrin, 2016) rose to fame through Kaggle; LightGBM (Microsoft, 2017) and CatBoost (Yandex, 2017) followed. All support GPUs, distributed training, missing values and categorical features. They are among the most consequential ML software ever written, measured by production use.
+
+\section{Probabilistic programming and statistics}
+
+BUGS (1989) and JAGS for Gibbs sampling; Stan (2012, Hamiltonian Monte Carlo with NUTS); PyMC; NumPyro; statsmodels. These make Bayesian modelling accessible to applied scientists.
+
+\section{Infrastructure}
+
+Apache Spark MLlib for distributed data processing; Dask and Ray for parallel Python; cloud ML platforms (AWS SageMaker, Google Vertex AI, Azure ML); experiment tracking (MLflow, Weights \& Biases); feature stores; model serving; and AutoML (Auto-sklearn, AutoGluon, H2O). Polars and DuckDB brought fast columnar processing to laptops. LLM-based coding assistants now generate much routine data science code.
+
+\section{Datasets and benchmarks}
+
+The UCI Machine Learning Repository (1987), Kaggle datasets and competitions, OpenML (2013), and benchmark suites shaped research and practice; critiques note overuse of a few datasets and benchmark overfitting.
+
+\begin{summarybox}
+  \begin{itemize}
+    \item R and Python ecosystems; NumPy, pandas, Jupyter.
+    \item scikit-learn set the API standard for classical ML.
+    \item XGBoost, LightGBM and CatBoost dominate tabular production use.
+    \item Stan and PyMC democratized Bayesian modelling.
+    \item Distributed and cloud infrastructure, MLOps tools and AutoML; open datasets and benchmarks.
+  \end{itemize}
+\end{summarybox}

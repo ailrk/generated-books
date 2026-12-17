@@ -1,0 +1,60 @@
+\chapter{Rademacher Complexity, Margins and PAC-Bayes}
+\label{ch:rademacher3}
+
+\epigraph{The complexity that matters is the complexity of the functions the algorithm actually explores.}{A modern viewpoint}
+
+This chapter develops data-dependent complexity measures: Rademacher complexity and its calculus, margin bounds, local Rademacher complexity and fast rates, and PAC-Bayes bounds.
+
+\section{Rademacher complexity}
+
+For a class $\mathcal F$ of functions $z\mapsto[0,1]$ and a sample $S = (z_1,\ldots,z_m)$, the empirical Rademacher complexity is
+\[
+  \hat{\mathfrak R}_S(\mathcal F) = \E_\sigma\left[\sup_{f\in\mathcal F}\frac1m\sum_i\sigma_if(z_i)\right],
+\]
+with independent uniform signs $\sigma_i\in\{\pm1\}$: how well $\mathcal F$ correlates with random noise. $\mathfrak R_m = \E_S\hat{\mathfrak R}_S$.
+
+\begin{theorem}
+With probability $\geq1-\delta$, for all $f\in\mathcal F$: $\E f\leq\hat\E_Sf+2\mathfrak R_m(\mathcal F)+\sqrt{\frac{\log(1/\delta)}{2m}}$, and the same with $\hat{\mathfrak R}_S$ and constant 3 in the last term.
+\end{theorem}
+\begin{proof}
+McDiarmid's bounded-differences inequality concentrates $\sup_f(\E f-\hat\E_Sf)$ around its mean; symmetrization bounds the mean by $2\mathfrak R_m$.
+\end{proof}
+
+\paragraph{Calculus.} Rademacher complexity is monotone, scales linearly, $\hat{\mathfrak R}(\mathrm{conv}\mathcal F) = \hat{\mathfrak R}(\mathcal F)$ (convex hulls are free, which explains boosting bounds), and satisfies \emph{Talagrand's contraction}: for $L$-Lipschitz $\phi$ with $\phi(0) = 0$, $\hat{\mathfrak R}(\phi\circ\mathcal F)\leq L\hat{\mathfrak R}(\mathcal F)$. \emph{Massart's lemma}: for a finite set $A\subseteq\R^m$, $\E\sup_{a\in A}\frac1m\sum\sigma_ia_i\leq\frac{\max\|a\|_2\sqrt{2\log|A|}}{m}$. With Sauer--Shelah this gives $\mathfrak R_m\leq\sqrt{2d\log(em/d)/m}$ for VC classes.
+
+\begin{example}[Linear classes]
+For $\mathcal F = \{x\mapsto w^\top x: \|w\|_2\leq B\}$ and $\|x_i\|_2\leq R$: $\hat{\mathfrak R}_S\leq BR/\sqrt m$, independent of dimension. For $\|w\|_1\leq B$, $\|x\|_\infty\leq R$: $BR\sqrt{2\log(2d)/m}$.
+\end{example}
+
+\section{Margin bounds}
+
+For real-valued $f$ with classifier $\sign f$, define the ramp loss $\phi_\gamma$ (1 for margin $\leq0$, 0 for margin $\geq\gamma$, linear between), which is $1/\gamma$-Lipschitz. Then with probability $1-\delta$,
+\[
+  \Prob(yf(x)\leq0)\leq\frac1m\sum_i\one[y_if(x_i)<\gamma]+\frac2\gamma\mathfrak R_m(\mathcal F)+\sqrt{\frac{\log(1/\delta)}{2m}}.
+\]
+For linear classifiers with $\|w\|\leq1$ and $\|x\|\leq R$, the complexity term is $2R/(\gamma\sqrt m)$: dimension-free, explaining SVM generalization. For boosting (convex combinations of base classifiers), the bound depends on the base class's VC dimension, not the number of rounds, explaining resistance to overfitting (Schapire et al., 1998). For neural networks, spectrally normalized margin bounds (Bartlett, Foster, Telgarsky, 2017; Neyshabur et al., 2018) scale with products of layer norms; they correlate with generalization but remain loose.
+
+\section{Local Rademacher complexity and fast rates}
+
+Global complexity gives $1/\sqrt m$ rates. When the variance of the excess loss is controlled by its mean (Bernstein condition: e.g.\ squared loss with convex classes, or low-noise classification), localizing the complexity to functions with small variance gives faster rates, determined by the fixed point $r^*$ of $\psi(r)\asymp\mathfrak R_m\{f: \E f^2\leq r\}$ (Bartlett, Bousquet, Mendelson 2005; Koltchinskii 2006). Example: kernel ridge regression with eigenvalue decay $\mu_j\asymp j^{-2\alpha}$ attains rate $m^{-2\alpha/(2\alpha+1)}$. Offset Rademacher complexity (Liang, Rakhlin, Sridharan, 2015) and the small-ball method (Mendelson, 2014) handle heavy tails.
+
+\section{PAC-Bayes}
+
+Fix a prior $P$ over hypotheses before seeing data. For any posterior $Q$ (possibly data-dependent), with probability $\geq1-\delta$,
+\[
+  \E_{h\sim Q}R(h)\leq\E_{h\sim Q}\hat R(h)+\sqrt{\frac{\mathrm{KL}(Q\|P)+\log(2\sqrt m/\delta)}{2m}}
+\]
+(McAllester 1999; Maurer 2004; Catoni 2007 gives tighter forms). The proof uses the Donsker--Varadhan change of measure $\E_Qf\leq\mathrm{KL}(Q\|P)+\log\E_Pe^f$. The Gibbs posterior $Q\propto Pe^{-\lambda m\hat R}$ minimizes Catoni's bound, linking to Bayesian inference. Dziugaite and Roy (2017) obtained the first non-vacuous generalization bounds for deep networks on MNIST by optimizing PAC-Bayes bounds over Gaussian posteriors; compression-based PAC-Bayes bounds (Lotfi et al., 2022--23) give non-vacuous bounds for large models, including LLMs.
+
+\begin{frontier}[Generalization theory]
+Can any uniform-convergence-type argument explain modern interpolating models? Nagarajan and Kolter (2019) constructed settings where even tightest two-sided uniform convergence fails while the algorithm generalizes; alternatives include algorithm-dependent bounds (stability, information-theoretic bounds: Russo--Zou, Xu--Raginsky 2017; conditional mutual information: Steinke--Zakynthinou 2020), compression bounds, and exact asymptotics in proportional regimes.
+\end{frontier}
+
+\begin{exercises}
+  \item Compute the Rademacher complexity of $\{x\mapsto w^\top x: \|w\|_2\leq B\}$ and verify the $BR/\sqrt m$ bound via Jensen.
+  \item Prove Massart's finite class lemma.
+  \item Prove that the Rademacher complexity of the convex hull equals that of the class.
+  \item Derive the margin bound for linear classifiers.
+  \item Prove the Donsker--Varadhan variational formula and derive a PAC-Bayes bound from it.
+  \item Show that the Gibbs posterior minimizes $\E_Q\hat R+\frac{1}{\lambda m}\mathrm{KL}(Q\|P)$.
+\end{exercises}

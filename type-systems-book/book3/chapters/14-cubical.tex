@@ -1,0 +1,76 @@
+\chapter{Cubical Type Theory}
+\label{ch:cubical3}
+
+\epigraph{Univalence should compute.}{The goal of cubical type theory}
+
+Univalence as an axiom breaks canonicity: a closed term of $\Nat$ may get stuck on the axiom. Cubical type theory gives univalence and higher inductive types computational content by making paths primitive: a path is a function from an abstract interval. This chapter presents the interval and path types, Kan operations, Glue types and the computation of univalence, and the main variants and implementations.
+
+\section{The interval}
+
+Cubical type theory adds an \emph{interval} $\mathbb{I}$, a pre-type with endpoints $0,1:\mathbb{I}$, and \emph{dimension variables} $i,j:\mathbb{I}$. In the CCHM variant (Cohen, Coquand, Huber and Mörtberg, 2015), $\mathbb{I}$ is a De Morgan algebra with $\wedge$, $\vee$ and reversal $1-i$ (written $\sim i$). A \emph{path type} $\mathsf{Path}_A(a,b)$ consists of functions $\lam{i}{t}$ with $t[0/i]\equiv a$ and $t[1/i]\equiv b$ definitionally. Path application $p\,i$ gives a point varying along $i$.
+
+Many things become trivial:
+\begin{itemize}
+  \item $\refl_a = \lam{i}{a}$;
+  \item symmetry: $p^{-1} = \lam{i}{p\,(\sim i)}$;
+  \item congruence: $\mathsf{ap}_f\,p = \lam{i}{f\,(p\,i)}$;
+  \item \emph{function extensionality}: given $h:\Pi x.\,\mathsf{Path}(f\,x,g\,x)$, the path $\lam{i}{\lam{x}{h\,x\,i}}$ is a path from $f$ to $g$. Funext is a one-line definition, with computational content.
+\end{itemize}
+Dependent paths $\mathsf{PathP}\,(\lam{i}{A\,i})\,a\,b$ connect points in a line of types.
+
+\section{Kan operations}
+
+Paths alone do not give $J$: we need to \emph{transport} along paths and \emph{compose} them. These are the \emph{Kan operations}, derived from the requirement that types behave like Kan complexes (spaces where open boxes can be filled).
+\begin{itemize}
+  \item \emph{Transport} (coercion): $\mathsf{transp}\,(\lam{i}{A\,i})\,\varphi\,a_0:A\,1$ for $a_0:A\,0$, where the face formula $\varphi$ says where $A$ is constant (and transport must be the identity).
+  \item \emph{Homogeneous composition}: $\mathsf{hcomp}$ fills an open box: given a ``tube'' of paths on the faces $\varphi$ and a base, produce the lid. Composition of paths $p\cdot q$ is an instance.
+\end{itemize}
+Crucially, Kan operations are defined \emph{by recursion on the type}: transport in $\Pi$-types is computed from transport in domain and codomain; in $\Sigma$-types componentwise; in path types using composition; in inductive types constructor-wise. $J$ is derived from transport and contraction of singletons, and its computation rule holds up to a path (and definitionally in some variants with regularity or for specific types).
+
+\section{Glue types and univalence}
+
+To make univalence compute, transport in the universe must turn equivalences into functions. \emph{Glue types} do this: $\mathsf{Glue}\,A\,[\varphi\mapsto(T,e)]$ is a type that is $T$ on the faces where $\varphi$ holds and is ``glued'' to $A$ along the equivalence $e:T\simeq A$ elsewhere. From Glue one constructs $\mathsf{ua}:(A\simeq B)\to\mathsf{Path}_{\Type}(A,B)$, and transport along $\mathsf{ua}\,e$ computes to $e$:
+\[
+  \mathsf{transport}\,(\mathsf{ua}\,e)\,a\ \equiv\ e\,a\quad(\text{up to trivial transports}).
+\]
+The full univalence axiom (that $\mathsf{idtoeqv}$ is an equivalence) is then a theorem. Higher inductive types are added with constructors depending on dimension variables, e.g.\ $\mathsf{loop}\,i:S^1$ with $\mathsf{loop}\,0\equiv\mathsf{loop}\,1\equiv\mathsf{base}$, and their Kan operations are freely added as formal constructors (Coquand, Huber and Mörtberg, 2018).
+
+\begin{theorem}[Canonicity and normalization]
+CCHM cubical type theory satisfies canonicity (Huber, 2016): every closed term of type $\Nat$ is judgmentally equal to a numeral. Normalization and decidability of type checking were proved by Sterling and Angiuli (2021) using synthetic Tait computability.
+\end{theorem}
+
+\section{Variants}
+
+\begin{itemize}
+  \item \emph{CCHM} (De Morgan interval, Glue types; Cohen, Coquand, Huber and Mörtberg 2015). Implemented in \emph{Cubical Agda} (Vezzosi, Mörtberg and Abel, 2019) and cubicaltt.
+  \item \emph{Cartesian cubical type theory} (Angiuli, Brunerie, Coquand, Favonia, Harper and Licata, 2017--21): the interval has no connections or reversals, only substitution of dimensions; Kan composition is defined between any two points (``$r\to s$''). Closer to the homotopy-theoretic intuition (simplicial-like structure), implemented in redtt and cooltt.
+  \item \emph{Computational cubical type theory} (Angiuli and Harper's RedPRL): a meaning-explanation-based, extensional variant.
+  \item \emph{Two-level and displayed} variants, and cubical theories with \emph{strict} propositions or \emph{exo-equality}.
+\end{itemize}
+A semantic subtlety: the CCHM cubical set model is not known to be equivalent to the standard homotopy theory of spaces (its model structure is not ``the right one'' in a technical sense; Sattler, Swan and others analysed this), while the cartesian and some equivariant variants come closer (Awodey's equivariant model, Cavallo and Sattler). For type-theoretic purposes all validate univalence and HITs.
+
+\section{Cubical Agda in practice}
+
+Cubical Agda makes univalent mathematics practical with computation. Examples: transporting proofs between unary and binary representations of naturals along an equivalence and computing; defining integers, rationals and finite sets as HITs with good computational behaviour; the computational proof that Brunerie's number is 2 (Ljungström and Mörtberg, 2022); the 1Lab library. Performance of Kan operations on complex types (especially Glue and HITs) is an ongoing engineering concern; long transports can generate large terms.
+
+\begin{frontier}[Beyond cubes]
+Research continues on simpler or more canonical presentations: higher observational type theory as an alternative computational foundation for univalence; \emph{simplicial type theory} (Riehl and Shulman, 2017) for synthetic $(\infty,1)$-category theory, implemented in the Rzk proof assistant (Kudasov, 2023--); \emph{directed} type theories; and integration of cubical features into mainstream proof assistants (Rocq has explored cubical extensions; Lean does not plan them).
+\end{frontier}
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Paths are functions from an abstract interval; funext and symmetry become definitions.
+    \item Kan operations (transport, composition) are defined by recursion on types; $J$ is derived.
+    \item Glue types make univalence a theorem with computational content; HITs are added with formal Kan constructors.
+    \item CCHM has canonicity (Huber) and normalization (Sterling--Angiuli); cartesian variants differ in the interval.
+    \item Cubical Agda supports computational univalent mathematics; simplicial and observational theories are alternatives.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Define path symmetry and congruence in cubical notation and check the endpoint equations.
+  \item Prove function extensionality in Cubical Agda.
+  \item Explain why transport in $\Pi(x{:}A).B$ must use transport in $A$ backwards.
+  \item Using \texttt{ua} and the equivalence $\mathsf{not}:\Bool\simeq\Bool$, compute $\mathsf{transport}\,(\mathsf{ua}\,\mathsf{not})\,\kw{true}$ in Cubical Agda.
+  \item Define the circle as a cubical HIT and construct the function $S^1\to S^1$ that winds twice.
+\end{exercises}

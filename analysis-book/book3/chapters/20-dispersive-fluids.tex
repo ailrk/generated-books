@@ -1,0 +1,64 @@
+\chapter{Dispersive Equations and Fluids}
+\label{ch:dispersive3}
+
+\epigraph{Turbulence is the most important unsolved problem of classical physics.}{Attributed to Richard Feynman}
+
+This chapter treats nonlinear dispersive equations (Schrödinger, wave, KdV) and the equations of fluid mechanics (Euler, Navier--Stokes), focusing on well-posedness, global behaviour and singularity formation, up to recent computer-assisted blowup results.
+
+\section{Dispersion and Strichartz estimates}
+
+The free Schrödinger evolution $e^{it\Delta}$ preserves $L^2$ but spreads waves: $\|e^{it\Delta}f\|_\infty\lesssim|t|^{-n/2}\|f\|_1$. Combined with $TT^*$ arguments (Ginibre--Velo, Keel--Tao 1998 endpoint), this gives \emph{Strichartz estimates}
+\[
+  \|e^{it\Delta}f\|_{L^q_tL^r_x}\lesssim\|f\|_{L^2},\qquad\frac2q+\frac nr = \frac n2,\ q\geq2,\ (q,r,n)\neq(2,\infty,2).
+\]
+The wave equation has analogous estimates with decay $|t|^{-(n-1)/2}$. These spacetime bounds are the basic tool for nonlinear problems.
+
+\section{Nonlinear Schrödinger}
+
+$iu_t+\Delta u = \pm|u|^{p-1}u$ (defocusing $+$, focusing $-$) conserves mass $\int|u|^2$ and energy $\int\frac12|\nabla u|^2\pm\frac{1}{p+1}|u|^{p+1}$. Scaling $u_\lambda = \lambda^{2/(p-1)}u(\lambda x,\lambda^2t)$ leaves the equation invariant and the $\dot H^{s_c}$ norm with $s_c = \frac n2-\frac{2}{p-1}$ invariant. The problem is \emph{subcritical} ($s_c<1$, energy controls local existence time), \emph{critical} or \emph{supercritical} with respect to energy.
+
+\begin{itemize}
+  \item Local well-posedness in $H^s$, $s\geq s_c$, via Strichartz and contraction mapping (Cazenave--Weissler).
+  \item \emph{Energy-critical defocusing} ($p = \frac{n+2}{n-2}$): global well-posedness and scattering for all finite-energy data, proved for radial data by Bourgain (1999) via induction on energy, in general for $\R^3$ by Colliander, Keel, Staffilani, Takaoka and Tao (2008), and in higher dimensions by Ryckman--Visan and Visan.
+  \item \emph{Concentration compactness / rigidity} (Kenig--Merle, 2006): if scattering fails, a minimal-energy non-scattering solution exists, compact modulo symmetries; rule it out by virial/Morawetz identities. This roadmap solved many critical problems; in the focusing case, it gives scattering below the ground state threshold.
+  \item \emph{Focusing blowup}: for the mass-critical NLS ($p = 1+4/n$), solutions with mass below the ground state are global (Weinstein, 1983); at and above, blowup occurs, with sharp descriptions of the log-log regime (Merle--Raphaël, 2003--06). Dodson (2012--16) proved scattering for the defocusing mass-critical problem in all dimensions.
+  \item \emph{Soliton resolution}: every solution decomposes asymptotically into a sum of solitons plus radiation. Proved for the radial energy-critical wave equation (Duyckaerts, Kenig, Merle, 2013, in dimension 3, later all odd dimensions; Duyckaerts, Kenig, Martel, Merle, 2022, in dimension 4) and for equivariant wave maps (Jendrej and Lawrie, 2022); the non-radial case is largely open.
+\end{itemize}
+
+\section{Integrable equations}
+
+The KdV equation $u_t+u_{xxx}+6uu_x = 0$ and the cubic NLS in one dimension are completely integrable: solvable by the inverse scattering transform (Gardner, Greene, Kruskal, Miura, 1967; Zakharov--Shabat, 1972), with infinitely many conserved quantities and exact soliton solutions. Killip and Vişan (2019) proved sharp well-posedness of KdV in $H^{-1}$ using the integrable structure (renormalized perturbation determinants), and Harrop-Griffiths, Killip and Vişan (2024) did so for cubic NLS in $H^s$, $s>-\frac12$. Nonlinear steepest descent (Deift--Zhou, 1993) gives precise long-time asymptotics.
+
+\section{Euler equations}
+
+The incompressible Euler equations $u_t+(u\cdot\nabla)u+\nabla p = 0$, $\nabla\cdot u = 0$, model ideal fluids. Vorticity $\omega = \nabla\times u$ satisfies $\omega_t+(u\cdot\nabla)\omega = (\omega\cdot\nabla)u$ in 3D; the \emph{vortex stretching} term $(\omega\cdot\nabla)u$ is the source of potential blowup.
+\begin{itemize}
+  \item \emph{2D}: no stretching; global smooth solutions (Wolibner, Hölder, 1933); Yudovich (1963) unique weak solutions with bounded vorticity. Kiselev and Šverák (2014) showed double-exponential growth of the vorticity gradient on the disc is possible, which is sharp.
+  \item \emph{3D}: local well-posedness for smooth data; Beale--Kato--Majda (1984): blowup at $T$ iff $\int_0^T\|\omega\|_\infty = \infty$. Elgindi (2021) proved finite-time blowup for $C^{1,\alpha}$ (not smooth) axisymmetric solutions without swirl. \emph{Chen and Hou} (2022--23) gave a computer-assisted proof of finite-time blowup for smooth initial data of the 3D axisymmetric Euler equations \emph{with a boundary} (cylinder), confirming the Luo--Hou scenario (2014), using stability analysis of an approximate self-similar profile and rigorous numerics. Smooth blowup without boundary in $\R^3$ remains open, with numerical candidates (Hou, 2023) and machine-learning-assisted searches for unstable self-similar profiles (Wang, Lai, Gómez-Serrano, Buckmaster, 2023--25).
+  \item \emph{Ill-posedness and non-uniqueness}: Bourgain and Li (2015) proved norm inflation in borderline spaces. Convex integration (De Lellis--Székelyhidi, 2009--13) produces wild weak solutions; \emph{Onsager's conjecture} (energy conservation iff Hölder exponent $>\frac13$) was resolved: conservation above $\frac13$ (Constantin--E--Titi, 1994) and non-conserving solutions in $C^{1/3-\epsilon}$ (Isett, 2018; Buckmaster, De Lellis, Székelyhidi, Vicol, 2019).
+\end{itemize}
+
+\section{Navier--Stokes}
+
+$u_t+(u\cdot\nabla)u-\nu\Delta u+\nabla p = 0$, $\nabla\cdot u = 0$. Leray (1934) proved global weak solutions satisfying the energy inequality exist. In 2D, they are smooth and unique. In 3D:
+\begin{itemize}
+  \item Local smooth solutions; global for small data in critical spaces (Fujita--Kato, Koch--Tataru in $BMO^{-1}$, 2001).
+  \item \emph{Partial regularity} (Caffarelli--Kohn--Nirenberg, 1982): the singular set of suitable weak solutions has parabolic 1-dimensional Hausdorff measure zero.
+  \item \emph{Conditional regularity}: Ladyzhenskaya--Prodi--Serrin criteria; Escauriaza--Seregin--Šverák (2003): solutions bounded in $L^\infty_tL^3_x$ do not blow up; Tao (2019) quantitative version with triple-exponential bounds.
+  \item \emph{Non-uniqueness}: Buckmaster and Vicol (2019) proved non-uniqueness of weak solutions with finite energy (not Leray--Hopf) via convex integration; Albritton, Brué and Colombo (2022) proved non-uniqueness of Leray--Hopf solutions with a carefully chosen forcing.
+  \item \emph{Tao's averaged equation} (2016): a modified Navier--Stokes with the same energy identity blows up, suggesting that energy methods alone cannot resolve the Millennium problem.
+\end{itemize}
+
+\begin{frontier}[Dispersive PDE and fluids]
+The Navier--Stokes Millennium problem; smooth blowup for 3D Euler in free space; soliton resolution in general; long-time dynamics of water waves (global existence for small data in 2D and 3D: Wu, Germain--Masmoudi--Shatah, Ionescu--Pusateri, Deng--Ionescu--Pausader--Pusateri); stability of Minkowski and Kerr spacetimes in general relativity (Christodoulou--Klainerman 1993; Klainerman--Szeftel's proof of nonlinear stability of slowly rotating Kerr, 2022--); wave turbulence (rigorous derivation of the wave kinetic equation, Deng and Hani, 2021--23); and the derivation of hydrodynamic equations from particles (Hilbert's sixth problem: Deng, Hani and Ma announced in 2025 a derivation of the Boltzmann equation for long times and, from it, the Euler and Navier--Stokes equations from hard-sphere dynamics).
+\end{frontier}
+
+\begin{exercises}
+  \item Derive the dispersive estimate $\|e^{it\Delta}f\|_\infty\lesssim|t|^{-n/2}\|f\|_1$ from the explicit kernel.
+  \item Compute the critical regularity $s_c$ for the cubic NLS in $\R^3$ and the quintic NLS in $\R^3$.
+  \item Verify conservation of mass and energy for smooth solutions of NLS.
+  \item Show that $u = 2\kappa^2\operatorname{sech}^2(\kappa(x-4\kappa^2t))$ solves KdV.
+  \item Derive the vorticity equation for 3D Euler and explain why vortex stretching is absent in 2D.
+  \item Show that for 2D Euler the $L^p$ norms of vorticity are conserved.
+  \item Show that the Navier--Stokes equations are invariant under $u_\lambda(x,t) = \lambda u(\lambda x,\lambda^2t)$, and identify the critical Lebesgue space $L^3(\R^3)$.
+\end{exercises}

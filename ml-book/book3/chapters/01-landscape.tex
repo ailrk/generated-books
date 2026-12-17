@@ -1,0 +1,32 @@
+\chapter{The Research Landscape}
+\label{ch:landscape3}
+
+\epigraph{There is nothing more practical than a good theory.}{Kurt Lewin}
+
+Classical machine learning research sits between statistics, computer science, optimization and applied mathematics. This chapter maps its main questions and communities.
+
+\section{Central questions}
+
+\begin{itemize}
+  \item \emph{Statistical}: How many samples are needed to learn? What rates are optimal? When do overparameterized models generalize?
+  \item \emph{Computational}: Which learning problems are tractable? What is the tradeoff between computation and statistical accuracy?
+  \item \emph{Inferential}: How do we quantify uncertainty, test hypotheses, and make valid inferences after data-driven model selection?
+  \item \emph{Causal}: When can we learn the effects of interventions from data?
+  \item \emph{Robustness and trust}: How do models behave under distribution shift, adversaries, and constraints of fairness and privacy?
+\end{itemize}
+
+\section{Communities and venues}
+
+Machine learning conferences (NeurIPS, ICML, ICLR, AISTATS, UAI), learning theory (COLT, ALT), statistics journals (\emph{Annals of Statistics}, JASA, JRSS-B), \emph{JMLR} and \emph{TMLR}, data mining (KDD), and application venues. Theory communities in statistics and computer science increasingly merge: high-dimensional statistics, statistical physics of learning, and the theory of deep learning draw on all of them.
+
+\section{The state of classical ML}
+
+Deep learning transformed vision, language and speech, but classical ML remains essential in three ways: (1) as practice, dominating tabular, small-data and high-stakes settings; (2) as theory, providing the concepts (generalization bounds, kernels, convex optimization, Bayesian inference) through which deep learning is analysed; (3) as methodology for science and decision-making (causal inference, uncertainty quantification, experimental design). The boundary is porous: kernel limits of neural networks, tabular foundation models, conformal prediction for LLMs, and Bayesian optimization of neural architectures cross it.
+
+\begin{frontier}[Themes of the 2020s]
+Benign overfitting and double descent; distribution-free inference (conformal prediction); causal machine learning; tabular foundation models; statistical physics approaches to high-dimensional learning; computational--statistical gaps; reliable ML under shift; and the integration of LLMs into data analysis.
+\end{frontier}
+
+\begin{exercises}
+  \item Pick a recent COLT paper and a recent \emph{Annals of Statistics} paper on related topics; compare their assumptions, results and styles.
+\end{exercises}

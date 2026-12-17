@@ -1,0 +1,93 @@
+\chapter{Linear and Affine Types}
+\label{ch:linear2}
+
+\epigraph{Linear logic is a resource-conscious logic.}{Jean-Yves Girard}
+
+Substructural type systems restrict the structural rules of \cref{ch:stlc2}: weakening (discard a variable) and contraction (duplicate it). This chapter develops a linear lambda calculus, its connection to linear logic, uniqueness and affine types, and a formal account of the core of Rust's ownership and borrowing.
+
+\section{Dropping structural rules}
+
+\begin{center}
+\begin{tabular}{@{}lll@{}}
+\toprule
+System & Allowed & Variables used \\ \midrule
+unrestricted & weakening, contraction & any number of times \\
+affine & weakening only & at most once \\
+relevant & contraction only & at least once \\
+linear & neither & exactly once \\
+ordered & neither, nor exchange & exactly once, in order \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{A linear lambda calculus}
+
+Contexts are now split among subterms rather than shared. For linear functions $\tau_1\lolli\tau_2$:
+\begin{mathpar}
+  \inferrule{ }{x{:}\tau\vdash x:\tau}\;\rulename{L-Var}
+  \and
+  \inferrule{\Gamma,x{:}\tau_1\vdash e:\tau_2}{\Gamma\vdash\lam{x}{e}:\tau_1\lolli\tau_2}\;\rulename{L-Abs}
+  \and
+  \inferrule{\Gamma_1\vdash e_1:\tau_1\lolli\tau_2 \\ \Gamma_2\vdash e_2:\tau_1}{\Gamma_1,\Gamma_2\vdash e_1\,e_2:\tau_2}\;\rulename{L-App}
+\end{mathpar}
+\rn{L-Var} requires the context to contain exactly $x$ (no weakening). \rn{L-App} splits the context between function and argument (no contraction: no variable may be in both). So $\lam{x}{x}$ is linear, but $\lam{x}{\lam{y}{x}}$ (discards $y$) and $\lam{x}{(x,x)}$ (duplicates $x$) are not.
+
+Linear logic has two conjunctions, matching two kinds of pairs:
+\begin{itemize}
+  \item \emph{Tensor} $\tau_1\otimes\tau_2$: a pair whose components are both consumed; the context is split between them. Eliminated by $\kw{let}\ (x,y) = e_1\ \kw{in}\ e_2$, which must use both $x$ and $y$.
+  \item \emph{With} $\tau_1\,\&\,\tau_2$: a choice of one component; both components are built from the \emph{same} resources, and the consumer picks one. A vending machine offering coffee \emph{or} tea for the same coin is $\ty{Coffee}\,\&\,\ty{Tea}$.
+\end{itemize}
+and two disjunctions ($\oplus$, the usual sum; $\parr$, its dual). The \emph{exponential} $!\tau$ marks unrestricted values: a $!\tau$ can be duplicated and discarded. Ordinary intuitionistic logic embeds via Girard's translation $\tau_1\to\tau_2 = \,!\tau_1\lolli\tau_2$. Type systems in practice mix linear and unrestricted variables in separate context zones (Barber's DILL; Wadler's ``A taste of linear logic'', 1993).
+
+\section{What linearity buys}
+
+\paragraph{Safe destructive update.} If an array is linear, no one else holds a reference to it, so it can be updated in place while preserving the semantics of a pure functional program (Wadler, 1990). Clean's uniqueness types (1993) used this for efficient I/O and arrays.
+
+\paragraph{Resource protocols.} A linear file handle must be closed exactly once:
+\[
+  \mathit{open}:\ty{String}\lolli\ty{Handle},\quad\mathit{read}:\ty{Handle}\lolli\ty{String}\otimes\ty{Handle},\quad\mathit{close}:\ty{Handle}\lolli\Unit.
+\]
+Each operation consumes the handle and returns a new one (or nothing), so use-after-close and forgetting to close are type errors. This is the basis of \emph{typestate} (Strom and Yemini, 1986) and of session types (Book~III).
+
+\paragraph{Memory management.} Linear values can be deallocated when consumed, without garbage collection (Baker's linear Lisp, 1992).
+
+\section{Uniqueness versus linearity}
+
+Uniqueness and linearity are dual (Marshall, Vollmer and Orchard, 2022): a \emph{unique} value has no other references \emph{now} (a guarantee about the past: it may be updated in place); a \emph{linear} value will be used exactly once \emph{in the future} (a restriction: it may not be duplicated). Clean has uniqueness; Linear Haskell (Bernardy, Boespflug, Newton, Peyton Jones and Spiwack, 2018) has linearity on function arrows (\texttt{a \%1 -> b}: the function uses its argument exactly once, if its result is consumed exactly once), which composes with existing Haskell code. Rust's ownership is closest to uniqueness plus affinity.
+
+\section{Affine types and ownership}
+
+Rust's core can be modelled as an affine type system with \emph{places} (variables and paths like \texttt{x.f}), \emph{moves} (transfer of ownership, after which the source is unusable), and \emph{drops} (implicit weakening that runs destructors). The novelty is \emph{borrowing}: temporarily lending access without transferring ownership.
+
+\paragraph{A core borrowing calculus (informal).} Types include owned values $\tau$, shared references $\&^{\rho}\tau$ and mutable references $\&^{\rho}\,\kw{mut}\ \tau$, where $\rho$ is a \emph{lifetime} or \emph{region}. A borrow $\&^\rho x$ creates a loan of $x$ for region $\rho$. While a mutable loan is live, $x$ may not be accessed at all; while shared loans are live, $x$ may be read but not written or moved. A reference of lifetime $\rho$ may not outlive the owner. Checking these rules requires knowing where each loan is live, a data-flow problem over the control-flow graph:
+\begin{itemize}
+  \item \emph{Lexical lifetimes} (Rust before 2018): loans last until the end of the enclosing block; simple but rejects many correct programs.
+  \item \emph{Non-lexical lifetimes} (NLL, 2018): loans last until the last use of the reference, computed by liveness analysis.
+  \item \emph{Polonius} (in development): a reformulation where lifetimes are sets of loans rather than sets of program points, accepting more programs (for example, conditional returns of borrowed references), specified as Datalog rules.
+\end{itemize}
+Formal models include Oxide (Weiss, Gierczak, Patterson and Ahmed, 2019), a source-level calculus for Rust's borrow checker with a soundness proof, and the semantic approach of RustBelt (Book~III), which interprets types as predicates in separation logic and proves that the type system, and libraries using \texttt{unsafe}, uphold them.
+
+\paragraph{Interior mutability.} Some Rust types (\texttt{Cell}, \texttt{RefCell}, \texttt{Mutex}, atomics) permit mutation through shared references, enforcing safety by other means: \texttt{Cell} only allows copying values in and out; \texttt{RefCell} checks borrow rules at run time; \texttt{Mutex} uses locking. Their soundness relies on \texttt{unsafe} code verified (in RustBelt) against the semantic interpretation of types.
+
+\begin{keyidea}
+Linear types forbid duplication and discarding, making resources and protocols checkable; affine types forbid only duplication. Rust adds borrowing with lifetimes, enforcing ``aliasing XOR mutation'' by a flow-sensitive analysis, and confines exceptions to \texttt{unsafe} code with semantic soundness proofs.
+\end{keyidea}
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Substructural systems drop weakening, contraction or exchange; linear means exactly once.
+    \item Linear logic gives $\lolli$, $\otimes$, $\&$, $\oplus$ and $!$; intuitionistic logic embeds via $!$.
+    \item Linearity enables in-place update, typestate protocols and deterministic deallocation.
+    \item Uniqueness (no aliases now) and linearity (single use later) are dual.
+    \item Rust = affine ownership + borrowing with lifetimes; NLL and Polonius refine the analysis; Oxide and RustBelt formalize it.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Which of these are typable in the linear calculus: $\lam{f}{\lam{x}{f\,x}}$, $\lam{f}{\lam{x}{f\,(f\,x)}}$, $\lam{x}{\lam{y}{(y,x)}}$ (with $\otimes$)?
+  \item Prove that in the linear calculus, every variable in the context occurs exactly once in the term.
+  \item Give typing rules for $\otimes$ (introduction and elimination) and $\&$ (introduction and both projections).
+  \item Write the type of a linear ``bank account'' API in which a withdrawal returns either the updated account or an error and the account.
+  \item Find a Rust program rejected under lexical lifetimes but accepted under NLL, and one rejected under NLL but accepted by Polonius.
+  \item Explain why \texttt{RefCell<T>} can panic at run time while \texttt{Cell<T>} cannot.
+\end{exercises}

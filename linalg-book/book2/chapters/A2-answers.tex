@@ -1,0 +1,75 @@
+\chapter{Answers and Hints to Selected Exercises}
+\label{app:answers}
+
+\section*{Chapter \ref{ch:what2}}
+\textbf{1.} Sums and multiples of solutions are solutions. Dimension 2, basis $\cos t,\sin t$.
+\textbf{3.} $\mat{D}$ has $1,2,3$ on the superdiagonal; $\mat{D}^4 = \mat{0}$ because four derivatives kill any cubic.
+
+\section*{Chapter \ref{ch:history2}}
+\textbf{1.} Good $= 9\tfrac14$, medium $= 4\tfrac14$, poor $= 2\tfrac34$ \emph{dou}.
+\textbf{4.} Modes $(1,1)$ (in phase, $\omega = \sqrt{k/m}$) and $(1,-1)$ (opposite, $\omega = \sqrt{3k/m}$).
+
+\section*{Chapter \ref{ch:spaces2}}
+\textbf{3.} $t^2 = 1+2(t-1)+(t-1)^2$: the Taylor expansion about 1.
+\textbf{5.} Dimension 3; basis $(1,-1,0,0),(0,1,-1,0),(0,0,1,-1)$.
+\textbf{7.} $2^n$ vectors; $\F_2^2$ has 6 ordered bases.
+
+\section*{Chapter \ref{ch:maps2}}
+\textbf{1.} $\ker D$ = constants (dim 1), $\im D = \mathcal{P}_2$ (dim 3); $1+3 = 4$.
+\textbf{2.} $\ker T$ = symmetric matrices, dimension $n(n+1)/2$; image = skew-symmetric, dimension $n(n-1)/2$.
+\textbf{4.} $\col(\mat{A}\mat{B})\subseteq\col\mat{A}$ and $\nul\mat{B}\subseteq\nul(\mat{A}\mat{B})$.
+
+\section*{Chapter \ref{ch:elim2}}
+\textbf{1.} $\mat{L} = \begin{pmatrix}1&&\\2&1&\\-1&-1&1\end{pmatrix}$, $\mat{U} = \begin{pmatrix}2&1&1\\&-8&-2\\&&1\end{pmatrix}$, $\vect{x} = (1,1,2)$.
+\textbf{5.} About $8n$ flops (forward elimination and back substitution).
+
+\section*{Chapter \ref{ch:det2}}
+\textbf{4.} $\det\mat{A} = \det\mat{A}\T = \det(-\mat{A}) = (-1)^n\det\mat{A}$.
+\textbf{5.} 4 spanning trees (delete any one edge).
+\textbf{7.} $\begin{pmatrix}10^{6}&0\\0&10^{-6}\end{pmatrix}$.
+
+\section*{Chapter \ref{ch:inner2}}
+\textbf{2.} $1$, $t$, $t^2-\tfrac13$, proportional to the Legendre polynomials $P_0,P_1,P_2$.
+\textbf{4.} $\vect{v} = (3,4)+5(1,0) = (8,4)$; $\mat{H}(3,4)\T = (-5,0)\T$.
+\textbf{5.} Line $y = 5-3t$; projection $(5,2,-1)$.
+
+\section*{Chapter \ref{ch:eigen2}}
+\textbf{1.} $\lambda = 5$ with $(1,1)$, $\lambda = 2$ with $(1,-2)$.
+\textbf{6.} $(\mat{A}^k)_{12} = 10k(0.9)^{k-1}$, so the norm grows to about 40 near $k = 10$ before decaying: transient growth from non-normality.
+
+\section*{Chapter \ref{ch:symmetric2}}
+\textbf{2.} $|b|<2$.
+\textbf{5.} If $\mat{A} = \sum\vect{a}_i\vect{a}_i\T$ and $\mat{B} = \sum\vect{b}_j\vect{b}_j\T$, then $\mat{A}\circ\mat{B} = \sum_{i,j}(\vect{a}_i\circ\vect{b}_j)(\vect{a}_i\circ\vect{b}_j)\T$.
+
+\section*{Chapter \ref{ch:svd2}}
+\textbf{1.} $\mat{A}\T\mat{A} = \begin{pmatrix}25&20\\20&25\end{pmatrix}$ with eigenvalues 45, 5; $\vect{v}_1 = \frac{1}{\sqrt2}(1,1)$, $\vect{v}_2 = \frac1{\sqrt2}(1,-1)$, $\vect{u}_1 = \frac{1}{\sqrt{10}}(1,3)$, $\vect{u}_2 = \frac{1}{\sqrt{10}}(3,-1)$.
+
+\section*{Chapter \ref{ch:jordan2}}
+\textbf{1.} $\diag(1,2)\oplus\mat{J}_2(4)$.
+\textbf{5.} Blocks of sizes with largest 2 and total 5: $2+2+1$ or $2+1+1+1$.
+\textbf{6.} The tenth roots of $10^{-10}$, of modulus $0.1$.
+
+\section*{Chapter \ref{ch:functions2}}
+\textbf{1.} The rotation $\begin{pmatrix}\cos t&\sin t\\-\sin t&\cos t\end{pmatrix}$.
+\textbf{5.} Stable for $b>0$; oscillates for $|b|<2$.
+\textbf{6.} $\vect{\pi} = (2/3,1/3)$; rate $|\lambda_2| = 0.7$.
+
+\section*{Chapter \ref{ch:floating2}}
+\textbf{1.} $2^{-52}\approx2.2\times10^{-16}$ (just over $u$ with round-to-nearest-even ties).
+\textbf{8.} Use library functions \texttt{log1p} and \texttt{expm1}, or the identity $\log(1+x) = x\cdot\log(1+x)/((1+x)-1)$ evaluated with the computed $1+x$.
+
+\section*{Chapter \ref{ch:direct2}}
+\textbf{1.} The last column doubles at each step: $\rho_n = 2^{n-1}$.
+
+\section*{Chapter \ref{ch:eigalg2}}
+\textbf{7.} $\mat{A}\T\mat{A}$ has smallest eigenvalue about $5\times10^{-19}$, far below $u\norm{\mat{A}\T\mat{A}}$, so it is lost; the SVD routine finds $\sigma_2\approx7.07\times10^{-10}$.
+
+\section*{Chapter \ref{ch:iterative2}}
+\textbf{2.} Eigenvalues $\cos(k\pi/(n+1))$; spectral radius $\approx1-\pi^2/2n^2$, so about $2.8n^2$ iterations for $10^{-6}$.
+
+\section*{Chapter \ref{ch:graphs2}}
+\textbf{1.} $C_n$: $2-2\cos(2\pi k/n)$. $K_n$: $0$ once and $n$ with multiplicity $n-1$.
+\textbf{4.} Opposite corners: $1$. Adjacent: $3/4$.
+
+\section*{Chapter \ref{ch:fourier2}}
+\textbf{3.} $2-2\cos(2\pi k/n)$, $k = 0,\ldots,n-1$.

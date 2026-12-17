@@ -1,0 +1,136 @@
+\chapter{Sequences}
+\label{ch:sequences2}
+
+\epigraph{The infinite! No other question has ever moved so profoundly the spirit of man.}{David Hilbert}
+
+Sequences are the basic objects of analysis. This chapter defines convergence, proves the limit laws, the monotone convergence theorem, the Bolzano--Weierstrass theorem, and the Cauchy criterion, and introduces limit superior and inferior.
+
+\section{Convergence}
+
+\begin{definition}
+A sequence $(x_n)$ \emph{converges} to $x\in\R$, written $x_n\to x$ or $\lim x_n = x$, if for every $\epsilon>0$ there is $N\in\N$ such that $|x_n-x|<\epsilon$ for all $n\geq N$. A sequence that does not converge \emph{diverges}. We write $x_n\to+\infty$ if for every $M$ there is $N$ with $x_n>M$ for $n\geq N$.
+\end{definition}
+
+\begin{proposition}
+Limits are unique, and convergent sequences are bounded.
+\end{proposition}
+\begin{proof}
+If $x_n\to x$ and $x_n\to y$ with $x\neq y$, take $\epsilon = |x-y|/2$: for large $n$, $|x-y|\leq|x-x_n|+|x_n-y|<2\epsilon = |x-y|$, a contradiction. For boundedness, take $\epsilon = 1$: for $n\geq N$, $|x_n|<|x|+1$, so $|x_n|\leq\max(|x_1|,\ldots,|x_{N-1}|,|x|+1)$ for all $n$.
+\end{proof}
+
+\begin{example}
+\begin{enumerate}
+  \item $1/n\to0$ by the Archimedean property.
+  \item For $|r|<1$, $r^n\to0$. If $r\neq0$, write $1/|r| = 1+h$ with $h>0$; by Bernoulli, $(1+h)^n\geq1+nh$, so $|r|^n\leq1/(1+nh)<1/(nh)$.
+  \item $n^{1/n}\to1$. Let $n^{1/n} = 1+h_n$, $h_n\geq0$. By the binomial theorem, $n = (1+h_n)^n\geq\binom n2h_n^2$, so $h_n^2\leq2/(n-1)$.
+  \item $(-1)^n$ diverges: it cannot be within $\frac12$ of both $1$ and $-1$.
+\end{enumerate}
+\end{example}
+
+\section{Limit laws}
+
+\begin{theorem}
+If $x_n\to x$ and $y_n\to y$, then $x_n+y_n\to x+y$, $cx_n\to cx$, $x_ny_n\to xy$, and if $y\neq0$, $x_n/y_n\to x/y$ (for $n$ large enough that $y_n\neq0$). If $x_n\leq y_n$ for all large $n$, then $x\leq y$.
+\end{theorem}
+\begin{proof}
+Products: $|x_ny_n-xy|\leq|x_n||y_n-y|+|y||x_n-x|\leq M|y_n-y|+|y||x_n-x|$, where $M$ bounds $|x_n|$. Quotients: it suffices to show $1/y_n\to1/y$. For large $n$, $|y_n|>|y|/2$, so $|1/y_n-1/y| = |y-y_n|/(|y_n||y|)\leq2|y_n-y|/|y|^2$. Order: if $x>y$, take $\epsilon = (x-y)/2$; for large $n$, $x_n>x-\epsilon = y+\epsilon>y_n$, a contradiction.
+\end{proof}
+
+\begin{theorem}[Squeeze]
+If $a_n\leq x_n\leq b_n$ for large $n$ and $a_n, b_n\to L$, then $x_n\to L$.
+\end{theorem}
+
+\begin{pitfall}[Strict inequalities do not survive limits]
+$x_n<y_n$ for all $n$ only gives $\lim x_n\leq\lim y_n$: $1/n>0$ but $\lim1/n = 0$.
+\end{pitfall}
+
+\section{Monotone sequences}
+
+\begin{theorem}[Monotone convergence]
+An increasing sequence that is bounded above converges, to its supremum. A decreasing sequence bounded below converges to its infimum.
+\end{theorem}
+\begin{proof}
+Let $s = \sup_nx_n$. Given $\epsilon>0$, some $x_N>s-\epsilon$. For $n\geq N$, $s-\epsilon<x_N\leq x_n\leq s$.
+\end{proof}
+
+\begin{example}[$e$]
+Let $a_n = (1+1/n)^n$. By the binomial theorem,
+\[
+  a_n = \sum_{k=0}^n\frac{1}{k!}\prod_{j=0}^{k-1}\left(1-\frac jn\right).
+\]
+Each term increases with $n$, and there are more terms, so $a_n$ is increasing; and $a_n\leq\sum_k1/k!\leq1+\sum_{k\geq0}2^{-k} = 3$. So $a_n$ converges; its limit is $e$. (Exercise: $e = \sum_k1/k!$.)
+\end{example}
+
+\begin{example}[Recursive sequences]
+$x_1 = 1$, $x_{n+1} = \sqrt{2+x_n}$. By induction, $x_n<2$ and $x_n<x_{n+1}$. So $x_n\to L$, and taking limits in $x_{n+1}^2 = 2+x_n$ gives $L^2 = 2+L$, $L = 2$.
+\end{example}
+
+\section{Subsequences and Bolzano--Weierstrass}
+
+A \emph{subsequence} of $(x_n)$ is $(x_{n_k})$ with $n_1<n_2<\cdots$. If $x_n\to x$, every subsequence converges to $x$.
+
+\begin{lemma}
+Every sequence of real numbers has a monotone subsequence.
+\end{lemma}
+\begin{proof}
+Call $m$ a \emph{peak} if $x_m\geq x_n$ for all $n>m$. If there are infinitely many peaks $m_1<m_2<\cdots$, then $x_{m_1}\geq x_{m_2}\geq\cdots$ is decreasing. Otherwise, let $n_1$ be beyond the last peak; $n_1$ is not a peak, so some $n_2>n_1$ has $x_{n_2}>x_{n_1}$; $n_2$ is not a peak, and so on, giving an increasing subsequence.
+\end{proof}
+
+\begin{theorem}[Bolzano--Weierstrass]
+Every bounded sequence in $\R$ has a convergent subsequence.
+\end{theorem}
+\begin{proof}
+Take a monotone subsequence; it is bounded, so it converges.
+\end{proof}
+
+\section{Cauchy sequences}
+
+\begin{definition}
+$(x_n)$ is \emph{Cauchy} if for every $\epsilon>0$ there is $N$ with $|x_m-x_n|<\epsilon$ for all $m,n\geq N$.
+\end{definition}
+
+\begin{theorem}[Cauchy criterion]
+A sequence of real numbers converges iff it is Cauchy.
+\end{theorem}
+\begin{proof}
+If $x_n\to x$, then $|x_m-x_n|\leq|x_m-x|+|x-x_n|<\epsilon$ for $m,n\geq N(\epsilon/2)$. Conversely, a Cauchy sequence is bounded (as for convergent sequences), so by Bolzano--Weierstrass some subsequence $x_{n_k}\to x$. Given $\epsilon$, choose $N$ from the Cauchy condition with $\epsilon/2$, and $k$ with $n_k\geq N$ and $|x_{n_k}-x|<\epsilon/2$. Then for $n\geq N$, $|x_n-x|\leq|x_n-x_{n_k}|+|x_{n_k}-x|<\epsilon$.
+\end{proof}
+
+\begin{keyidea}
+The Cauchy criterion tests convergence without knowing the limit. It is the form of completeness that generalizes to metric spaces (Chapter~\ref{ch:metric2}).
+\end{keyidea}
+
+\begin{pitfall}[Consecutive terms are not enough]
+$|x_{n+1}-x_n|\to0$ does not imply Cauchy: $x_n = \sqrt n$ or $x_n = \sum_{k\leq n}1/k$.
+\end{pitfall}
+
+\section{Limit superior and inferior}
+
+For a bounded sequence, define
+\[
+  \limsup_nx_n = \lim_{n\to\infty}\sup_{k\geq n}x_k = \inf_n\sup_{k\geq n}x_k,\qquad\liminf_nx_n = \sup_n\inf_{k\geq n}x_k.
+\]
+These always exist (in $\Rbar$), as limits of monotone sequences. $\limsup$ is the largest limit of a subsequence, $\liminf$ the smallest. A sequence converges iff $\liminf = \limsup$ (finite). For $x_n = (-1)^n(1+1/n)$, $\limsup = 1$, $\liminf = -1$.
+
+\begin{summarybox}
+  \begin{itemize}
+    \item $x_n\to x$: for every $\epsilon$, eventually $|x_n-x|<\epsilon$. Limits are unique; convergent sequences are bounded.
+    \item Limit laws, squeeze theorem; non-strict inequalities pass to limits.
+    \item Monotone bounded sequences converge; $(1+1/n)^n\to e$.
+    \item Every sequence has a monotone subsequence; bounded sequences have convergent subsequences.
+    \item Cauchy iff convergent in $\R$; $\limsup$ and $\liminf$ capture extreme subsequential limits.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Prove from the definition that $\frac{3n+1}{2n+5}\to\frac32$.
+  \item Show that if $x_n\to x$, then $|x_n|\to|x|$. Is the converse true?
+  \item Prove that if $x_n\geq0$ and $x_n\to x$, then $\sqrt{x_n}\to\sqrt x$.
+  \item Let $x_1 = 2$, $x_{n+1} = \frac12(x_n+2/x_n)$. Show $x_n$ is decreasing for $n\geq2$, bounded below by $\sqrt2$, and converges to $\sqrt2$. How fast?
+  \item Prove that $e = \sum_{k=0}^\infty1/k!$, and that $e$ is irrational.
+  \item Show that if every subsequence of $(x_n)$ has a further subsequence converging to $x$, then $x_n\to x$.
+  \item Show that $x_n = \sum_{k=1}^n\frac{(-1)^{k+1}}{k}$ is Cauchy.
+  \item Prove Cesàro: if $x_n\to x$, then $\frac{x_1+\cdots+x_n}{n}\to x$. Give a divergent sequence whose averages converge.
+  \item Compute $\limsup$ and $\liminf$ of $\sin n$ (you may use that $\{n\bmod2\pi\}$ is dense in $[0,2\pi]$).
+  \item Prove that $\limsup(x_n+y_n)\leq\limsup x_n+\limsup y_n$, with strict inequality possible.
+\end{exercises}

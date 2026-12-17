@@ -1,0 +1,83 @@
+\chapter{Measure and the Lebesgue Integral}
+\label{ch:measure}
+
+\epigraph{I have to pay a certain sum, which I have collected in my pocket. I take the bills and coins out of my pocket and give them to the creditor in the order I find them until I have reached the total sum. This is the Riemann integral. But I can proceed differently. After I have taken all the money out of my pocket I order the bills and coins according to identical values and then I pay the several heaps one after the other to the creditor. This is my integral.}{Henri Lebesgue}
+
+How long is a set? For an interval the answer is obvious; for the rationals, or the Cantor set, or a fractal, it is not. This chapter explains measure theory, the Lebesgue integral built on it, and why it became the foundation of modern analysis and probability.
+
+\section{Measuring sets}
+
+We want a notion of ``length'' (or area, volume) for as many subsets of the line as possible, satisfying:
+\begin{itemize}
+  \item an interval $[a,b]$ has length $b-a$;
+  \item length does not change under translation;
+  \item the length of a union of countably many disjoint sets is the sum of their lengths (\emph{countable additivity}).
+\end{itemize}
+Lebesgue measure (1902) does this for a huge class of sets, the \emph{measurable} sets. Some consequences:
+\begin{itemize}
+  \item Any countable set has measure zero. Cover the $n$-th rational by an interval of length $\epsilon/2^n$; the total is at most $\epsilon$, for any $\epsilon$. So the rationals, though dense, have total length zero, and ``almost every'' real number is irrational.
+  \item The \emph{Cantor set} (remove the middle third of $[0,1]$, then the middle thirds of what remains, forever) has measure zero, yet it is uncountable: as many points as the whole interval.
+  \item ``Fat'' Cantor sets (removing smaller pieces) contain no interval but have positive measure.
+\end{itemize}
+
+\section{Non-measurable sets}
+
+Can \emph{every} set be measured? Vitali (1905) showed not, using the axiom of choice: partition $[0,1]$ into classes of numbers differing by a rational, pick one representative from each, and the translates of this set by rationals tile the interval in a way incompatible with any value of its length. In three dimensions it gets worse: the \emph{Banach--Tarski paradox} (1924) cuts a solid ball into five pieces that can be moved rigidly and reassembled into two balls of the same size. The pieces are non-measurable, so volume is not preserved because it is not defined for them. No physical ball can be cut this way; the paradox shows why measure theory restricts which sets get a measure.
+
+\section{The Lebesgue integral}
+
+Riemann slices the domain into strips. Lebesgue slices the \emph{range}: for each level $y$, measure the set of points where $f$ is about $y$, multiply, and add. Lebesgue's own analogy, in the epigraph: count money by sorting coins into piles of equal value, rather than in the order they come out of your pocket.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}
+  \begin{axis}[width=6.4cm, height=4.2cm, axis lines=left, xmin=0, xmax=3.2, ymin=0, ymax=2.3, ticks=none, title={\small Riemann}]
+    \foreach \i in {0,...,11} { \edef\temp{\noexpand\fill[accent2!25, draw=accent2!60] (axis cs:{\i*0.25},0) rectangle (axis cs:{(\i+1)*0.25},{1+0.8*sin(deg((\i+0.5)*0.25*2))});} \temp }
+    \addplot[accent, very thick, domain=0:3, samples=80] {1+0.8*sin(deg(2*x))};
+  \end{axis}
+\end{tikzpicture}\hspace{4mm}
+\begin{tikzpicture}
+  \begin{axis}[width=6.4cm, height=4.2cm, axis lines=left, xmin=0, xmax=3.2, ymin=0, ymax=2.3, ticks=none, title={\small Lebesgue}]
+    \fill[accent2!20, draw=accent2!60] (axis cs:0,0) rectangle (axis cs:1.995,0.4);
+    \fill[accent2!20, draw=accent2!60] (axis cs:2.715,0) rectangle (axis cs:3,0.4);
+    \fill[accent2!35, draw=accent2!60] (axis cs:0,0.4) rectangle (axis cs:1.697,0.8);
+    \fill[accent2!50, draw=accent2!60] (axis cs:0.126,0.8) rectangle (axis cs:1.444,1.2);
+    \fill[accent2!65, draw=accent2!60] (axis cs:0.424,1.2) rectangle (axis cs:1.147,1.6);
+    \addplot[accent, very thick, domain=0:3, samples=80] {1+0.8*sin(deg(2*x))};
+  \end{axis}
+\end{tikzpicture}
+\caption{Riemann partitions the horizontal axis into strips. Lebesgue partitions the vertical axis into levels: each horizontal slab spans the set of points where the function exceeds that level, and its area is the level spacing times the measure of that set.}
+\end{figure}
+
+This works for far more functions. The Dirichlet function (1 on rationals, 0 elsewhere) has Lebesgue integral 0, because the rationals have measure zero. Every Riemann-integrable function is Lebesgue integrable, with the same integral.
+
+\section{The convergence theorems}
+
+The real payoff is how cleanly limits and integrals interact.
+\begin{itemize}
+  \item \emph{Monotone convergence}: if $0\leq f_1\leq f_2\leq\cdots$ and $f_n\to f$, then $\int f_n\to\int f$.
+  \item \emph{Dominated convergence}: if $f_n\to f$ almost everywhere and all $|f_n|\leq g$ with $\int g<\infty$, then $\int f_n\to\int f$.
+\end{itemize}
+These theorems replace page-long special arguments with one line, and they are what analysts use daily. The domination condition is essential: the ``moving bump'' $f_n = n\cdot\one_{[0,1/n]}$ tends to 0 at every point except 0, yet $\int f_n = 1$ for all $n$.
+
+\begin{keyidea}
+Measure theory gives length, area and volume to a vast class of sets; the Lebesgue integral built on it handles wild functions, makes function spaces complete, and lets limits pass through integrals under simple conditions. ``Almost everywhere'' (except on a set of measure zero) becomes the natural standard of equality.
+\end{keyidea}
+
+\section{Probability as measure}
+
+Kolmogorov's \emph{Foundations of the Theory of Probability} (1933) made probability a branch of measure theory: a probability is a measure of total mass 1; events are measurable sets; random variables are measurable functions; expectation is the Lebesgue integral. This settled centuries of confusion (paradoxes about ``choosing a point at random'') and made it possible to reason rigorously about infinite sequences of coin flips, the law of large numbers, Brownian motion and stochastic calculus. Statements like ``a random real number is irrational with probability 1'' are statements about measure zero.
+
+\section{Fractals and dimension}
+
+Measure also gives a notion of dimension. Hausdorff (1918) defined measures of fractional dimension: the Cantor set has dimension $\log2/\log3\approx0.63$, the Koch snowflake curve $\log4/\log3\approx1.26$, Brownian paths in the plane dimension 2. Mandelbrot popularized fractals (1975--82) as models of coastlines, clouds and markets. Geometric measure theory, the study of sets and surfaces through measure, underlies modern work on minimal surfaces (soap films), the Kakeya problem (Chapter~\ref{ch:frontiers}) and the analysis of singularities.
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Lebesgue measure extends length to a vast class of sets; countable sets and the Cantor set have measure zero.
+    \item Non-measurable sets exist (Vitali, Banach--Tarski), so not every set can be measured.
+    \item The Lebesgue integral partitions the range; it integrates far more functions.
+    \item Monotone and dominated convergence make limits and integrals commute.
+    \item Probability is measure theory (Kolmogorov); Hausdorff measure gives fractional dimensions.
+  \end{itemize}
+\end{summarybox}

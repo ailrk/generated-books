@@ -1,0 +1,48 @@
+\chapter{Typing Python}
+\label{ch:python4}
+
+\epigraph{Type hints are optional and will remain so.}{PEP 484 (2014)}
+
+Python, the most popular language for data science, machine learning and education, acquired an optional type system that is now used across industry. This chapter tells how, and what makes typing Python distinctive.
+
+\section{From annotations to type hints}
+
+Python 3.0 (2008) added function annotations (PEP 3107) with no defined meaning. Jukka Lehtosalo's PhD project mypy (from 2012) proposed using them for static typing, initially with its own syntax. Guido van Rossum, Python's creator, became enthusiastic, and PEP 484 (2014, Python 3.5) standardized type hints: the \texttt{typing} module with \texttt{List[int]}, \texttt{Optional[str]}, \texttt{Union}, \texttt{Callable}, generics, and the principle that the interpreter ignores them. Van Rossum later worked on mypy at Dropbox.
+
+Subsequent PEPs added variable annotations (526), protocols for structural typing (544), \texttt{TypedDict} (589), literal types (586), \texttt{Final} (591), \texttt{ParamSpec} for decorators (612), variadic generics for array shapes (646), \texttt{Self} (673), new generic syntax \texttt{def f[T](x: T)} (695, Python 3.12), \texttt{TypeIs} narrowing (742) and many more. A typing council (2023) and a formal typing specification coordinate the ecosystem.
+
+\section{Checkers}
+
+\begin{itemize}
+  \item \emph{mypy} (Python, Dropbox then community): the reference checker.
+  \item \emph{Pyright} (Microsoft, 2019, written in TypeScript): fast, used in VS Code's Pylance; strong inference and narrowing.
+  \item \emph{Pyre} (Meta) and its successor \emph{Pyrefly} (2025, in Rust); \emph{pytype} (Google, inference-oriented).
+  \item \emph{ty} (Astral, 2025, in Rust): very fast checker from the makers of ruff and uv.
+\end{itemize}
+Different checkers sometimes disagree, since the specification left room for interpretation; conformance tests (2023--) measure agreement.
+
+\section{Adoption at scale}
+
+Dropbox annotated over four million lines and reported that types made large refactorings (including the Python 2 to 3 migration) feasible. Instagram (Meta) typed its Django monolith with Pyre and built MonkeyType to infer annotations from runtime traces. Google, Microsoft, Bloomberg and many others require or encourage annotations. Major libraries (NumPy, pandas via stubs, Django via stubs, FastAPI, Pydantic, SQLAlchemy 2.0) ship types. Surveys (Meta and JetBrains' Python Typing Survey, 2024) report that most respondents use type hints regularly, citing bug prevention, readability and IDE support, while complaining about complexity for advanced cases.
+
+\section{Types at run time}
+
+Python's types are unusual in being widely used \emph{at run time} too. Pydantic (data validation), FastAPI (web APIs), dataclasses, attrs, SQLModel, Typer and many libraries read annotations to generate validators, serializers, CLI parsers and API schemas. This blurs the static/dynamic boundary: the same annotation is checked statically by Pyright and enforced dynamically by Pydantic. It also constrained the type system's design (annotations must be evaluable objects, leading to PEP 563/649's evolving rules on deferred evaluation).
+
+\section{Typing scientific Python}
+
+Data science code is hard to type: array shapes and dtypes, dataframes with dynamic columns, and broadcasting rules matter more than element types. Variadic generics (PEP 646) enable shape-typed arrays in principle; libraries like jaxtyping and beartype provide shape annotations checked at run time; research on static shape checking (e.g.\ for PyTorch) continues. This remains one of the frontiers where Python typing lags behind its users' needs.
+
+\begin{keyidea}
+Python's type system is optional, gradual and erased by the interpreter, standardized through PEPs and checked by competing tools, yet also consumed at run time by validation libraries. Its adoption at Dropbox, Meta, Google and across the ecosystem shows that optional types can transform a dynamic language's practice without changing its runtime.
+\end{keyidea}
+
+\begin{summarybox}
+  \begin{itemize}
+    \item From annotations (2008) and mypy (2012) to PEP 484 (2014) and a growing typing specification.
+    \item Checkers: mypy, Pyright, Pyre/Pyrefly, pytype, ty; conformance testing aligns them.
+    \item Large codebases at Dropbox, Instagram and others are typed; libraries ship types.
+    \item Annotations are used at run time by Pydantic, FastAPI and others.
+    \item Scientific code (array shapes) remains hard to type statically.
+  \end{itemize}
+\end{summarybox}

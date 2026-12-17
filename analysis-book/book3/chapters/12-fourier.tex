@@ -1,0 +1,81 @@
+\chapter{Fourier Analysis on Euclidean Space}
+\label{ch:fourier3}
+
+\epigraph{The Fourier transform is the most important operator in analysis.}{A frequent claim in harmonic analysis courses}
+
+This chapter develops the Fourier transform on $\R^n$: $L^1$ and $L^2$ theory, Plancherel, the uncertainty principle, the Poisson summation formula, oscillatory integrals and stationary phase, and the decay of Fourier transforms of surface measures.
+
+\section{$L^1$ and $L^2$ theory}
+
+For $f\in L^1(\R^n)$, $\hat f(\xi) = \int e^{-2\pi ix\cdot\xi}f(x)\,\dd x$ is bounded, continuous and tends to zero (Riemann--Lebesgue). Rules: translation becomes modulation, dilation $f(\lambda\cdot)$ becomes $\lambda^{-n}\hat f(\cdot/\lambda)$, derivatives become multiplication by $2\pi i\xi$, convolution becomes product, rotations commute with $\hat{}$, and $e^{-\pi|x|^2}$ is its own transform.
+
+\begin{theorem}[Plancherel]
+The Fourier transform extends from $L^1\cap L^2$ to a unitary operator on $L^2(\R^n)$.
+\end{theorem}
+Inversion $f(x) = \int e^{2\pi ix\cdot\xi}\hat f(\xi)\,\dd\xi$ holds in $L^2$, and pointwise when $f,\hat f\in L^1$. Hausdorff--Young gives $\|\hat f\|_{p'}\leq\|f\|_p$ for $1\leq p\leq2$; Beckner (1975) found the sharp constant $(p^{1/p}/p'^{1/p'})^{n/2}$, attained by Gaussians. For $p>2$, $\hat f$ need not be a function.
+
+\section{Uncertainty principles}
+
+\begin{theorem}[Heisenberg--Weyl]
+$\|f\|_2^2\leq4\pi\|xf\|_2\|\xi\hat f\|_2$ in dimension 1, with equality for Gaussians.
+\end{theorem}
+Other forms: $f$ and $\hat f$ cannot both be compactly supported (Paley--Wiener: compactly supported $f$ has entire $\hat f$); Benedicks--Amrein--Berthier: they cannot both be supported on sets of finite measure; Hardy: if $|f|\leq Ce^{-\pi ax^2}$ and $|\hat f|\leq Ce^{-\pi b\xi^2}$ with $ab>1$, then $f = 0$. Entropic uncertainty (Hirschman, Beckner). Discrete versions underlie compressed sensing (Donoho--Stark; Candès--Romberg--Tao). The \emph{Fourier interpolation} theorem of Radchenko and Viazovska (2019) shows an even Schwartz function on $\R$ is determined by $f(\sqrt n)$ and $\hat f(\sqrt n)$, $n\geq0$, a surprising positive counterpart.
+
+\section{Poisson summation}
+
+\begin{theorem}
+For $f\in\Sch(\R^n)$, $\sum_{k\in\Z^n}f(x+k) = \sum_{m\in\Z^n}\hat f(m)e^{2\pi im\cdot x}$; in particular $\sum f(k) = \sum\hat f(m)$.
+\end{theorem}
+Applications: the functional equation of the theta function and hence of the Riemann zeta function; the Shannon sampling theorem; lattice point counting; and the linear programming bounds for sphere packing (Cohn--Elkies, 2003), which Viazovska's construction of a ``magic function'' made sharp in dimension 8 (2016) and, with collaborators, dimension 24. Cohn, Kumar, Miller, Radchenko and Viazovska (2022) proved universal optimality of $E_8$ and the Leech lattice for all completely monotone potentials.
+
+\section{Oscillatory integrals}
+
+Integrals $I(\lambda) = \int e^{i\lambda\phi(x)}a(x)\,\dd x$ with large $\lambda$ are governed by critical points of the phase.
+
+\begin{lemma}[Non-stationary phase]
+If $\nabla\phi\neq0$ on the support of $a$ (smooth, compactly supported), then $I(\lambda) = O(\lambda^{-N})$ for every $N$.
+\end{lemma}
+
+\begin{theorem}[Stationary phase]
+If $\phi$ has a single nondegenerate critical point $x_0$ in the support of $a$, then
+\[
+  I(\lambda) = e^{i\lambda\phi(x_0)}\left(\frac{2\pi}{\lambda}\right)^{n/2}\frac{e^{i\frac\pi4\operatorname{sgn}H}}{|\det H|^{1/2}}a(x_0)+O(\lambda^{-n/2-1}),
+\]
+where $H = \nabla^2\phi(x_0)$.
+\end{theorem}
+
+\begin{lemma}[Van der Corput]
+In one dimension, if $|\phi^{(k)}|\geq1$ on $[a,b]$ ($k\geq2$, or $k = 1$ with $\phi'$ monotone), then $\left|\int_a^be^{i\lambda\phi}\right|\leq C_k\lambda^{-1/k}$, with $C_k$ independent of $a,b,\phi$.
+\end{lemma}
+Van der Corput's lemma is the basic tool for degenerate phases and for exponential sums in number theory.
+
+\section{Fourier transforms of surface measures}
+
+For the surface measure $\sigma$ on the unit sphere $S^{n-1}$, stationary phase gives
+\[
+  |\hat\sigma(\xi)|\leq C(1+|\xi|)^{-\frac{n-1}{2}};
+\]
+explicitly $\hat\sigma(\xi) = 2\pi|\xi|^{1-n/2}J_{n/2-1}(2\pi|\xi|)$. More generally, for a smooth hypersurface with $k$ nonvanishing principal curvatures, the decay rate is $|\xi|^{-k/2}$. \emph{Curvature causes decay}: flat pieces give no decay in the normal direction. This decay underlies the Stein--Tomas restriction theorem, spherical maximal functions, Strichartz estimates for dispersive equations and lattice point counting in balls (Gauss circle problem).
+
+\section{Fourier analysis and geometry}
+
+\paragraph{Lattice points.} The number of lattice points in a disc of radius $R$ is $\pi R^2+E(R)$. Poisson summation with smoothing and the decay of $\hat\sigma$ give $E(R) = O(R^{2/3})$ (Sierpiński--van der Corput). Hardy conjectured $O(R^{1/2+\epsilon})$; the best known exponent is $\frac{131}{208}\approx0.6298$ (Huxley, 2003), slightly improved by Li and Yang (2023) to about $0.6290$.
+
+\paragraph{Fourier dimension and Salem sets.} The Fourier dimension of a measure measures the decay of $\hat\mu$; it never exceeds the Hausdorff dimension, with equality for Salem sets. Random constructions give Salem sets; deterministic examples connect with Diophantine approximation (Kaufman, 1981).
+
+\paragraph{Fuglede's conjecture.} A set tiles $\R^n$ by translations iff $L^2$ of it has an orthogonal basis of exponentials. False in dimensions $\geq3$ (Tao 2004; Kolountzakis--Matolcsi), true for convex bodies in all dimensions (Lev and Matolcsi, 2022).
+
+\begin{frontier}[Fourier analysis on $\R^n$]
+Active topics: sharp Fourier extension inequalities and their extremizers; Fourier uniqueness and interpolation pairs after Radchenko--Viazovska; uncertainty principles for sparse and fractal sets (Bourgain--Dyatlov's fractal uncertainty principle, 2018, used for spectral gaps of hyperbolic surfaces); the circle and divisor problems; and the Fourier restriction problem (Chapter~\ref{ch:kakeya3}).
+\end{frontier}
+
+\begin{exercises}
+  \item Show that $e^{-\pi|x|^2}$ is its own Fourier transform on $\R^n$.
+  \item Prove the Heisenberg inequality using integration by parts and Cauchy--Schwarz.
+  \item Derive the theta functional equation $\theta(1/t) = \sqrt t\,\theta(t)$, $\theta(t) = \sum e^{-\pi n^2t}$, from Poisson summation.
+  \item Prove the non-stationary phase lemma by integration by parts.
+  \item Use stationary phase to find the asymptotics of the Bessel function $J_0(\lambda) = \frac1{2\pi}\int_0^{2\pi}e^{i\lambda\cos\theta}\dd\theta$.
+  \item Show that the Fourier transform of surface measure on the circle decays like $|\xi|^{-1/2}$ and no faster.
+  \item Prove the van der Corput lemma for $k = 2$.
+  \item Show that if $f\in L^1(\R)$ has compact support, $\hat f$ extends to an entire function of exponential type.
+\end{exercises}

@@ -1,0 +1,90 @@
+\chapter{Dependent Types}
+\label{ch:dependent2}
+
+\epigraph{A type is a specification; a program of that type is an implementation that meets it.}{The dependent types slogan}
+
+In a dependently typed language, types can mention values. This collapses the distinction between types and specifications: a type can say ``a sorted list of length $n$'', and type checking becomes proof checking. This chapter introduces the core constructs ($\Pi$, $\Sigma$, identity types, inductive families, universes), definitional equality, and programming with dependent types.
+
+\section{$\Pi$-types}
+
+A \emph{dependent function type} $\Pi(x{:}A).\,B(x)$ (also written $(x:A)\to B$) is the type of functions whose result type depends on the argument value:
+\begin{mathpar}
+  \inferrule{\Gamma,x{:}A\vdash e:B}{\Gamma\vdash\lam{x}{e}:\Pi(x{:}A).\,B}
+  \and
+  \inferrule{\Gamma\vdash f:\Pi(x{:}A).\,B \\ \Gamma\vdash a:A}{\Gamma\vdash f\,a:[a/x]B}
+\end{mathpar}
+When $B$ does not mention $x$, this is the ordinary $A\to B$. Examples: $\mathit{replicate}:\Pi(n{:}\Nat).\,A\to\ty{Vec}\ A\ n$; polymorphism is the special case where $x$ ranges over types: $\Pi(A{:}\Type).\,A\to A$. Under Curry--Howard, $\Pi$ is universal quantification: a proof of $\forall x{:}A.\,P(x)$ is a function producing a proof of $P(a)$ for each $a$.
+
+\section{$\Sigma$-types}
+
+A \emph{dependent pair type} $\Sigma(x{:}A).\,B(x)$ contains pairs $(a,b)$ with $a:A$ and $b:[a/x]B$: the type of the second component depends on the first. Examples: $\Sigma(n{:}\Nat).\,\ty{Vec}\ A\ n$ (a vector together with its length, i.e.\ a list); $\Sigma(x{:}\Int).\,x>0$ (a positive integer with a proof). Under Curry--Howard, $\Sigma$ is existential quantification, with a constructive reading: a proof of $\exists x.P(x)$ provides a witness $x$ and evidence.
+
+\section{Universes}
+
+If types are values, what is the type of $\Nat$? A \emph{universe} $\Type$ (or $\Type_0$, $\ty{Set}$, $\ty{Sort}$) contains types. Is $\Type:\Type$? Martin-Löf's 1971 system had this rule, and Girard showed it inconsistent (a type-theoretic Burali-Forti paradox; Hurkens simplified it in 1995). The fix is a hierarchy $\Type_0:\Type_1:\Type_2:\cdots$, with universe polymorphism to avoid duplicating definitions at each level (Agda's \texttt{Level}, Lean's \texttt{universe u}, Rocq's algorithmic universes). Rocq and Lean also have an impredicative universe of propositions (\texttt{Prop}), where $\Pi(A{:}\texttt{Prop}).\,A$ is itself in \texttt{Prop}, like System F; this is consistent because propositions are proof-irrelevant (or at least cannot be eliminated into data in arbitrary ways).
+
+\section{Definitional equality}
+
+Type checking must decide whether two types are equal, and types now contain arbitrary terms. $\ty{Vec}\ A\ (2+2)$ and $\ty{Vec}\ A\ 4$ should be the same type. The \emph{conversion rule}
+\[
+  \inferrule{\Gamma\vdash e:A \\ \Gamma\vdash A\equiv B}{\Gamma\vdash e:B}
+\]
+uses \emph{definitional} (judgemental) equality $\equiv$: equality by computation, beta-reduction and unfolding definitions (and usually $\eta$ for functions and records). For type checking to be decidable, terms must normalize, so computation in types must terminate. This is why dependently typed languages restrict recursion to structural or well-founded recursion and check termination, and why general recursion and nontermination are confined (to partiality monads or separate ``unsafe'' fragments; Idris and Lean allow \texttt{partial} functions that do not reduce during type checking).
+
+Definitional equality is weaker than one might like: $n+0\equiv n$ holds by computation if addition recurses on its second argument, but $0+n\equiv n$ does not; it must be proved by induction as a \emph{propositional} equality. Managing the gap is a constant theme of dependently typed programming.
+
+\section{Identity types}
+
+Propositional equality is a type: $\Id_A(a,b)$ (written $a = b$), with one constructor $\refl:\Id_A(a,a)$. Its elimination principle, the \emph{J rule} (path induction), says that to prove something about all $p:\Id_A(a,b)$, it suffices to prove it for $\refl$. From J one derives symmetry, transitivity, congruence ($a = b\Rightarrow f\,a = f\,b$) and transport ($a = b\Rightarrow P(a)\to P(b)$). Proofs of $0+n = n$ by induction produce values of identity types, which can then be used to \emph{rewrite} types: transporting a $\ty{Vec}\ A\ (0+n)$ to a $\ty{Vec}\ A\ n$.
+
+The structure of identity types turns out to be rich: Martin-Löf type theory does not prove that all proofs of $a = b$ are equal (uniqueness of identity proofs, UIP; Hofmann and Streicher's groupoid model, 1994). This observation grew into homotopy type theory (Book~III). Extensional type theory instead adds a \emph{reflection rule} making propositional equality imply definitional equality, at the cost of undecidable type checking (NuPRL takes this route).
+
+\section{Inductive families}
+
+Inductive types generalize to \emph{families} indexed by values (Dybjer, 1994):
+\begin{lstlisting}[language=Agda]
+data Vec (A : Set) : ℕ → Set where
+  []  : Vec A zero
+  _∷_ : {n : ℕ} → A → Vec A n → Vec A (suc n)
+
+data _≤_ : ℕ → ℕ → Set where
+  z≤n : {n : ℕ} → zero ≤ n
+  s≤s : {m n : ℕ} → m ≤ n → suc m ≤ suc n
+\end{lstlisting}
+\texttt{Vec A n} indexes by length; \texttt{m ≤ n} is a \emph{proposition} defined inductively, whose values are proofs. Pattern matching on indexed families refines indices (like GADTs, but with values): matching on \texttt{x ∷ xs : Vec A n} reveals \texttt{n = suc m}. \emph{Dependent pattern matching} (Coquand, 1992; McBride's ``elimination with a motive'', 2002) and its compilation to eliminators (Goguen, McBride and McKinna, 2006; Cockx and Devriese, 2018, for Agda without K) underlie Agda, Idris and Lean.
+
+\section{Programming with dependent types}
+
+\begin{lstlisting}[language=Lean]
+def Vec.append : Vec α m → Vec α n → Vec α (n + m)
+  | .nil,       ys => ys
+  | .cons x xs, ys => .cons x (append xs ys)
+
+def Vec.zip : Vec α n → Vec β n → Vec (α × β) n
+  | .nil, .nil => .nil
+  | .cons a as, .cons b bs => .cons (a, b) (zip as bs)
+\end{lstlisting}
+(Here the result index $n+m$ is chosen so that it reduces definitionally with addition recursing on its second argument.) \texttt{zip} requires equal lengths, so no mismatch case is needed or possible. Other idioms: well-typed syntax (terms indexed by their types and contexts, so that an evaluator is total and type-preserving by construction); certified programs returning a result together with a proof of its specification ($\Sigma$-types); \emph{views} and \emph{type providers}; serialization formats checked against schemas.
+
+\begin{pitfall}[Proof burden]
+Dependent types move bugs to compile time, but also move work there. Indices that do not compute nicely (like $0+n$) force explicit rewriting proofs; small changes to a definition can break many proofs. ``Intrinsic'' verification (invariants in types) versus ``extrinsic'' (simple types plus separate theorems) is a design choice; experienced users often keep data types simple and prove properties separately.
+\end{pitfall}
+
+\begin{summarybox}
+  \begin{itemize}
+    \item $\Pi$-types (dependent functions) are universal quantification; $\Sigma$-types (dependent pairs) are existential.
+    \item Universes form a hierarchy to avoid Girard's paradox; \texttt{Prop} may be impredicative.
+    \item Definitional equality by computation requires normalization; propositional equality is the identity type with the J rule.
+    \item Inductive families index data by values; dependent pattern matching refines indices.
+    \item Dependent types enable correct-by-construction programs at the cost of a proof burden.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Write the type of a function $\mathit{nth}$ that takes $i<n$ and a $\ty{Vec}\ A\ n$ and returns an $A$, using a finite type $\ty{Fin}\ n$.
+  \item Prove $\Pi(n{:}\Nat).\,0+n = n$ by induction (on paper, in the style of a proof term).
+  \item Derive symmetry and transitivity of $\Id$ from J.
+  \item Define the inductive family of even numbers and prove that $4$ is even.
+  \item Explain why $\Type:\Type$ is inconsistent but System F (where types can be quantified over all types) is not.
+  \item Write \texttt{Vec.append} with result index $m+n$ and explain what goes wrong if addition recurses on its second argument.
+\end{exercises}

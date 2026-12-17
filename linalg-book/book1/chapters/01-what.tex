@@ -1,0 +1,105 @@
+\chapter{What Is Linear Algebra?}
+\label{ch:what}
+
+\epigraph{Linear algebra is the mathematics of the 21st century.}{Gilbert Strang}
+
+Most of the world is not linear. Double the force on a spring and it stretches twice as far, but only up to a point; beyond it, the spring deforms and the rule breaks. Double the price of bread and sales do not halve. Weather, traffic, populations and economies are tangles of feedback in which causes and effects are anything but proportional.
+
+And yet linear algebra is the most heavily used branch of mathematics. This chapter explains why.
+
+\section{Two rules}
+
+A process is \term{linear} if it obeys two rules:
+\begin{enumerate}
+  \item \emph{Scaling}: if input $x$ gives output $y$, then input $2x$ gives output $2y$, and in general $cx$ gives $cy$ for any number $c$.
+  \item \emph{Adding}: if $x_1$ gives $y_1$ and $x_2$ gives $y_2$, then $x_1 + x_2$ gives $y_1 + y_2$.
+\end{enumerate}
+Together these say that the process respects \emph{combinations}: whatever you do to the inputs by adding and scaling, the outputs follow along. Written compactly, a function $T$ is linear when
+\[
+  T(c_1 x_1 + c_2 x_2) = c_1 T(x_1) + c_2 T(x_2).
+\]
+
+The inputs need not be single numbers. They can be lists of numbers, arrows in space, sound waves, images, probability distributions. Anything you can add together and multiply by a number is fair game. Mathematicians call such things \term{vectors}, and the collection of all of them a \term{vector space}. Linear algebra is the study of vector spaces and of the linear functions between them.
+
+\begin{intuition}[Linear means ``no surprises when you combine'']
+  Shine two flashlights on a wall and the brightness at each point is the sum of the two separate brightnesses. Play two notes on a piano and the sound wave is the sum of the two waves. That is linearity. Each part of the input contributes its own share of the output, independently of what else is going on.
+\end{intuition}
+
+\section{Why linearity is everywhere}
+
+There are three reasons linearity is so common, and each is worth knowing.
+
+\paragraph{Some things really are linear.} The equations of electromagnetism (Maxwell's equations), of quantum mechanics (Schrödinger's equation) and of sound and light waves in ordinary conditions are exactly linear. This is not an approximation; it is how nature works at that level. Superposition, the rule that solutions can be added, is a basic fact of quantum physics.
+
+\paragraph{Everything smooth is linear up close.} Zoom in far enough on any smooth curve and it looks like a straight line. That is what calculus is about: the derivative is the best linear approximation to a function near a point. The same holds in many dimensions. A complicated nonlinear system, near any particular state, behaves approximately like a linear one. Engineers design aircraft control systems this way; economists study small shocks this way; and the training of neural networks, which are highly nonlinear, proceeds by repeatedly taking linear approximations (gradients).
+
+\paragraph{Linear problems can be solved.} This is the deepest reason. Nonlinear problems are, in general, hard; there is no universal method for them. Linear problems, by contrast, have a complete theory. We know exactly when a system of linear equations has a solution, how many solutions it has, and how to find them efficiently, even with millions of unknowns. So scientists and engineers work hard to turn their problems into linear ones, because once they have, the problem is essentially solved.
+
+\begin{keyidea}
+  Linear algebra is used everywhere not because the world is linear, but because (1) some of it is, (2) the rest is linear in small enough pieces, and (3) linear problems are the ones we know how to solve reliably at enormous scale.
+\end{keyidea}
+
+\section{Three ways to see a vector}
+
+The word ``vector'' means three different-looking things that turn out to be the same.
+
+\begin{enumerate}
+  \item \emph{An arrow.} A vector in the plane is an arrow with a length and a direction. You add arrows by placing them head to tail; you scale an arrow by stretching it.
+  \item \emph{A list of numbers.} The arrow from the origin to the point $(3, 2)$ is the list $\begin{pmatrix}3\\2\end{pmatrix}$. You add lists entry by entry and scale them entry by entry.
+  \item \emph{An abstract object that can be added and scaled.} Polynomials, functions, sound recordings, images: these are vectors too, because the rules of adding and scaling apply to them.
+\end{enumerate}
+
+The first view gives intuition, the second gives computation, and the third gives generality. A large part of learning linear algebra is learning to move freely between them. A $1000\times1000$ greyscale image is a list of a million numbers, so it is a vector in a million-dimensional space. You cannot draw that space, but the rules you learned from arrows in the plane still hold there. That transfer of intuition from two or three dimensions to a million is the subject's superpower.
+
+\section{Matrices: linear functions as tables}
+
+If a function is linear, you only need to know what it does to a few inputs to know what it does to all of them. In the plane, every vector is a combination of the two unit arrows $\vect{e}_1 = (1,0)$ and $\vect{e}_2 = (0,1)$:
+\[
+  \begin{pmatrix} x \\ y \end{pmatrix} = x\,\vect{e}_1 + y\,\vect{e}_2 .
+\]
+By linearity, $T(x, y) = x\,T(\vect{e}_1) + y\,T(\vect{e}_2)$. So $T$ is completely determined by the two vectors $T(\vect{e}_1)$ and $T(\vect{e}_2)$. Write them side by side as columns and you have a \term{matrix}:
+\[
+  \mat{A} = \begin{pmatrix} | & | \\ T(\vect{e}_1) & T(\vect{e}_2) \\ | & | \end{pmatrix}.
+\]
+A matrix is nothing more than a linear function written down as a table of numbers. Matrix multiplication, which looks arbitrary when first taught, is just what you get when you apply one linear function after another. \Cref{ch:matrices} makes this precise.
+
+\section{What linear algebra answers}
+
+The subject revolves around a handful of questions:
+
+\begin{description}[leftmargin=1.2em, style=nextline]
+  \item[Solving] Given $\mat{A}$ and $\vect{b}$, find $\vect{x}$ with $\mat{A}\vect{x} = \vect{b}$. This is a system of linear equations, the most common computational task in science (\cref{ch:systems}).
+  \item[Structure] What does a linear map do to space? Which directions does it squash to nothing, which does it reach, how much does it change volumes? (\Cref{ch:spaces,ch:determinants}.)
+  \item[Invariant directions] Are there directions that the map merely stretches, without turning? These \emph{eigenvectors} reveal the long-run behaviour of systems that evolve step by step (\cref{ch:eigen}).
+  \item[Best approximation] When $\mat{A}\vect{x} = \vect{b}$ has no exact solution, what is the closest we can get? This is least squares, the basis of data fitting (\cref{ch:orthogonality}).
+  \item[Essence] What is the simplest description of a matrix? The singular value decomposition answers this and underlies data compression, recommendation systems and much of statistics (\cref{ch:svd}).
+\end{description}
+
+\section{A small example}
+
+A shop sells two blends of coffee. The house blend is 3 parts Arabica to 1 part Robusta; the strong blend is 1 part Arabica to 1 part Robusta. A customer has 11~kg of Arabica and 5~kg of Robusta, and wants to use it all. How much of each blend can be made?
+
+Let $x$ be the kilograms of house blend and $y$ of strong blend. A kilogram of house blend uses $\tfrac34$~kg Arabica and $\tfrac14$~kg Robusta; a kilogram of strong uses $\tfrac12$ of each. So
+\[
+  \tfrac34 x + \tfrac12 y = 11, \qquad \tfrac14 x + \tfrac12 y = 5 .
+\]
+Subtract the second equation from the first: $\tfrac12 x = 6$, so $x = 12$ and then $y = 4$.
+
+In matrix language this is $\mat{A}\vect{x} = \vect{b}$ with
+\[
+  \mat{A} = \begin{pmatrix} 3/4 & 1/2 \\ 1/4 & 1/2 \end{pmatrix}, \quad
+  \vect{x} = \begin{pmatrix} x \\ y \end{pmatrix}, \quad
+  \vect{b} = \begin{pmatrix} 11 \\ 5 \end{pmatrix}.
+\]
+Read column by column, it says something more interesting: the vector $\vect{b}$ of available beans must be written as a combination of the two \emph{recipe vectors} $(3/4, 1/4)$ and $(1/2, 1/2)$. Solving the system means finding the right amounts of each recipe. That ``column picture'' of a linear system, as a question about combining vectors, is the one that generalizes.
+
+Industrial versions of this problem have millions of variables: blending fuels in a refinery, scheduling airline crews, routing electricity through a grid. The method is the same, scaled up.
+
+\begin{summarybox}
+  \begin{itemize}
+    \item A function is linear if it respects adding and scaling. Things that can be added and scaled are vectors.
+    \item Linearity is common because some laws of nature are linear, because smooth things are linear up close, and because linear problems can be solved.
+    \item A matrix is a linear function written as a table: its columns are where the basic unit vectors go.
+    \item The core questions are solving equations, understanding structure, finding invariant directions, approximating, and finding the simplest description of a matrix.
+  \end{itemize}
+\end{summarybox}

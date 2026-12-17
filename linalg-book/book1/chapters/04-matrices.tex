@@ -1,0 +1,114 @@
+\chapter{Matrices as Transformations}
+\label{ch:matrices}
+
+\epigraph{Unfortunately, no one can be told what the Matrix is. You have to see it for yourself.}{\emph{The Matrix}, 1999}
+
+A matrix is usually introduced as a rectangular table of numbers with some odd rules for multiplying. This chapter introduces it the other way round: as a transformation of space, a machine that takes in vectors and puts out vectors, stretching and turning and shearing as it goes. The rules then follow.
+
+\section{A matrix moves the grid}
+
+Take the matrix
+\[
+  \mat{A} = \begin{pmatrix} 2 & 1 \\ 0 & 1 \end{pmatrix}.
+\]
+To apply it to a vector $\vect{x} = (x, y)$, take $x$ copies of the first column and $y$ copies of the second:
+\[
+  \mat{A}\vect{x} = x \begin{pmatrix} 2 \\ 0 \end{pmatrix} + y \begin{pmatrix} 1 \\ 1 \end{pmatrix} = \begin{pmatrix} 2x + y \\ y \end{pmatrix}.
+\]
+This is the \term{column picture} of matrix--vector multiplication: $\mat{A}\vect{x}$ is a linear combination of the columns of $\mat{A}$, with coefficients taken from $\vect{x}$. The same numbers can be computed row by row, each output entry being the dot product of a row of $\mat{A}$ with $\vect{x}$ (the \term{row picture}). Both pictures are useful; the column picture is the more illuminating one.
+
+Now watch what $\mat{A}$ does to the whole plane. The first unit vector $\vect{e}_1 = (1,0)$ goes to the first column $(2,0)$; the second, $\vect{e}_2 = (0,1)$, goes to $(1,1)$. Because the map is linear, the grid of unit squares goes to a grid of parallelograms spanned by these two images (\cref{fig:shear}). Straight lines stay straight, parallel lines stay parallel, the origin stays put, and evenly spaced points stay evenly spaced. That is what ``linear'' looks like.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[scale=0.7]
+  \begin{scope}
+    \foreach \x in {0,...,3} \draw[ink!30] (\x,0) -- (\x,3);
+    \foreach \y in {0,...,3} \draw[ink!30] (0,\y) -- (3,\y);
+    \fill[accent!20] (0,0) rectangle (1,1);
+    \draw[vec, accent] (0,0) -- (1,0); \draw[vec, accent2] (0,0) -- (0,1);
+    \node at (1.5,-0.7) {\small before};
+  \end{scope}
+  \draw[arr] (3.8,1.5) -- node[above] {$\mat{A}$} (5.2,1.5);
+  \begin{scope}[xshift=6cm]
+    \foreach \x in {0,...,3} \draw[ink!30] (2*\x,0) -- (2*\x+3,3);
+    \foreach \y in {0,...,3} \draw[ink!30] (\y,\y) -- (\y+6,\y);
+    \fill[accent!20] (0,0) -- (2,0) -- (3,1) -- (1,1) -- cycle;
+    \draw[vec, accent] (0,0) -- (2,0); \draw[vec, accent2] (0,0) -- (1,1);
+    \node at (4.5,-0.7) {\small after};
+  \end{scope}
+\end{tikzpicture}
+\caption{The matrix $\mat{A}$ sends the unit square to a parallelogram whose sides are the columns of $\mat{A}$. Every grid square is transformed in the same way.}
+\label{fig:shear}
+\end{figure}
+
+\begin{keyidea}
+  The columns of a matrix are the images of the unit vectors. Knowing where those few vectors go tells you where every vector goes. To understand a matrix, ask what it does to the unit square (or cube).
+\end{keyidea}
+
+\section{A gallery of transformations}
+
+Some $2\times2$ matrices and what they do:
+\begin{center}
+\renewcommand{\arraystretch}{1.6}
+\begin{tabular}{@{}ll@{}}
+\toprule
+Matrix & Effect \\ \midrule
+$\begin{pmatrix} 3 & 0 \\ 0 & 1/2 \end{pmatrix}$ & stretch horizontally by 3, squash vertically by half \\
+$\begin{pmatrix} \cos\theta & -\sin\theta \\ \sin\theta & \cos\theta \end{pmatrix}$ & rotate by angle $\theta$ \\
+$\begin{pmatrix} 1 & 0 \\ 0 & -1 \end{pmatrix}$ & reflect across the horizontal axis \\
+$\begin{pmatrix} 1 & k \\ 0 & 1 \end{pmatrix}$ & shear: slide each row sideways by $k$ times its height \\
+$\begin{pmatrix} 1 & 0 \\ 0 & 0 \end{pmatrix}$ & project onto the horizontal axis (flatten) \\
+\bottomrule
+\end{tabular}
+\end{center}
+A deep fact, which \cref{ch:svd} proves, is that every matrix is a combination of just three of these: a rotation, a stretch along the axes, and another rotation. Rotations, stretches, rotation. Nothing else is possible.
+
+\section{Composition is multiplication}
+
+Apply a rotation $\mat{R}$, then a stretch $\mat{S}$. The result is again linear, so it is again given by a matrix. Which one? Its first column is where $\vect{e}_1$ ends up: first $\mat{R}\vect{e}_1$ (the first column of $\mat{R}$), then $\mat{S}$ applied to that. Similarly for the second column. So:
+
+\begin{keyidea}
+  The product $\mat{S}\mat{R}$ is the matrix of ``first do $\mat{R}$, then do $\mat{S}$''. Column $j$ of $\mat{S}\mat{R}$ is $\mat{S}$ times column $j$ of $\mat{R}$.
+\end{keyidea}
+
+Working this out entry by entry gives the familiar rule: the $(i,j)$ entry of $\mat{S}\mat{R}$ is the dot product of row $i$ of $\mat{S}$ with column $j$ of $\mat{R}$. The rule looks arbitrary only if you forget that it is composition.
+
+Several properties follow at once.
+\begin{itemize}
+  \item \emph{Order matters.} Rotating then stretching is not the same as stretching then rotating. Try it with a square. So in general $\mat{S}\mat{R} \neq \mat{R}\mat{S}$. Matrix multiplication is not commutative, and this is not an inconvenience but a fact about space.
+  \item \emph{Grouping does not matter.} $(\mat{A}\mat{B})\mat{C} = \mat{A}(\mat{B}\mat{C})$ because both mean ``do $\mat{C}$, then $\mat{B}$, then $\mat{A}$''. Matrix multiplication is associative.
+  \item \emph{Sizes must match.} An $m\times n$ matrix ($m$ rows, $n$ columns) takes vectors with $n$ components to vectors with $m$ components. You can follow it with a $p\times m$ matrix, giving a $p\times n$ product.
+\end{itemize}
+
+\begin{worked}[Non-commuting in practice]
+  In computer graphics, a model of a car is rotated to face the right way and then moved into position. Moving is not linear (it shifts the origin), but graphics systems use a trick, \emph{homogeneous coordinates}, which adds a fourth coordinate so that moves become matrices too. Rotating and then moving puts the car where you want it, facing the right way. Moving and then rotating swings it in a wide arc around the origin. Every 3D game multiplies millions of such matrices per second, and getting the order wrong is the classic beginner's bug.
+\end{worked}
+
+\section{The identity and inverses}
+
+The matrix that does nothing is the \term{identity} $\mat{I}$, with ones on the diagonal and zeros elsewhere. Some transformations can be undone: a rotation by $\theta$ is undone by a rotation by $-\theta$; stretching by 3 is undone by stretching by $1/3$. The undoing transformation is the \term{inverse}, $\mat{A}\inv$, with $\mat{A}\inv\mat{A} = \mat{A}\mat{A}\inv = \mat{I}$.
+
+Some transformations cannot be undone. The projection that flattens the plane onto a line sends many different points to the same place; once flattened, there is no way to know where a point came from. Such a matrix is called \term{singular} (or non-invertible). Telling singular matrices from invertible ones is one of the main jobs of the next three chapters.
+
+\begin{intuition}[Invertible means nothing is lost]
+  A matrix is invertible exactly when it does not flatten space: no nonzero vector is squashed to zero, and the image fills the whole output space. A $2\times2$ matrix is singular exactly when its two columns lie on the same line, so that the unit square is squashed into a segment.
+\end{intuition}
+
+\section{Matrices as data}
+
+Not every matrix is best seen as a transformation. A spreadsheet of 1000 customers by 50 products, with entries recording purchases, is a matrix. So is a greyscale image, a table of distances between cities, or the adjacency table of a social network (entry $(i,j)$ is 1 if person $i$ follows person $j$). It is a remarkable fact that treating such tables as transformations, and asking about their eigenvectors and singular values, reveals structure in the data: the dominant patterns of purchase, the main features of a face, the most influential people in the network. Several later chapters are built on this surprise.
+
+\begin{pitfall}[Multiplying entry by entry]
+  The product of two matrices is \emph{not} found by multiplying matching entries. (That operation exists, the \emph{Hadamard product}, and is used in machine learning, but it is not composition.) If you ever find yourself multiplying entry by entry, ask whether you meant composition.
+\end{pitfall}
+
+\begin{summarybox}
+  \begin{itemize}
+    \item A matrix is a linear transformation; its columns are the images of the unit vectors.
+    \item $\mat{A}\vect{x}$ is a combination of the columns of $\mat{A}$ with weights from $\vect{x}$.
+    \item Matrix multiplication is composition of transformations, which is why it is associative but not commutative.
+    \item A matrix is invertible if it loses no information (does not flatten space); otherwise it is singular.
+    \item Matrices also store data, and transformation ideas reveal structure in that data.
+  \end{itemize}
+\end{summarybox}

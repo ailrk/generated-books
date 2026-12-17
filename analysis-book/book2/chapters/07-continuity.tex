@@ -1,0 +1,121 @@
+\chapter{Continuity}
+\label{ch:continuity2}
+
+\epigraph{If you can't write it down without lifting your pencil, it isn't continuous; and if you can, it still might not be what you think.}{Folklore}
+
+This chapter defines limits of functions and continuity, and proves the main theorems: the extreme value theorem, the intermediate value theorem, and uniform continuity on compact sets. It ends with monotone functions and discontinuities.
+
+\section{Limits of functions}
+
+\begin{definition}
+Let $f: A\to\R$ and $c$ a limit point of $A$. Then $\lim_{x\to c}f(x) = L$ if for every $\epsilon>0$ there is $\delta>0$ such that $|f(x)-L|<\epsilon$ whenever $x\in A$ and $0<|x-c|<\delta$.
+\end{definition}
+
+\begin{proposition}[Sequential criterion]
+$\lim_{x\to c}f(x) = L$ iff $f(x_n)\to L$ for every sequence $x_n\in A\setminus\{c\}$ with $x_n\to c$.
+\end{proposition}
+\begin{proof}
+($\Rightarrow$) Given $\epsilon$, take $\delta$; eventually $0<|x_n-c|<\delta$, so $|f(x_n)-L|<\epsilon$. ($\Leftarrow$) If the limit fails, some $\epsilon$ has no $\delta$: for each $n$ there is $x_n$ with $0<|x_n-c|<1/n$ but $|f(x_n)-L|\geq\epsilon$.
+\end{proof}
+
+The limit laws for sequences transfer to functions. One-sided limits $f(c^-)$, $f(c^+)$ and limits at $\pm\infty$ are defined similarly.
+
+\section{Continuity}
+
+\begin{definition}
+$f: A\to\R$ is \emph{continuous at} $c\in A$ if for every $\epsilon>0$ there is $\delta>0$ with $|f(x)-f(c)|<\epsilon$ whenever $x\in A$, $|x-c|<\delta$. $f$ is \emph{continuous} if it is continuous at every point of $A$.
+\end{definition}
+
+Equivalently: $x_n\to c$ implies $f(x_n)\to f(c)$; or (for $A = \R$) the preimage $f^{-1}(U)$ of every open set is open. Sums, products, quotients (where defined) and compositions of continuous functions are continuous. Polynomials, rational functions, $|x|$, $\sqrt x$ are continuous; so are $\exp$, $\sin$, $\cos$ once defined by power series (Chapter~\ref{ch:uniform2}).
+
+\begin{example}
+\begin{enumerate}
+  \item Dirichlet's function $\one_\Q$ is discontinuous everywhere.
+  \item $x\one_\Q(x)$ is continuous only at 0.
+  \item Thomae's function ($1/q$ at $p/q$ in lowest terms, 0 at irrationals) is continuous exactly at the irrationals: near an irrational, only finitely many rationals with denominator $\leq q$ are within any bounded distance, so all nearby rationals have large denominators.
+  \item $\sin(1/x)$ has no limit at 0; $x\sin(1/x)$ extends continuously with value 0.
+\end{enumerate}
+\end{example}
+
+\section{Continuous functions on compact sets}
+
+\begin{theorem}
+If $K$ is compact and $f: K\to\R$ is continuous, then $f(K)$ is compact.
+\end{theorem}
+\begin{proof}
+Let $y_n = f(x_n)$ be a sequence in $f(K)$. Some subsequence $x_{n_k}\to x\in K$; by continuity $y_{n_k}\to f(x)\in f(K)$.
+\end{proof}
+
+\begin{corollary}[Extreme value theorem]
+A continuous function on a nonempty compact set is bounded and attains its maximum and minimum.
+\end{corollary}
+\begin{proof}
+$f(K)$ is closed and bounded, so contains its supremum and infimum.
+\end{proof}
+
+\section{The intermediate value theorem}
+
+\begin{theorem}[Intermediate value theorem]
+If $f: [a,b]\to\R$ is continuous and $y$ lies strictly between $f(a)$ and $f(b)$, then $f(c) = y$ for some $c\in(a,b)$.
+\end{theorem}
+\begin{proof}
+Suppose $f(a)<y<f(b)$. Let $c = \sup\{x\in[a,b]: f(x)<y\}$. If $f(c)<y$, continuity gives $f<y$ on $[c,c+\delta)$, contradicting the supremum (note $c<b$ since $f(b)>y$). If $f(c)>y$, then $f>y$ on $(c-\delta,c]$, so $c-\delta$ is an upper bound of the set, contradicting the supremum (note $c>a$). Hence $f(c) = y$.
+\end{proof}
+Alternatively: $f([a,b])$ is connected (continuous images of connected sets are connected), hence an interval.
+
+\begin{corollary}
+A continuous injective function on an interval is strictly monotone, and its inverse is continuous.
+\end{corollary}
+
+\begin{example}[Fixed points]
+Every continuous $f: [0,1]\to[0,1]$ has a fixed point: apply the theorem to $g(x) = f(x)-x$, with $g(0)\geq0\geq g(1)$. This is the one-dimensional Brouwer fixed point theorem.
+\end{example}
+
+\section{Uniform continuity}
+
+\begin{definition}
+$f: A\to\R$ is \emph{uniformly continuous} if for every $\epsilon>0$ there is $\delta>0$ such that $|f(x)-f(y)|<\epsilon$ whenever $x,y\in A$, $|x-y|<\delta$.
+\end{definition}
+The difference from continuity: $\delta$ depends only on $\epsilon$, not on the point. $x^2$ on $\R$ and $1/x$ on $(0,1)$ are continuous but not uniformly continuous; $\sqrt x$ on $[0,\infty)$ is uniformly continuous (as $|\sqrt x-\sqrt y|\leq\sqrt{|x-y|}$).
+
+\begin{theorem}[Heine--Cantor]
+A continuous function on a compact set is uniformly continuous.
+\end{theorem}
+\begin{proof}
+If not, there are $\epsilon>0$ and $x_n,y_n$ with $|x_n-y_n|<1/n$ but $|f(x_n)-f(y_n)|\geq\epsilon$. A subsequence $x_{n_k}\to x$; then $y_{n_k}\to x$ too, and continuity gives $f(x_{n_k})-f(y_{n_k})\to0$, a contradiction.
+\end{proof}
+
+\emph{Lipschitz} functions, with $|f(x)-f(y)|\leq L|x-y|$, are uniformly continuous; so are \emph{Hölder} functions with $|f(x)-f(y)|\leq C|x-y|^\alpha$, $0<\alpha\leq1$.
+
+\section{Monotone functions and discontinuities}
+
+\begin{theorem}
+If $f$ is monotone on $(a,b)$, its one-sided limits exist everywhere, and its set of discontinuities is countable.
+\end{theorem}
+\begin{proof}
+For increasing $f$, $f(c^-) = \sup_{x<c}f(x)$ and $f(c^+) = \inf_{x>c}f(x)$ exist. At a discontinuity, $f(c^-)<f(c^+)$; choose a rational in between. Different discontinuities give disjoint intervals, hence different rationals.
+\end{proof}
+Discontinuities are classified as removable (limit exists but differs from value), jump (one-sided limits differ), or essential (a one-sided limit fails to exist). Monotone functions have only jumps.
+
+\begin{summarybox}
+  \begin{itemize}
+    \item $\epsilon$--$\delta$ limits and continuity; sequential and open-set characterizations.
+    \item Continuous images of compact sets are compact: extreme value theorem.
+    \item Intermediate value theorem via suprema or connectedness; fixed points.
+    \item Continuous on compact implies uniformly continuous (Heine--Cantor).
+    \item Monotone functions have only countably many jump discontinuities.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Prove from the definition that $f(x) = x^3$ is continuous at every point.
+  \item Show that $f(x) = x\sin(1/x)$, $f(0) = 0$, is continuous at 0.
+  \item Prove that Thomae's function is continuous at each irrational and discontinuous at each rational.
+  \item Show that every polynomial of odd degree has a real root.
+  \item Prove that $f$ is continuous on $\R$ iff $f^{-1}(U)$ is open for every open $U$.
+  \item Show that $x^2$ is not uniformly continuous on $\R$, and that $1/x$ is uniformly continuous on $[1,\infty)$.
+  \item Show that a uniformly continuous function on $(0,1)$ extends continuously to $[0,1]$.
+  \item Prove that there is no continuous function $f:\R\to\R$ taking each value exactly twice.
+  \item Let $f:\R\to\R$ be continuous with $f(x+y) = f(x)+f(y)$. Prove $f(x) = cx$.
+  \item (Universal chord) If $f: [0,1]\to\R$ is continuous with $f(0) = f(1)$, show there is $x$ with $f(x+\frac1n) = f(x)$ for each $n\in\N$.
+\end{exercises}

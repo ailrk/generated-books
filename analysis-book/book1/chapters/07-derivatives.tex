@@ -1,0 +1,63 @@
+\chapter{Derivatives}
+\label{ch:derivatives}
+
+\epigraph{Nature laughs at the difficulties of integration.}{Pierre-Simon Laplace}
+
+The derivative measures instantaneous rate of change. This chapter defines it as a limit, explains its geometric meaning, proves the mean value theorem, introduces Taylor approximation, and shows how derivatives describe the laws of nature.
+
+\section{Rates of change}
+
+Average speed over an interval is distance divided by time: $\frac{f(t+h)-f(t)}{h}$. Instantaneous speed is what this approaches as $h$ shrinks:
+\[
+  f'(t) = \lim_{h\to0}\frac{f(t+h)-f(t)}{h}.
+\]
+Geometrically, it is the slope of the tangent line to the graph. The limit resolves Berkeley's objection: we never divide by zero; we take the limit of quotients with nonzero $h$.
+
+\begin{worked}[Derivative of $x^2$]
+$\frac{(x+h)^2-x^2}{h} = \frac{2xh+h^2}{h} = 2x+h\to2x$. So $(x^2)' = 2x$. At $x = 3$ the tangent slope is 6.
+\end{worked}
+
+Standard rules (sum, product, quotient, chain rule) and derivatives of standard functions ($(x^n)' = nx^{n-1}$, $(e^x)' = e^x$, $(\sin x)' = \cos x$) follow from the definition and limit laws. $e^x$ is special: it is its own derivative, which is why it describes growth and decay proportional to size.
+
+\section{Differentiability and continuity}
+
+A differentiable function is continuous, but not conversely: $|x|$ is continuous at 0 but has a corner there (slopes $-1$ and $+1$ on either side). Weierstrass's function is continuous everywhere and differentiable nowhere. Differentiability means that, under magnification, the graph looks more and more like a straight line: the function is \emph{locally linear}. This is the idea that generalizes to higher dimensions (Book~II).
+
+\section{The mean value theorem}
+
+\begin{theorem}[Mean value theorem]
+If $f$ is continuous on $[a,b]$ and differentiable on $(a,b)$, there is $c$ in $(a,b)$ with $f'(c) = \frac{f(b)-f(a)}{b-a}$.
+\end{theorem}
+Some instantaneous rate equals the average rate. If you drive 120~km in an hour, at some instant your speedometer read exactly 120~km/h (some countries use this for average-speed cameras). The proof reduces to Rolle's theorem (a function with equal endpoint values has a horizontal tangent somewhere), which follows from the extreme value theorem.
+
+Consequences: a function with zero derivative everywhere on an interval is constant; positive derivative means increasing; and bounds on derivatives give bounds on change: $|f(b)-f(a)|\leq M|b-a|$ if $|f'|\leq M$. These are the basic tools of error estimation.
+
+\section{Taylor approximation}
+
+Near a point, a smooth function is approximated by polynomials:
+\[
+  f(a+h)\approx f(a)+f'(a)h+\frac{f''(a)}{2!}h^2+\cdots+\frac{f^{(n)}(a)}{n!}h^n,
+\]
+with an error controlled by the next derivative (Taylor's theorem with remainder). The first-order term is the tangent line; the second accounts for curvature. Physicists and engineers use first- and second-order approximations constantly: $\sin x\approx x$ for small angles (the simple pendulum), $\sqrt{1+x}\approx1+x/2$, $E\approx mc^2+\frac12mv^2$ from the relativistic energy.
+
+\begin{pitfall}[Taylor series need not converge to the function]
+The function $f(x) = e^{-1/x^2}$ (with $f(0) = 0$) is infinitely differentiable, and every derivative at 0 is zero. Its Taylor series at 0 is identically zero, yet $f(x)>0$ for $x\neq0$. Smooth functions need not be \emph{analytic}. In complex analysis this cannot happen (Chapter~\ref{ch:complex}).
+\end{pitfall}
+
+\section{Optimization}
+
+At an interior maximum or minimum of a differentiable function, the derivative is zero (Fermat). Second derivatives distinguish maxima from minima. Optimization pervades science: light follows paths of least time (Fermat's principle, giving Snell's law of refraction), physical systems minimize energy, economic agents maximize utility, and machine learning minimizes loss functions by following derivatives downhill (gradient descent).
+
+\section{Differential equations}
+
+Laws of nature are often statements about derivatives. Newton's second law $F = m\,\dd^2x/\dd t^2$; radioactive decay $\dd N/\dd t = -\lambda N$ with solution $N_0e^{-\lambda t}$; population growth; the heat equation; Maxwell's equations; Schrödinger's equation. A differential equation states how a quantity changes; solving it predicts the future from the present. Picard's theorem (Book~II) guarantees that, for well-behaved equations, a unique solution exists for each initial condition: the mathematical form of determinism.
+
+\begin{summarybox}
+  \begin{itemize}
+    \item The derivative is the limit of difference quotients: instantaneous rate, tangent slope.
+    \item Differentiable implies continuous, not conversely; differentiability is local linearity.
+    \item Mean value theorem: some instantaneous rate equals the average rate; basis of error bounds.
+    \item Taylor polynomials approximate smooth functions; smooth need not mean analytic.
+    \item Derivatives locate optima and express the laws of nature as differential equations.
+  \end{itemize}
+\end{summarybox}

@@ -1,0 +1,88 @@
+\chapter{Graphs and Networks}
+\label{ch:graphs2}
+
+\epigraph{The eigenvalues of a graph tell you a surprising amount about it.}{After Fan Chung}
+
+A graph is a set of vertices joined by edges. Encoding graphs as matrices turns combinatorial questions (is it connected? how well does it split into clusters? how fast does a random walk spread?) into questions about eigenvalues. This chapter develops the basics of \emph{spectral graph theory}.
+
+\section{Adjacency and walks}
+
+For a graph on vertices $1,\ldots,n$, the \term{adjacency matrix} has $a_{ij} = 1$ if $i$ and $j$ are adjacent, 0 otherwise. For undirected graphs it is symmetric.
+
+\begin{proposition}
+$(\mat{A}^k)_{ij}$ is the number of walks of length $k$ from $i$ to $j$.
+\end{proposition}
+\begin{proof}
+Induction: $(\mat{A}^{k+1})_{ij} = \sum_\ell(\mat{A}^k)_{i\ell}a_{\ell j}$ counts walks of length $k$ to some neighbour $\ell$ of $j$, then one more step.
+\end{proof}
+So $\tr\mat{A}^3/6$ counts triangles, and the largest eigenvalue $\lambda_1$ governs the growth of walk counts. For a $d$-regular graph, $\lambda_1 = d$ with eigenvector $\vect{1}$. In general $\bar d\leq\lambda_1\leq d_{\max}$ (average and maximum degree). The Perron vector of $\mat{A}$ is \emph{eigenvector centrality}, a measure of influence.
+
+\section{The Laplacian}
+
+The \term{graph Laplacian} is $\mat{L} = \mat{D}-\mat{A}$, where $\mat{D}$ is the diagonal matrix of degrees. Its key property is the quadratic form
+\[
+  \vect{x}\T\mat{L}\vect{x} = \sum_{\{i,j\}\in E}(x_i-x_j)^2 .
+\]
+Think of $\vect{x}$ as assigning a value to each vertex; $\vect{x}\T\mat{L}\vect{x}$ measures how much it varies across edges. Consequences:
+\begin{itemize}
+  \item $\mat{L}$ is symmetric PSD; its eigenvalues are $0 = \lambda_1\leq\lambda_2\leq\cdots\leq\lambda_n$.
+  \item $\mat{L}\vect{1} = \vect{0}$.
+  \item The multiplicity of eigenvalue 0 equals the number of connected components (a vector with $\vect{x}\T\mat{L}\vect{x} = 0$ is constant on each component).
+\end{itemize}
+$\mat{L}$ is also the incidence matrix squared: orient each edge arbitrarily and let $\mat{B}\in\R^{|E|\times n}$ have $+1$ and $-1$ at the two ends of each edge. Then $\mat{L} = \mat{B}\T\mat{B}$. This is the discrete analogue of $-\nabla\cdot\nabla$, the continuous Laplacian, and on a grid graph $\mat{L}$ is exactly the finite-difference Laplacian.
+
+\section{Electrical networks}
+
+Put a unit resistor on each edge. If $\vect{v}$ is the vector of vertex voltages, the current along edge $(i,j)$ is $v_i-v_j$ (Ohm), and the net current leaving each vertex is $(\mat{L}\vect{v})_i$ (Kirchhoff). Injecting currents $\vect{c}$ (with $\sum c_i = 0$) gives voltages solving $\mat{L}\vect{v} = \vect{c}$. The \term{effective resistance} between $a$ and $b$ is
+\[
+  R_{\mathrm{eff}}(a,b) = (\vect{e}_a-\vect{e}_b)\T\mat{L}\pinv(\vect{e}_a-\vect{e}_b).
+\]
+Effective resistances have remarkable interpretations: the commute time of a random walk between $a$ and $b$ is $2|E|R_{\mathrm{eff}}(a,b)$; and the probability that edge $e$ lies in a uniformly random spanning tree equals $R_{\mathrm{eff}}$ across that edge. They are the basis of Spielman and Srivastava's spectral sparsification (Book~III).
+
+\section{The Fiedler value and cuts}
+
+The second eigenvalue $\lambda_2$, the \term{algebraic connectivity} (Miroslav Fiedler, 1973), measures how well connected the graph is: $\lambda_2>0$ iff connected, and larger means harder to cut apart. By Courant--Fischer,
+\[
+  \lambda_2 = \min_{\vect{x}\perp\vect{1},\,\vect{x}\neq\vect{0}}\frac{\sum_{\{i,j\}\in E}(x_i-x_j)^2}{\sum_ix_i^2}.
+\]
+If we restrict $\vect{x}$ to take two values on a partition $(S,\bar S)$, the numerator counts the cut edges. So $\lambda_2$ is a relaxation of a cut problem, and the minimizer, the \term{Fiedler vector}, suggests a partition: split vertices by the sign (or a threshold) of its entries.
+
+\begin{theorem}[Cheeger's inequality, discrete version]
+Let $\phi(G) = \min_{S}\frac{|E(S,\bar S)|}{\min(\mathrm{vol}(S),\mathrm{vol}(\bar S))}$ be the conductance, where $\mathrm{vol}(S)$ is the sum of degrees in $S$. Using the normalized Laplacian $\mathcal{L} = \mat{D}^{-1/2}\mat{L}\mat{D}^{-1/2}$ with second eigenvalue $\nu_2$,
+\[
+  \frac{\nu_2}{2}\leq\phi(G)\leq\sqrt{2\nu_2}.
+\]
+\end{theorem}
+The upper bound is constructive: sweeping a threshold through the sorted entries of the (rescaled) Fiedler vector finds a cut of conductance at most $\sqrt{2\nu_2}$. Finding the minimum-conductance cut exactly is NP-hard, so this eigenvector heuristic with a guarantee is valuable.
+
+\section{Spectral clustering}
+
+To split data into $k$ clusters: build a similarity graph (connect nearby points, weighted by similarity), compute the $k$ eigenvectors of the normalized Laplacian with smallest eigenvalues, use them as new coordinates for each point, and run $k$-means in those coordinates (Shi and Malik, 2000; Ng, Jordan and Weiss, 2001). Spectral clustering finds non-convex clusters (rings, spirals) that $k$-means alone misses. It is also used for image segmentation and community detection.
+
+\section{Random walks}
+
+A random walk moves from a vertex to a uniformly random neighbour. Its transition matrix is $\mat{P} = \mat{A}\mat{D}\inv$ (column-stochastic). For a connected non-bipartite graph the stationary distribution is $\pi_i = d_i/2|E|$, and the walk mixes at a rate governed by the spectral gap of $\mat{P}$, which equals $\nu_2$ for the \emph{lazy} walk (stay put with probability $1/2$) up to a factor. Graphs where the gap stays bounded away from zero as $n$ grows, while degrees stay bounded, are \term{expanders}: sparse but extremely well connected. They are used in error-correcting codes, derandomization, network design and complexity theory. \emph{Ramanujan graphs}, $d$-regular graphs with all nontrivial adjacency eigenvalues at most $2\sqrt{d-1}$ in absolute value, are optimal expanders; Marcus, Spielman and Srivastava (2013) proved bipartite ones exist for every degree and size (Book~III).
+
+\section{Graph signal processing and graph neural networks}
+
+Eigenvectors of the Laplacian generalize Fourier modes: on a cycle graph they are exactly discrete sines and cosines, with eigenvalues as squared frequencies. For any graph, expanding a vertex signal in Laplacian eigenvectors defines a \emph{graph Fourier transform}, and filtering means multiplying the coefficients by a function of $\lambda$. Polynomial filters $p(\mat{L})\vect{x}$ need no eigenvectors and act locally (a degree-$k$ polynomial mixes values within $k$ hops). Graph convolutional networks (Kipf and Welling, 2017) are built from such filters with learned coefficients and a normalized adjacency matrix.
+
+\begin{summarybox}
+  \begin{itemize}
+    \item $(\mat{A}^k)_{ij}$ counts walks; the top adjacency eigenvector measures centrality.
+    \item The Laplacian $\mat{L} = \mat{D}-\mat{A} = \mat{B}\T\mat{B}$ has $\vect{x}\T\mat{L}\vect{x} = \sum(x_i-x_j)^2$; zero eigenvalues count components.
+    \item Laplacian systems describe electrical networks; effective resistance connects to random walks and spanning trees.
+    \item $\lambda_2$ and the Fiedler vector approximate the best cut (Cheeger); spectral clustering uses several eigenvectors.
+    \item Spectral gaps govern random-walk mixing; expanders and Ramanujan graphs are extremal.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Find the Laplacian eigenvalues of the path $P_4$, the cycle $C_n$ and the complete graph $K_n$.
+  \item Show that $\mat{L} = \mat{B}\T\mat{B}$ and deduce $\vect{x}\T\mat{L}\vect{x} = \sum(x_i-x_j)^2$.
+  \item Prove that the multiplicity of 0 as a Laplacian eigenvalue equals the number of components.
+  \item Compute the effective resistance between opposite corners of a square ($C_4$) and between adjacent corners.
+  \item Use the matrix-tree theorem and $\mat{L}$'s eigenvalues to show the number of spanning trees is $\frac1n\prod_{i\geq2}\lambda_i$. Check on $K_n$.
+  \item (Computer) Generate two noisy concentric rings of points, build a $k$-nearest-neighbour graph, and compare $k$-means with spectral clustering.
+  \item Show that a graph is bipartite iff the spectrum of its adjacency matrix is symmetric about 0 (one direction is easy).
+\end{exercises}

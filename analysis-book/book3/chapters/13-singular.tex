@@ -1,0 +1,70 @@
+\chapter{Singular Integrals and Littlewood--Paley Theory}
+\label{ch:singular3}
+
+\epigraph{The Hilbert transform is the most important operator in harmonic analysis that is not the Fourier transform.}{A common saying}
+
+Singular integral operators, of which the Hilbert and Riesz transforms are prototypes, arise throughout analysis and PDE. This chapter develops the Calderón--Zygmund theory, BMO and Hardy spaces, Littlewood--Paley decomposition, multipliers, weights, and the modern sparse domination approach.
+
+\section{The Hilbert transform}
+
+On $\R$,
+\[
+  Hf(x) = \mathrm{p.v.}\frac1\pi\int\frac{f(x-y)}{y}\dd y,\qquad\widehat{Hf}(\xi) = -i\,\sgn(\xi)\hat f(\xi).
+\]
+By Plancherel, $H$ is unitary on $L^2$. $H$ relates real and imaginary parts of boundary values of holomorphic functions in the upper half-plane (conjugate functions). Riesz (1927): $H$ is bounded on $L^p$, $1<p<\infty$, with sharp norm $\cot\frac{\pi}{2p^*}$, $p^* = \max(p,p')$ (Pichorides, 1972). It is not bounded on $L^1$ or $L^\infty$: $H\one_{[0,1]} = \frac1\pi\ln\left|\frac{x}{x-1}\right|$.
+
+\section{Calderón--Zygmund theory}
+
+\begin{lemma}[Calderón--Zygmund decomposition]
+For $f\in L^1(\R^n)$ and $\lambda>0$ there are disjoint dyadic cubes $Q_j$ such that $|f|\leq\lambda$ a.e.\ outside $\bigcup Q_j$, $\lambda<\frac1{|Q_j|}\int_{Q_j}|f|\leq2^n\lambda$, and $\sum|Q_j|\leq\|f\|_1/\lambda$. Hence $f = g+b$ with $\|g\|_\infty\leq2^n\lambda$, $\|g\|_1\leq\|f\|_1$, and $b = \sum b_j$, each $b_j$ supported in $Q_j$ with mean zero.
+\end{lemma}
+
+\begin{theorem}[Calderón--Zygmund, 1952]
+Let $T$ be bounded on $L^2(\R^n)$ with kernel $K(x,y)$ satisfying the \emph{H\"ormander condition} $\int_{|x-y|>2|y-y'|}|K(x,y)-K(x,y')|\,\dd x\leq C$. Then $T$ is weak type $(1,1)$ and bounded on $L^p$ for $1<p<\infty$.
+\end{theorem}
+\begin{proof}[Idea]
+Decompose $f = g+b$ at height $\lambda$. $Tg$ is controlled by the $L^2$ bound. For $Tb_j$ away from the doubled cube $Q_j^*$, use mean zero: $Tb_j(x) = \int(K(x,y)-K(x,y_j))b_j(y)\,\dd y$, controlled by Hörmander's condition. The exceptional set $\bigcup Q_j^*$ has measure $\lesssim\|f\|_1/\lambda$. Interpolate and use duality.
+\end{proof}
+Examples: Riesz transforms $R_j$ with symbol $-i\xi_j/|\xi|$ (so $\partial_j\partial_ku = -R_jR_k\Delta u$, giving $L^p$ regularity for Poisson's equation: $\|\nabla^2u\|_p\lesssim\|\Delta u\|_p$); the Beurling transform in complex analysis; pseudo-differential operators of order 0.
+
+\section{BMO and Hardy spaces}
+
+$\mathrm{BMO}$ consists of $f$ with $\sup_Q\frac1{|Q|}\int_Q|f-f_Q|<\infty$. It contains $L^\infty$ and $\ln|x|$. Calderón--Zygmund operators map $L^\infty\to\mathrm{BMO}$. \emph{John--Nirenberg} (1961): BMO functions are exponentially integrable on cubes. The Hardy space $H^1(\R^n)$ consists of $f\in L^1$ with $R_jf\in L^1$ for all $j$; equivalently, maximal function or atomic characterizations (Coifman, 1974). \emph{Fefferman's duality} (1971): $(H^1)^* = \mathrm{BMO}$. CZ operators map $H^1\to L^1$, and interpolation between $H^1$ and BMO recovers $L^p$. Compensated compactness: $\nabla u\cdot\nabla^\perp v\in H^1$ (Coifman--Lions--Meyer--Semmes, 1993), crucial for harmonic maps and geometric PDE.
+
+\section{Littlewood--Paley theory}
+
+Let $\psi$ be a smooth bump with $\hat\psi$ supported in an annulus and $\sum_{j\in\Z}\hat\psi(2^{-j}\xi) = 1$ for $\xi\neq0$. The pieces $\Delta_jf = f*\psi_{2^{-j}}$ localize $f$ to frequencies $|\xi|\sim2^j$.
+
+\begin{theorem}[Littlewood--Paley]
+For $1<p<\infty$, $\|f\|_p\sim\left\|\left(\sum_j|\Delta_jf|^2\right)^{1/2}\right\|_p$.
+\end{theorem}
+Proof: the square function is a vector-valued CZ operator; randomization (Khintchine) and duality give the reverse. Consequences: \emph{Mikhlin--H\"ormander multiplier theorem}: if $|\partial^\alpha m(\xi)|\leq C|\xi|^{-|\alpha|}$ for $|\alpha|\leq\lfloor n/2\rfloor+1$, then $m(D)$ is bounded on $L^p$, $1<p<\infty$. Besov and Triebel--Lizorkin norms are defined by $\ell^q(L^p)$ and $L^p(\ell^q)$ norms of $(2^{js}\Delta_jf)$. \emph{Paraproducts} (Bony, 1981) decompose products $fg = \sum_jS_{j-2}f\Delta_jg+\sum_j\Delta_jfS_{j-2}g+\sum_{|j-k|\leq1}\Delta_jf\Delta_kg$, the basis of paradifferential calculus in nonlinear PDE.
+
+\section{Multipliers beyond Mikhlin}
+
+\begin{theorem}[Fefferman's ball multiplier theorem, 1971]
+The multiplier $\one_{B(0,1)}(\xi)$ is bounded on $L^p(\R^n)$, $n\geq2$, only for $p = 2$.
+\end{theorem}
+The proof uses Besicovitch--Kakeya sets: if it were bounded, a vector-valued inequality for half-plane multipliers applied to a Kakeya configuration of rectangles would give a contradiction. This linked Fourier analysis permanently to geometric combinatorics. The \emph{Bochner--Riesz} multipliers $(1-|\xi|^2)_+^\delta$ smooth the ball; the conjecture that they are bounded for $\left|\frac1p-\frac12\right|<\frac{2\delta+1}{2n}$ is proved for $n = 2$ (Carleson--Sjölin, 1972) and open for $n\geq3$, with the best results coming from polynomial partitioning (Guth, Hickman, Iliopoulou, 2019).
+
+\section{Weights and sparse domination}
+
+A weight $w$ is in the \emph{Muckenhoupt class} $A_p$ if $\sup_Q\left(\frac1{|Q|}\int_Qw\right)\left(\frac1{|Q|}\int_Qw^{1-p'}\right)^{p-1}<\infty$. $A_p$ characterizes weighted $L^p(w)$ boundedness of the maximal function (Muckenhoupt, 1972) and of the Hilbert transform (Hunt--Muckenhoupt--Wheeden, 1973). The \emph{$A_2$ conjecture}, that CZ operators satisfy $\|T\|_{L^2(w)}\lesssim[w]_{A_2}$ (linear dependence), was proved by Hytönen (2012). Lerner (2013) then showed CZ operators are pointwise dominated by \emph{sparse operators} $\sum_{Q\in\mathcal S}\langle|f|\rangle_Q\one_Q$ over sparse families of dyadic cubes, giving short proofs of sharp weighted bounds. Sparse domination has since been extended to rough operators, square functions, and oscillatory and multilinear operators.
+
+\section{Multilinear and time--frequency analysis}
+
+The bilinear Hilbert transform $\mathrm{p.v.}\int f(x-t)g(x+t)\frac{\dd t}t$, with a modulation symmetry that defeats CZ theory, was shown bounded by Lacey and Thiele (1997) using \emph{time--frequency analysis}: decomposing into wave packets in phase space (tiles) and organizing them into trees, the same technology as in Carleson's theorem (Fefferman's 1973 proof). The trilinear Hilbert transform's boundedness is open; the related theory of multilinear operators with curvature has seen progress (Christ, Durcik, Kovač, Roos and others, 2020s).
+
+\begin{frontier}[Singular integrals]
+Open problems include: Bochner--Riesz and restriction in $n\geq3$; boundedness of the trilinear Hilbert transform; the Stein conjecture on maximal Hilbert transforms along vector fields (Zygmund's and Stein's problems on differentiation along Lipschitz vector fields, open even in the plane); sharp constants in weighted inequalities; and the uniform rectifiability programme (David--Semmes), which characterizes $L^2$ boundedness of the Riesz transform on surfaces (Nazarov--Tolsa--Volberg, 2014, in codimension 1).
+\end{frontier}
+
+\begin{exercises}
+  \item Compute $H\one_{[0,1]}$ and show $H$ is not bounded on $L^\infty$.
+  \item Show that $\widehat{Hf} = -i\sgn(\xi)\hat f$ by computing the Fourier transform of $\mathrm{p.v.}\frac1{\pi x}$.
+  \item Prove the Calderón--Zygmund decomposition lemma.
+  \item Show that $\ln|x|\in\mathrm{BMO}(\R)$ and $\sgn(x)\ln|x|\notin\mathrm{BMO}$.
+  \item Prove $\|\nabla^2u\|_2 = \|\Delta u\|_2$ for $u\in C_c^\infty(\R^n)$ using the Fourier transform.
+  \item Verify that $|x|^\alpha\in A_p(\R^n)$ iff $-n<\alpha<n(p-1)$.
+  \item Show that $\sum_j|\Delta_jf|^2$ is comparable to $|f|^2$ in $L^1$-average for $f\in L^2$ (Plancherel).
+\end{exercises}

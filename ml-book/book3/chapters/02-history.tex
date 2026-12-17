@@ -1,0 +1,49 @@
+\chapter{A History of the Theory}
+\label{ch:history3}
+
+\epigraph{The theory of learning is, in large part, the theory of uniform convergence.}{After Vapnik}
+
+This chapter traces how the theory of machine learning developed, as context for the rest of the book.
+
+\section{Statistical decision theory and pattern recognition}
+
+Wald's statistical decision theory (1939--50) framed estimation and classification as minimizing risk. Fisher's discriminant (1936), Neyman--Pearson testing, and the nearest-neighbour rule (Fix and Hodges, 1951; Cover and Hart, 1967) formed early pattern recognition. Duda and Hart's \emph{Pattern Classification and Scene Analysis} (1973) summarized the field.
+
+\section{Vapnik--Chervonenkis theory}
+
+Vapnik and Chervonenkis (1968, 1971) proved uniform laws of large numbers over classes of events, characterized by the growth function and VC dimension, and developed empirical and structural risk minimization. Their work, published largely in Russian, became widely known in the West in the 1990s through Vapnik's books (\emph{The Nature of Statistical Learning Theory}, 1995). Empirical process theory in statistics (Dudley, Pollard, Giné and Zinn, Talagrand's concentration inequalities, 1980s--90s) provided the probabilistic tools.
+
+\section{PAC learning and computational learning theory}
+
+Valiant's ``A theory of the learnable'' (1984) introduced probably approximately correct learning with a computational efficiency requirement; Blumer, Ehrenfeucht, Haussler and Warmuth (1989) connected PAC learnability to VC dimension. Kearns and Valiant (1989) showed cryptographic hardness of some learning problems; Schapire (1990) proved weak learnability equals strong learnability (boosting). Littlestone (1988) introduced mistake-bounded online learning and the Littlestone dimension; Littlestone and Warmuth's weighted majority (1994) and Freund and Schapire's Hedge (1997) founded online learning with experts. Valiant received the Turing Award (2010).
+
+\section{Margins, kernels and regularization}
+
+Margin bounds (Bartlett, 1998; Shawe-Taylor et al.), SVMs, regularization networks (Poggio and Girosi, 1990), and RKHS theory (Wahba's splines; Schölkopf and Smola) unified kernels and regularization. Rademacher complexity (Koltchinskii, 2001; Bartlett and Mendelson, 2002) gave data-dependent bounds. Algorithmic stability (Bousquet and Elisseeff, 2002) gave bounds without complexity measures. PAC-Bayes (McAllester, 1999) connected Bayesian and frequentist views.
+
+\section{Probabilistic and Bayesian ML}
+
+Pearl's graphical models (1988), the EM algorithm (1977), MCMC's arrival in statistics (Gelfand and Smith, 1990), Neal's Bayesian neural networks and Gaussian process limit (1994--96), variational methods (1990s), and Bayesian nonparametrics (Ferguson's Dirichlet process, 1973; revived in ML in the 2000s by Teh, Jordan, Griffiths, Ghahramani) built a probabilistic ML tradition.
+
+\section{High-dimensional statistics and sparsity}
+
+The lasso (1996), compressed sensing (2006), and high-dimensional theory (restricted eigenvalue conditions, minimax rates, random matrix methods) dominated statistics in the 2000s--2010s.
+
+\section{The deep learning challenge}
+
+Zhang, Bengio, Hardt, Recht and Vinyals (2017) showed deep networks can fit random labels yet generalize on real data, challenging uniform-convergence explanations. Responses include implicit regularization, benign overfitting (Bartlett et al., 2020), double descent (Belkin et al., 2019), neural tangent kernels (2018), and the observation that uniform convergence may be unable to explain generalization in some settings (Nagarajan and Kolter, 2019). Theory is being rebuilt to match practice.
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Decision theory and early pattern recognition set the framework.
+    \item VC theory gave uniform convergence; PAC learning added computation.
+    \item Online learning, boosting, margins, kernels, Rademacher complexity, stability and PAC-Bayes followed.
+    \item Probabilistic ML and Bayesian nonparametrics developed in parallel.
+    \item High-dimensional statistics; then deep learning prompted new theory.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Read Valiant (1984) and explain the two requirements (statistical and computational) of PAC learning.
+  \item Summarize the random-labels experiment of Zhang et al.\ (2017) and its implications for VC-type bounds.
+\end{exercises}

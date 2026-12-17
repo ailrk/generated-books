@@ -1,0 +1,74 @@
+\chapter{The Machine Learning Workflow}
+\label{ch:workflow2}
+
+\epigraph{Data scientists spend 80\% of their time cleaning data, and the other 20\% complaining about cleaning data.}{Industry joke}
+
+This chapter describes an end-to-end workflow with concrete tools: problem framing, data preparation, feature engineering, pipelines, tuning, interpretation, and deployment.
+
+\section{Framing and baselines}
+
+Define the prediction target precisely, the unit of prediction, the time at which predictions are made (only data available then may be used), the metric, and the action taken. Establish baselines: constant, simple rules, linear models. Estimate the value of improvement.
+
+\section{Data preparation}
+
+Exploratory analysis: distributions, missingness patterns, correlations, label quality, duplicates, temporal drift. Missing values: indicator variables plus imputation (median, iterative/MICE), or models that handle missingness natively (boosted trees). Outliers: investigate before removing. Split data early, respecting time and groups.
+
+\section{Feature engineering}
+
+\begin{itemize}
+  \item Numeric: scaling (standardization for linear/kernel/neighbour methods), log and Box--Cox transforms, binning, splines.
+  \item Categorical: one-hot encoding; target encoding with cross-fitting to avoid leakage; hashing for high cardinality; native categorical support (CatBoost, LightGBM).
+  \item Temporal: lags, rolling statistics, calendar features; never use future information.
+  \item Text: bag of words, TF--IDF, n-grams, or pretrained embeddings.
+  \item Domain knowledge: ratios, differences, aggregations.
+\end{itemize}
+
+\section{Pipelines in scikit-learn}
+
+\begin{lstlisting}
+from sklearn.pipeline import Pipeline
+from sklearn.compose import ColumnTransformer
+from sklearn.preprocessing import StandardScaler, OneHotEncoder
+from sklearn.impute import SimpleImputer
+from sklearn.linear_model import LogisticRegression
+from sklearn.model_selection import GridSearchCV, StratifiedKFold
+
+pre = ColumnTransformer([
+    ("num", Pipeline([("imp", SimpleImputer(strategy="median")),
+                      ("sc", StandardScaler())]), num_cols),
+    ("cat", OneHotEncoder(handle_unknown="ignore"), cat_cols)])
+pipe = Pipeline([("pre", pre), ("clf", LogisticRegression(max_iter=1000))])
+search = GridSearchCV(pipe, {"clf__C": [0.01, 0.1, 1, 10]},
+                      cv=StratifiedKFold(5), scoring="roc_auc")
+search.fit(X_train, y_train)
+\end{lstlisting}
+Pipelines ensure preprocessing is fitted only on training folds, preventing leakage.
+
+\section{Model choice and tuning}
+
+Typical progression: regularized linear model, then gradient-boosted trees (often the strongest), with random forests as a robust alternative; kernel methods or GPs for small smooth problems. Tune with random search or Bayesian optimization; use early stopping for boosting. Ensembling or stacking several models gives small further gains.
+
+\section{Interpretation}
+
+Global: coefficients (linear), feature importance (permutation, SHAP summary), partial dependence and accumulated local effects plots. Local: SHAP values, LIME, counterfactual explanations. Check that the model relies on sensible features; explanations often reveal leakage. Remember that explanations describe the model, not causation in the world.
+
+\section{Deployment and monitoring}
+
+Package the pipeline (serialization, ONNX), serve predictions (batch or real time), log inputs and outputs, monitor data drift (population stability index, KS tests) and performance, schedule retraining, and maintain documentation (model cards, Mitchell et al., 2019). MLOps tooling (MLflow, feature stores, experiment tracking) supports reproducibility. Evaluate fairness across groups, and plan for human oversight where decisions are consequential.
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Frame the target, timing, metric and action; build baselines.
+    \item Prepare data carefully; split respecting time and groups.
+    \item Engineer features with domain knowledge; avoid leakage in encodings.
+    \item Use pipelines; progress from linear models to boosted trees; tune efficiently.
+    \item Interpret, deploy, monitor drift, document and check fairness.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Take a public tabular dataset (e.g.\ adult income) and build a full pipeline with a logistic regression baseline and a gradient-boosted model; report test metrics with confidence intervals.
+  \item Implement target encoding with $K$-fold cross-fitting and compare with naive target encoding.
+  \item Compute SHAP values for a boosted model and identify the most influential features; check for leakage.
+  \item Simulate covariate drift and show how a population stability index detects it.
+\end{exercises}

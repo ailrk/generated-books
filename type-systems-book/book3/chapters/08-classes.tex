@@ -1,0 +1,69 @@
+\chapter{Type Classes, Implicits and Instance Resolution}
+\label{ch:classes3}
+
+\epigraph{Instance resolution is logic programming in disguise.}{A common observation}
+
+Type classes in Haskell, traits in Rust, implicits and givens in Scala, and instances in Lean and Rocq all solve the same problem: find a value of a type automatically by search. This chapter develops the theory of resolution, coherence, termination and the design space, including the recent Rust trait solver redesign and Lean's tabled resolution.
+
+\section{Resolution as proof search}
+
+An instance declaration is a Horn clause: \texttt{instance (Eq a, Eq b) => Eq (a, b)} is $\forall a\,b.\,\mathit{Eq}\,a\wedge\mathit{Eq}\,b\Rightarrow\mathit{Eq}\,(a,b)$. A constraint $\mathit{Eq}\,(\Int,[\Bool])$ is a goal; resolution performs SLD resolution (backward chaining), and the proof tree is the dictionary. Under Curry--Howard, dictionaries are proof terms; the \emph{elaboration} of a type-class program is the extraction of these proofs.
+
+Variants differ in:
+\begin{itemize}
+  \item \emph{Search strategy}: Haskell commits to the unique matching instance (no backtracking, since instances must not overlap or must be strictly ordered); Scala and Lean backtrack among candidates by priority; Rust's solver is a more general logic programming engine with coinduction for auto traits.
+  \item \emph{Scope}: global (Haskell, Rust) or lexical (Scala, Lean local instances, OCaml's modular implicits proposal).
+  \item \emph{Coherence}: enforced (Haskell mostly, Rust) or not (Scala, Lean).
+\end{itemize}
+
+\section{Coherence}
+
+Coherence means that the elaborated meaning of a program does not depend on which resolution derivation is chosen. With global uniqueness of instances and no overlap, all derivations of the same constraint produce the same dictionary. Coherence can fail by:
+\begin{itemize}
+  \item \emph{overlapping instances}: \texttt{instance Show [a]} and \texttt{instance Show [Char]}; GHC chooses the most specific, but if a constraint \texttt{Show [a]} is resolved generically before \texttt{a} is known to be \texttt{Char}, different call sites may pick different instances;
+  \item \emph{orphan instances}: two modules each define \texttt{Show T} for a third module's \texttt{T}; linking both gives incoherence;
+  \item \emph{local instances} that shadow global ones.
+\end{itemize}
+Rust's coherence rules (the orphan rule and overlap checking, with negative reasoning about which crates can add which impls) guarantee global uniqueness, at the cost of the ``newtype dance'' when one needs an impl of a foreign trait for a foreign type. Bottu et al.'s ``Coherence of type class resolution'' (2019) proved coherence for a core Haskell-like system with superclasses via logical relations.
+
+\section{Termination}
+
+Resolution can loop: \texttt{instance C a => C a}, or \texttt{instance C [[a]] => C [a]} (the goal grows). Haskell 98's restrictions (instance heads are constructors applied to distinct variables; contexts mention only those variables, each constraint's head is a variable) ensure that each subgoal is structurally smaller: termination by a measure. GHC's \emph{Paterson conditions} relax this (each context constraint has fewer constructors and variables than the head), and \texttt{UndecidableInstances} removes the check. Some useful programs (e.g.\ instances for recursive types through type families) need cycles; \emph{coinductive} resolution (Fu, Komendantskaya, Schrijvers and Pond, 2016) accepts cyclic derivations as recursive dictionaries when guarded, a technique Rust uses for auto traits like \texttt{Send}: a recursive type is \texttt{Send} if its fields are, which may cycle back to itself.
+
+\section{Superclasses, defaults and functional dependencies}
+
+Superclass constraints (\texttt{class Eq a => Ord a}) add forward reasoning: from \texttt{Ord a} one can derive \texttt{Eq a}. Combined with backward instance resolution, superclass chains can create search ambiguity and diamond problems (two paths to the same superclass, which must be coherent). Functional dependencies (Jones, 2000) and type families add \emph{improvement}: constraints can determine type variables (from \texttt{Collection c e} with \texttt{c -> e}, knowing \texttt{c} fixes \texttt{e}). Their interaction with local assumptions was subtle and led to unsoundness bugs fixed by the System FC formalization (Karachalias and Schrijvers, 2017, elaborated fundeps into type families).
+
+\section{Lean 4's tabled resolution}
+
+Mathlib's algebraic hierarchy has thousands of classes and instances (\texttt{Group}, \texttt{Ring}, \texttt{Field}, \texttt{Module}, \texttt{NormedSpace}\ldots) with many paths between them. Naive depth-first search explodes and can loop. Lean 4 uses \emph{tabled resolution} (Selsam, Ullrich and de Moura, 2020), adapted from SLG resolution in logic programming: subgoals are memoized in a table, answers are shared among all consumers of a subgoal, and cycles are handled by suspending consumers until new answers arrive. This makes resolution terminate on cyclic instance graphs and dramatically faster on diamonds. Mathlib's engineering of the hierarchy (bundled versus unbundled structures, \emph{forgetful inheritance}, ensuring definitional equality of diamond paths so that, say, the two ways of getting an additive group from a field are definitionally equal) is a large practical topic (Baanen, 2022).
+
+\section{Rust's trait solver}
+
+Rust's trait system includes associated types, generic associated types, higher-ranked trait bounds (\texttt{for<'a> F: Fn(\&'a T)}), auto traits, negative impls and specialization (unstable). Its original solver accumulated soundness bugs and limitations (some long-standing issues allowed unsound code via implied bounds). The \emph{next-generation trait solver} (2023--), developed within the Rust compiler team and informed by the Chalk project's Prolog-like formulation, gives a cleaner semantics with canonical query caching, proper coinduction and a specification amenable to formalization; it was progressively enabled in coherence checking and then type checking.
+
+\section{Implicits without classes}
+
+Scala's implicits (Odersky, 2004 onward; redesigned as \texttt{given}/\texttt{using} in Scala 3) generalize type classes to arbitrary implicit parameters resolved by type, with scoping and priority. Oliveira, Schrijvers, Choi, Lee and Yi's \emph{implicit calculus} (2012) and \emph{COCHIS} (Schrijvers, Oliveira, Wadler and Marntirosian, 2019) formalize implicits with coherence and stability (resolution results don't change under substitution). Agda's instance arguments and Rocq's canonical structures and type classes are other points in the design space; canonical structures use unification hints rather than search, which is predictable but less flexible.
+
+\begin{keyidea}
+Instance resolution is proof search over Horn clauses, producing evidence (dictionaries) by elaboration. The design space is shaped by search strategy, scoping and coherence; termination needs either syntactic restrictions or tabling and coinduction; and large libraries (mathlib, Rust's ecosystem) push resolution engines to their limits.
+\end{keyidea}
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Instances are Horn clauses; resolution is SLD-style search; dictionaries are proofs.
+    \item Coherence needs global uniqueness; overlap, orphans and local instances threaten it; Rust's orphan rule enforces it.
+    \item Termination: Haskell 98 restrictions, Paterson conditions, coinductive resolution for recursive types.
+    \item Superclasses, fundeps and type families add forward reasoning and improvement.
+    \item Lean 4's tabled resolution and Rust's next-generation solver scale resolution; implicit calculi formalize Scala-style implicits.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Write the Horn clauses for \texttt{Show} instances on \texttt{Int}, lists and pairs, and derive the dictionary for \texttt{Show [(Int, Int)]}.
+  \item Give an example of incoherence caused by overlapping instances in GHC.
+  \item Show that \texttt{instance C [[a]] => C [a]} makes resolution of \texttt{C [Int]} diverge, and explain which Haskell 98 condition it violates.
+  \item Explain how coinductive resolution handles \texttt{Send} for \texttt{struct List \{ next: Option<Box<List>> \}}.
+  \item Describe a diamond in an algebraic hierarchy and why definitional equality of the two paths matters for type checking.
+\end{exercises}

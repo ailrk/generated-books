@@ -1,0 +1,85 @@
+\chapter{Laplacian Paradigm: Solvers, Sparsifiers and Flows}
+\label{ch:laplacian3}
+
+\epigraph{We are witnessing a sea change in the design of graph algorithms, driven by linear algebra.}{After Daniel Spielman}
+
+Graph Laplacians are the linear algebra of networks. Since 2004, the discovery that Laplacian systems can be solved in nearly linear time has led to a ``Laplacian paradigm'' in algorithm design, culminating in an almost-linear-time algorithm for maximum flow. This chapter covers spectral sparsification, low-stretch trees, the Spielman--Teng and Kyng--Sachdeva solvers, electrical flows and interior point methods for flows.
+
+\section{Laplacians and SDD matrices}
+
+For a weighted undirected graph $G = (V,E,w)$, $\mat{L}_G = \sum_{(u,v)\in E}w_{uv}(\vect{e}_u-\vect{e}_v)(\vect{e}_u-\vect{e}_v)\T$. A symmetric matrix is \term{diagonally dominant} (SDD) if $a_{ii}\geq\sum_{j\ne i}|a_{ij}|$; every SDD system reduces to a Laplacian system of twice the size (Gremban, 1996). Laplacian systems $\mat{L}\vect{x} = \vect{b}$ (with $\vect{b}\perp\vect{1}$) compute electrical potentials when currents $\vect{b}$ are injected, and arise in finite elements, image processing, learning on graphs and as subroutines in optimization.
+
+Let $m = |E|$, $n = |V|$. We seek $\tilde{\vect{x}}$ with $\norm{\tilde{\vect{x}}-\mat{L}\pinv\vect{b}}_{\mat{L}}\leq\eps\norm{\mat{L}\pinv\vect{b}}_{\mat{L}}$.
+
+\section{Spectral sparsification}
+
+\begin{definition}
+$H$ is an $\eps$-\term{spectral sparsifier} of $G$ if $(1-\eps)\mat{L}_G\preceq\mat{L}_H\preceq(1+\eps)\mat{L}_G$.
+\end{definition}
+Spectral approximation preserves all cuts (take $\vect{x}$ an indicator vector), effective resistances, and solutions of Laplacian systems up to $1\pm\eps$, so $\mat{L}_H$ is an excellent preconditioner for $\mat{L}_G$.
+
+\begin{theorem}[Spielman--Srivastava, 2008]
+Sample $q = \Oh(n\log n/\eps^2)$ edges independently with probability $p_e\propto w_eR_{\mathrm{eff}}(e)$, adding each sampled edge with weight $w_e/(qp_e)$. With high probability the result is an $\eps$-sparsifier.
+\end{theorem}
+\begin{proof}[Proof idea]
+Write $\mat{L}_G^{+/2}\mat{L}_G\mat{L}_G^{+/2} = \sum_e\vect{y}_e\vect{y}_e\T = \mat{\Pi}$ (projection onto $\vect{1}^\perp$), where $\vect{y}_e = \sqrt{w_e}\mat{L}_G^{+/2}(\vect{e}_u-\vect{e}_v)$ and $\norm{\vect{y}_e}^2 = w_eR_{\mathrm{eff}}(e)$, the leverage score. Sampling proportionally to $\norm{\vect{y}_e}^2$ is leverage score sampling, and the matrix Chernoff bound (\cref{ch:concentration3}) shows the sampled sum is within $\eps$ of $\mat{\Pi}$ in operator norm.
+\end{proof}
+Effective resistances sum to $n-1$ (Foster's theorem), so the sample size is right. Computing them approximately needs only $\Oh(\log n/\eps^2)$ Laplacian solves via JL projection.
+
+\begin{theorem}[Batson--Spielman--Srivastava, 2009]
+Every graph has an $\eps$-sparsifier with $\Oh(n/\eps^2)$ edges, constructible deterministically in polynomial time.
+\end{theorem}
+The proof uses a \emph{barrier potential} $\Phi^u(\mat{A}) = \tr(u\mat{I}-\mat{A})\inv$ that blows up as eigenvalues approach the barrier $u$; edges are added one at a time while upper and lower barriers advance, keeping the potential bounded. The sparsifier has quality comparable to Ramanujan graphs (``twice-Ramanujan''). The barrier method was the direct precursor of the interlacing families technique (\cref{ch:interlacing3}).
+
+\section{Low-stretch spanning trees and tree preconditioners}
+
+Vaidya (1990) proposed preconditioning Laplacians with spanning trees, which can be solved in linear time (eliminate leaves). The quality of tree $T$ as a preconditioner for $G$ is governed by the \term{total stretch} $\mathrm{st}_T(G) = \sum_{e\in E}w_e\cdot R_T(e)$, where $R_T(e)$ is the resistance in $T$ between the endpoints of $e$: $\mat{L}_T\preceq\mat{L}_G$ and $\tr(\mat{L}_T\pinv\mat{L}_G) = \mathrm{st}_T(G)$. Elkin, Emek, Spielman and Teng (2005) and Abraham and Neiman (2012) constructed spanning trees with total stretch $\Oh(m\log n\log\log n)$, nearly matching the $\Omega(m\log n)$ lower bound. Since CG's iteration count depends on the whole spectrum, a preconditioner with small trace of $\mat{L}_T\pinv\mat{L}_G$ needs $\tilde\Oh(\sqrt{\mathrm{st}})$ iterations, or fewer with refinement.
+
+\section{Nearly linear time solvers}
+
+\begin{theorem}[Spielman--Teng, 2004]
+Laplacian systems can be solved to accuracy $\eps$ in time $m\log^{c}n\log(1/\eps)$ for a constant $c$.
+\end{theorem}
+Their algorithm builds a recursive chain of preconditioners: augment a low-stretch tree with a few extra edges (an ``ultrasparsifier''), eliminate degree-1 and degree-2 vertices to get a smaller graph, sparsify, and recurse. The original $c$ was about 70. Koutis, Miller and Peng (2010--11) simplified the construction to $\tilde\Oh(m\log n\log(1/\eps))$ using sampling by stretch. Kelner, Orecchia, Sidford and Zhu (2013) gave a strikingly simple algorithm: start with a tree flow, and repeatedly pick an off-tree edge with probability proportional to its stretch and fix the potential drop around its cycle, a randomized Kaczmarz method in disguise.
+
+\paragraph{Approximate Gaussian elimination.} Kyng and Sachdeva (2016) showed that Cholesky factorization itself can be made nearly linear. Eliminating a vertex of a Laplacian creates a clique on its neighbours (the Schur complement is again a Laplacian). Replace that clique by a sparse random sample whose expectation equals the clique, keeping fill-in bounded. The resulting approximate factor $\tilde{\mat{L}}\tilde{\mat{L}}\T$ is a spectral approximation to $\mat{L}$ with high probability (via a matrix martingale argument), and preconditioned CG converges in $\Oh(\log(1/\eps))$ iterations. Total time $\Oh(m\log^3n\log(1/\eps))$, and the algorithm is simple enough to be practical (Gao, Kyng and Spielman's \emph{approxchol}, 2023, competes with algebraic multigrid). Jambulapati and Sidford (2021) and later works brought the time down to about $m\log^{2}n$ or better.
+
+\section{Electrical flows and maximum flow}
+
+The electrical flow routing $\vect{b}$ through $G$ with resistances $r_e$ is the flow $\vect{f}$ minimizing energy $\sum_er_ef_e^2$ subject to conservation; it is $\vect{f} = \mat{R}\inv\mat{B}\mat{L}\pinv\vect{b}$, one Laplacian solve. Electrical flows are a good proxy for other flows: Christiano, Kelner, Mądry, Spielman and Teng (2011) used multiplicative weights over electrical flows to find approximate maximum flows in $\tilde\Oh(mn^{1/3}\eps^{-11/3})$, the first improvement in decades. Sherman (2013) and Kelner, Lee, Orecchia and Sidford (2014) reached almost linear time for \emph{approximate} max flow in undirected graphs.
+
+For \emph{exact} max flow in directed graphs, \emph{interior point methods} (IPMs) are the tool. An IPM for the flow LP takes $\tilde\Oh(\sqrt m)$ steps, each solving a Laplacian-like system with changing weights. Mądry (2013) broke the $\Oh(m^{1.5})$ barrier for unit capacities; Lee and Sidford (2014) achieved $\tilde\Oh(m\sqrt n)$; van den Brand, Lee, Nanongkai, Peng, Saranurak, Sidford, Song and Wang (2020--21) brought dynamic data structures into IPMs to reuse work across iterations.
+
+\begin{theorem}[Chen, Kyng, Liu, Peng, Probst Gutenberg, Sachdeva, 2022]
+Maximum flow and minimum-cost flow on directed graphs with $m$ edges and polynomially bounded integer capacities and costs can be computed exactly in $m^{1+o(1)}$ time.
+\end{theorem}
+Their IPM takes $m^{1+o(1)}$ steps, each making a small (in an $\ell_1$ sense) update; the steps are min-ratio cycles computed approximately by a dynamic data structure built from low-stretch spanning trees and dynamic graph sparsification, with amortized $m^{o(1)}$ time per step. Its techniques have since given almost-linear-time algorithms for many other problems (bipartite matching, negative-weight shortest paths, Gomory--Hu trees, and more), and deterministic versions (van den Brand, Chen, Kyng, Liu, Peng, Probst Gutenberg, Sachdeva and Sidford, 2023).
+
+\section{Beyond Laplacians}
+
+The paradigm extends to:
+\begin{itemize}
+  \item \emph{Connection Laplacians} (vector-valued, for synchronization problems; Kyng, Lee, Peng, Sachdeva and Spielman, 2016);
+  \item \emph{Directed Laplacians} and Eulerian graphs (Cohen, Kelner, Peebles, Peng, Rao, Sidford and Vladu, 2017), enabling nearly linear time computation of stationary distributions and other Markov chain quantities;
+  \item \emph{Elliptic finite element systems} and \emph{2D truss stiffness matrices} (Daitch and Spielman; Kyng, Peng, Schwieterman and Zhang, 2018), though Kyng and Zhang (2017) showed that solving general linear systems with certain broader structure (e.g.\ 2-commodity flow) is as hard as solving arbitrary linear systems;
+  \item \emph{Sparse general systems}: Peng and Vempala (2021) solved sparse linear systems over the reals faster than matrix multiplication when $\omega$ is close to its current value, using block Krylov methods with careful exact-arithmetic bit-complexity analysis; Nie (2022) improved the bounds.
+\end{itemize}
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Spectral sparsifiers with $\Oh(n\log n/\eps^2)$ edges come from effective-resistance (leverage) sampling; $\Oh(n/\eps^2)$ from the barrier method.
+    \item Low-stretch spanning trees make good preconditioners; Spielman--Teng and successors solve Laplacian systems in $\tilde\Oh(m\log(1/\eps))$.
+    \item Approximate Gaussian elimination by sampling cliques gives a simple, practical nearly linear solver.
+    \item Electrical flows and interior point methods with dynamic data structures yield almost-linear-time max flow (2022).
+    \item The paradigm extends to directed, connection and some finite element systems, with hardness results marking its limits.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Prove Foster's theorem: $\sum_ew_eR_{\mathrm{eff}}(e) = n-1$ for a connected graph.
+  \item Show that the Schur complement of a Laplacian onto a subset of vertices is a Laplacian.
+  \item For the cycle $C_n$ and the spanning path obtained by deleting one edge, compute the total stretch.
+  \item Show that if $(1-\eps)\mat{L}_G\preceq\mat{L}_H\preceq(1+\eps)\mat{L}_G$ then every cut in $H$ has weight within $1\pm\eps$ of the same cut in $G$.
+  \item Show that eliminating a vertex of degree $d$ from a Laplacian produces a clique on its neighbours with weights $w_{ui}w_{uj}/d_u$, where $d_u$ is the weighted degree.
+  \item (Computer) Implement effective-resistance sampling for a random graph and verify spectral approximation by computing generalized eigenvalues of $(\mat{L}_H,\mat{L}_G)$.
+\end{exercises}

@@ -1,0 +1,82 @@
+\chapter{Restriction, Kakeya and Decoupling}
+\label{ch:kakeya3}
+
+\epigraph{The Kakeya problem is a model for how geometry, combinatorics and analysis interact.}{Terence Tao}
+
+This chapter treats the circle of problems at the frontier of harmonic analysis: Fourier restriction, the Kakeya conjecture, Bochner--Riesz and local smoothing, and the decoupling theorem, with the polynomial method and induction on scales. It includes the 2025 resolution of the Kakeya conjecture in three dimensions.
+
+\section{Restriction}
+
+For $f\in L^1(\R^n)$, $\hat f$ is continuous and can be restricted to any set. For $f\in L^2$ it cannot: $\hat f$ is only defined a.e. Stein asked (1967): for which $p$ does $\|\hat f|_S\|_{L^q(S,\sigma)}\leq C\|f\|_{L^p(\R^n)}$ hold, for a curved hypersurface $S$ like the sphere? By duality, this is equivalent to an \emph{extension} estimate for $Eg = \widehat{g\sigma}$:
+\[
+  \|Eg\|_{L^{p'}(\R^n)}\leq C\|g\|_{L^{q'}(S)}.
+\]
+Flat surfaces admit no such estimate for $p>1$; curvature is essential.
+
+\begin{conjecture}[Restriction conjecture]
+For the sphere or paraboloid in $\R^n$, $\|Eg\|_{L^p(\R^n)}\leq C\|g\|_{L^\infty(S)}$ for all $p>\frac{2n}{n-1}$.
+\end{conjecture}
+The exponent is forced by the example $g = 1$ (decay $|x|^{-(n-1)/2}$ of $\hat\sigma$) and by Knapp examples (a cap of size $\delta\times\delta^2$).
+
+\begin{theorem}[Stein--Tomas, 1975]
+$\|Eg\|_{L^p}\leq C\|g\|_{L^2(S)}$ for $p\geq\frac{2(n+1)}{n-1}$, sharp for $L^2$ data.
+\end{theorem}
+\begin{proof}[Idea]
+$EE^*$ is convolution with $\hat\sigma$; decompose $\hat\sigma$ dyadically, interpolate between the $L^1\to L^\infty$ bound (from decay $|x|^{-(n-1)/2}$) and $L^2\to L^2$ bound (from the size of the support of the Fourier transform of each piece).
+\end{proof}
+In $n = 2$, the restriction conjecture holds (Fefferman 1970, Zygmund 1974). In higher dimensions it is open; the best results come from polynomial partitioning (Guth, 2016, reaching $p>3.25$ in $\R^3$, and 2018 in higher dimensions; Hickman--Rogers; Wang, 2022, using brooms, $p>3+\frac3{13}$; Wang and Wu, 2024, $p>\frac{22}{7}$).
+
+The \emph{Strichartz estimates} for the Schrödinger equation, $\|e^{it\Delta}u_0\|_{L^{2(n+2)/n}_{t,x}}\leq C\|u_0\|_2$, are exactly Stein--Tomas for the paraboloid.
+
+\section{Kakeya sets}
+
+A \emph{Kakeya (Besicovitch) set} in $\R^n$ contains a unit segment in every direction. Besicovitch (1919, 1928) showed such sets can have Lebesgue measure zero. The \emph{Kakeya conjecture}: every Kakeya set in $\R^n$ has Hausdorff (and Minkowski) dimension $n$. A quantitative form: for $\delta$-tubes $T_\omega$ ($1\times\delta$ cylinders) in $\delta$-separated directions $\omega$,
+\[
+  \left\|\sum_\omega\one_{T_\omega}\right\|_{L^{n/(n-1)}}\lesssim_\epsilon\delta^{-\epsilon}\left(\sum_\omega|T_\omega|\right)^{(n-1)/n}
+\]
+(the Kakeya maximal function conjecture). Restriction implies Kakeya: the Knapp wave packets concentrate on tubes, so a Kakeya set of small dimension would allow constructive interference violating restriction.
+
+\paragraph{History.} $n = 2$: Davies (1971), dimension 2. $n\geq3$: Drury (1983) $\frac{n+1}{2}$; Bourgain (1991) via the ``bush'' argument; Wolff (1995) $\frac{n+2}{2}$ via the ``hairbrush''; Bourgain (1999) and Katz--Tao (2002) via arithmetic combinatorics (sum--product), giving $(2-\sqrt2)(n-4)+3$; Katz, Łaba and Tao (2000) $5/2+\epsilon$ for Minkowski dimension in $\R^3$; Katz and Zahl (2019) $5/2+\epsilon$ Hausdorff in $\R^3$; Hickman, Rogers and Zahl (2021) improved higher dimensions.
+
+\paragraph{Finite fields.} Dvir (2008) proved the finite field Kakeya conjecture with a short polynomial argument: a Kakeya set in $\F_q^n$ has size $\geq c_nq^n$. If a set $K$ is small, a nonzero polynomial of low degree vanishes on it; vanishing on lines in every direction forces the top homogeneous part to vanish everywhere, a contradiction. This inspired the polynomial method in harmonic analysis and combinatorics (Guth--Katz solved the Erdős distinct distances problem in the plane, 2010).
+
+\paragraph{The three-dimensional resolution.} In February 2025 Hong Wang and Joshua Zahl posted a proof that Kakeya sets in $\R^3$ have Hausdorff dimension 3. The argument proves a stronger statement about ``sticky'' Kakeya sets (where tubes cluster coherently at all scales, analysed in their earlier work with Katz) and reduces the general case to it by induction on scales, using new incidence estimates for tubes satisfying convex Wolff axioms and structure theorems for sets that nearly achieve the extremal behaviour. The proof was widely regarded as a landmark and, as of this writing, had been accepted by experts and was under journal review. Higher dimensions remain open.
+
+\section{Decoupling}
+
+Let $S$ be a compact piece of the paraboloid, partitioned into caps $\theta$ of size $\delta^{1/2}$ (so the Fourier support of $f_\theta$ lies in the $\delta$-neighbourhood of $\theta$). For $f = \sum_\theta f_\theta$ with Fourier support in the $\delta$-neighbourhood of $S$:
+
+\begin{theorem}[Bourgain--Demeter, 2015]
+For $2\leq p\leq\frac{2(n+1)}{n-1}$,
+\[
+  \|f\|_{L^p(\R^n)}\lesssim_\epsilon\delta^{-\epsilon}\left(\sum_\theta\|f_\theta\|_{L^p}^2\right)^{1/2}.
+\]
+\end{theorem}
+The pieces behave as if orthogonal in $L^p$, not only in $L^2$. The proof uses multilinear Kakeya and restriction estimates (Bennett--Carbery--Tao, 2006; Guth's endpoint, 2010) and an induction on scales across many intermediate scales. Its conical and moment-curve analogues followed.
+
+\paragraph{Number theory.} Bourgain, Demeter and Guth (2016) proved decoupling for the moment curve $(t,t^2,\ldots,t^n)$ and deduced the main conjecture in \emph{Vinogradov's mean value theorem}: $\int_{[0,1]^n}\left|\sum_{j\leq N}e^{2\pi i(x_1j+\cdots+x_nj^n)}\right|^{2s}\dd x\lesssim_\epsilon N^{s+\epsilon}+N^{2s-\frac{n(n+1)}{2}+\epsilon}$, also proved independently by Wooley via efficient congruencing for all degrees. Decoupling gives sharp bounds for exponential sums, the number of solutions to Diophantine systems, and Strichartz estimates on tori.
+
+\paragraph{PDE.} Local smoothing for the wave equation in $\R^{2+1}$ was proved by Guth, Wang and Zhang (2020) using sharp square function estimates. Pointwise convergence of $e^{it\Delta}f\to f$ a.e.\ for $f\in H^s(\R^n)$ (Carleson's problem) holds iff $s\geq\frac{n}{2(n+1)}$ (up to endpoint), by Du, Guth and Li in $\R^2$ (2017), Du and Zhang in general (2019), with the matching counterexample by Bourgain (2016).
+
+\section{Methods}
+
+\begin{itemize}
+  \item \emph{Wave packet decomposition}: write $Eg$ as a sum of pieces localized to tubes in physical space and caps in frequency.
+  \item \emph{Multilinear estimates}: transversal configurations behave better (Bennett--Carbery--Tao); broad--narrow analysis reduces linear problems to multilinear ones plus lower-dimensional ones (Bourgain--Guth, 2011).
+  \item \emph{Polynomial partitioning} (Guth, 2016): a polynomial of degree $D$ divides space into $\sim D^n$ cells each containing an equal share of the mass; tubes enter few cells, giving induction on cells, with the zero set treated separately.
+  \item \emph{Induction on scales}: assume the estimate at coarser scales and bootstrap, losing only $\delta^{-\epsilon}$.
+  \item \emph{Incidence geometry and additive combinatorics}: sum--product, Szemerédi--Trotter, Furstenberg sets (the planar Furstenberg set conjecture was proved by Ren and Wang, 2023, building on Orponen--Shmerkin).
+\end{itemize}
+
+\begin{frontier}[Open problems]
+Kakeya in $\R^n$, $n\geq4$; restriction and Bochner--Riesz in $\R^n$, $n\geq3$; local smoothing in $\R^{n+1}$, $n\geq3$; sharp decoupling constants; the Mizohata--Takeuchi conjecture (an $L^2$ weighted inequality for extension operators with strong consequences for restriction; Hannah Cairo posted a counterexample in 2025, and the search for correct substitutes is active); and the Kakeya conjecture for other geometries (curved Kakeya, Bourgain's counterexamples show some versions fail).
+\end{frontier}
+
+\begin{exercises}
+  \item Construct a Kakeya set in $\R^2$ of measure zero (Perron tree or Besicovitch construction), or explain one.
+  \item Show that the Knapp example forces $q'\geq\frac{n+1}{n-1}p'$ in the restriction estimate $L^{q'}(S)\to L^{p'}(\R^n)$.
+  \item Prove Dvir's finite field Kakeya theorem.
+  \item Show that the Stein--Tomas estimate for the paraboloid implies the Strichartz estimate for the free Schrödinger equation.
+  \item Explain why decoupling is trivial for $p = 2$ and fails for $p>\frac{2(n+1)}{n-1}$ without an extra power of $\delta$.
+  \item Show that a Kakeya set in $\R^n$ has Hausdorff dimension at least $\frac{n+1}{2}$ via Drury's or Bourgain's bush argument (sketch).
+\end{exercises}

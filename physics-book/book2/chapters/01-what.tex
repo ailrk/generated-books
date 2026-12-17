@@ -1,0 +1,70 @@
+\chapter{Units, Estimation and Models}
+\label{ch:what2}
+
+\epigraph{When you can measure what you are speaking about, and express it in numbers, you know something about it.}{Lord Kelvin, 1883}
+
+Before the laws, the tools: units and dimensions, orders of magnitude, and the art of building simplified models. These habits distinguish physicists more than any particular equation.
+
+\section{SI units}
+
+The International System (SI) has seven base units: metre (length), kilogram (mass), second (time), ampere (current), kelvin (temperature), mole (amount of substance) and candela (luminous intensity). Since 2019, all are defined by fixing the numerical values of fundamental constants: the speed of light $c = \SI{299792458}{m/s}$ exactly, Planck's constant $h = \SI{6.62607015e-34}{\joule\second}$ exactly, the elementary charge $e$, Boltzmann's constant $\kB$, Avogadro's number, the caesium hyperfine frequency, and the luminous efficacy. The kilogram is no longer a platinum--iridium cylinder in Sèvres but is defined through $h$, realized with Kibble balances that compare mechanical and electrical power.
+
+Derived units: newton $\mathrm{N} = \mathrm{kg\,m\,s^{-2}}$ (force), joule $\mathrm{J} = \mathrm{N\,m}$ (energy), watt $\mathrm{W} = \mathrm{J/s}$ (power), pascal $\mathrm{Pa} = \mathrm{N/m^2}$ (pressure), coulomb $\mathrm{C} = \mathrm{A\,s}$ (charge), volt $\mathrm{V} = \mathrm{J/C}$, ohm, tesla, and so on.
+
+\section{Dimensional analysis}
+
+Every physical equation must be dimensionally consistent: both sides must have the same dimensions (combinations of mass $M$, length $L$, time $T$, \ldots). This simple requirement is a powerful tool.
+
+\begin{worked}[The period of a pendulum]
+A pendulum's period $P$ might depend on its length $\ell$, the mass $m$ of the bob, and gravity $g$ (dimensions $LT^{-2}$). Try $P = C\ell^am^bg^c$. Dimensions: $T = L^aM^bL^cT^{-2c}$, so $b = 0$, $a+c = 0$, $-2c = 1$: $c = -\frac12$, $a = \frac12$. Hence $P = C\sqrt{\ell/g}$. Dimensional analysis alone gives the form; the full theory gives $C = 2\pi$ (for small swings). The period is independent of mass, as Galileo found.
+\end{worked}
+
+The \emph{Buckingham $\Pi$ theorem} formalizes this: a relation among $n$ quantities involving $k$ independent dimensions can be expressed using $n-k$ dimensionless combinations. In fluid dynamics, the \emph{Reynolds number} $Re = \rho vL/\mu$ (inertia over viscosity) determines whether flow is smooth or turbulent, which is why scale models in wind tunnels work if $Re$ is matched. G.\ I.\ Taylor famously estimated the energy of the first atomic bomb test (1945) from published photographs of the fireball's radius versus time using dimensional analysis: $R\sim(Et^2/\rho)^{1/5}$, giving about 17 kilotons, close to the classified value.
+
+\section{Orders of magnitude}
+
+Physicists estimate by \emph{Fermi problems}: break a question into factors you can estimate, multiply, and accept an answer within a factor of a few.
+
+\begin{worked}[Energy in a lightning bolt]
+A typical bolt transfers about 5 coulombs across a potential difference of about $10^8$ volts: $E\sim5\times10^8$~J, about the energy in 10 litres of petrol, delivered in a millisecond. Power $\sim10^{11}$--$10^{12}$~W, briefly exceeding the output of all the world's power stations.
+\end{worked}
+
+Useful numbers: Earth's radius $6.4\times10^6$~m; mass $6\times10^{24}$~kg; Sun--Earth distance $1.5\times10^{11}$~m (1 astronomical unit); speed of sound in air 340~m/s; density of water 1000~kg/m$^3$; atmospheric pressure $10^5$~Pa; one year $\approx\pi\times10^7$~s; Avogadro's number $6\times10^{23}$; atom size $10^{-10}$~m; nucleus $10^{-15}$~m.
+
+\section{Models and approximations}
+
+A model keeps what matters and discards the rest. Standard techniques:
+\begin{itemize}
+  \item \emph{Idealization}: point masses, frictionless surfaces, ideal gases, perfect conductors.
+  \item \emph{Linearization}: near equilibrium, forces are approximately proportional to displacement, giving simple harmonic motion (\cref{ch:waves2}).
+  \item \emph{Limiting cases}: check results when parameters go to zero or infinity. A formula for a pendulum should reduce to free fall if the string is cut.
+  \item \emph{Perturbation}: solve a simple problem exactly and treat small differences as corrections.
+  \item \emph{Separation of scales}: treat fast and slow motions, or small and large structures, separately.
+\end{itemize}
+
+\begin{keyidea}
+Check every answer: Are the units right? Is the order of magnitude sensible? Does it behave correctly in limiting cases? Does it have the right symmetry? These checks catch most errors before any experiment does.
+\end{keyidea}
+
+\section{Uncertainty and measurement}
+
+Every measurement has uncertainty. Report results as value $\pm$ uncertainty, e.g.\ $g = 9.81\pm0.02~\mathrm{m/s^2}$. Uncertainties combine: for independent errors, add in quadrature ($\sigma_{a+b}^2 = \sigma_a^2+\sigma_b^2$); for products and quotients, add relative uncertainties in quadrature. Distinguish \emph{random} errors (scatter, reduced by averaging, as $1/\sqrt N$) from \emph{systematic} errors (biases, not reduced by averaging, the main danger in precision physics). In particle physics a discovery requires ``five sigma'': a probability of about 1 in 3.5 million that background fluctuations would produce the signal.
+
+\begin{summarybox}
+  \begin{itemize}
+    \item SI units are now defined by exact values of fundamental constants.
+    \item Dimensional analysis constrains equations and can give the form of answers.
+    \item Fermi estimation gives order-of-magnitude answers from simple factors.
+    \item Models idealize, linearize and check limiting cases.
+    \item Measurements carry random and systematic uncertainties; discoveries need high significance.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Use dimensional analysis to find how the speed of deep-water waves depends on wavelength $\lambda$ and $g$.
+  \item Estimate the number of heartbeats in a human lifetime.
+  \item Estimate the mass of the Earth's atmosphere from atmospheric pressure and the Earth's radius.
+  \item The drag force on a car is $F\approx\frac12C\rho Av^2$. Estimate the power needed to overcome drag at 30~m/s.
+  \item Using Taylor's formula $R\approx(Et^2/\rho)^{1/5}$, estimate $E$ if $R = 140$~m at $t = 0.025$~s and $\rho = 1.2$~kg/m$^3$.
+  \item A pendulum's length is measured as $1.000\pm0.005$~m and its period as $2.006\pm0.004$~s. Find $g$ and its uncertainty.
+\end{exercises}

@@ -1,0 +1,97 @@
+\chapter{Abstract Types, Existentials and Modules}
+\label{ch:existentials2}
+
+\epigraph{Abstract types have existential type.}{John C.\ Mitchell and Gordon Plotkin, title of their 1985 paper}
+
+Universal types say ``works for every type''. Existential types say ``works for some type, which I will not tell you''. That is exactly what an abstract data type is: an implementation with a hidden representation. This chapter covers existential types, representation independence, and the ML module system that scales abstraction to large programs.
+
+\section{Existential types}
+
+\[
+  \tau ::= \ldots\mid\exists\alpha.\,\tau\qquad e ::= \ldots\mid\kw{pack}\ \langle\sigma,e\rangle\ \kw{as}\ \exists\alpha.\tau\mid\kw{unpack}\ e_1\ \kw{as}\ \langle\alpha,x\rangle\ \kw{in}\ e_2
+\]
+\begin{mathpar}
+  \inferrule{\hast{\Gamma}{e}{[\sigma/\alpha]\tau}}{\hast{\Gamma}{\kw{pack}\ \langle\sigma,e\rangle\ \kw{as}\ \exists\alpha.\tau}{\exists\alpha.\tau}}
+  \and
+  \inferrule{\hast{\Gamma}{e_1}{\exists\alpha.\tau} \\ \hast{\Gamma,\alpha,x{:}\tau}{e_2}{\tau'} \\ \alpha\notin\mathrm{ftv}(\tau')}{\hast{\Gamma}{\kw{unpack}\ e_1\ \kw{as}\ \langle\alpha,x\rangle\ \kw{in}\ e_2}{\tau'}}
+\end{mathpar}
+$\kw{pack}$ hides the \emph{witness type} $\sigma$. $\kw{unpack}$ lets client code use the package with a fresh, abstract $\alpha$; the side condition $\alpha\notin\mathrm{ftv}(\tau')$ prevents the abstract type from escaping its scope. Evaluation: $\kw{unpack}\ (\kw{pack}\ \langle\sigma,v\rangle)\ \kw{as}\ \langle\alpha,x\rangle\ \kw{in}\ e_2\step[\sigma/\alpha][v/x]e_2$. Under Curry--Howard, $\exists$ is existential quantification, and the encoding $\exists\alpha.\tau = \forall\beta.(\forall\alpha.\tau\to\beta)\to\beta$ from \cref{ch:systemf2} shows it is definable in System F.
+
+\begin{worked}[A counter ADT]
+\[
+  \mathit{Counter} = \exists\alpha.\,\{\mathit{new}:\alpha,\ \mathit{inc}:\alpha\to\alpha,\ \mathit{get}:\alpha\to\Int\}
+\]
+Implementation 1: $\alpha = \Int$, $\mathit{new} = 0$, $\mathit{inc} = \lam{n}{n+1}$, $\mathit{get} = \lam{n}{n}$. Implementation 2: $\alpha = \Int$, $\mathit{new} = 0$, $\mathit{inc} = \lam{n}{n-1}$, $\mathit{get} = \lam{n}{-n}$. A client can only call the operations; it cannot inspect the integer directly or confuse a counter with an ordinary integer.
+\end{worked}
+
+\section{Representation independence}
+
+The two counter implementations use different internal states (positive versus negative integers) but no client can tell them apart. This is \emph{representation independence}, a consequence of parametricity: a client $e_2$ type-checks with $\alpha$ abstract, so by the abstraction theorem it behaves the same for any two implementations related by a relation $R$ between their witness types that the operations preserve. For the counters, $R = \{(n,-n)\}$: $\mathit{new}$s are related ($0,-0$), $\mathit{inc}$ preserves $R$, and $\mathit{get}$ maps related states to equal integers. Mitchell (1986) and Reynolds formalized this; it is the mathematical justification for encapsulation, and logical relations are the tool for proving it (Book~III).
+
+\section{Existentials in practice}
+
+Few languages expose $\kw{pack}$/$\kw{unpack}$ directly, but existentials appear in many forms:
+\begin{itemize}
+  \item \emph{Objects} with private state: a closure or object hides its fields behind methods. Pierce and Turner (1994) encoded objects as existentials.
+  \item \emph{Interfaces and trait objects}: Rust's \texttt{Box<dyn Display>} is $\exists\alpha.\,\mathit{Display}\ \alpha\times\alpha$; Java interfaces used as types are similar.
+  \item \emph{Haskell existential data constructors}: \texttt{data Showable = forall a. Show a => MkShowable a} (GHC extension).
+  \item \emph{Go interfaces}, \emph{Swift's} \texttt{any P} (made explicit in Swift 5.6) versus \texttt{some P} (opaque result types, which are existentials whose witness is fixed per function).
+  \item \emph{Modules with abstract types}, below.
+\end{itemize}
+
+\section{ML modules}
+
+Existentials alone are awkward for large programs: unpacking introduces a type that cannot be mentioned outside, so two clients that unpack the same package get incompatible types. ML's module system (MacQueen 1984; Standard ML 1990; OCaml) solves this with second-class modules that are type-checked differently.
+\begin{lstlisting}[language=OCaml]
+module type STACK = sig
+  type 'a t
+  val empty : 'a t
+  val push  : 'a -> 'a t -> 'a t
+  val pop   : 'a t -> ('a * 'a t) option
+end
+
+module ListStack : STACK = struct
+  type 'a t = 'a list
+  let empty = []
+  let push x s = x :: s
+  let pop = function [] -> None | x :: s -> Some (x, s)
+end
+\end{lstlisting}
+A \emph{signature} describes a module's interface; \emph{sealing} \texttt{ListStack : STACK} hides the definition of \texttt{t}. Unlike existentials, the abstract type has a stable name, \texttt{ListStack.t}, usable anywhere: modules are \emph{dependent} on their identity. Two references to \texttt{ListStack.t} are the same type.
+
+\paragraph{Functors} are functions from modules to modules:
+\begin{lstlisting}[language=OCaml]
+module MakeSet (Ord : sig type t val compare : t -> t -> int end) : sig
+  type elt = Ord.t
+  type t
+  val empty : t
+  val add : elt -> t -> t
+end = struct ... end
+\end{lstlisting}
+\texttt{type elt = Ord.t} is a \emph{manifest} (transparent) type specification, while \texttt{t} remains abstract. This mix of abstract and transparent types (\emph{translucent} signatures; Harper and Lillibridge 1994, Leroy 1994) is what makes ML modules more expressive than plain existentials.
+
+\paragraph{Generativity.} Applying \texttt{MakeSet} twice to the same argument: are the resulting \texttt{t} types equal? In SML, functors are \emph{generative}: each application creates a fresh abstract type, which is necessary if the functor body has effects (for example, allocates a counter). OCaml's functors are \emph{applicative} by default: same argument path, same type. Both are sound in their settings; the choice affects which programs type-check.
+
+\paragraph{Theory.} The type theory of modules was a long research programme: phase distinction (Harper, Mitchell and Moggi, 1990), translucent sums, recursive modules (Crary, Harper and Puri 1999; Dreyer 2007), and finally \emph{F-ing modules} (Rossberg, Russo and Dreyer, 2010--14), which elaborates ML modules into System F$\omega$ with existentials, showing that the whole system is ``just'' existential types plus a clever elaboration that keeps abstract types' names stable. First-class modules (OCaml 3.12, 2010) package modules as values when needed.
+
+\begin{keyidea}
+Abstract types are existential types. Parametricity guarantees representation independence: clients cannot distinguish implementations related by a simulation. ML modules make abstraction scale by giving abstract types stable names, mixing abstract and manifest type components, and parameterizing modules with functors.
+\end{keyidea}
+
+\begin{summarybox}
+  \begin{itemize}
+    \item $\exists\alpha.\tau$ packages a hidden witness type with operations; unpack prevents the type from escaping.
+    \item Representation independence follows from parametricity via simulation relations.
+    \item Existentials appear as objects, trait objects, interfaces and existential constructors.
+    \item ML signatures, sealing, translucent types and functors scale abstraction; generative versus applicative functors differ in type identity.
+    \item F-ing modules elaborates ML modules into System F$\omega$.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Encode $\kw{pack}$ and $\kw{unpack}$ using the System F encoding of existentials and check the typing.
+  \item Prove that the two counter implementations are contextually equivalent by exhibiting the simulation relation and checking each operation.
+  \item Show why the side condition $\alpha\notin\mathrm{ftv}(\tau')$ in \kw{unpack} is necessary, with an unsound example without it.
+  \item Write an OCaml functor that would be unsound if functors were applicative and the body allocated state. (Hint: a functor returning a fresh abstract type of ``keys'' for a table.)
+  \item Express Rust's \texttt{Box<dyn Fn(i32) -> i32>} as an existential type.
+\end{exercises}

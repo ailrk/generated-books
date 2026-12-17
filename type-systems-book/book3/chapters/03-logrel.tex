@@ -1,0 +1,81 @@
+\chapter{Logical Relations in Depth}
+\label{ch:logrel3}
+
+\epigraph{Logical relations are the Swiss army knife of programming language theory.}{Amal Ahmed}
+
+Book~II introduced logical relations for normalization and simple equivalence. This chapter develops the modern variants needed for realistic languages: binary relations and contextual equivalence; relational parametricity with existentials; step-indexed relations for recursive types; Kripke relations for state; biorthogonality; and semantic type soundness.
+
+\section{Contextual equivalence}
+
+Two terms are \term{contextually equivalent}, $\Gamma\vdash e_1\ctxeq e_2:\tau$, if no well-typed program context $C$ can distinguish them: for all $C:(\Gamma\vdash\tau)\leadsto(\cdot\vdash\Bool)$, $C[e_1]\steps v$ iff $C[e_2]\steps v$. This is the gold standard of program equivalence (Morris, 1968), but the quantification over all contexts makes it hard to prove directly. Logical relations give a sound (and often complete) proof method.
+
+\section{Binary logical relations}
+
+For STLC with booleans, define value and expression relations by induction on types:
+\begin{align*}
+  \mathcal{V}\llbracket\Bool\rrbracket &= \{(\kw{true},\kw{true}),(\kw{false},\kw{false})\}\\
+  \mathcal{V}\llbracket\tau_1\to\tau_2\rrbracket &= \{(\lam{x}{e_1},\lam{x}{e_2})\mid\forall(v_1,v_2)\in\mathcal{V}\llbracket\tau_1\rrbracket.\ ([v_1/x]e_1,[v_2/x]e_2)\in\mathcal{E}\llbracket\tau_2\rrbracket\}\\
+  \mathcal{E}\llbracket\tau\rrbracket &= \{(e_1,e_2)\mid\exists v_1,v_2.\ e_1\steps v_1\wedge e_2\steps v_2\wedge(v_1,v_2)\in\mathcal{V}\llbracket\tau\rrbracket\}
+\end{align*}
+Lift to open terms: $\Gamma\vdash e_1\approx e_2:\tau$ iff for all related substitutions $(\gamma_1,\gamma_2)\in\mathcal{G}\llbracket\Gamma\rrbracket$, $(\gamma_1e_1,\gamma_2e_2)\in\mathcal{E}\llbracket\tau\rrbracket$.
+
+\begin{theorem}
+(1) \emph{Fundamental property}: if $\Gamma\vdash e:\tau$ then $\Gamma\vdash e\approx e:\tau$. (2) \emph{Congruence}: $\approx$ is preserved by all term constructors (compatibility lemmas). (3) \emph{Soundness}: $\Gamma\vdash e_1\approx e_2:\tau$ implies $\Gamma\vdash e_1\ctxeq e_2:\tau$.
+\end{theorem}
+Soundness follows from congruence (so $C[e_1]\approx C[e_2]:\Bool$) and adequacy (related booleans are equal). Completeness ($\ctxeq\subseteq\approx$) also holds for this language and is proved via a closure property (``CIU'' or biorthogonality, below).
+
+\section{Parametricity with existentials}
+
+For System F with existentials, the relation is parameterized by an environment $\rho$ mapping type variables to triples $(\tau_1,\tau_2,R)$ with $R$ a relation between closed values of $\tau_1$ and $\tau_2$:
+\begin{align*}
+  \mathcal{V}\llbracket\alpha\rrbracket\rho &= \rho(\alpha).R\\
+  \mathcal{V}\llbracket\forall\alpha.\tau\rrbracket\rho &= \{(v_1,v_2)\mid\forall\tau_1,\tau_2,R.\ (v_1[\tau_1],v_2[\tau_2])\in\mathcal{E}\llbracket\tau\rrbracket\rho[\alpha\mapsto(\tau_1,\tau_2,R)]\}\\
+  \mathcal{V}\llbracket\exists\alpha.\tau\rrbracket\rho &= \{(\kw{pack}\langle\tau_1,v_1\rangle,\kw{pack}\langle\tau_2,v_2\rangle)\mid\exists R.\ (v_1,v_2)\in\mathcal{V}\llbracket\tau\rrbracket\rho[\alpha\mapsto(\tau_1,\tau_2,R)]\}
+\end{align*}
+The existential clause is representation independence: two packages are related if \emph{some} relation between their hidden representations is preserved by their operations. Proving two ADT implementations equivalent reduces to exhibiting that relation.
+
+\section{Step-indexed logical relations}
+
+With recursive types $\mu\alpha.\tau$, the definition $\mathcal{V}\llbracket\mu\alpha.\tau\rrbracket = \{(\kw{fold}\,v_1,\kw{fold}\,v_2)\mid(v_1,v_2)\in\mathcal{V}\llbracket[\mu\alpha.\tau/\alpha]\tau\rrbracket\}$ is not well founded: the unfolded type is larger. Appel and McAllester's solution: index by a natural number $k$, the number of steps for which the relation must hold.
+\begin{align*}
+  \mathcal{V}_k\llbracket\mu\alpha.\tau\rrbracket &= \{(\kw{fold}\,v_1,\kw{fold}\,v_2)\mid\forall j<k.\ (v_1,v_2)\in\mathcal{V}_j\llbracket[\mu\alpha.\tau/\alpha]\tau\rrbracket\}\\
+  \mathcal{V}_k\llbracket\tau_1\to\tau_2\rrbracket &= \{(\lam{x}{e_1},\lam{x}{e_2})\mid\forall j\leq k.\ \forall(v_1,v_2)\in\mathcal{V}_j\llbracket\tau_1\rrbracket.\ ([v_1/x]e_1,[v_2/x]e_2)\in\mathcal{E}_j\llbracket\tau_2\rrbracket\}\\
+  \mathcal{E}_k\llbracket\tau\rrbracket &= \{(e_1,e_2)\mid\forall j<k.\ e_1\step^jv_1\Rightarrow\exists v_2.\ e_2\steps v_2\wedge(v_1,v_2)\in\mathcal{V}_{k-j}\llbracket\tau\rrbracket\}
+\end{align*}
+The definition is by induction on $(k,\tau)$ lexicographically. Unfolding a recursive type consumes a step, making the recursion well founded. The relation is now \emph{approximate}: $\mathcal{E}_k$ only guarantees behaviour for $k$ steps, and two terms are related if they are related at every $k$. Note the asymmetry: this defines \emph{approximation} (if $e_1$ terminates, so does $e_2$ with related results); equivalence is approximation both ways. Ahmed (2006) extended step-indexing to impredicative polymorphism and references. Later work (Dreyer, Ahmed and Birkedal's LSLR, 2009; Iris) internalizes step-indexing in a logic with a ``later'' modality $\triangleright$, hiding the arithmetic of indices.
+
+\section{Kripke logical relations for state}
+
+With mutable references, whether two terms are related depends on the current \emph{state} of the heap, which evolves. Kripke logical relations index relations by \emph{possible worlds} $W$, which describe invariants on (pairs of) heaps, and require \emph{monotonicity}: relations hold in all future worlds. A world might say ``location $\ell_1$ in heap 1 and $\ell_2$ in heap 2 always contain related values of type $\tau$'' or, more interestingly, describe a \emph{state transition system} that the hidden local state of a module follows (Ahmed, Dreyer and Rossberg, 2009; Dreyer, Neis and Birkedal, 2010). This handles representation independence for modules with private state, such as proving that a counter implemented with one private reference is equivalent to one implemented with two.
+
+Combining Kripke worlds with step-indexing handles higher-order state, where heaps contain functions whose behaviour depends on the heap: worlds must refer to the relation being defined, a circularity broken by step-indexing (Birkedal, Støvring and Thamsborg, 2010, gave a solution via ultrametric spaces).
+
+\section{Biorthogonality}
+
+Pitts and Stark's $\top\top$-closure (and Krivine's realizability) defines expression relations from value relations via contexts: a pair of evaluation contexts is related if it maps related values to equi-terminating programs; a pair of expressions is related if it is related by all related context pairs. Biorthogonal relations are automatically closed under the right operations, make completeness proofs work, and adapt to languages with control effects (continuations, exceptions) where ``evaluates to a value'' is not the right observation.
+
+\section{Semantic type soundness}
+
+The unary version of a logical relation gives a \emph{semantic} notion of typing: $e$ is semantically of type $\tau$ if $e\in\mathcal{E}\llbracket\tau\rrbracket$, meaning it is safe and its results satisfy $\tau$'s interpretation. The fundamental theorem says syntactically well-typed terms are semantically well typed, implying safety. The advantage over progress and preservation: \emph{semantically} well-typed terms need not be syntactically well typed. A library implemented with unsafe code (casts, raw pointers, unchecked array accesses) can be proved semantically well typed by hand, and then composed safely with any syntactically well-typed client. This is the method of RustBelt (\cref{ch:ownership3}) and of the semantic soundness proofs for languages with unsafe features, and why the modern view treats types as \emph{predicates on behaviour} rather than as syntax (``the semantic approach'', Milner's original view, revived by Ahmed, Dreyer and the Iris project).
+
+\begin{keyidea}
+Logical relations interpret types as relations (or predicates) on terms, defined by induction on types, so that well-typed terms satisfy them. Binary relations prove contextual equivalence and parametricity; step-indexing handles recursion; Kripke worlds handle state; biorthogonality handles control and completeness; unary semantic typing proves soundness even in the presence of unsafe code.
+\end{keyidea}
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Contextual equivalence is the canonical equivalence; logical relations are a sound (often complete) proof method.
+    \item Parametricity extends to existentials as representation independence via simulation relations.
+    \item Step-indexing makes relations for recursive types and higher-order state well founded.
+    \item Kripke worlds track evolving heap invariants and hidden local state.
+    \item Biorthogonality and semantic typing extend the method to control effects and unsafe code.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Prove the compatibility lemma for application in the binary logical relation for STLC.
+  \item Use the existential clause to prove two stack implementations (list-based and array-with-counter) equivalent.
+  \item Show that the step-indexed relation is downward closed: if $(v_1,v_2)\in\mathcal{V}_k\llbracket\tau\rrbracket$ and $j\leq k$ then $(v_1,v_2)\in\mathcal{V}_j\llbracket\tau\rrbracket$.
+  \item Give a Kripke world that proves $\kw{let}\ r = \kw{ref}\ 0\ \kw{in}\ \lam{()}{r := !r+1; !r}$ equivalent to the version counting downward and negating.
+  \item Explain why the naive (non-step-indexed) relation for $\mu\alpha.\alpha\to\alpha$ is ill defined.
+\end{exercises}

@@ -1,0 +1,84 @@
+\chapter{Normalization and Logical Relations}
+\label{ch:normalization2}
+
+\epigraph{The method of computability is one of the most powerful tools in the theory of typed lambda calculi.}{After W.\ W.\ Tait}
+
+Every well-typed term of STLC terminates. This is not provable by a naive induction, and the technique that does prove it, \emph{logical relations} (also called reducibility or computability), is one of the most important ideas in type theory. This chapter proves normalization and introduces logical relations as a general method.
+
+\section{Why naive induction fails}
+
+Try to prove ``if $\hast{\cdot}{e}{\tau}$ then $e$ terminates'' by induction on the typing derivation. The application case: $e_1\,e_2$ with $e_1$ and $e_2$ terminating by IH, say $e_1\steps\tlam{x}{\tau_1}{e_0}$ and $e_2\steps v_2$. Then $e_1\,e_2\steps[v_2/x]e_0$. Does that terminate? The IH says nothing about $[v_2/x]e_0$: it is a new term, possibly larger than $e_1\,e_2$. Termination of a function is not enough; we need termination of the function \emph{applied to terminating arguments}, and of its results applied to further arguments, and so on.
+
+\section{A logical relation}
+
+Tait's idea (1967) is to define, by induction on types, a stronger property that has exactly this hereditary character. Define sets $\mathcal{R}_\tau$ of closed terms:
+\begin{align*}
+  e\in\mathcal{R}_{\Bool} &\iff e\steps v\text{ for some value }v,\\
+  e\in\mathcal{R}_{\tau_1\to\tau_2} &\iff e\steps v\text{ for some value }v\text{, and for all }e'\in\mathcal{R}_{\tau_1},\ e\,e'\in\mathcal{R}_{\tau_2}.
+\end{align*}
+(Terms in $\mathcal{R}_\tau$ are called \emph{reducible} or \emph{computable} at $\tau$.) The definition is by induction on the \emph{type}, not the term, so it is well founded even though the function clause quantifies over infinitely many arguments.
+
+\begin{lemma}
+If $e\in\mathcal{R}_\tau$ then $e$ terminates.
+\end{lemma}
+(Immediate from the definition.)
+
+\begin{lemma}[Closure under expansion]
+If $e\step e'$ and $e'\in\mathcal{R}_\tau$ then $e\in\mathcal{R}_\tau$.
+\end{lemma}
+\begin{proof}
+By induction on $\tau$. For $\Bool$, $e\step e'\steps v$. For $\tau_1\to\tau_2$: $e$ terminates via $e'$; and for $e''\in\mathcal{R}_{\tau_1}$, $e\,e''\step e'\,e''\in\mathcal{R}_{\tau_2}$, so by IH at $\tau_2$, $e\,e''\in\mathcal{R}_{\tau_2}$. (We use determinism and that congruence steps lift.)
+\end{proof}
+
+\section{The fundamental theorem}
+
+We cannot prove ``$\hast{\cdot}{e}{\tau}$ implies $e\in\mathcal{R}_\tau$'' directly either, because the induction passes through open terms (the body of a $\lambda$). So we generalize to open terms with all their free variables substituted by reducible terms. A \emph{substitution} $\gamma$ maps variables to closed terms; $\gamma\models\Gamma$ means $\gamma(x)\in\mathcal{R}_{\Gamma(x)}$ for each $x$, where we take the substituted terms to be values.
+
+\begin{theorem}[Fundamental theorem of logical relations]
+If $\hast{\Gamma}{e}{\tau}$ and $\gamma\models\Gamma$ (with $\gamma$ mapping to values), then $\gamma(e)\in\mathcal{R}_\tau$.
+\end{theorem}
+\begin{proof}
+Induction on the typing derivation.
+\emph{Var}: $\gamma(x)\in\mathcal{R}_{\Gamma(x)}$ by assumption.
+\emph{App}: by IH, $\gamma(e_1)\in\mathcal{R}_{\tau_1\to\tau_2}$ and $\gamma(e_2)\in\mathcal{R}_{\tau_1}$; by definition of $\mathcal{R}_{\tau_1\to\tau_2}$, $\gamma(e_1)\,\gamma(e_2)\in\mathcal{R}_{\tau_2}$.
+\emph{Abs}: $\gamma(\tlam{x}{\tau_1}{e_0}) = \tlam{x}{\tau_1}{\gamma(e_0)}$ is a value. Given $e'\in\mathcal{R}_{\tau_1}$, it reduces to a value $v'$ (by the lemma) and $v'\in\mathcal{R}_{\tau_1}$ (reducible sets are closed under forward reduction too, proved similarly). Then $(\tlam{x}{\tau_1}{\gamma(e_0)})\,e'\steps(\tlam{x}{\tau_1}{\gamma(e_0)})\,v'\step\gamma[x\mapsto v'](e_0)$, which is in $\mathcal{R}_{\tau_2}$ by IH with the extended substitution. By closure under expansion, the application is in $\mathcal{R}_{\tau_2}$.
+\emph{If, true, false}: straightforward.
+\end{proof}
+
+\begin{corollary}[Normalization]
+Every closed well-typed term of STLC evaluates to a value (under call-by-value).
+\end{corollary}
+Strong normalization (every reduction sequence, in any order and under $\lambda$, terminates) is proved the same way with a modified relation; Girard's book \emph{Proofs and Types} gives the classic treatment.
+
+\begin{keyidea}
+A logical relation defines a property by induction on types so that, at function types, it is \emph{preserved by application}. The fundamental theorem says every well-typed term satisfies it, proved by induction on typing derivations, generalized to open terms via related substitutions. This two-level pattern (define on types, prove on derivations) is the template for proving normalization, parametricity, program equivalence, compiler correctness and semantic soundness.
+\end{keyidea}
+
+\section{Beyond simple types}
+
+\paragraph{System T.} Gödel's System T adds natural numbers with a primitive recursor; it can define every function provably total in Peano arithmetic, including the Ackermann function. Normalization still holds by the same method (with a clause for $\Nat$ requiring reduction to a numeral). By Gödel's incompleteness theorem, this normalization proof cannot be carried out in Peano arithmetic itself: logical relations have real logical strength.
+
+\paragraph{System F.} For polymorphic types $\forall\alpha.\tau$, the definition by induction on types breaks down because instantiating $\alpha$ with any type, including $\forall\alpha.\tau$ itself, is \emph{impredicative}. Girard's solution, \emph{reducibility candidates}, quantifies over all sets of terms satisfying certain closure conditions rather than over types (\cref{ch:systemf2}).
+
+\paragraph{Recursive types and state.} With general recursion, normalization fails, but logical relations remain useful for proving safety and equivalence. They must then be defined by induction on a \emph{step index} as well as types (Appel and McAllester, 2001; Ahmed, 2004), giving \emph{step-indexed logical relations} (Book~III).
+
+\section{Logical relations for equivalence}
+
+A binary version relates pairs of terms: $(e_1,e_2)\in\mathcal{E}_\tau$. At base types, related terms evaluate to the same value; at function types, related functions map related arguments to related results. The fundamental theorem then says every well-typed term is related to itself, and from this one proves \emph{contextual equivalence} results: two terms related by the logical relation cannot be distinguished by any well-typed program context. This is the standard technique for proving that optimizations are correct and that abstract types hide their representations (\cref{ch:existentials2}).
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Naive induction cannot prove normalization because application creates new terms.
+    \item Tait's reducibility predicates, defined by induction on types, are hereditary: functions map reducible arguments to reducible results.
+    \item The fundamental theorem, proved by induction on derivations with related substitutions, gives normalization.
+    \item The method extends to System T, System F (Girard's candidates), step-indexing, and binary relations for program equivalence.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Show that $\mathcal{R}_\tau$ is closed under forward reduction: if $e\in\mathcal{R}_\tau$ and $e\step e'$ then $e'\in\mathcal{R}_\tau$.
+  \item Extend the logical relation and the fundamental theorem to products and sums.
+  \item Explain why the definition of $\mathcal{R}_{\tau_1\to\tau_2}$ would not be well founded if it were by induction on terms.
+  \item Show that adding \kw{fix} breaks the fundamental theorem: which case fails?
+  \item Define the binary logical relation for STLC with booleans and prove that $\tlam{x}{\Bool}{x}$ and $\tlam{x}{\Bool}{\kw{if}\ x\ \kw{then}\ \kw{true}\ \kw{else}\ \kw{false}}$ are related.
+\end{exercises}

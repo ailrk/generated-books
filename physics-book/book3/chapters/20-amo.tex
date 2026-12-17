@@ -1,0 +1,56 @@
+\chapter{Atoms, Light and Precision}
+\label{ch:amo3}
+
+\epigraph{To measure is to know.}{Lord Kelvin}
+
+Atomic, molecular and optical (AMO) physics combines exquisite control of atoms and light with extreme precision. This chapter covers laser cooling and trapping, quantum gases and quantum simulation, cavity QED and quantum optics, atomic clocks, and precision tests of fundamental physics.
+
+\section{Laser cooling and trapping}
+
+Atoms absorbing photons from a laser beam tuned slightly below resonance preferentially absorb from the beam opposing their motion (Doppler effect), slowing them: \emph{Doppler cooling} reaches $\sim100~\mu$K. Sub-Doppler mechanisms (Sisyphus cooling) reach $\mu$K; evaporative cooling and other techniques reach nanokelvin. Magneto-optical traps (1987) capture and cool atoms; optical dipole traps and \emph{optical lattices} (standing waves of light) hold them in tunable potentials; optical tweezers hold single atoms, rearranged into arbitrary arrays (Barredo et al., Endres et al., 2016). Nobel Prizes: 1997 (Chu, Cohen-Tannoudji, Phillips).
+
+\section{Quantum gases}
+
+Bose--Einstein condensation of rubidium and sodium (1995; Nobel Prize 2001) created macroscopic matter waves: interference of two condensates, quantized vortices, superfluidity, solitons. Degenerate Fermi gases (1999) and Feshbach resonances, which tune interactions with magnetic fields, enabled the BEC--BCS crossover (2004): continuous evolution from a condensate of tightly bound molecules to BCS pairs, with a unitary Fermi gas in between whose properties are universal. Dipolar gases, supersolids (2019, in dysprosium and erbium), quantum droplets, and ultracold molecules (KRb, 2008; degenerate molecular gases 2019) extend the toolbox.
+
+\section{Quantum simulation}
+
+Feynman's idea: use controllable quantum systems to simulate others. Atoms in optical lattices realize the Bose--Hubbard model, showing the superfluid--Mott insulator transition (Greiner et al., 2002), and the Fermi--Hubbard model, with antiferromagnetic correlations observed by quantum gas microscopes resolving single atoms (2015--17). Rydberg atom arrays (with strong, switchable interactions) realize Ising models, quantum spin liquids (topological order in Rydberg arrays, Semeghini et al.\ 2021), and lattice gauge theories. Trapped-ion chains simulate spin models with long-range interactions, many-body localization, discrete time crystals (2017), and quantum dynamics beyond classical simulation. Analogue simulators can address problems (real-time dynamics, Fermi--Hubbard at low doping) that are hard for classical computers.
+
+\section{Quantum optics and cavity QED}
+
+Quantized light shows nonclassical effects: antibunching of single photons, squeezed states with sub-shot-noise fluctuations (now used in LIGO, improving sensitivity by about 3~dB), entangled photon pairs from parametric down-conversion (the workhorse of Bell tests and quantum communication), and Hong--Ou--Mandel interference (1987). \emph{Cavity QED} couples single atoms to single photon modes strongly enough that coherent exchange (vacuum Rabi oscillations) beats losses; Haroche's microwave cavity experiments observed quantum jumps of light and decoherence of Schrödinger-cat states; Wineland's trapped ions manipulated individual quantum systems (Nobel Prize 2012). \emph{Circuit QED} (2004) brought the same physics to superconducting circuits, the basis of superconducting quantum computers. \emph{Attosecond physics} (Agostini, Krausz and L'Huillier, Nobel Prize 2023) uses high-harmonic generation to produce light pulses of $\sim10^{-17}$~s, resolving electron dynamics in atoms and molecules.
+
+\section{Atomic clocks}
+
+The second has been defined by the caesium hyperfine transition since 1967. Optical clocks, using transitions at optical frequencies (single trapped ions such as Al$^+$ and Yb$^+$, or many atoms in optical lattices such as Sr and Yb, Katori 2003), reached fractional uncertainties of $10^{-18}$ and below (JILA's Sr clock at $8\times10^{-19}$, 2024), made possible by the optical frequency comb (Hall and Hänsch, Nobel Prize 2005). At this level a clock detects the gravitational redshift from a height change of 1~cm; JILA (2022) measured the redshift across a millimetre-scale atomic sample. A redefinition of the second based on optical clocks is planned (around 2030). The thorium-229 nuclear isomer transition, excited by lasers in 2024 (Tiedau et al.; Zhang et al.), could give a nuclear clock highly sensitive to variations of fundamental constants.
+
+\section{Precision tests of fundamental physics}
+
+Tabletop experiments probe physics at very high energy scales:
+\begin{itemize}
+  \item \emph{Electric dipole moments}: the electron EDM bound $|d_e|<4.1\times10^{-30}$~$e$\,cm (JILA, 2023, using trapped HfF$^+$ ions) constrains CP-violating new physics up to tens of TeV.
+  \item \emph{Fine structure constant}: atom-recoil measurements give $\alpha$ to $10^{-10}$, testing QED via $g-2$ (with a puzzling disagreement between Cs and Rb determinations).
+  \item \emph{Variation of constants}: comparisons of clocks bound $\dot\alpha/\alpha<10^{-18}$/year.
+  \item \emph{Equivalence principle and gravity}: atom interferometers test the universality of free fall with quantum objects; measurements of $G$ (still uncertain at $10^{-5}$, with discrepancies between methods).
+  \item \emph{Dark matter searches}: clocks, magnetometers and interferometers search for ultralight dark matter oscillating fundamental constants.
+  \item \emph{Antimatter}: ALPHA at CERN measured the hydrogen--antihydrogen 1S--2S frequency equality to $2\times10^{-12}$ (2018) and observed antihydrogen falling downward under gravity (2023).
+\end{itemize}
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Laser cooling and trapping reach nanokelvin; optical lattices and tweezers give control of single atoms.
+    \item BECs, degenerate Fermi gases, Feshbach resonances, BEC--BCS crossover, supersolids.
+    \item Quantum simulation of Hubbard models, spin liquids and gauge theories with atoms and ions.
+    \item Nonclassical light, cavity and circuit QED, attosecond pulses.
+    \item Optical clocks at $10^{-18}$; nuclear clocks; precision tests (EDMs, $\alpha$, constants, antimatter).
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Estimate the Doppler cooling limit $\kB T_D = \hbar\Gamma/2$ for rubidium ($\Gamma/2\pi = 6$~MHz).
+  \item Compute the BEC transition temperature for $10^6$ rubidium-87 atoms in a harmonic trap with frequency 100~Hz, using $\kB T_c = 0.94\hbar\omega N^{1/3}$.
+  \item Find the height difference giving a fractional frequency shift of $10^{-18}$ at Earth's surface.
+  \item Explain how an optical frequency comb links optical and microwave frequencies.
+  \item Estimate the new-physics scale probed by an electron EDM bound of $10^{-29}$~$e$\,cm if $d_e\sim em_e/\Lambda^2\times(\alpha/4\pi)$.
+\end{exercises}

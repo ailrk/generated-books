@@ -1,0 +1,70 @@
+\chapter{The Many Faces of Equality}
+\label{ch:equality3}
+
+\epigraph{Equality is the hardest problem in type theory.}{A widely shared view among type theorists}
+
+What does it mean for two things to be equal? In type theory there are several answers, each with costs and benefits. This chapter surveys definitional equality and its variants, propositional equality and its axioms (K, UIP, function extensionality, propositional extensionality), setoids and quotients, observational type theory, and strict propositions.
+
+\section{Definitional equality}
+
+Definitional equality $a\equiv b$ is what the type checker decides. Its contents vary:
+\begin{itemize}
+  \item $\beta$-rules for each type former (computation);
+  \item $\delta$-unfolding of definitions;
+  \item $\eta$-rules: functions ($f\equiv\lam{x}{f\,x}$), records/$\Sigma$ ($p\equiv(\pi_1p,\pi_2p)$), unit ($u\equiv()$); $\eta$ for sums or natural numbers is undecidable in general;
+  \item \emph{proof irrelevance} for propositions (Lean's \texttt{Prop}, Rocq and Agda's \texttt{SProp});
+  \item user-supplied \emph{rewrite rules} (Agda's \texttt{REWRITE}, Rocq's rewrite rules since 8.20, Cockx, Tabareau and Winterhalter's ``Taming of the rew'' 2021), which extend definitional equality with chosen equations, with confluence checking to preserve decidability.
+\end{itemize}
+More definitional equalities mean fewer explicit rewriting proofs (``transport hell''), but complicate the metatheory and the implementation.
+
+\section{Propositional equality and its axioms}
+
+The identity type $\Id_A(a,b)$ with $J$ is the minimal notion. Several principles are not provable from $J$ alone:
+\begin{itemize}
+  \item \emph{Axiom K} (Streicher, 1993): every $p:\Id_A(a,a)$ is $\refl$-like, in the sense that one may eliminate on it as if it were $\refl$. Equivalent to \emph{UIP} (uniqueness of identity proofs): any two $p,q:\Id_A(a,b)$ are equal. Hofmann and Streicher's groupoid model shows UIP is independent of MLTT. Agda's dependent pattern matching implied K by default until \texttt{--without-K} (Cockx, Devriese and Piessens, 2014--16) restricted unification to make pattern matching compatible with univalence.
+  \item \emph{Function extensionality}: $(\Pi x.\,\Id(f\,x,g\,x))\to\Id(f,g)$. Unprovable in ITT; consistent as an axiom (but breaks canonicity); provable in ETT, OTT, cubical type theory, and Lean (from quotients).
+  \item \emph{Propositional extensionality}: logically equivalent propositions are equal. Consistent with most theories; a consequence of univalence for propositions.
+  \item \emph{Univalence}: equivalent types are equal (\cref{ch:hott3}); inconsistent with UIP for the universe.
+\end{itemize}
+
+\section{Setoids and quotients}
+
+In ITT, mathematical constructions involving quotients (integers as pairs of naturals modulo an equivalence; rationals; real numbers; free groups) are awkward. The traditional approach is \emph{setoids}: a type with an equivalence relation, and functions required to respect it. This works (Bishop-style constructive mathematics; the CoRN library in Rocq) but leads to ``setoid hell'': every function must carry a respectfulness proof, and rewriting needs special tactics (generalized rewriting, Sozeau 2009).
+
+\emph{Quotient types} $A/R$ with an introduction $[a]$, the rule $R\,a\,b\to[a] = [b]$, and an eliminator requiring respect, solve this. They are primitive in Lean 4 (with computation rule $\mathsf{lift}\,f\,h\,[a]\equiv f\,a$), definable as higher inductive types in HoTT and cubical type theory, and built into NuPRL's extensional theory. Adding quotients to ITT naively breaks canonicity or subject reduction unless designed carefully (Hofmann's thesis).
+
+\section{Observational type theory}
+
+Altenkirch, McBride and Swierstra's \emph{observational type theory} (OTT, 2007), building on Altenkirch's ``Extensional equality in intensional type theory'' (1999), defines equality \emph{by recursion on types}: equality of functions \emph{is} pointwise equality; equality of pairs is componentwise; equality in a universe is a type-level relation (``heterogeneous equality'' between elements of possibly different types). Equality proofs are proof-irrelevant (in a universe of strict propositions), and transport (coercion along equality of types) computes by recursion on the types involved. OTT gives function extensionality, UIP and quotients while keeping decidable type checking and canonicity.
+
+Pujet and Tabareau's CC$^{\mathrm{obs}}$ (2022--23) gave OTT a modern formulation with strict propositions, proved normalization and implemented it in a Rocq fork; it underlies ongoing work to add observational equality to Rocq. \emph{Higher observational type theory} (HOTT; Altenkirch, Kaposi, Shulman and others, 2017--) aims to extend the observational approach to proof-relevant, univalent equality, defining identity types by recursion on types (identity of a universe being equivalence), as an alternative to cubical type theory; it was an active research programme in 2024--26 with prototype implementations (Narya).
+
+\section{Strict propositions}
+
+$\ty{SProp}$ (Gilbert, Cockx, Sozeau and Tabareau, 2019) is a universe of definitionally proof-irrelevant propositions, available in Agda and Rocq: any two inhabitants of an $\ty{SProp}$ are definitionally equal. Strict propositions make subset types $\{x:A\mid P(x)\}$ behave well (two elements are equal iff their underlying values are), simplify OTT, and avoid ``coherence'' problems. Restrictions are needed for decidability: eliminating from $\ty{SProp}$ into relevant types is limited to the empty type (and certain inductive families, carefully). Lean's \texttt{Prop} is definitionally irrelevant but also impredicative with subsingleton elimination for accessibility, the combination that causes the failure of normalization noted in \cref{ch:cic3}.
+
+\section{Heterogeneous equality and transport}
+
+Dependent types require comparing elements of different types: after proving $\Id(n,m)$, one may want to say a $\ty{Vec}\ A\ n$ equals a $\ty{Vec}\ A\ m$. Options: transport one across the equality and compare (homogeneous); McBride's \emph{John Major equality} $a\cong b$ for $a:A$, $b:B$, which implies $A = B$ and is convenient for dependent pattern matching but implies K; or \emph{dependent paths} over a path in the base (HoTT's $\mathsf{PathOver}$, cubical $\mathsf{PathP}$), the univalent-compatible approach.
+
+\begin{keyidea}
+Type theory has several equalities: definitional (decided by the checker), propositional (the identity type), and various extensions (K/UIP, function and propositional extensionality, univalence, quotients, strict propositions). Each design balances decidable checking, canonicity, extensionality and compatibility with homotopical models. OTT and its higher variant, cubical type theory, and strict propositions are the main modern answers.
+\end{keyidea}
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Definitional equality includes $\beta$, $\delta$, $\eta$, possibly proof irrelevance and user rewrite rules.
+    \item K/UIP, function extensionality and propositional extensionality are independent of $J$.
+    \item Setoids are workable but painful; quotient types are primitive in Lean and definable as HITs.
+    \item OTT defines equality by recursion on types, giving extensionality with decidable checking; HOTT aims for a univalent version.
+    \item $\ty{SProp}$ provides definitional proof irrelevance with restricted elimination.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Show that K implies UIP and conversely, using $J$.
+  \item Define the integers as a setoid on $\Nat\times\Nat$ and show that addition respects the relation.
+  \item In Lean 4, define the integers as a quotient and define negation via \texttt{Quot.lift}.
+  \item Explain how OTT computes $\Id_{A\to B}(f,g)$ and $\Id_{A\times B}(p,q)$.
+  \item Show that John Major equality implies K.
+\end{exercises}

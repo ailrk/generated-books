@@ -1,0 +1,96 @@
+\chapter{Subtyping}
+\label{ch:subtyping2}
+
+\epigraph{Subtyping is the formal counterpart of the informal notion of one type being more specific than another.}{After Luca Cardelli}
+
+This chapter develops the theory of subtyping for the simply typed lambda calculus with records: the subtyping relation and its rules, algorithmic subtyping, the interaction with other features, coercion semantics, and bounded quantification.
+
+\section{The subsumption rule and the subtype relation}
+
+We add a judgement $S<:T$ and the subsumption rule
+\[
+  \inferrule{\hast{\Gamma}{e}{S} \\ S<:T}{\hast{\Gamma}{e}{T}}\;\rulename{T-Sub}
+\]
+with subtyping rules:
+\begin{mathpar}
+  \inferrule{ }{S<:S}\;\rulename{S-Refl}
+  \and
+  \inferrule{S<:U \\ U<:T}{S<:T}\;\rulename{S-Trans}
+  \and
+  \inferrule{ }{S<:\top}\;\rulename{S-Top}
+  \\
+  \inferrule{T_1<:S_1 \\ S_2<:T_2}{S_1\to S_2<:T_1\to T_2}\;\rulename{S-Arrow}
+  \\
+  \inferrule{ }{\{l_i{:}T_i\}^{i\in1..n+k}<:\{l_i{:}T_i\}^{i\in1..n}}\;\rulename{S-RcdWidth}
+  \and
+  \inferrule{\text{for each }i,\ S_i<:T_i}{\{l_i{:}S_i\}<:\{l_i{:}T_i\}}\;\rulename{S-RcdDepth}
+  \and
+  \inferrule{\{k_j{:}S_j\}\text{ a permutation of }\{l_i{:}T_i\}}{\{k_j{:}S_j\}<:\{l_i{:}T_i\}}\;\rulename{S-RcdPerm}
+\end{mathpar}
+$\top$ is the maximal type. The safety proof goes through with one new wrinkle: inversion lemmas must account for subsumption. For example, if $\hast{\Gamma}{\lam{x{:}S_1}{e}}{T_1\to T_2}$, then $T_1<:S_1$ and $\hast{\Gamma,x{:}S_1}{e}{T_2}$, not necessarily $S_1 = T_1$. Preservation's beta case then needs the substitution lemma together with subsumption.
+
+\section{Algorithmic subtyping}
+
+The declarative rules are not syntax-directed: \rn{T-Sub} and \rn{S-Trans} can be applied anywhere, and \rn{S-Trans} requires guessing the middle type $U$. An algorithm must eliminate them.
+\begin{itemize}
+  \item For subtyping: show that transitivity and reflexivity are \emph{admissible} (derivable from the other rules) and merge the record rules into one: $\{k_j{:}S_j\}<:\{l_i{:}T_i\}$ iff every $l_i$ is some $k_j$ with $S_j<:T_i$. The resulting algorithm is a simple recursion on types.
+  \item For typing: remove \rn{T-Sub} and instead check subtyping exactly where needed, at function application: $e_1\,e_2$ requires $e_1:T_1\to T_2$, $e_2:S$ and $S<:T_1$. Each term then gets a \emph{minimal type}.
+\end{itemize}
+\begin{theorem}
+The algorithmic system is sound and complete for the declarative one: algorithmically $\Gamma\vdash e:T$ implies declaratively $\Gamma\vdash e:T$, and declaratively $\Gamma\vdash e:T$ implies algorithmically $\Gamma\vdash e:S$ with $S<:T$.
+\end{theorem}
+
+\section{Joins and meets}
+
+The conditional needs a type for both branches. With subtyping, $\kw{if}\ e_1\ \kw{then}\ e_2\ \kw{else}\ e_3$ with $e_2:S$, $e_3:U$ gets the \emph{join} $S\vee U$, the least common supertype. For records, the join keeps common fields with joined types; for functions, $S_1\to S_2\vee U_1\to U_2 = (S_1\wedge U_1)\to(S_2\vee U_2)$, needing meets (greatest common subtypes) because of contravariance. Joins and meets exist for STLC with records and $\top$, but meets of function types with unrelated arguments may not exist without a $\bot$ type or intersection types. In many languages joins can fail or be imprecise, and the checker falls back to $\top$ (\texttt{Object}, \texttt{unknown}).
+
+\section{Variance revisited}
+
+For type constructors, each parameter has a variance:
+\begin{itemize}
+  \item covariant if $S<:T$ implies $C[S]<:C[T]$: immutable containers, function results;
+  \item contravariant if $S<:T$ implies $C[T]<:C[S]$: function arguments, consumers;
+  \item invariant otherwise: mutable references, read--write containers.
+\end{itemize}
+For references, $\kw{Ref}\ S<:\kw{Ref}\ T$ only when $S = T$ (with $S<:T$ and $T<:S$): reading needs covariance, writing contravariance. Splitting references into \emph{source} (read-only, covariant) and \emph{sink} (write-only, contravariant) capabilities recovers variance (Reynolds; Pierce and Sangiorgi). Java arrays' covariance violates this and needs dynamic checks (Book~I).
+
+\section{Coercion semantics}
+
+So far subtyping has been \emph{inclusion}: a value of type $S$ \emph{is} a value of type $T$. Alternatively, subtyping can be interpreted as an implicit \emph{coercion}: $\Int<:\ty{Float}$ might insert a conversion. A derivation of $S<:T$ is translated to a function $S\to T$, and typing derivations to terms with explicit coercions. The subtlety is \emph{coherence}: different derivations of the same typing judgement must produce equivalent translations. With $\Int<:\ty{Float}$ and records, coherence can be proved; with careless choices (say $\ty{Float}<:\ty{String}$ by printing, and $\Int<:\ty{String}$ by a different printing), different derivations yield different behaviour. Breazu-Tannen, Coquand, Gunter and Scedrov (1991) established coherence results; Scala's implicit conversions and C++'s user-defined conversions are coercive subtyping, with the attendant surprises.
+
+\section{Bounded quantification}
+
+Combining subtyping with polymorphism gives \term{bounded quantification} (Cardelli and Wegner, 1985): $\forall\alpha<:T.\,\tau$, ranging over subtypes of $T$. The motivating example: a function that takes a record with at least a field $x$ and returns the \emph{same} record type:
+\[
+  f:\forall\alpha<:\{x:\Int\}.\,\alpha\to\alpha
+\]
+With plain subtyping, $\{x:\Int\}\to\{x:\Int\}$ would forget the extra fields. Java's \texttt{<T extends Comparable<T>>} is \emph{F-bounded} quantification (Canning, Cook, Hill, Olthoff and Mitchell, 1989), where the bound mentions the variable.
+
+The system F$_{<:}$ has the subtyping rule for quantifiers
+\[
+  \inferrule{\Gamma\vdash T_1<:S_1 \\ \Gamma,\alpha<:T_1\vdash S_2<:T_2}{\Gamma\vdash\forall\alpha<:S_1.\,S_2<:\forall\alpha<:T_1.\,T_2}\;\rulename{S-All}
+\]
+(the ``full'' variant, allowing contravariant bounds). Pierce (1992) proved that subtyping in full F$_{<:}$ is \emph{undecidable}, by encoding two-counter machines. The ``kernel'' variant, requiring equal bounds ($S_1 = T_1$), is decidable and is what most implementations approximate. This was an early, influential example of how features that are individually harmless combine into undecidability; Java's wildcards were later shown to make subtyping undecidable too (Grigore, 2017).
+
+\begin{keyidea}
+Subtyping adds a preorder on types and a subsumption rule. Algorithms remove subsumption and transitivity, checking subtyping at application and computing minimal types and joins. Variance follows from read/write usage. Bounded quantification preserves precise types through polymorphic functions but, in its full form, makes subtyping undecidable.
+\end{keyidea}
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Subtyping rules: reflexivity, transitivity, top, contravariant--covariant arrows, record width/depth/permutation.
+    \item Algorithmic subtyping and typing compute minimal types; they are sound and complete for the declarative system.
+    \item Conditionals need joins; contravariance makes joins depend on meets.
+    \item References are invariant; source/sink splitting restores variance.
+    \item Coercive subtyping requires coherence; bounded quantification (F$_{<:}$) is undecidable in full generality.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Prove that \rn{S-Trans} is admissible in the algorithmic subtyping system for records and arrows.
+  \item Compute the join of $\{a:\Int,b:\Bool\}\to\{c:\Int\}$ and $\{a:\Int\}\to\{c:\Int,d:\Bool\}$.
+  \item Show that minimal types exist for STLC with records and subtyping.
+  \item Give an example showing that covariant mutable references are unsound.
+  \item Show that with $\Int<:\ty{Float}$ coercions, the expression $(\lam{x{:}\ty{Float}}{x})\,3$ has two derivations, and show their translations are equivalent.
+  \item Write a Java generic method using an F-bound (\texttt{T extends Comparable<T>}) and explain why a plain bound \texttt{T extends Comparable} is weaker.
+\end{exercises}

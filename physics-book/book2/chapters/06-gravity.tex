@@ -1,0 +1,69 @@
+\chapter{Gravitation and Orbits}
+\label{ch:gravity2}
+
+\epigraph{Gravity explains the motions of the planets, but it cannot explain who sets the planets in motion.}{Attributed to Isaac Newton}
+
+Newtonian gravity explains planetary orbits, tides, the shape of the Earth and the trajectories of spacecraft. This chapter develops the gravitational field and potential, Kepler's laws from Newton's, orbital mechanics, tides, and the limits of the Newtonian theory.
+
+\section{The gravitational field}
+
+The gravitational field of mass $M$ is $\vb{g} = -GM\hat{\vb{r}}/r^2$, the force per unit mass on a test particle. The potential is $\Phi = -GM/r$, with $\vb{g} = -\grad\Phi$. Fields of several masses add.
+
+\paragraph{Gauss's law for gravity.} The flux of $\vb{g}$ through a closed surface is $-4\pi G$ times the enclosed mass: $\oint\vb{g}\cdot\dd\vb{A} = -4\pi GM_{\mathrm{enc}}$, or in differential form $\nabla^2\Phi = 4\pi G\rho$ (Poisson's equation). Consequences (Newton's \emph{shell theorems}): a spherically symmetric body attracts outside points as if all its mass were at the centre; inside a uniform spherical shell, the field is zero. Inside a uniform solid sphere, $g\propto r$, so a hole drilled through a uniform Earth would give simple harmonic motion with period about 84 minutes, the same as a low orbit.
+
+\section{Kepler's laws from Newton's}
+
+For two bodies interacting by gravity, reduce to a one-body problem with reduced mass $\mu = m_1m_2/(m_1+m_2)$ moving in the potential $-Gm_1m_2/r$. Energy and angular momentum are conserved. Writing the energy as
+\[
+  E = \tfrac12\mu\dot r^2+\underbrace{\frac{L^2}{2\mu r^2}-\frac{Gm_1m_2}{r}}_{U_{\mathrm{eff}}(r)}
+\]
+gives radial motion in an \emph{effective potential} combining gravity with a centrifugal barrier. Solving (with $u = 1/r$, the orbit equation becomes a harmonic oscillator equation) gives conic sections:
+\[
+  r(\theta) = \frac{p}{1+e\cos\theta},
+\]
+ellipses ($E<0$, $e<1$), parabolas ($E = 0$), hyperbolas ($E>0$). For ellipses with semi-major axis $a$: $E = -Gm_1m_2/2a$ and $T^2 = 4\pi^2a^3/G(m_1+m_2)$, Kepler's third law with Newton's correction for the companion's mass. This correction lets astronomers weigh binary stars, exoplanets (from the star's wobble) and the Milky Way's central black hole.
+
+\section{Orbital mechanics}
+
+The \emph{vis-viva equation} $v^2 = GM(2/r-1/a)$ gives the speed anywhere on an orbit. Useful consequences:
+\begin{itemize}
+  \item Circular orbit speed $v_c = \sqrt{GM/r}$; escape speed $\sqrt2v_c$.
+  \item \emph{Hohmann transfer}: to move between circular orbits, burn to enter an ellipse touching both, then burn again at the other end. Earth to Mars takes about 8.5 months this way.
+  \item \emph{Geostationary orbit}: period one sidereal day, radius 42{,}164~km, used for communications satellites (proposed by Arthur C.\ Clarke in 1945).
+  \item \emph{Gravity assists}: a spacecraft passing a planet exchanges momentum with it, gaining speed in the Sun's frame; Voyager used Jupiter and Saturn to reach the outer planets.
+  \item \emph{Lagrange points}: five equilibrium points in the rotating frame of two bodies; L1 and L2 host solar observatories and the James Webb Space Telescope.
+\end{itemize}
+Counter-intuitively, to catch up with a spacecraft ahead in the same orbit you slow down: dropping to a lower, faster orbit.
+
+\section{Tides}
+
+The Moon's gravity is stronger on the near side of the Earth than at its centre, and weaker on the far side. The \emph{tidal} acceleration (difference from the centre) stretches the Earth along the Earth--Moon line, producing two bulges and hence two high tides a day. The tidal acceleration scales as $2GMR/d^3$; the Sun's is about 46\% of the Moon's, and when they align (new and full moon) we get spring tides. Tidal friction slows Earth's rotation (days lengthen by about 2 milliseconds per century) and pushes the Moon away by 3.8~cm per year (measured by laser ranging to retroreflectors left by Apollo astronauts). Tides lock moons to show one face to their planets and heat Jupiter's moon Io into volcanic activity. Inside the \emph{Roche limit}, tidal forces tear apart satellites held by their own gravity, which may explain planetary rings.
+
+\section{Beyond Newton}
+
+Newtonian gravity's limits:
+\begin{itemize}
+  \item \emph{Mercury's perihelion} precesses 43 arcseconds per century more than Newtonian perturbations predict; general relativity explains it (\cref{ch:general2}).
+  \item Light bending, gravitational time dilation, gravitational waves and black holes need general relativity.
+  \item \emph{Galaxy rotation curves} are flat at large radii, not falling as $r^{-1/2}$ as visible mass predicts: evidence for dark matter (or modified gravity).
+\end{itemize}
+Within its domain, though, Newtonian gravity guides every spacecraft, predicts eclipses centuries ahead, and computes the orbits of the solar system's planets over millions of years (where chaos limits prediction beyond about 100 million years, as Jacques Laskar showed).
+
+\begin{summarybox}
+  \begin{itemize}
+    \item The gravitational field and potential; Gauss's law; shell theorems.
+    \item Effective potential and conic-section orbits; Kepler's laws with reduced mass.
+    \item Vis-viva, Hohmann transfers, geostationary orbits, gravity assists, Lagrange points.
+    \item Tides from differential gravity; tidal friction and locking; the Roche limit.
+    \item Newtonian gravity fails for Mercury, light and strong fields; rotation curves suggest dark matter.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Show that the field inside a uniform spherical shell is zero using Gauss's law.
+  \item Derive the radius of geostationary orbit.
+  \item Compute the $\Delta v$ for a Hohmann transfer from Earth's orbit (1 AU) to Mars's (1.52 AU), ignoring planetary gravity.
+  \item Compare the tidal accelerations of the Moon and the Sun on Earth.
+  \item The Sun orbits the galactic centre at 230~km/s at 8~kpc. Estimate the mass enclosed.
+  \item Show that the period of oscillation through a tunnel through a uniform Earth equals the period of a grazing circular orbit.
+\end{exercises}

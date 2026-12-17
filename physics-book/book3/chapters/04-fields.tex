@@ -1,0 +1,65 @@
+\chapter{Classical Field Theory}
+\label{ch:fields3}
+
+\epigraph{The field is the only reality.}{Albert Einstein}
+
+Fields are the fundamental entities of modern physics. This chapter develops classical field theory: Lagrangian densities, Noether's theorem for fields and the stress--energy tensor, electromagnetism as a gauge theory, scalar fields and spontaneous symmetry breaking, solitons and topological defects.
+
+\section{Lagrangian field theory}
+
+A field $\phi(x)$ assigns values to spacetime points. Its dynamics follow from an action $S = \int\dd^4x\,\mathcal{L}(\phi,\partial_\mu\phi)$, with Lagrangian density $\mathcal{L}$. Stationarity gives the Euler--Lagrange equations
+\[
+  \partial_\mu\frac{\partial\mathcal{L}}{\partial(\partial_\mu\phi)} = \frac{\partial\mathcal{L}}{\partial\phi}.
+\]
+For a real scalar field, $\mathcal{L} = \frac12\partial_\mu\phi\partial^\mu\phi-\frac12m^2\phi^2$ (signature $+---$) gives the Klein--Gordon equation $(\Box+m^2)\phi = 0$, whose plane-wave solutions satisfy $E^2 = \vb{p}^2+m^2$. Lorentz invariance of $\mathcal{L}$ guarantees relativistic equations of motion.
+
+\section{Noether's theorem for fields}
+
+A continuous symmetry $\phi\to\phi+\epsilon\,\delta\phi$ leaving the action invariant yields a conserved current $j^\mu$ with $\partial_\mu j^\mu = 0$, and conserved charge $Q = \int\dd^3x\,j^0$. Spacetime translations give the \emph{stress--energy tensor} $T^{\mu\nu}$ with $\partial_\mu T^{\mu\nu} = 0$: $T^{00}$ is energy density, $T^{0i}$ momentum density, $T^{ij}$ stress. Lorentz transformations give angular momentum and boost charges. Internal symmetries give charges: for a complex scalar with $\mathcal{L}$ invariant under $\phi\to e^{i\alpha}\phi$, the current $j^\mu = i(\phi^*\partial^\mu\phi-\phi\partial^\mu\phi^*)$ is conserved, a prototype of electric charge conservation. The canonical $T^{\mu\nu}$ may need improvement (Belinfante) to be symmetric; the symmetric one is what couples to gravity, $T_{\mu\nu} = \frac{2}{\sqrt{-g}}\frac{\delta S}{\delta g^{\mu\nu}}$.
+
+\section{Electromagnetism as a gauge theory}
+
+With the four-potential $A_\mu$ and field strength $F_{\mu\nu} = \partial_\mu A_\nu-\partial_\nu A_\mu$,
+\[
+  \mathcal{L} = -\tfrac14F_{\mu\nu}F^{\mu\nu}-J^\mu A_\mu
+\]
+gives Maxwell's equations $\partial_\mu F^{\mu\nu} = J^\nu$, while $\partial_{[\lambda}F_{\mu\nu]} = 0$ holds identically. The action is invariant under \emph{gauge transformations} $A_\mu\to A_\mu+\partial_\mu\lambda$, which change $A$ but not $F$; consistency requires the current to be conserved. Gauge invariance means $A_\mu$ contains redundant (unphysical) components: of four, only two propagating polarizations remain.
+
+\emph{The gauge principle}: start with a complex field with global phase symmetry $\psi\to e^{i\alpha}\psi$; demand invariance under local transformations $\alpha(x)$. Derivatives $\partial_\mu\psi$ fail to transform nicely, so introduce a \emph{covariant derivative} $D_\mu = \partial_\mu+ieA_\mu$, with $A_\mu$ transforming to compensate. The coupling of charged matter to electromagnetism is thereby \emph{derived} from symmetry. Generalized to non-abelian groups (Yang--Mills, 1954), this principle generates all the forces of the Standard Model (\cref{ch:gauge3}).
+
+Geometrically, $A_\mu$ is a connection on a principal $U(1)$ bundle and $F$ its curvature. The Aharonov--Bohm effect (1959) shows that $A$ has physical significance beyond $F$: electrons encircling a solenoid acquire a phase $e\oint A\cdot\dd l = e\Phi$ even where $F = 0$, observed by Tonomura (1986).
+
+\section{Spontaneous symmetry breaking}
+
+Consider a complex scalar with \emph{Mexican hat} potential $V = \lambda(|\phi|^2-v^2/2)^2$. The Lagrangian has $U(1)$ symmetry, but the minimum energy configurations $|\phi| = v/\sqrt2$ form a circle; choosing one breaks the symmetry spontaneously. Expanding around the vacuum, $\phi = \frac{1}{\sqrt2}(v+h)e^{i\theta/v}$: the radial mode $h$ is massive ($m_h^2 = 2\lambda v^2$), the angular mode $\theta$ massless: a \emph{Goldstone boson}. \emph{Goldstone's theorem}: each broken continuous global symmetry generator gives a massless boson (phonons in crystals, magnons in ferromagnets, pions as approximate Goldstones of chiral symmetry).
+
+If the symmetry is gauged, the Goldstone boson is ``eaten'': it becomes the longitudinal polarization of a now-massive gauge boson (mass $ev$). This is the \emph{Higgs mechanism} (Anderson 1963; Englert--Brout, Higgs, Guralnik--Hagen--Kibble 1964), realized in superconductors (the photon acquires mass inside, giving the Meissner effect) and in the electroweak theory.
+
+\section{Solitons and topological defects}
+
+Nonlinear field theories have localized, stable, finite-energy solutions: \emph{solitons}. Their stability is often topological: the field configuration at spatial infinity lies in the vacuum manifold $\mathcal{M}$ and wraps it in a way that cannot be undone continuously, classified by homotopy groups:
+\begin{itemize}
+  \item \emph{kinks} (domain walls) in 1+1D with discrete vacua, $\pi_0(\mathcal{M})$;
+  \item \emph{vortices} (cosmic strings, superconducting flux tubes, superfluid vortices) with $\pi_1(\mathcal{M})\neq0$; the Abrikosov--Nielsen--Olesen vortex carries quantized magnetic flux;
+  \item \emph{monopoles} with $\pi_2(\mathcal{M})\neq0$: 't Hooft and Polyakov (1974) showed grand unified theories predict magnetic monopoles; Dirac (1931) showed a single monopole would explain charge quantization;
+  \item \emph{textures} and \emph{skyrmions} with $\pi_3$; skyrmions model baryons (Skyrme, 1961) and appear as magnetic whirls in chiral magnets (observed 2009), candidates for data storage.
+\end{itemize}
+The \emph{Kibble mechanism} (1976): defects form when symmetry breaks in phase transitions, as causally disconnected regions choose vacua independently; Zurek (1985) predicted defect densities from the cooling rate (Kibble--Zurek scaling), confirmed in liquid crystals, superfluid helium and cold atoms.
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Field dynamics from Lagrangian densities; Klein--Gordon equation.
+    \item Noether currents; stress--energy tensor from translations.
+    \item Electromagnetism from local $U(1)$ invariance; covariant derivatives; Aharonov--Bohm.
+    \item Spontaneous symmetry breaking: Goldstone bosons; with gauge fields, the Higgs mechanism.
+    \item Topological solitons (kinks, vortices, monopoles, skyrmions) classified by homotopy; Kibble--Zurek defect formation.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Derive the Klein--Gordon equation and find the conserved current for a complex scalar field.
+  \item Compute the stress--energy tensor of the free scalar field and show $T^{00}$ is positive.
+  \item Derive Maxwell's equations from $\mathcal{L} = -\frac14F^2-J\cdot A$.
+  \item For $V = \lambda(\phi^2-v^2)^2$ in 1+1D, find the kink solution and its energy.
+  \item Show that in the abelian Higgs model, the gauge boson mass is $m_A = ev$ (in your normalization).
+\end{exercises}

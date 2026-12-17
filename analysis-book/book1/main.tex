@@ -1,0 +1,61 @@
+\documentclass[11pt,twoside,openright]{book}
+\input{../preamble}
+
+\title{Closer and Closer, Book I: First Encounters}
+\begin{document}
+
+\frontmatter
+\begin{titlepage}
+  \centering
+  \vspace*{2.2cm}
+  {\sffamily\color{accent}\large\scshape A Reader's Guide to Mathematical Analysis\par}
+  \vspace{0.8cm}
+  {\sffamily\bfseries\fontsize{38}{44}\selectfont Closer and\\[4pt] Closer\par}
+  \vspace{0.8cm}
+  {\color{accent}\rule{0.35\textwidth}{1.2pt}\par}
+  \vspace{0.8cm}
+  {\large\itshape Limits, infinity and the mathematics of change:\\ from Zeno's paradoxes to modern analysis\par}
+  \vfill
+  \begin{tikzpicture}[scale=1.2]
+    \draw[ink!40] (0,0) -- (5,0);
+    \foreach \i/\x in {0/0,1/2.5,2/3.75,3/4.375,4/4.6875,5/4.84375,6/4.921875} { \fill[accent!\the\numexpr 100-12*\i\relax] (\x,0) circle (0.06); }
+    \draw[accent2, thick] (5,-0.15) -- (5,0.15);
+    \foreach \a/\b in {0/2.5,2.5/3.75,3.75/4.375,4.375/4.6875} { \draw[accent!60, -{Stealth[length=1.5mm]}] (\a,0.1) to[bend left=40] (\b,0.1); }
+  \end{tikzpicture}
+  \vfill
+  {\sffamily\large\color{accent}Book I \quad\textbullet\quad First Encounters\par}\vspace{4pt}
+  {\sffamily\small December 2026\par}
+\end{titlepage}
+
+\cleardoublepage
+\tableofcontents
+
+\input{chapters/00-preface}
+
+\mainmatter
+
+\part{Foundations}
+\input{chapters/01-what}
+\input{chapters/02-history}
+
+\part{The Core Ideas}
+\input{chapters/03-numbers}
+\input{chapters/04-limits}
+\input{chapters/05-series}
+\input{chapters/06-continuity}
+\input{chapters/07-derivatives}
+\input{chapters/08-integrals}
+
+\part{Wider Horizons}
+\input{chapters/09-function-spaces}
+\input{chapters/10-complex}
+\input{chapters/11-measure}
+
+\part{Analysis at Work}
+\input{chapters/12-uses}
+\input{chapters/13-frontiers}
+
+\backmatter
+\input{chapters/99-reading}
+
+\end{document}

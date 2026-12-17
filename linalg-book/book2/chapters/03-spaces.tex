@@ -1,0 +1,133 @@
+\chapter{Vector Spaces}
+\label{ch:spaces2}
+
+\epigraph{Mathematics is not about numbers, equations, computations or algorithms: it is about understanding.}{William Paul Thurston}
+
+This chapter gives the definitions on which everything else rests and proves the first real theorem of the subject: every finite-dimensional space has a basis, and all bases have the same size.
+
+\section{Fields}
+
+Scalars come from a \term{field}: a set with addition and multiplication satisfying the usual rules (commutativity, associativity, distributivity, identities $0$ and $1$, additive inverses, and multiplicative inverses for nonzero elements). The fields we use are $\R$ and $\C$. Others matter elsewhere: the rationals $\Q$; the finite field $\F_2 = \{0,1\}$ with $1+1=0$, used in coding theory and cryptography; and $\F_p$ for prime $p$. Almost everything in Part~II works over any field. Part~III needs $\C$ (for eigenvalues) or $\R$ with an inner product.
+
+\section{The axioms}
+
+\begin{definition}
+A \term{vector space} over a field $\F$ is a set $V$ with an addition $V\times V\to V$ and a scalar multiplication $\F\times V\to V$ such that for all $\vect{u},\vect{v},\vect{w}\in V$ and $a, b\in\F$:
+\begin{enumerate}
+  \item $\vect{u} + \vect{v} = \vect{v} + \vect{u}$ and $(\vect{u}+\vect{v})+\vect{w} = \vect{u}+(\vect{v}+\vect{w})$;
+  \item there is $\vect{0}\in V$ with $\vect{v} + \vect{0} = \vect{v}$ for all $\vect{v}$;
+  \item every $\vect{v}$ has an additive inverse $-\vect{v}$ with $\vect{v} + (-\vect{v}) = \vect{0}$;
+  \item $1\vect{v} = \vect{v}$ and $a(b\vect{v}) = (ab)\vect{v}$;
+  \item $a(\vect{u}+\vect{v}) = a\vect{u} + a\vect{v}$ and $(a+b)\vect{v} = a\vect{v} + b\vect{v}$.
+\end{enumerate}
+\end{definition}
+
+Simple consequences, each a two-line proof: the zero vector is unique; $0\vect{v} = \vect{0}$; $a\vect{0} = \vect{0}$; $(-1)\vect{v} = -\vect{v}$. For instance, $0\vect{v} = (0+0)\vect{v} = 0\vect{v} + 0\vect{v}$, and adding $-0\vect{v}$ to both sides gives $\vect{0} = 0\vect{v}$.
+
+\begin{example}
+Each of the following is a vector space with the obvious operations.
+\begin{enumerate}
+  \item $\F^n$, columns of $n$ scalars.
+  \item $\F^{m\times n}$, $m\times n$ matrices.
+  \item $\mathcal{P}_n$, polynomials of degree at most $n$; and $\mathcal{P}$, all polynomials.
+  \item $C[a,b]$, continuous real functions on $[a,b]$.
+  \item $\F^{\infty}$, infinite sequences $(x_1, x_2, \ldots)$.
+  \item The set of solutions of a homogeneous linear system $\mat{A}\vect{x} = \vect{0}$.
+  \item The set of solutions of $y'' + p(t)y' + q(t)y = 0$ on an interval.
+\end{enumerate}
+\end{example}
+
+\section{Subspaces}
+
+\begin{definition}
+A subset $U\subseteq V$ is a \term{subspace} if it contains $\vect{0}$ and is closed under addition and scalar multiplication.
+\end{definition}
+A subspace is a vector space in its own right. The intersection of subspaces is a subspace. The union usually is not (two lines through the origin: their union is not closed under addition). The smallest subspace containing $U_1\cup U_2$ is the \term{sum}
+\[
+  U_1 + U_2 = \{\vect{u}_1 + \vect{u}_2 : \vect{u}_1\in U_1,\ \vect{u}_2\in U_2\}.
+\]
+If moreover $U_1\cap U_2 = \{\vect{0}\}$, every element of the sum is written as $\vect{u}_1 + \vect{u}_2$ in exactly one way, and we call it a \term{direct sum}, written $U_1\oplus U_2$.
+
+\section{Span and linear independence}
+
+\begin{definition}
+The \term{span} of $\vect{v}_1,\ldots,\vect{v}_k$ is the set of all linear combinations $a_1\vect{v}_1 + \cdots + a_k\vect{v}_k$. The list is \term{linearly independent} if $a_1\vect{v}_1 + \cdots + a_k\vect{v}_k = \vect{0}$ implies $a_1 = \cdots = a_k = 0$; otherwise it is \term{dependent}.
+\end{definition}
+
+The span is the smallest subspace containing the vectors. A list is dependent exactly when some vector in it lies in the span of the others, or equivalently, when some vector lies in the span of the ones \emph{before} it. This last form is what makes the next lemma work.
+
+\begin{lemma}[Linear dependence lemma]
+If $\vect{v}_1,\ldots,\vect{v}_k$ is dependent and $\vect{v}_1 \neq \vect{0}$, there is some $j\geq 2$ with $\vect{v}_j\in\spn(\vect{v}_1,\ldots,\vect{v}_{j-1})$, and removing $\vect{v}_j$ does not change the span.
+\end{lemma}
+\begin{proof}
+Take a nontrivial relation $\sum a_i\vect{v}_i = \vect{0}$ and let $j$ be the largest index with $a_j\neq 0$. Then $j\geq 2$ (otherwise $a_1\vect{v}_1 = \vect{0}$ with $a_1 \ne 0$), and $\vect{v}_j = -a_j^{-1}\sum_{i<j} a_i\vect{v}_i$. Any combination using $\vect{v}_j$ can be rewritten without it.
+\end{proof}
+
+\section{The exchange lemma and dimension}
+
+Here is the key result. It says a space cannot contain more independent vectors than the number needed to span it.
+
+\begin{theorem}[Steinitz exchange lemma]
+If $\vect{u}_1,\ldots,\vect{u}_m$ are linearly independent in $V$ and $\vect{w}_1,\ldots,\vect{w}_n$ span $V$, then $m\leq n$.
+\end{theorem}
+\begin{proof}
+We swap the $\vect{u}$'s into the spanning list one at a time. Start with the spanning list $\vect{w}_1,\ldots,\vect{w}_n$. Prepend $\vect{u}_1$: the list $\vect{u}_1, \vect{w}_1,\ldots,\vect{w}_n$ is dependent (since $\vect{u}_1$ is in the span of the $\vect{w}$'s) and still spans. By the dependence lemma we can remove some vector lying in the span of the ones before it. It cannot be $\vect{u}_1$ (it is nonzero and first), so it is some $\vect{w}$. We now have a spanning list of length $n$ containing $\vect{u}_1$.
+
+At step $k$, prepend $\vect{u}_k$ to a spanning list $\vect{u}_{k-1},\ldots,\vect{u}_1$, (remaining $\vect{w}$'s), of length $n$. The new list is dependent, so the dependence lemma removes some vector in the span of its predecessors. It cannot be one of the $\vect{u}$'s, since they are independent and so none is in the span of the earlier $\vect{u}$'s. So a $\vect{w}$ is removed. If we ever needed to add a $\vect{u}$ when no $\vect{w}$'s remained, the list would consist only of $\vect{u}$'s and be dependent, a contradiction. So the $\vect{w}$'s do not run out before the $\vect{u}$'s, and $m\leq n$.
+\end{proof}
+
+\begin{definition}
+A \term{basis} of $V$ is a linearly independent list that spans $V$. $V$ is \term{finite-dimensional} if some finite list spans it.
+\end{definition}
+
+\begin{theorem}
+Every finite-dimensional vector space has a basis, and any two bases have the same length.
+\end{theorem}
+\begin{proof}
+Take a finite spanning list and repeatedly remove vectors using the dependence lemma (after discarding any zero vectors) until it is independent; the span is unchanged, so the result is a basis. If $B_1$ and $B_2$ are bases of lengths $m$ and $n$, then $B_1$ is independent and $B_2$ spans, so $m\leq n$; symmetrically $n\leq m$.
+\end{proof}
+
+The common length is the \term{dimension}, $\dim V$. So $\dim\F^n = n$, $\dim\F^{m\times n} = mn$, $\dim\mathcal{P}_n = n+1$, and $\mathcal{P}$ and $C[a,b]$ are infinite-dimensional.
+
+\begin{corollary}
+In a space of dimension $n$: every independent list has at most $n$ vectors and can be extended to a basis; every spanning list has at least $n$ vectors and can be reduced to a basis; and a list of exactly $n$ vectors is a basis if it is either independent or spanning.
+\end{corollary}
+
+The last statement is very useful: to check that $n$ vectors in an $n$-dimensional space form a basis, you only need to check one of the two conditions.
+
+\begin{theorem}[Dimension of a sum]
+For subspaces $U_1, U_2$ of a finite-dimensional space, $\dim(U_1+U_2) = \dim U_1 + \dim U_2 - \dim(U_1\cap U_2)$.
+\end{theorem}
+\begin{proof}
+Choose a basis $\vect{w}_1,\ldots,\vect{w}_k$ of $U_1\cap U_2$, extend it to a basis of $U_1$ by adding $\vect{u}_1,\ldots,\vect{u}_p$, and to a basis of $U_2$ by adding $\vect{v}_1,\ldots,\vect{v}_q$. The combined list spans $U_1 + U_2$; one checks it is independent (a relation would put a combination of the $\vect{v}$'s into $U_1\cap U_2$, forcing it to be a combination of the $\vect{w}$'s, and so zero). Its length is $k+p+q = (k+p)+(k+q)-k$.
+\end{proof}
+This is the inclusion--exclusion principle for dimensions. Two planes through the origin in $\R^3$ have $\dim(U_1+U_2)\leq 3$, so $\dim(U_1\cap U_2)\geq 1$: they meet in at least a line.
+
+\section{Coordinates}
+
+Fix a basis $\mathcal{B} = (\vect{b}_1,\ldots,\vect{b}_n)$ of $V$. Every $\vect{v}\in V$ can be written uniquely as $\vect{v} = c_1\vect{b}_1 + \cdots + c_n\vect{b}_n$ (existence because the basis spans, uniqueness because it is independent). The column $[\vect{v}]_{\mathcal{B}} = (c_1,\ldots,c_n)\T$ is the \term{coordinate vector}. The map $\vect{v}\mapsto[\vect{v}]_{\mathcal{B}}$ is a bijection $V\to\F^n$ respecting addition and scaling. So every $n$-dimensional space over $\F$ ``is'' $\F^n$, once a basis is chosen. That is why matrices suffice for computation; but the identification depends on the basis, and the art lies in choosing it.
+
+\begin{pitfall}[Infinite dimensions are different]
+In infinite-dimensional spaces, ``basis'' in the sense above (every vector a \emph{finite} combination) is called a Hamel basis. Its existence for every space needs the axiom of choice, and for spaces like $C[a,b]$ no one can write one down. Analysis uses a different notion, where infinite sums are allowed and convergence matters (Schauder bases, orthonormal bases of Hilbert spaces). Fourier series are of this second kind.
+\end{pitfall}
+
+\begin{summarybox}
+  \begin{itemize}
+    \item A vector space is a set with addition and scaling obeying the usual axioms, over a field of scalars.
+    \item Subspaces are closed under combinations; sums and intersections of subspaces are subspaces.
+    \item The exchange lemma: independent lists are never longer than spanning lists. Hence all bases have the same length, the dimension.
+    \item $\dim(U_1+U_2) = \dim U_1 + \dim U_2 - \dim(U_1\cap U_2)$.
+    \item A basis gives coordinates, identifying an $n$-dimensional space with $\F^n$.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Prove from the axioms that $a\vect{v} = \vect{0}$ implies $a = 0$ or $\vect{v} = \vect{0}$.
+  \item Which are subspaces of $\R^3$? (a) $\{x+2y-z = 0\}$; (b) $\{x+2y-z = 1\}$; (c) $\{xyz = 0\}$; (d) $\{x = y = z\}$.
+  \item Show that $1, t-1, (t-1)^2$ is a basis of $\mathcal{P}_2$ and find the coordinates of $t^2$ in it. What well-known expansion have you computed?
+  \item Prove that the functions $e^{t}, e^{2t}, e^{3t}$ are linearly independent in $C[0,1]$. (Hint: differentiate a supposed relation, or look at behaviour as $t$ grows.)
+  \item Let $U$ be the subspace of $\R^4$ of vectors with $x_1 + x_2 + x_3 + x_4 = 0$. Find its dimension and a basis.
+  \item Prove that the space of $n\times n$ symmetric matrices has dimension $n(n+1)/2$, and the skew-symmetric ones ($\mat{A}\T = -\mat{A}$) dimension $n(n-1)/2$. Show $\R^{n\times n}$ is their direct sum.
+  \item Over $\F_2$, how many vectors does $\F_2^n$ have? How many bases does $\F_2^2$ have (counting order)?
+  \item Show that $\mathcal{P}$ is infinite-dimensional.
+\end{exercises}

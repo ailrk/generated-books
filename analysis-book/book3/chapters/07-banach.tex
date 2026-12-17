@@ -1,0 +1,83 @@
+\chapter{Banach Spaces}
+\label{ch:banach3}
+
+\epigraph{A Banach space is the natural setting for linear problems with estimates.}{After Stefan Banach}
+
+This chapter develops the theory of Banach spaces: bounded operators, the Hahn--Banach theorem, the Baire category consequences (uniform boundedness, open mapping, closed graph), duality, and the geometry of Banach spaces.
+
+\section{Normed and Banach spaces}
+
+A Banach space is a complete normed vector space. Examples: $\R^n$ with any norm; $C(K)$ with the sup norm; $L^p(\mu)$, $1\leq p\leq\infty$; $\ell^p$; $c_0$ (sequences tending to 0); Sobolev spaces $W^{k,p}$; $C^{k,\alpha}$ Hölder spaces; the space of finite measures with total variation norm.
+
+A linear map $T: X\to Y$ between normed spaces is continuous iff it is bounded, $\|T\| = \sup_{\|x\|\leq1}\|Tx\|<\infty$. $\mathcal L(X,Y)$ with the operator norm is a Banach space if $Y$ is. The \emph{dual} $X^* = \mathcal L(X,\R)$ (or $\C$) is always Banach.
+
+\begin{theorem}[Riesz]
+The closed unit ball of a normed space is compact iff the space is finite-dimensional.
+\end{theorem}
+The proof uses Riesz's lemma: for a proper closed subspace $Y$ there are unit vectors at distance $>1-\epsilon$ from $Y$. Infinite dimensions require weaker topologies to recover compactness (Chapter~\ref{ch:weak3}).
+
+\section{Hahn--Banach}
+
+\begin{theorem}[Hahn--Banach, analytic form]
+Let $p$ be sublinear on a real vector space $X$, $M$ a subspace, and $f: M\to\R$ linear with $f\leq p$ on $M$. Then $f$ extends to a linear $F$ on $X$ with $F\leq p$.
+\end{theorem}
+The proof extends one dimension at a time and uses Zorn's lemma.
+
+\begin{corollary}
+\begin{enumerate}
+  \item Every bounded functional on a subspace extends to $X$ with the same norm.
+  \item For $x\neq0$ there is $f\in X^*$ with $\|f\| = 1$, $f(x) = \|x\|$. Hence $X^*$ separates points and $\|x\| = \sup_{\|f\|\leq1}|f(x)|$.
+  \item The canonical map $X\to X^{**}$ is an isometry.
+\end{enumerate}
+\end{corollary}
+
+\begin{theorem}[Geometric form]
+Disjoint convex sets, one open (or one compact and the other closed), can be separated by a closed hyperplane.
+\end{theorem}
+Geometric Hahn--Banach underlies convex duality, linear programming duality, the minimax theorem and the theory of optimization.
+
+\section{Consequences of Baire}
+
+\begin{theorem}[Uniform boundedness principle, Banach--Steinhaus]
+Let $X$ be Banach and $\{T_\alpha\}\subseteq\mathcal L(X,Y)$. If $\sup_\alpha\|T_\alpha x\|<\infty$ for each $x$, then $\sup_\alpha\|T_\alpha\|<\infty$.
+\end{theorem}
+\begin{proof}
+The closed sets $F_n = \{x: \sup_\alpha\|T_\alpha x\|\leq n\}$ cover $X$; by Baire one contains a ball $B(x_0,r)$. Then for $\|z\|<r$, $\|T_\alpha z\|\leq\|T_\alpha(x_0+z)\|+\|T_\alpha x_0\|\leq2n$.
+\end{proof}
+Application: since $\|D_N\|_{L^1}\to\infty$, there is a continuous function whose Fourier series diverges at 0 (indeed for a dense $G_\delta$ set of functions).
+
+\begin{theorem}[Open mapping]
+A surjective bounded linear map between Banach spaces is open. Hence a bijective bounded linear map has bounded inverse (inverse mapping theorem).
+\end{theorem}
+
+\begin{theorem}[Closed graph]
+A linear map between Banach spaces with closed graph is bounded.
+\end{theorem}
+Application: estimates for free. If a linear operator between Banach spaces is defined everywhere and closed, it is automatically bounded, so qualitative statements (``$Tf\in Y$ for every $f\in X$'') imply quantitative ones ($\|Tf\|_Y\leq C\|f\|_X$).
+
+\section{Duality}
+
+$(\ell^p)^* = \ell^{p'}$ for $1\leq p<\infty$; $c_0^* = \ell^1$; $(\ell^1)^* = \ell^\infty$; $C(K)^* = \mathcal M(K)$. The \emph{adjoint} $T^*: Y^*\to X^*$, $(T^*g)(x) = g(Tx)$, has $\|T^*\| = \|T\|$. Annihilators: $\ker T^* = (\operatorname{ran}T)^\perp$, and $\overline{\operatorname{ran}T} = {}^\perp(\ker T^*)$. \emph{Closed range theorem}: $\operatorname{ran}T$ is closed iff $\operatorname{ran}T^*$ is closed; then $\operatorname{ran}T = {}^\perp\ker T^*$, giving Fredholm alternative-type solvability criteria.
+
+$X$ is \emph{reflexive} if $X\to X^{**}$ is onto. $L^p$, $1<p<\infty$, Hilbert spaces and finite-dimensional spaces are reflexive; $L^1$, $L^\infty$, $C(K)$, $c_0$ are not. Reflexivity is equivalent to weak compactness of the unit ball (Kakutani).
+
+\section{Bases and geometry}
+
+A \emph{Schauder basis} $(e_n)$ gives unique expansions $x = \sum a_ne_n$. Classical spaces have bases (Haar system in $L^p$, $1\leq p<\infty$; Faber--Schauder in $C[0,1]$). Enflo (1973) constructed a separable Banach space without the approximation property, hence without a basis, solving Banach's basis problem and a problem of Mazur from the Scottish Book (Mazur awarded Enflo a live goose).
+
+The geometry of Banach spaces studies isomorphic and isometric structure: \emph{type and cotype} (Rademacher averages), uniform convexity and smoothness, Dvoretzky's theorem (every high-dimensional normed space has almost Euclidean sections of dimension $\sim\log n$; Milman's concentration of measure proof, 1971), and local theory. Gowers (1990s) solved Banach's hyperplane problem and the unconditional basic sequence problem, constructing spaces with few operators, and proved a dichotomy theorem (Fields Medal 1998). Argyros and Haydon (2011) constructed a space on which every operator is a compact perturbation of a multiple of the identity, solving the scalar-plus-compact problem.
+
+\begin{frontier}[Banach space theory and beyond]
+Active directions: nonlinear geometry (Lipschitz and coarse embeddings of metric spaces into Banach spaces, with applications to algorithms and group theory; Ribe programme; Naor's work on metric dimension reduction), asymptotic geometric analysis and convex geometry (Bourgain's slicing problem, resolved at the end of 2024 by Klartag and Lehec, building on bounds of Chen (2021) and Guan (2024) from the study of the Kannan--Lovász--Simonovits conjecture), and the structure of operators on classical spaces.
+\end{frontier}
+
+\begin{exercises}
+  \item Prove that a linear map between normed spaces is continuous iff bounded.
+  \item Show $c_0^*\cong\ell^1$ and $(\ell^1)^*\cong\ell^\infty$.
+  \item Prove Riesz's lemma and deduce that the unit ball of an infinite-dimensional normed space is not compact.
+  \item Use the uniform boundedness principle to show that if $\sum a_nb_n$ converges for every $b\in c_0$, then $a\in\ell^1$.
+  \item Prove the closed graph theorem from the open mapping theorem.
+  \item Show that $C[0,1]$ is not reflexive.
+  \item Show that every finite-dimensional subspace of a normed space is closed and complemented.
+  \item Construct a discontinuous linear functional on any infinite-dimensional normed space (using a Hamel basis).
+\end{exercises}

@@ -1,0 +1,68 @@
+\chapter{What Analysis Is}
+\label{ch:what2}
+
+\epigraph{In mathematics you don't understand things. You just get used to them.}{John von Neumann}
+
+This chapter describes the subject matter and method of analysis, and explains through examples why careful definitions are necessary.
+
+\section{The objects of analysis}
+
+Analysis studies real (and complex) numbers, functions between them, and processes of approximation: limits of sequences, sums of series, derivatives, integrals. Its typical statements are \emph{estimates} (inequalities bounding one quantity by another) and \emph{limit theorems} (statements that some approximation converges). Algebra asks whether two expressions are equal; analysis more often asks whether one is smaller than another, and by how much.
+
+\section{Why definitions matter}
+
+Calculus as usually taught relies on intuitions that sometimes fail. Some examples, each resolved later in this book:
+\begin{enumerate}
+  \item \emph{Exchanging limits.} Let $f_n(x) = x^n$ on $[0,1]$. Each $f_n$ is continuous, but $\lim_nf_n(x)$ is 0 for $x<1$ and 1 at $x = 1$, which is discontinuous. So $\lim_{x\to1^-}\lim_{n}f_n(x) = 0$ but $\lim_n\lim_{x\to1^-}f_n(x) = 1$. (Chapter~\ref{ch:uniform2}.)
+  \item \emph{Differentiating series.} $\sum_n\frac{\sin(n^2x)}{n^2}$ converges for every $x$ to a continuous function, but the term-by-term derivative $\sum\cos(n^2x)$ diverges everywhere.
+  \item \emph{Integrating limits.} $f_n = n\,\one_{(0,1/n)}$ converges to 0 pointwise but $\int_0^1f_n = 1$ for all $n$. (Chapter~\ref{ch:lebesgue2}.)
+  \item \emph{Rearranging series.} $1-\frac12+\frac13-\cdots = \ln2$, but a rearrangement sums to $\frac32\ln2$. (Chapter~\ref{ch:series2}.)
+  \item \emph{Mixed partial derivatives.} $f(x,y) = xy\frac{x^2-y^2}{x^2+y^2}$ (with $f(0,0) = 0$) has $f_{xy}(0,0) = -1$ but $f_{yx}(0,0) = 1$. (Chapter~\ref{ch:several2}.)
+\end{enumerate}
+Each example breaks a manipulation that is usually harmless. Analysis identifies conditions (uniform convergence, absolute convergence, continuity of partial derivatives, domination) under which the manipulations are valid.
+
+\section{The method}
+
+The method of analysis is to define everything in terms of inequalities among real numbers, and to prove theorems from a small set of axioms about the reals. The key axiom is completeness (Chapter~\ref{ch:reals2}). Typical proof techniques:
+\begin{itemize}
+  \item \emph{$\epsilon$-arguments}: to show $a\leq b$, show $a\leq b+\epsilon$ for every $\epsilon>0$; to show $x_n\to x$, produce $N(\epsilon)$.
+  \item \emph{The triangle inequality} $|a+b|\leq|a|+|b|$ and its variants, splitting an error into pieces each of which is small (``$\epsilon/3$ arguments'').
+  \item \emph{Compactness}: extracting convergent subsequences, or reducing an infinite cover to a finite one.
+  \item \emph{Comparison}: bounding a complicated quantity by a simpler one, such as a geometric series.
+\end{itemize}
+
+\begin{worked}[An $\epsilon/3$ argument in miniature]
+Suppose $a_n\to a$ and $b_n\to b$. To show $a_n+b_n\to a+b$, let $\epsilon>0$. Choose $N_1$ with $|a_n-a|<\epsilon/2$ for $n\geq N_1$ and $N_2$ with $|b_n-b|<\epsilon/2$ for $n\geq N_2$. For $n\geq\max(N_1,N_2)$,
+\[
+  |(a_n+b_n)-(a+b)|\leq|a_n-a|+|b_n-b|<\epsilon.
+\]
+The pattern (split the error, make each piece small, take the maximum of the thresholds) recurs throughout.
+\end{worked}
+
+\section{Inequalities}
+
+Basic inequalities used constantly:
+\begin{itemize}
+  \item Triangle: $|a+b|\leq|a|+|b|$; reverse triangle: $\bigl||a|-|b|\bigr|\leq|a-b|$.
+  \item Bernoulli: $(1+x)^n\geq1+nx$ for $x\geq-1$, $n\in\N$.
+  \item AM--GM: $\sqrt{ab}\leq\frac{a+b}{2}$ for $a,b\geq0$; more generally the geometric mean of $n$ nonnegative numbers is at most their arithmetic mean.
+  \item Cauchy--Schwarz: $\left(\sum a_ib_i\right)^2\leq\sum a_i^2\sum b_i^2$.
+  \item Young: $ab\leq\frac{a^p}{p}+\frac{b^q}{q}$ for $a,b\geq0$, $\frac1p+\frac1q = 1$, $p>1$.
+\end{itemize}
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Analysis studies limits, functions and approximation; its statements are estimates and limit theorems.
+    \item Intuitive manipulations (exchanging limits, differentiating series, rearranging) can fail.
+    \item The method: define via inequalities, prove from axioms, using $\epsilon$-arguments, the triangle inequality, compactness and comparison.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Prove Bernoulli's inequality by induction.
+  \item Prove the reverse triangle inequality from the triangle inequality.
+  \item Prove AM--GM for two numbers from $(\sqrt a-\sqrt b)^2\geq0$.
+  \item Prove Cauchy--Schwarz by considering $\sum(a_i-tb_i)^2\geq0$ as a quadratic in $t$.
+  \item Show that if $a\leq b+\epsilon$ for every $\epsilon>0$, then $a\leq b$.
+  \item Verify that $\sum_n\sin(n^2x)/n^2$ converges for every $x$, and that $\sum\cos(n^2x)$ diverges at $x = 0$.
+\end{exercises}

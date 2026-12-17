@@ -1,0 +1,67 @@
+\chapter{Operators and Spectral Theory}
+\label{ch:operators3}
+
+\epigraph{The spectral theorem is the most important theorem in functional analysis.}{A widely shared opinion}
+
+This chapter treats compact operators and Fredholm theory, the spectral theorem for compact self-adjoint, bounded self-adjoint and unbounded self-adjoint operators, semigroups, and a glimpse of operator algebras.
+
+\section{Spectrum}
+
+For $T\in\mathcal L(X)$ on a complex Banach space, the \emph{resolvent set} is $\{\lambda: T-\lambda\text{ is invertible}\}$ and the \emph{spectrum} $\sigma(T)$ its complement. $\sigma(T)$ is nonempty and compact (Liouville applied to the resolvent), with spectral radius $r(T) = \max|\sigma(T)| = \lim\|T^n\|^{1/n}$ (Gelfand). The spectrum splits into point spectrum (eigenvalues), continuous and residual spectrum. Example: the shift $S$ on $\ell^2$ has no eigenvalues, but $\sigma(S)$ is the closed unit disc. Multiplication by $x$ on $L^2[0,1]$ has spectrum $[0,1]$ and no eigenvalues.
+
+\section{Compact operators}
+
+$T$ is \emph{compact} if it maps bounded sets to relatively compact sets. Norm limits of finite-rank operators are compact; on Hilbert spaces every compact operator is such a limit (false in general Banach spaces, by Enflo). Integral operators with $L^2$ kernels (Hilbert--Schmidt) are compact; so are Sobolev embeddings $H^1_0(\Omega)\hookrightarrow L^2(\Omega)$ for bounded $\Omega$ (Rellich).
+
+\begin{theorem}[Riesz--Schauder]
+If $T$ is compact, $\sigma(T)\setminus\{0\}$ consists of eigenvalues of finite multiplicity, accumulating only at 0.
+\end{theorem}
+
+\begin{theorem}[Fredholm alternative]
+For compact $T$ and $\lambda\neq0$: either $T-\lambda$ is invertible, or $\ker(T-\lambda)$ is nontrivial and finite-dimensional, in which case $(T-\lambda)x = y$ is solvable iff $y\perp\ker(T^*-\bar\lambda)$.
+\end{theorem}
+A \emph{Fredholm operator} has finite-dimensional kernel and cokernel and closed range; its \emph{index} $\dim\ker-\dim\operatorname{coker}$ is stable under compact perturbations and small perturbations. The Atiyah--Singer index theorem (1963) computes the index of elliptic differential operators on manifolds topologically.
+
+\section{The spectral theorem: compact self-adjoint}
+
+\begin{theorem}
+A compact self-adjoint operator $T$ on a Hilbert space has an orthonormal basis of eigenvectors with real eigenvalues $\lambda_n\to0$: $Tx = \sum\lambda_n\inner x{e_n}e_n$.
+\end{theorem}
+\begin{proof}[Idea]
+$\|T\| = \sup_{\|x\| = 1}|\inner{Tx}x|$ is attained (compactness), giving an eigenvector; restrict to its orthogonal complement and repeat.
+\end{proof}
+\emph{Min--max principle} (Courant--Fischer): $\lambda_k = \max_{\dim V = k}\min_{x\in V,\|x\| = 1}\inner{Tx}x$ for positive eigenvalues in decreasing order. Application: the Dirichlet Laplacian on a bounded domain has compact inverse, so eigenvalues $0<\lambda_1\leq\lambda_2\leq\cdots\to\infty$ and an orthonormal basis of eigenfunctions. \emph{Weyl's law} (1911): $N(\lambda)\sim(2\pi)^{-n}\omega_n|\Omega|\lambda^{n/2}$.
+
+\section{Bounded and unbounded self-adjoint operators}
+
+\begin{theorem}[Spectral theorem, multiplication form]
+For a self-adjoint (bounded or unbounded) operator $A$ on a separable Hilbert space $H$, there is a measure space $(X,\mu)$, a measurable real function $a$, and a unitary $U: H\to L^2(\mu)$ with $UAU^{-1}$ = multiplication by $a$.
+\end{theorem}
+Equivalently, there is a projection-valued measure $E$ on $\R$ with $A = \int\lambda\,\dd E(\lambda)$, and a functional calculus $f(A) = \int f(\lambda)\,\dd E(\lambda)$ for bounded Borel $f$. Example: the Fourier transform diagonalizes $-\Delta$ on $\R^n$ as multiplication by $4\pi^2|\xi|^2$.
+
+Unbounded operators (differential operators) are defined on dense domains. \emph{Self-adjointness} ($A = A^*$ including domains) is stronger than symmetry ($\inner{Ax}y = \inner x{Ay}$ on the domain): $-\frac{\dd^2}{\dd x^2}$ on $C_c^\infty(0,1)$ is symmetric with many self-adjoint extensions, corresponding to boundary conditions. Von Neumann's deficiency indices classify extensions; Kato--Rellich shows $-\Delta+V$ is self-adjoint on the domain of $-\Delta$ for $V$ relatively bounded with bound $<1$ (e.g.\ the Coulomb potential in $\R^3$, Kato 1951, establishing the hydrogen atom's Hamiltonian rigorously).
+
+\emph{Stone's theorem}: strongly continuous one-parameter unitary groups are exactly $e^{itA}$ for self-adjoint $A$. This is the mathematical form of quantum dynamics.
+
+\section{Semigroups}
+
+A $C_0$-semigroup $T(t)$, $t\geq0$, on a Banach space has a generator $A$ (densely defined, closed) with $T(t) = e^{tA}$. \emph{Hille--Yosida}: $A$ generates a contraction semigroup iff $(0,\infty)\subseteq\rho(A)$ and $\|(\lambda-A)^{-1}\|\leq1/\lambda$. Lumer--Phillips characterizes generators via dissipativity. Applications: the heat semigroup $e^{t\Delta}$, transport and diffusion equations, Markov processes (generators of Feller semigroups), and abstract Cauchy problems.
+
+\section{Operator algebras}
+
+A $C^*$-algebra is a Banach algebra with involution satisfying $\|x^*x\| = \|x\|^2$. Gelfand--Naimark: commutative $C^*$-algebras are $C_0(X)$; general ones are closed $*$-subalgebras of $\mathcal L(H)$. Von Neumann algebras (weakly closed) are classified into factors of types I, II, III (Murray--von Neumann; Connes's classification of injective factors, Fields 1982). Connections: noncommutative geometry, quantum field theory (algebraic QFT), free probability (Voiculescu), and quantum information. The \emph{Connes embedding problem} was shown to be false via the complexity-theoretic result $\mathrm{MIP}^* = \mathrm{RE}$ (Ji, Natarajan, Vidick, Wright, Yuen, 2020).
+
+\begin{frontier}[Spectral theory today]
+Active topics: spectral geometry (can one hear the shape of a drum? No: Gordon, Webb, Wolpert 1992; but spectral rigidity for smooth convex domains is open), quantum chaos and quantum unique ergodicity (Lindenstrauss 2006 for arithmetic surfaces; Brooks--Lindenstrauss), Anderson localization for random Schrödinger operators, spectral theory of non-self-adjoint operators (pseudospectra), the invariant subspace problem (open for Hilbert spaces; Enflo posted a claimed proof in 2023 which has not been accepted), and spectral graph theory.
+\end{frontier}
+
+\begin{exercises}
+  \item Show that the right shift on $\ell^2$ has no eigenvalues, and compute its spectrum and that of its adjoint.
+  \item Prove that a norm limit of compact operators is compact.
+  \item Show that the Volterra operator $Vf(x) = \int_0^xf$ on $L^2[0,1]$ is compact with $\sigma(V) = \{0\}$ and $\|V^n\|\leq1/n!$.
+  \item Find the eigenvalues and eigenfunctions of $-u''$ on $(0,\pi)$ with Dirichlet conditions and verify Weyl's law.
+  \item Prove the min--max principle for compact self-adjoint operators.
+  \item Find all self-adjoint extensions of $-i\frac{\dd}{\dd x}$ on $C_c^\infty(0,1)$.
+  \item Verify that the heat semigroup on $L^2(\R)$ is a contraction semigroup with generator $\Delta$, using the Fourier transform.
+  \item Show that the index of the shift on $\ell^2$ is $-1$ and that $S+K$ is not invertible for any compact $K$.
+\end{exercises}

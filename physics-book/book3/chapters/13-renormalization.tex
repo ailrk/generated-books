@@ -1,0 +1,65 @@
+\chapter{Renormalization and Effective Field Theory}
+\label{ch:renormalization3}
+
+\epigraph{The idea that a theory can be ``fundamental'' is replaced by the idea that every theory is an effective theory valid in some range of scales.}{After Steven Weinberg}
+
+Renormalization began as a technique for removing infinities and became a profound principle: physics at each scale is described by an effective theory, insensitive to details at much shorter distances. This chapter covers regularization and renormalization, the running of couplings, Wilson's view, effective field theories, and naturalness.
+
+\section{Divergences and regularization}
+
+Loop integrals like $\int\dd^4k/(k^2-m^2)^2$ diverge at large $k$ (ultraviolet). To make sense of them, \emph{regularize}: cut off momenta at $\Lambda$, or (preferably, as it preserves gauge symmetry) use \emph{dimensional regularization}, computing in $d = 4-\epsilon$ dimensions so divergences appear as $1/\epsilon$ poles ('t Hooft and Veltman, 1972). Then \emph{renormalize}: express predictions in terms of measured quantities (physical mass, charge at some scale), absorbing divergences into \emph{counterterms}. A theory is \emph{renormalizable} if a finite number of counterterms suffices to all orders. Power counting: with coupling of mass dimension $\geq0$ (in 4D: $\phi^4$, Yukawa, gauge couplings), the theory is renormalizable; couplings of negative mass dimension (Fermi's four-fermion theory, gravity's $G$) are non-renormalizable.
+
+\section{Running couplings}
+
+After renormalization, couplings depend on the energy scale $\mu$ at which they are defined. The \emph{beta function} $\beta(g) = \mu\,\dd g/\dd\mu$ governs their running:
+\begin{itemize}
+  \item QED: $\beta(e) = e^3/12\pi^2>0$. Vacuum polarization screens charge, so $\alpha$ grows with energy: $1/137$ at low energy, about $1/128$ at the Z mass, as measured at LEP. Extrapolated naively, it diverges at an astronomically high scale (the Landau pole).
+  \item QCD: $\beta(g) = -\frac{g^3}{16\pi^2}(11-\frac23n_f)<0$ for $n_f\leq16$ flavours. Gluon self-interactions antiscreen: the coupling decreases at high energy (\emph{asymptotic freedom}) and grows at low energy, becoming strong near $\Lambda_{\mathrm{QCD}}\approx200$~MeV. $\alpha_s(M_Z) = 0.118$, running confirmed over three orders of magnitude.
+\end{itemize}
+The three Standard Model gauge couplings approach each other at about $10^{15}$--$10^{16}$~GeV, suggestive of grand unification (they meet precisely with supersymmetry, not quite without).
+
+\section{Wilson's view}
+
+Wilson reinterpreted renormalization physically. Start with a theory defined with cutoff $\Lambda$ and all couplings allowed by symmetry. Integrating out modes between $\Lambda'$ and $\Lambda$ changes the couplings but not the low-energy physics. As one flows to low energies, couplings with negative mass dimension (\emph{irrelevant} operators) are suppressed by powers of $E/\Lambda$; only \emph{relevant} and \emph{marginal} ones survive. Renormalizable theories are simply those containing only relevant and marginal couplings: they are what any theory looks like at energies far below its cutoff. The infinities of perturbation theory reflect an attempt to extrapolate to infinite energy; the physics is in the flow.
+
+\begin{keyidea}
+Renormalizability is not a property of fundamental theories but a consequence of low-energy universality: at energies far below new physics, only relevant and marginal interactions matter. Non-renormalizable effects are suppressed by powers of $E/\Lambda$ and encode the scale of new physics.
+\end{keyidea}
+
+\section{Effective field theories}
+
+An \emph{effective field theory} (EFT) includes all operators consistent with the symmetries, ordered by dimension and suppressed by the appropriate scale. Examples:
+\begin{itemize}
+  \item \emph{Fermi theory} of weak interactions: $G_F/\sqrt2\sim g^2/8M_W^2$; its breakdown near 100~GeV predicted the W.
+  \item \emph{Chiral perturbation theory} for pions, organized by powers of momentum over $4\pi f_\pi\approx1$~GeV.
+  \item \emph{Heavy quark effective theory}, \emph{non-relativistic QED/QCD} for bound states, \emph{soft-collinear effective theory} for jets.
+  \item \emph{The Standard Model EFT} (SMEFT): the Standard Model plus dimension-5 (the Weinberg operator, giving neutrino masses) and dimension-6 operators (59 independent structures for one generation; Grzadkowski et al.\ 2010) parametrizes new physics model-independently; global fits to LHC and precision data constrain their coefficients.
+  \item \emph{General relativity as an EFT} (Donoghue, 1994): quantum gravitational corrections at low energy are calculable and tiny; non-renormalizability only signals breakdown near the Planck scale.
+  \item \emph{Condensed matter}: Fermi liquid theory, Ginzburg--Landau theory, the low-energy theory of phonons and magnons, all EFTs.
+\end{itemize}
+
+\section{Naturalness and fine-tuning}
+
+In an EFT, relevant parameters receive corrections proportional to powers of the cutoff. The Higgs mass parameter receives quadratic corrections $\delta m_H^2\sim\Lambda^2/16\pi^2$ from heavy-particle loops; if new physics lies at $\Lambda\gg$ TeV, the observed 125~GeV requires fine-tuned cancellation: the \emph{hierarchy problem}. The cosmological constant is worse: naive vacuum energy contributions exceed the observed value by $10^{60}$--$10^{120}$. 't Hooft's \emph{technical naturalness}: a small parameter is natural if setting it to zero increases symmetry (fermion masses are protected by chiral symmetry; scalar masses by nothing in the Standard Model). Proposed protections for the Higgs (supersymmetry, compositeness, extra dimensions) predicted new particles near the TeV scale, which the LHC has not found. This has prompted reconsideration of naturalness itself: anthropic selection in a landscape (Weinberg's 1987 prediction of a small positive cosmological constant), cosmological relaxation (Graham, Kaplan and Rajendran, 2015), or UV/IR mixing ideas from quantum gravity.
+
+\section{Renormalization beyond perturbation theory}
+
+Asymptotically free theories (QCD) are defined nonperturbatively on a lattice, with the continuum limit taken as the lattice spacing goes to zero. Theories with UV fixed points (asymptotic safety, proposed for gravity by Weinberg 1979) may also be fundamental. Theories like QED or $\phi^4$ in 4D are believed trivial (non-interacting) as true continuum theories, sensible only as EFTs; for $\phi^4$ in 4D, triviality was proved rigorously by Aizenman and Duminil-Copin (2021).
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Divergences are regularized (cutoff, dimensional regularization) and absorbed into renormalized parameters.
+    \item Couplings run: QED grows, QCD is asymptotically free; possible unification.
+    \item Wilson: renormalizable theories are the universal low-energy limit; irrelevant operators encode new physics.
+    \item EFTs: Fermi, chiral, heavy quark, SMEFT, gravity, condensed matter.
+    \item Naturalness: hierarchy and cosmological constant problems; LHC null results challenge it.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Use power counting to show $\phi^4$ is renormalizable in 4D but $\phi^6$ is not.
+  \item Solve the one-loop QCD running equation and compute $\alpha_s$ at 10~GeV from $\alpha_s(M_Z) = 0.118$ with $n_f = 5$.
+  \item Estimate the scale where the three Standard Model couplings come closest, using one-loop running.
+  \item Explain why Fermi's theory violates unitarity at energies near $G_F^{-1/2}\sim300$~GeV.
+  \item Estimate the fine-tuning needed for the Higgs mass if the cutoff is 10~TeV.
+\end{exercises}

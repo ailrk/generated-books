@@ -1,0 +1,87 @@
+\chapter{Subtyping and Objects}
+\label{ch:subtyping}
+
+\epigraph{If it looks like a duck and quacks like a duck, it's a duck.}{The principle behind structural typing}
+
+A circle is a shape; a manager is an employee; a value of type \texttt{\{name: string, age: number\}} has a \texttt{name}. \term{Subtyping} captures this ``is-a'' relation: if $S$ is a subtype of $T$, written $S<:T$, a value of type $S$ can be used wherever a $T$ is expected. This chapter explains subtyping, its interaction with functions and generics, and its role in object-oriented languages.
+
+\section{The subsumption principle}
+
+The core rule is simple:
+\[
+  \inferrule{\Gamma\vdash e : S \\ S <: T}{\Gamma\vdash e : T}\;\rulename{T-Sub}
+\]
+If $e$ has type $S$ and $S$ is a subtype of $T$, then $e$ also has type $T$. Barbara Liskov's \emph{substitution principle} (1987, formalized with Jeannette Wing in 1994) states the intent: a subtype should be usable anywhere its supertype is, without surprising behaviour.
+
+\section{Nominal and structural}
+
+When is $S$ a subtype of $T$?
+\begin{itemize}
+  \item \emph{Nominal} subtyping: only when declared. In Java, \texttt{class Circle extends Shape} makes \texttt{Circle} a subtype of \texttt{Shape}; two classes with identical fields but no declared relation are unrelated.
+  \item \emph{Structural} subtyping: when the structure fits. In TypeScript, Go (for interfaces) and OCaml (for objects), a type with fields \texttt{name} and \texttt{age} is a subtype of a type with just \texttt{name}, regardless of declarations.
+\end{itemize}
+\begin{lstlisting}[language=TypeScript]
+interface Named { name: string }
+function greet(x: Named) { return "Hello, " + x.name; }
+const p = { name: "Ada", age: 36 };
+greet(p);   // OK: p has a name field, extra fields are fine
+\end{lstlisting}
+Structural typing suits JavaScript's ad hoc objects and is why TypeScript adopted it. Nominal typing makes intent explicit and avoids accidental compatibility (a \texttt{Celsius} and a \texttt{Fahrenheit} record with one \texttt{value} field are structurally identical but should not be interchangeable). Many languages mix both: Scala, Rust (traits are nominal, but trait objects are structural-ish), TypeScript (structural, with ``branded types'' to simulate nominal ones).
+
+\section{Width and depth}
+
+For records, two rules capture structural subtyping:
+\begin{itemize}
+  \item \emph{Width}: a record with more fields is a subtype of one with fewer: $\{x:\Int, y:\Int\} <: \{x:\Int\}$.
+  \item \emph{Depth}: a record whose field types are subtypes is a subtype: if $S<:T$ then $\{f:S\} <: \{f:T\}$, but only for read-only fields (see below).
+\end{itemize}
+
+\section{Functions: the contravariance surprise}
+
+When is a function type $S_1\to S_2$ a subtype of $T_1\to T_2$? A function is safe to use in place of another if it accepts \emph{at least} the arguments the other accepts, and returns \emph{at most} what the other returns:
+\[
+  \inferrule{T_1 <: S_1 \\ S_2 <: T_2}{S_1\to S_2 <: T_1\to T_2}
+\]
+The result type varies in the same direction (\emph{covariant}), but the argument type varies in the opposite direction (\emph{contravariant}). A function that accepts any \texttt{Shape} can stand in for one that accepts only \texttt{Circle}s, not the other way round.
+
+\begin{worked}[Why contravariance]
+Suppose code expects a handler \texttt{h : Circle -> void} and calls \texttt{h(someCircle)}. If you supply \texttt{g : Shape -> void}, all is well: a circle is a shape, and \texttt{g} handles any shape. If instead the code expects \texttt{Shape -> void} and calls it with a triangle, supplying a \texttt{Circle -> void} would be unsafe: the handler might access \texttt{radius} on the triangle.
+\end{worked}
+
+\section{Mutable data and generics: variance}
+
+Is a list of circles a list of shapes? If the list is read-only, yes (covariance). If it is mutable, no: you could add a triangle to a ``list of shapes'' that is really a list of circles, and later code reading circles would find a triangle.
+
+Java got this wrong for arrays in 1995: \texttt{Circle[]} is a subtype of \texttt{Shape[]}, so
+\begin{lstlisting}[language=Java]
+Shape[] shapes = new Circle[10];
+shapes[0] = new Triangle();   // compiles; throws ArrayStoreException at run time
+\end{lstlisting}
+Every array store needs a run-time check. When Java added generics, \texttt{List<Circle>} was made \emph{invariant} (unrelated to \texttt{List<Shape>}), with \emph{wildcards} (\texttt{List<? extends Shape>} for read-only covariant use, \texttt{List<? super Circle>} for write-only contravariant use) to recover flexibility. C\#, Kotlin and Scala instead let the declaring class mark type parameters as covariant (\texttt{out}) or contravariant (\texttt{in}), with the compiler checking the class uses them correctly (\emph{declaration-site variance}). TypeScript, prioritizing convenience, treats arrays and method parameters covariantly, accepting the unsoundness.
+
+\begin{keyidea}
+Read-only positions are covariant, write-only positions contravariant, read--write positions invariant. Function arguments are write positions from the caller's view, so function types are contravariant in their arguments. Getting variance wrong is the classic source of unsoundness in object-oriented type systems.
+\end{keyidea}
+
+\section{Objects and classes}
+
+Object-oriented languages combine several ideas: records of fields and methods, subtyping, inheritance (reuse of implementation), dynamic dispatch (the method called depends on the run-time class), and encapsulation. Type theorists spent the 1980s and 90s working out how to type them soundly (Cardelli, Mitchell, Abadi and Cardelli's \emph{A Theory of Objects} 1996, Bruce, Pierce). Key lessons:
+\begin{itemize}
+  \item \emph{Inheritance is not subtyping.} A subclass reuses code; a subtype is substitutable. They often coincide but need not. Binary methods like \texttt{equals(other)} cause trouble: covariant parameter types would break contravariance.
+  \item \emph{Self types}: a method returning ``an object of my own class'' needs a special type (\texttt{this.type} in Scala, \texttt{Self} in Rust and Swift).
+  \item \emph{Featherweight Java} (Igarashi, Pierce and Wadler, 1999), a tiny core of Java small enough to prove sound on a few pages, became the standard model for studying Java-like type systems, including the design of generics.
+\end{itemize}
+
+\section{Union and intersection types}
+
+TypeScript, Scala 3, Flow, Python's typing, Ceylon and others have \emph{union types} $A\mid B$ (a value of either type) and \emph{intersection types} $A\,\&\,B$ (a value of both). Unions are like untagged sums: \texttt{string | number} is a string or a number, distinguished at run time by checks the type checker understands (\texttt{typeof x === "string"}). Combined with literal types (\texttt{"GET" | "POST"}), they express precise interfaces for dynamic code. The theory of \emph{set-theoretic types}, in which types denote sets of values and subtyping is set inclusion (Frisch, Castagna and Benzaken's CDuce, 2002--08), underlies the type system Elixir has been adding since 2023.
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Subtyping lets a value of type $S$ be used where $T$ is expected; Liskov's principle states the intent.
+    \item Nominal subtyping requires declaration; structural subtyping follows from shape.
+    \item Function types are contravariant in arguments and covariant in results.
+    \item Mutable containers must be invariant; Java's covariant arrays need run-time checks; generics use wildcards or declaration-site variance.
+    \item Objects add inheritance, dispatch and self types; union and intersection types type dynamic idioms.
+  \end{itemize}
+\end{summarybox}

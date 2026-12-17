@@ -1,0 +1,65 @@
+\chapter{Hilbert Spaces}
+\label{ch:hilbert3}
+
+\epigraph{Hilbert space is a big place.}{Carlton Caves}
+
+Hilbert spaces combine completeness with Euclidean geometry: lengths, angles, orthogonality and projections. This chapter covers their structure, the projection and Riesz representation theorems, orthonormal bases, the Lax--Milgram theorem, and reproducing kernel Hilbert spaces.
+
+\section{Inner product spaces}
+
+An inner product $\inner{\cdot}{\cdot}$ on a complex vector space is linear in the first slot, conjugate symmetric and positive definite; $\|x\| = \sqrt{\inner xx}$. Cauchy--Schwarz $|\inner xy|\leq\|x\|\|y\|$ and the parallelogram law $\|x+y\|^2+\|x-y\|^2 = 2\|x\|^2+2\|y\|^2$ hold; a norm comes from an inner product iff it satisfies the parallelogram law (Jordan--von Neumann). A complete inner product space is a \emph{Hilbert space}: $\C^n$, $\ell^2$, $L^2(\mu)$, Sobolev spaces $H^k = W^{k,2}$, Hardy space $H^2$ of the disc, Bergman spaces.
+
+\section{Projections}
+
+\begin{theorem}[Projection theorem]
+If $C$ is a nonempty closed convex subset of a Hilbert space $H$, each $x\in H$ has a unique nearest point $P_Cx\in C$, characterized by $\Real\inner{x-P_Cx}{y-P_Cx}\leq0$ for all $y\in C$.
+\end{theorem}
+\begin{proof}
+Let $d = \inf_{y\in C}\|x-y\|$ and $y_n\in C$ with $\|x-y_n\|\to d$. The parallelogram law gives $\|y_n-y_m\|^2 = 2\|x-y_n\|^2+2\|x-y_m\|^2-4\|x-\frac{y_n+y_m}{2}\|^2\leq2\|x-y_n\|^2+2\|x-y_m\|^2-4d^2\to0$. So $(y_n)$ is Cauchy and converges to a minimizer, unique by the same identity.
+\end{proof}
+For a closed subspace $M$, $P_M$ is linear, $H = M\oplus M^\perp$, and $M^{\perp\perp} = M$.
+
+\begin{theorem}[Riesz representation]
+Every $f\in H^*$ is $f(x) = \inner xy$ for a unique $y\in H$, with $\|f\| = \|y\|$.
+\end{theorem}
+\begin{proof}
+If $f\neq0$, $\ker f$ is a closed proper subspace; pick a unit $z\perp\ker f$ and set $y = \overline{f(z)}z$. For any $x$, $x-\frac{f(x)}{f(z)}z\in\ker f$, so $\inner xz = \frac{f(x)}{f(z)}$.
+\end{proof}
+Hilbert spaces are self-dual and reflexive. The adjoint of $T\in\mathcal L(H)$ is defined by $\inner{Tx}y = \inner x{T^*y}$.
+
+\section{Orthonormal bases}
+
+\begin{theorem}
+Every Hilbert space has an orthonormal basis $\{e_\alpha\}$ (maximal orthonormal set), and for every $x$: $x = \sum\inner x{e_\alpha}e_\alpha$ (with countably many nonzero terms) and $\|x\|^2 = \sum|\inner x{e_\alpha}|^2$ (Parseval).
+\end{theorem}
+Separable infinite-dimensional Hilbert spaces are all isometrically isomorphic to $\ell^2$. Examples of bases: $\{e^{inx}\}$ in $L^2(\mathbb T)$; Legendre, Hermite and Laguerre polynomials (Gram--Schmidt of monomials against different weights); Haar and Daubechies wavelets in $L^2(\R)$; spherical harmonics in $L^2(S^{n-1})$; eigenfunctions of Sturm--Liouville operators.
+
+\section{Lax--Milgram and variational problems}
+
+\begin{theorem}[Lax--Milgram]
+Let $a: H\times H\to\R$ be bilinear, bounded ($|a(u,v)|\leq C\|u\|\|v\|$) and coercive ($a(u,u)\geq\alpha\|u\|^2$). For every $f\in H^*$ there is a unique $u$ with $a(u,v) = f(v)$ for all $v$, and $\|u\|\leq\|f\|/\alpha$.
+\end{theorem}
+For symmetric $a$ this is Riesz representation in the inner product $a$; in general it follows from a contraction argument. Application: the weak formulation of $-\nabla\cdot(A\nabla u) = f$ in $\Omega$, $u = 0$ on $\partial\Omega$, with uniformly elliptic $A$: find $u\in H_0^1(\Omega)$ with $\int A\nabla u\cdot\nabla v = \int fv$ for all $v$. Coercivity comes from the Poincaré inequality. Galerkin approximation (finite elements) restricts to finite-dimensional subspaces; Céa's lemma bounds the error by the best approximation error.
+
+\section{Reproducing kernel Hilbert spaces}
+
+A Hilbert space $H$ of functions on a set $X$ in which point evaluations are bounded has, by Riesz, a \emph{reproducing kernel} $K(x,y)$ with $f(x) = \inner f{K(\cdot,x)}$. $K$ is positive definite, and conversely every positive definite kernel determines a unique RKHS (Moore--Aronszajn, 1950). Examples: the Hardy space $H^2(\mathbb D)$ with Szegő kernel $\frac{1}{1-z\bar w}$; Bergman space with $\frac{1}{\pi(1-z\bar w)^2}$; Paley--Wiener space of band-limited functions with sinc kernel (Shannon sampling); Sobolev spaces $H^s(\R^n)$ for $s>n/2$; Gaussian kernel spaces. The \emph{representer theorem} shows minimizers of regularized empirical risk in an RKHS lie in the span of kernel functions at data points: the basis of kernel methods in machine learning (support vector machines, kernel ridge regression, Gaussian processes).
+
+\section{Geometry and frames}
+
+\emph{Frames} generalize bases: $\{f_j\}$ with $A\|x\|^2\leq\sum|\inner x{f_j}|^2\leq B\|x\|^2$, allowing redundancy and stable reconstruction. Gabor (time--frequency) frames and wavelet frames are standard in signal processing. The \emph{Kadison--Singer problem} (1959), equivalent to Weaver's conjecture on frame partitions and to Feichtinger's conjecture, was solved by Marcus, Spielman and Srivastava (2013) using interlacing families of polynomials, with consequences for graph sparsification.
+
+\begin{frontier}[Hilbert space research]
+Operator theory on function spaces (Hardy, Bergman, Dirichlet spaces), interpolating and sampling sequences, the Feichtinger and paving problems after Kadison--Singer, Fourier frames for sets (existence of exponential Riesz bases for convex polytopes, Debernardi and Lev 2021; for arbitrary bounded sets, Kozma, Nitzan and Olevskii 2023 showed that exponential Riesz bases need not exist), and the RKHS theory of neural networks (neural tangent kernel, 2018) are active areas.
+\end{frontier}
+
+\begin{exercises}
+  \item Prove that a norm satisfying the parallelogram law comes from an inner product (polarization).
+  \item Show that in $L^1[0,1]$ the nearest point to a closed convex set need not be unique.
+  \item Compute the orthogonal projection of $x^3$ onto the polynomials of degree $\leq1$ in $L^2[-1,1]$.
+  \item Show that the Legendre polynomials $P_n = \frac{1}{2^nn!}\frac{\dd^n}{\dd x^n}(x^2-1)^n$ are orthogonal in $L^2[-1,1]$.
+  \item Prove Bessel's inequality and that an orthonormal set is a basis iff Parseval holds.
+  \item Use Lax--Milgram to prove existence of weak solutions of $-u''+u = f$ on $(0,1)$ with $u(0) = u(1) = 0$, for $f\in L^2$.
+  \item Compute the reproducing kernel of $H^2(\mathbb D)$ and verify the reproducing property.
+  \item Show that the Paley--Wiener space of $L^2$ functions with Fourier transform supported in $[-\frac12,\frac12]$ has kernel $\frac{\sin\pi(x-y)}{\pi(x-y)}$.
+\end{exercises}

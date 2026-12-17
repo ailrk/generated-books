@@ -1,0 +1,72 @@
+\chapter{Session Types}
+\label{ch:session3}
+
+\epigraph{Propositions as sessions.}{Philip Wadler, title of his 2012 paper}
+
+Session types describe communication protocols as types and check that processes follow them. This chapter covers binary session types and duality, the logical correspondence with linear logic, multiparty session types, deadlock freedom, and implementations.
+
+\section{Binary session types}
+
+A session type describes one endpoint of a channel:
+\[
+  S ::= {!}T.S\mid{?}T.S\mid\oplus\{l_i:S_i\}\mid\&\{l_i:S_i\}\mid\mathsf{end}\mid\mu X.S\mid X
+\]
+${!}T.S$: send a $T$, continue as $S$; ${?}T.S$: receive a $T$; $\oplus$: choose a label (internal choice); $\&$: offer labels (external choice); recursion for repeated protocols. The two endpoints of a channel must have \emph{dual} types: $\overline{{!}T.S} = {?}T.\overline{S}$, $\overline{\oplus\{l_i:S_i\}} = \&\{l_i:\overline{S_i}\}$, and so on.
+
+\begin{worked}[An ATM]
+\[
+  \mathit{ATM} = {?}\mathit{Id}.\oplus\{\mathit{ok}:\mu X.\&\{\mathit{deposit}:{?}\Nat.X,\ \mathit{withdraw}:{?}\Nat.\oplus\{\mathit{dispense}:X,\ \mathit{refuse}:X\},\ \mathit{quit}:\mathsf{end}\},\ \mathit{reject}:\mathsf{end}\}
+\]
+The client's endpoint has the dual type. A client that tries to withdraw before authenticating, or a server that dispenses without being asked, is a type error.
+\end{worked}
+
+Typing processes requires \emph{linearity}: a channel endpoint must be used exactly according to its type, once per step; after sending on $c:{!}T.S$, the remaining endpoint has type $S$. Honda (1993) and Honda, Vasconcelos and Kubo (1998) introduced session types for the $\pi$-calculus; Gay and Hole (2005) added subtyping; Vasconcelos (2012) gave a clean linear presentation. Session types guarantee \emph{session fidelity} (communication follows the protocol) and \emph{communication safety} (no message type mismatches).
+
+\section{Propositions as sessions}
+
+Caires and Pfenning (2010) discovered that session types correspond to propositions of intuitionistic linear logic, with cut elimination as communication: $A\otimes B$ is ``send a channel of type $A$, continue as $B$''; $A\lolli B$ is ``receive $A$, continue as $B$''; $\oplus$ and $\&$ are internal and external choice; $1$ is termination; $!A$ is a replicated server. Wadler (2012) gave the classical linear logic version (CP), with duality as linear negation, and a functional language (GV, from Gay and Vasconcelos) translating into it. Consequences:
+\begin{itemize}
+  \item \emph{Deadlock freedom}: well-typed processes in this logical discipline never deadlock, because cut elimination always succeeds. Processes connected in a tree (no cycles of channels) cannot wait for each other circularly.
+  \item \emph{Termination} for the non-recursive fragment; recursion and corecursion correspond to inductive and coinductive types (fixed points in linear logic, Toninho, Caires and Pfenning; Lindley and Morris).
+\end{itemize}
+The price: tree-shaped topologies only, ruling out some legitimate cyclic patterns. \emph{Priority-based} systems (Kobayashi; Padovani; Dardha and Gay, 2018) allow cyclic topologies while guaranteeing deadlock freedom by ordering actions.
+
+\section{Multiparty session types}
+
+Protocols with many participants (buyer, seller, shipper) are written as a \emph{global type}:
+\[
+  G = \mathit{B}\to\mathit{S}:\mathit{title}(\ty{String}).\ \mathit{S}\to\mathit{B}:\mathit{quote}(\Nat).\ \mathit{B}\to\mathit{S}:\{\mathit{accept}:\mathit{S}\to\mathit{Sh}:\mathit{address}(\ty{Addr}).\mathsf{end},\ \mathit{reject}:\mathsf{end}\}
+\]
+Honda, Yoshida and Carbone (2008) showed how to \emph{project} a global type onto each participant, obtaining local session types; if each process type-checks against its projection, the whole system follows the global protocol and is deadlock-free (for projectable, well-formed global types). The original proof had errors fixed later (Scalas and Yoshida's ``Less is more'', 2019, gave a general, correct approach based on checking properties of local types directly, with model checking). \emph{Choreographic programming} (Carbone and Montesi, 2013; Montesi's book, 2023) writes the global program and compiles it to correct-by-construction local implementations.
+
+\section{Implementations}
+
+Session types are implemented as:
+\begin{itemize}
+  \item \emph{Libraries} using host-language types: Haskell (\texttt{sessions}, using indexed monads), Rust (\texttt{session-types}, Ferrite, Rumpsteak, MultiCrusty, exploiting affine ownership for linearity), Scala (lchannels, Effpi), OCaml (FuSe), Java (Mungo/StMungo with typestate), TypeScript.
+  \item \emph{Code generation} from protocol descriptions: Scribble (Yoshida and colleagues) generates APIs for Java, Go, F\#, TypeScript enforcing multiparty protocols, with run-time checks for linearity where the host cannot enforce it statically.
+  \item \emph{Languages}: Links (Lindley and Morris) has session types natively; SILL and Concurrent C0 (Pfenning's group) implement propositions-as-sessions; Rast adds resource analysis.
+\end{itemize}
+A recurring difficulty is that mainstream languages lack linear types, so linearity must be checked dynamically or approximated; Rust's affine types are a near fit (affine allows dropping a channel, which can be detected at run time).
+
+\section{Extensions}
+
+Session types have been extended with dependent types (protocols depending on exchanged values; Toninho, Caires and Pfenning, 2011), refinement predicates, timing constraints, probabilistic choice, gradual session types (Igarashi, Thiemann, Vasconcelos and Wadler, 2017), and \emph{context-free} session types (Thiemann and Vasconcelos, 2016) for protocols beyond regular languages (e.g.\ serializing trees).
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Session types describe protocols (send, receive, choice, recursion); endpoints have dual types; linearity enforces protocol steps.
+    \item Propositions as sessions: session types are linear logic propositions; cut elimination is communication; deadlock freedom follows for tree topologies.
+    \item Multiparty session types project global protocols to local types; choreographies compile to correct implementations.
+    \item Implementations: libraries (Rust, Haskell, Scala), code generation (Scribble), native languages (Links, SILL).
+    \item Extensions: dependent, refined, timed, gradual and context-free session types.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Compute the dual of the ATM type.
+  \item Write a session type for a two-party ``ping--pong'' protocol that repeats until one side quits, and a process implementing each side.
+  \item Show that two processes each waiting to receive on the other's channel before sending deadlock, and explain why propositions-as-sessions rules this out.
+  \item Project the buyer--seller--shipper global type onto each participant.
+  \item Explain why affine (rather than linear) channel types in Rust allow a protocol violation that must be detected at run time.
+\end{exercises}

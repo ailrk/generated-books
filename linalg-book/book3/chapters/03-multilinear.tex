@@ -1,0 +1,78 @@
+\chapter{Multilinear Algebra}
+\label{ch:multilinear3}
+
+\epigraph{A tensor is something that transforms like a tensor.}{The physicists' definition, often mocked and rarely improved}
+
+Linear algebra studies maps linear in one argument. Multilinear algebra studies maps linear in several. Its basic constructions, the tensor product, the exterior algebra and the symmetric algebra, underlie tensor decompositions, quantum mechanics of many particles, differential forms, determinants and the complexity theory of matrix multiplication.
+
+\section{The tensor product}
+
+\begin{definition}
+Let $V$, $W$ be vector spaces over $\F$. A \term{tensor product} is a space $V\otimes W$ with a bilinear map $\otimes: V\times W\to V\otimes W$ such that every bilinear map $\beta: V\times W\to U$ factors uniquely as $\beta = L\circ\otimes$ with $L: V\otimes W\to U$ linear.
+\end{definition}
+This \emph{universal property} determines $V\otimes W$ up to unique isomorphism. Concretely, if $\vect{v}_i$ and $\vect{w}_j$ are bases, then $\vect{v}_i\otimes\vect{w}_j$ is a basis of $V\otimes W$, so $\dim(V\otimes W) = \dim V\dim W$. For $V = \F^m$, $W = \F^n$, we can take $V\otimes W = \F^{m\times n}$ with $\vect{v}\otimes\vect{w} = \vect{v}\vect{w}\T$. Elements of the form $\vect{v}\otimes\vect{w}$ are \term{pure} (or decomposable, or rank-one) tensors; general tensors are sums of them. The \term{rank} of a tensor is the minimum number of pure tensors summing to it; for $V\otimes W$ this is matrix rank.
+
+Natural isomorphisms (for finite-dimensional spaces):
+\[
+  V^*\otimes W\cong\mathcal{L}(V,W),\qquad(V\otimes W)^*\cong V^*\otimes W^*,\qquad V\otimes(W\otimes U)\cong(V\otimes W)\otimes U.
+\]
+The first says a linear map is a sum of rank-one maps $\varphi\otimes\vect{w}: \vect{v}\mapsto\varphi(\vect{v})\vect{w}$, which is the SVD's outer-product form.
+
+Higher-order tensors live in $V_1\otimes\cdots\otimes V_d$. In coordinates they are $d$-way arrays $T_{i_1\cdots i_d}$. Physicists' ``rank'' or ``order'' of a tensor means $d$; this book uses \emph{order} for $d$ and reserves \emph{rank} for the decomposition notion.
+
+\section{Kronecker products}
+
+For linear maps $A: V\to V'$ and $B: W\to W'$, the map $A\otimes B: V\otimes W\to V'\otimes W'$ is defined by $(A\otimes B)(\vect{v}\otimes\vect{w}) = A\vect{v}\otimes B\vect{w}$. In coordinates this is the \term{Kronecker product}
+\[
+  \mat{A}\otimes\mat{B} = \begin{pmatrix}a_{11}\mat{B} & \cdots & a_{1n}\mat{B}\\ \vdots & & \vdots\\ a_{m1}\mat{B} & \cdots & a_{mn}\mat{B}\end{pmatrix}.
+\]
+Key identities: $(\mat{A}\otimes\mat{B})(\mat{C}\otimes\mat{D}) = \mat{A}\mat{C}\otimes\mat{B}\mat{D}$; the eigenvalues of $\mat{A}\otimes\mat{B}$ are products $\lambda_i\mu_j$, and its singular values $\sigma_i\tau_j$; $\det(\mat{A}\otimes\mat{B}) = \det(\mat{A})^q\det(\mat{B})^p$ for $\mat{A}\in\F^{p\times p}$, $\mat{B}\in\F^{q\times q}$.
+
+The \emph{vec trick}, $\vecop(\mat{A}\mat{X}\mat{B}) = (\mat{B}\T\otimes\mat{A})\vecop(\mat{X})$ where $\vecop$ stacks columns, turns matrix equations into linear systems. The Sylvester equation $\mat{A}\mat{X}+\mat{X}\mat{B} = \mat{C}$ becomes $(\mat{I}\otimes\mat{A}+\mat{B}\T\otimes\mat{I})\vecop\mat{X} = \vecop\mat{C}$, uniquely solvable iff $\mat{A}$ and $-\mat{B}$ have no common eigenvalue. Bartels--Stewart solves it in $\Oh(n^3)$ via Schur forms rather than the $\Oh(n^6)$ of the Kronecker system. The 2D discrete Laplacian on an $n\times n$ grid is $\mat{I}\otimes\mat{T}+\mat{T}\otimes\mat{I}$ with $\mat{T}$ the 1D Laplacian; its eigenvectors are tensor products of 1D eigenvectors, which is why fast Poisson solvers work.
+
+\section{The exterior algebra}
+
+The \term{exterior power} $\Lambda^kV$ is the quotient of $V^{\otimes k}$ by the span of tensors with a repeated factor; the image of $\vect{v}_1\otimes\cdots\otimes\vect{v}_k$ is written $\vect{v}_1\wedge\cdots\wedge\vect{v}_k$. The wedge product is multilinear and alternating: $\vect{v}\wedge\vect{v} = 0$, hence $\vect{v}\wedge\vect{w} = -\vect{w}\wedge\vect{v}$. If $\vect{e}_1,\ldots,\vect{e}_n$ is a basis of $V$, then $\{\vect{e}_{i_1}\wedge\cdots\wedge\vect{e}_{i_k}: i_1<\cdots<i_k\}$ is a basis of $\Lambda^kV$, so $\dim\Lambda^kV = \binom nk$.
+
+\begin{theorem}
+$\vect{v}_1\wedge\cdots\wedge\vect{v}_k = 0$ iff the $\vect{v}_i$ are linearly dependent. In particular $\Lambda^nV$ is one-dimensional, and for $T: V\to V$ the induced map $\Lambda^nT$ is multiplication by $\det T$.
+\end{theorem}
+This is the intrinsic definition of the determinant: $T\vect{v}_1\wedge\cdots\wedge T\vect{v}_n = (\det T)\,\vect{v}_1\wedge\cdots\wedge\vect{v}_n$. The multiplicativity $\det(ST) = \det S\det T$ is then just functoriality, $\Lambda^n(ST) = \Lambda^nS\circ\Lambda^nT$.
+
+More generally, $\Lambda^kT$ has matrix entries equal to the $k\times k$ minors of $\mat{T}$ (the $k$-th \emph{compound matrix}); its eigenvalues are products of $k$ distinct eigenvalues of $T$, and the Cauchy--Binet formula $\det(\mat{A}\mat{B})_{I,J} = \sum_K\det\mat{A}_{I,K}\det\mat{B}_{K,J}$ expresses functoriality. The characteristic polynomial's coefficients are traces: $\det(\lambda I-T) = \sum_k(-1)^k\tr(\Lambda^kT)\lambda^{n-k}$.
+
+\paragraph{Geometry.} A pure $k$-vector $\vect{v}_1\wedge\cdots\wedge\vect{v}_k$ represents the oriented $k$-dimensional subspace spanned by the $\vect{v}_i$, scaled by the volume of their parallelotope. The \emph{Plücker embedding} maps the Grassmannian $\mathrm{Gr}(k,n)$ of $k$-dimensional subspaces into the projective space of $\Lambda^k\F^n$, and the image is cut out by the quadratic \emph{Plücker relations}. Differential forms in calculus are sections of exterior powers of the cotangent bundle; the wedge product makes Stokes' theorem and the change-of-variables formula natural.
+
+\paragraph{Physics.} The state space of $k$ identical fermions, each with single-particle space $V$, is $\Lambda^kV$; pure wedges are \emph{Slater determinants}, and the alternating property is the Pauli exclusion principle. Bosons live in the symmetric power.
+
+\section{The symmetric algebra}
+
+The \term{symmetric power} $S^kV$ is the quotient of $V^{\otimes k}$ making the product commutative. $S^kV^*$ is identified with homogeneous polynomials of degree $k$ on $V$, of dimension $\binom{n+k-1}{k}$. A symmetric tensor $T\in S^k\F^n$ (an array invariant under permuting indices) corresponds to the polynomial $p(\vect{x}) = \sum T_{i_1\cdots i_k}x_{i_1}\cdots x_{i_k}$. Symmetric matrices are $S^2$, i.e.\ quadratic forms. The \emph{Waring rank} of a homogeneous polynomial is the least $r$ with $p = \sum_{i=1}^r\ell_i^k$ for linear forms $\ell_i$: symmetric tensor rank. The Alexander--Hirschowitz theorem (1995) determines the generic Waring rank for every degree and number of variables, with a short explicit list of exceptions. Moment tensors $\E[\vect{x}^{\otimes k}]$ of random vectors are symmetric, and their decompositions identify mixture models (\cref{ch:tensors3}).
+
+\section{Representations and Schur--Weyl duality}
+
+$GL(V)$ acts on $V^{\otimes k}$ by $g\cdot(\vect{v}_1\otimes\cdots\otimes\vect{v}_k) = g\vect{v}_1\otimes\cdots\otimes g\vect{v}_k$, and the symmetric group $S_k$ acts by permuting factors. These actions commute, and \emph{Schur--Weyl duality} states
+\[
+  V^{\otimes k}\cong\bigoplus_{\lambda\vdash k,\ \ell(\lambda)\leq\dim V}S_\lambda V\otimes M_\lambda,
+\]
+where $\lambda$ ranges over partitions of $k$, $M_\lambda$ is the irreducible representation of $S_k$ and $S_\lambda V$ the irreducible representation of $GL(V)$ (Schur functor). $\Lambda^k$ and $S^k$ are the two extreme cases ($\lambda$ a single column or row). Schur--Weyl duality is the bridge between linear algebra and the combinatorics of Young tableaux, and it underlies geometric complexity theory (\cref{ch:gct3}), the Horn problem, and quantum information (where it governs the spectrum estimation of many copies of a state).
+
+\begin{summarybox}
+  \begin{itemize}
+    \item $V\otimes W$ is defined by a universal property; $\dim = \dim V\dim W$; tensor rank generalizes matrix rank.
+    \item Kronecker products represent tensor products of maps; the vec trick converts matrix equations to linear systems.
+    \item $\Lambda^kV$ has dimension $\binom nk$; $\Lambda^nT = \det T$; compound matrices and Cauchy--Binet follow.
+    \item $S^kV^*$ is homogeneous polynomials; symmetric rank is Waring rank.
+    \item Schur--Weyl duality decomposes $V^{\otimes k}$ under $GL(V)\times S_k$.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Prove that $\vect{v}\otimes\vect{w}+\vect{v}'\otimes\vect{w}'$ is pure iff $\vect{v},\vect{v}'$ are dependent or $\vect{w},\vect{w}'$ are dependent.
+  \item Prove $(\mat{A}\otimes\mat{B})(\mat{C}\otimes\mat{D}) = \mat{A}\mat{C}\otimes\mat{B}\mat{D}$ and deduce the eigenvalues of $\mat{A}\otimes\mat{B}$.
+  \item Show that the Sylvester equation is uniquely solvable iff $\Lambda(\mat{A})\cap\Lambda(-\mat{B}) = \emptyset$.
+  \item Verify that in $\Lambda^2\R^4$ a 2-vector $\omega = \sum_{i<j}p_{ij}\vect{e}_i\wedge\vect{e}_j$ is pure iff $p_{12}p_{34}-p_{13}p_{24}+p_{14}p_{23} = 0$.
+  \item Prove Cauchy--Binet for $\det(\mat{A}\mat{B})$ with $\mat{A}\in\F^{k\times n}$, $\mat{B}\in\F^{n\times k}$.
+  \item Show that $xy$ has Waring rank 2 over $\C$ (and $\R$), and $x^2y$ has Waring rank 3.
+  \item Compute $\dim S^3\C^3$ and the dimension of $\Lambda^3\C^6$.
+\end{exercises}

@@ -1,0 +1,66 @@
+\chapter{Molecules, Solids and Materials}
+\label{ch:solids2}
+
+\epigraph{Solid state physics is the physics of everything you can touch.}{Common saying among condensed matter physicists}
+
+This chapter applies quantum mechanics to molecules and solids: chemical bonding, crystal structure, free electrons and band theory, semiconductors and devices, lattice vibrations, magnetism and superconductivity.
+
+\section{Molecules and bonds}
+
+The hydrogen molecule ion H$_2^+$ shows how bonds form: an electron shared between two protons has a lower-energy \emph{bonding} orbital (symmetric, concentrated between the nuclei) and a higher \emph{antibonding} one. In H$_2$, two electrons with opposite spins fill the bonding orbital. Molecular orbital theory and valence bond theory explain covalent bonds; the geometry of molecules (water's 104.5° angle, methane's tetrahedron) follows from orbital hybridization and electron-pair repulsion. Molecules vibrate (infrared spectra) and rotate (microwave spectra) with quantized energies; vibrational absorption by CO$_2$ and H$_2$O near 15 and 6 micrometres is the greenhouse effect.
+
+\section{Crystals}
+
+Most solids are crystalline: atoms arranged in a periodic \emph{lattice} (simple cubic, face-centred cubic like copper, body-centred cubic like iron, hexagonal close-packed, diamond structure for silicon). X-ray diffraction measures crystal structure via Bragg's law. The periodicity implies the \emph{reciprocal lattice} and \emph{Brillouin zones}, which organize the allowed wave vectors of electrons and vibrations.
+
+\section{Free electrons and band theory}
+
+In the \emph{free electron model} (Sommerfeld, 1928), conduction electrons in a metal are a Fermi gas in a box: they fill states up to the Fermi energy $E_F$ (about 7~eV for copper), corresponding to speeds of $10^6$~m/s even at absolute zero. This explains why the electronic heat capacity is small and linear in $T$, and why metals conduct.
+
+In a periodic potential, \emph{Bloch's theorem} says electron wavefunctions are plane waves modulated by functions with the lattice periodicity, $\psi_{\vb{k}}(\vb{r}) = e^{i\vb{k}\cdot\vb{r}}u_{\vb{k}}(\vb{r})$. Energies form \emph{bands} $E_n(\vb{k})$ separated by gaps at Brillouin zone boundaries (where Bragg reflection of electron waves occurs). Filling bands with electrons:
+\begin{itemize}
+  \item partially filled band: metal;
+  \item filled bands with large gap ($\gtrsim4$~eV): insulator (diamond 5.5~eV);
+  \item small gap (0.1--3~eV): semiconductor (silicon 1.12~eV, gallium arsenide 1.42~eV, gallium nitride 3.4~eV).
+\end{itemize}
+Electrons near band edges behave like free particles with an \emph{effective mass}; a nearly full band's missing electrons behave like positive \emph{holes}.
+
+\section{Semiconductors and devices}
+
+The number of thermally excited carriers in an intrinsic semiconductor scales as $e^{-E_g/2\kB T}$, very sensitive to gap and temperature. Doping adds donors (n-type: extra electrons, e.g.\ phosphorus in silicon) or acceptors (p-type: holes, e.g.\ boron), each contributing carriers at concentrations of $10^{15}$--$10^{20}$~cm$^{-3}$.
+\begin{itemize}
+  \item \emph{p--n junction}: diffusion across the junction leaves a depletion region with a built-in field; the junction conducts easily in one direction (forward bias) and hardly at all in the other: a diode. Illuminated, it generates current: a solar cell. Forward-biased in a direct-gap material, electrons and holes recombine emitting light: an LED (blue LEDs from GaN, Akasaki, Amano and Nakamura, Nobel Prize 2014, made white LED lighting possible).
+  \item \emph{MOSFET}: a gate voltage across a thin oxide creates or removes a conducting channel between source and drain. Billions of MOSFETs, switching in picoseconds, make modern processors. Scaling to nanometre dimensions brought quantum effects (tunnelling through gate oxides) that required new materials (high-$\kappa$ dielectrics) and 3D transistor geometries (FinFETs, gate-all-around).
+  \item \emph{Lasers}: semiconductor lasers (in fibre optics, barcode scanners, laser pointers) use stimulated emission in a forward-biased junction with mirrors.
+\end{itemize}
+
+\section{Lattice vibrations}
+
+Atoms in a crystal vibrate around their positions; the normal modes are quantized as \emph{phonons}. At low temperatures, only long-wavelength phonons are excited, giving the Debye $T^3$ law for heat capacity. Phonons carry heat in insulators, scatter electrons (causing electrical resistance in metals, rising with temperature) and, in conventional superconductors, bind electrons into pairs.
+
+\section{Magnetism}
+
+The \emph{exchange interaction}, a consequence of Pauli exclusion and Coulomb repulsion, can make neighbouring spins prefer to align (ferromagnetism: iron, cobalt, nickel) or anti-align (antiferromagnetism: many oxides). Above the Curie temperature, thermal fluctuations destroy order. Ferromagnets form domains to reduce field energy; magnetization curves show hysteresis, used for permanent magnets (hard) and transformer cores (soft). Spintronics exploits spin-dependent transport: giant magnetoresistance read heads (1990s) made terabyte hard drives possible; magnetic tunnel junctions are used in MRAM memory.
+
+\section{Superconductivity}
+
+Below a critical temperature $T_c$, some materials lose all electrical resistance and expel magnetic fields (Meissner effect). BCS theory (1957): phonon-mediated attraction binds electrons into \emph{Cooper pairs}, which condense into a coherent quantum state; an energy gap protects the condensate from scattering. Consequences: flux quantization in units of $h/2e$; the Josephson effect (supercurrent through a thin barrier, oscillating at frequency $2eV/h$ under voltage $V$), used to define the volt and in SQUID magnetometers that detect brain fields; superconducting qubits for quantum computers (\cref{ch:frontiers2}). Cuprate (1986) and iron-based (2008) high-temperature superconductors, with $T_c$ up to 133~K at ambient pressure, are not explained by BCS; their mechanism remains debated.
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Bonding and antibonding orbitals; molecular vibrations and the greenhouse effect.
+    \item Crystal lattices, reciprocal lattice, Brillouin zones; X-ray diffraction.
+    \item Free electron Fermi gas; Bloch waves and bands; metals, insulators, semiconductors.
+    \item Doping, p--n junctions, diodes, LEDs, solar cells, MOSFETs.
+    \item Phonons; exchange and magnetism; spintronics; BCS superconductivity and Josephson effects.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Estimate the bond length of H$_2$ from its vibrational frequency (wavenumber 4400~cm$^{-1}$) and dissociation energy (4.5~eV), assuming a harmonic potential near the minimum.
+  \item Compute the Fermi velocity of electrons in copper ($E_F = 7.0$~eV).
+  \item Estimate the ratio of intrinsic carrier densities in silicon and germanium (gap 0.66~eV) at 300~K.
+  \item Find the longest wavelength absorbed by silicon and by GaN. Which is suitable for a visible-light LED?
+  \item Compute the Josephson frequency for 1~$\mu$V.
+  \item Why does a metal's resistance increase with temperature, while a semiconductor's decreases?
+\end{exercises}

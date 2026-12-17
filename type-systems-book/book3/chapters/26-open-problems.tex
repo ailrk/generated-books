@@ -1,0 +1,58 @@
+\chapter{Open Problems}
+\label{ch:open3}
+
+\epigraph{Every type system is a compromise; the open problems are where the compromises still hurt.}{After many type theorists}
+
+This chapter collects open problems and active questions from across the book. Some are precise mathematical questions; others are design challenges without a single right answer.
+
+\section{Foundations}
+
+\paragraph{1. A satisfying computational univalent type theory.} Cubical type theory gives univalence computational content, but its interval structure is complex, Kan operations on universes and HITs can be expensive, and its standard models are not known to match classical homotopy theory exactly. Is there a simpler, canonical theory (higher observational type theory is a candidate) with decidable checking, canonicity, univalence, HITs and good performance?
+
+\paragraph{2. Normalization for implemented theories.} Prove normalization (hence decidable type checking) for the type theories actually implemented in Rocq and Lean, with their universes, impredicative \texttt{Prop}, inductive types, primitive projections and (for Lean) definitional proof irrelevance, or characterize precisely where it fails. Lean's theory is known not to normalize in full generality (Abel and Coquand); what fragment is decidable and does it cover practice?
+
+\paragraph{3. Equality.} Combine, in one decidable theory: function extensionality, quotients, definitional proof irrelevance, univalence (or at least propositional extensionality), large elimination, and $\eta$ for records and functions, without breaking subject reduction or canonicity. Each pair is known; all together is not.
+
+\paragraph{4. Directed and higher-categorical type theory.} Simplicial type theory (Riehl--Shulman) gives synthetic $(\infty,1)$-categories; a fully satisfactory \emph{directed} type theory with dependent directed paths, good computational behaviour and models is open.
+
+\paragraph{5. Initiality and metatheory at scale.} Mechanize initiality and normalization for rich type theories as a matter of course, ideally generated from a high-level specification of the theory (as frameworks like Uemura's or the 2LTT/STC approaches suggest).
+
+\section{Programming languages}
+
+\paragraph{6. Effects for mainstream languages.} Design a typed effect system for a language like OCaml or Scala that types existing code with little annotation, guarantees effect safety (no unhandled effects, no accidental handling), interacts well with polymorphism, modules and ownership, and compiles efficiently. Capture checking and mode-based approaches are candidates.
+
+\paragraph{7. Ownership beyond Rust.} Find ownership disciplines that accept more patterns (graphs, cyclic structures, self-referential data) with fewer annotations, interact well with garbage collection and concurrency, and remain soundly verifiable. Settle an official aliasing model for unsafe Rust.
+
+\paragraph{8. Sound gradual typing at no cost.} Achieve the guarantees of natural gradual typing with performance close to erasure, for a mainstream language. Determine which guarantees matter empirically.
+
+\paragraph{9. Principal types with modern features.} Characterize the largest practical type systems (with type classes, GADTs, type families, higher-rank, impredicativity, subtyping) that admit principal types or predictable inference, with declarative specifications that users can understand.
+
+\paragraph{10. Usable dependent types.} Close the gap between dependent types' power and their usability for ordinary programming: inference, error messages, performance of type checking and compiled code, interaction with effects and mutation, and proof maintenance.
+
+\section{Verification and trust}
+
+\paragraph{11. Stable automation.} Make SMT-backed and tactic-based verification predictable: small program changes should cause small proof changes.
+
+\paragraph{12. Specification correctness.} Develop methods to validate that formal specifications (and autoformalized statements) mean what humans intend, the irreducible gap in formal verification, now critical as AI writes code and proofs.
+
+\paragraph{13. Verified toolchains.} Verify end-to-end: type checker kernel, compiler, runtime, and hardware interface, for a realistic proof assistant and language. MetaCoq, CakeML and Lean's external checkers are steps.
+
+\section{Theory of type systems}
+
+\paragraph{14. Complexity of type checking and inference.} Many decidable type systems have high worst-case complexity (HM is DEXPTIME-complete) that does not occur in practice. Explain this gap, e.g.\ via smoothed or parameterized analyses, as was done for the simplex method.
+
+\paragraph{15. Parametricity for rich languages.} Establish parametricity results for languages with effects, gradual types, dependent types and type classes, and internalize them usefully.
+
+\paragraph{16. Types for machine learning systems.} Type tensor shapes and dimension semantics (named dimensions, broadcasting) in mainstream ML frameworks with good inference; type probabilistic programs for correctness of inference; type differentiable programs.
+
+\paragraph{17. Types and AI.} Determine how type systems should change when most code is AI-generated: which guarantees are most valuable, which annotations most useful for models, and how verification can keep pace.
+
+\begin{keyidea}
+The open problems cluster around equality and foundations, effects and ownership in practice, gradual and dependent types' usability, the trustworthiness of verification, and the new role of types in an era of AI-generated software. Many are as much about design and human factors as about mathematics.
+\end{keyidea}
+
+\begin{exercises}
+  \item Choose one open problem and write a two-page research proposal: background, approach, expected difficulties.
+  \item For problem 3, find two features from the list and a paper showing they can be combined; then identify a third that is known to conflict with one of them.
+  \item For problem 16, design a type system for tensor shapes in a small array language and give its typing rules for matrix multiplication and broadcasting addition.
+\end{exercises}

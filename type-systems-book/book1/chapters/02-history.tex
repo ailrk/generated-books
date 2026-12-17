@@ -1,0 +1,59 @@
+\chapter{A Short History of Types}
+\label{ch:history}
+
+\epigraph{The theory of types is a way of avoiding the paradoxes.}{After Bertrand Russell, 1908}
+
+Types were invented to save mathematics from contradiction, decades before there were computers. They entered programming languages in the 1950s as a practical device for telling integers from floating-point numbers, and the two strands, logical and practical, met in the 1970s. This chapter tells the story.
+
+\section{Russell's paradox}
+
+In 1901, Bertrand Russell considered the set of all sets that do not contain themselves. Does it contain itself? If it does, it should not; if it does not, it should. Russell wrote to Gottlob Frege, whose \emph{Basic Laws of Arithmetic} was about to appear, pointing out that Frege's system allowed exactly this construction and was therefore inconsistent. Frege added a despairing appendix to his second volume.
+
+Russell's remedy, developed in ``Mathematical Logic as Based on the Theory of Types'' (1908) and the monumental \emph{Principia Mathematica} (1910--13, with Alfred North Whitehead), was to stratify objects into \emph{types}: individuals at type 0, sets of individuals at type 1, sets of such sets at type 2, and so on. A set can only contain objects of lower type, so ``the set of all sets that do not contain themselves'' cannot even be stated. Types prevent the paradox by making certain expressions ill-formed, which is exactly what type systems in programming do.
+
+\section{Church's lambda calculus}
+
+In the 1930s Alonzo Church developed the \emph{lambda calculus}, a tiny formal language of functions, as a foundation for logic. The untyped version turned out to be inconsistent as a logic (Kleene and Rosser, 1935) but became the theoretical basis of computation (Church and Turing showed it computes exactly the same functions as Turing machines). In 1940 Church introduced the \emph{simply typed lambda calculus}: every variable has a type, built from base types and function types $\sigma\to\tau$, and only well-typed terms are allowed. In it, every computation terminates; the paradoxes, and with them the ability to loop forever, disappear.
+
+Haskell Curry, meanwhile, noticed in 1934 a striking correspondence: the types of certain basic combinators look exactly like axioms of propositional logic. The type of a function that takes an $A$ and a $B$ and returns the $A$ is $A\to B\to A$, which is also a tautology of logic. This observation, extended by William Howard in 1969, became the \emph{Curry--Howard correspondence}: propositions are types and proofs are programs (\cref{ch:proofs}).
+
+\section{Types in early programming}
+
+FORTRAN (1957) had two kinds of numbers, integers and reals, distinguished by the first letter of the variable name (I through N meant integer). The motivation was efficiency: the machine needed different instructions for each. ALGOL 60 had explicit type declarations (\texttt{integer}, \texttt{real}, \texttt{Boolean}) and procedures with typed parameters. ALGOL 68 and Pascal (1970) added records, pointers and user-defined types. C (1972) had types but let programmers convert freely between them, especially pointers, which made it flexible and fast but left memory safety to the programmer.
+
+Lisp (1958) took the other road: no declarations, with each value tagged at run time. It pioneered dynamic typing and garbage collection. Smalltalk (1972--80) extended the idea to objects.
+
+\section{The theory arrives}
+
+The 1970s brought the decisive theoretical advances.
+\begin{itemize}
+  \item \emph{Polymorphism.} Jean-Yves Girard (1972, for logic) and John Reynolds (1974, for programming) independently discovered System F, the polymorphic lambda calculus, in which a single function can work at all types: the identity function has type $\forall\alpha.\,\alpha\to\alpha$.
+  \item \emph{Type inference.} Robin Milner's ML (1973--78), designed as the language of the LCF theorem prover, introduced Hindley--Milner type inference: the compiler deduces the most general polymorphic type of every expression without any annotations. Milner's slogan, ``well-typed programs cannot go wrong'', named the safety property type systems guarantee.
+  \item \emph{Dependent types.} Per Martin-Löf's intuitionistic type theory (1971--84) let types depend on values, so that ``vectors of length $n$'' is a type, and became a foundation for constructive mathematics. Thierry Coquand and Gérard Huet's Calculus of Constructions (1985--88) underlies the Coq (now Rocq) proof assistant.
+  \item \emph{Abstraction.} Barbara Liskov's CLU (1974) and the abstract data type movement showed how types enforce information hiding; Reynolds (1983) explained this mathematically as \emph{parametricity}.
+\end{itemize}
+
+\section{Types for the mainstream}
+
+The 1990s and 2000s brought typed languages to industry. Java (1995) promised safety: no pointer arithmetic, garbage collection, and a verified bytecode type system. It added generics in 2004, designed by Martin Odersky and Philip Wadler (among others), who brought ideas from functional programming. C\# (2000) followed. Haskell (1990) became the laboratory for type system research, with type classes (Wadler and Blott, 1989) and a long series of extensions. OCaml (1996) and later F\# carried ML into industry.
+
+Andrew Wright and Matthias Felleisen's 1994 paper ``A Syntactic Approach to Type Soundness'' gave a simple, general method to prove that a type system works, and Benjamin Pierce's textbook \emph{Types and Programming Languages} (2002) taught it to a generation.
+
+\section{The recent turn}
+
+Since about 2010 types have spread in three surprising directions.
+\begin{itemize}
+  \item \emph{Into dynamic languages.} TypeScript (Microsoft, 2012), Flow (Facebook, 2014), Python's type hints (2014--) and similar systems added optional static types to the most popular dynamically typed languages, using ``gradual typing'' to let typed and untyped code coexist.
+  \item \emph{Into systems programming.} Rust (Mozilla, 1.0 in 2015) used an ownership type system descended from linear logic and region research to guarantee memory safety without garbage collection, and was adopted by Microsoft, Google, Amazon, the Linux kernel and others.
+  \item \emph{Into mathematics.} Proof assistants based on dependent type theory (Rocq, Agda, Lean, Isabelle's different foundation aside) verified the four colour theorem (2005), the Feit--Thompson theorem (2012), the Kepler conjecture (2014--17), and in Lean's \emph{mathlib} a growing body of research mathematics. Homotopy type theory (2006--13) gave type theory new geometric foundations.
+\end{itemize}
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Types began in logic: Russell (1908) used them to avoid paradoxes; Church (1940) typed the lambda calculus.
+    \item Early languages used types for efficiency (FORTRAN) and safety (ALGOL, Pascal); Lisp chose dynamic typing.
+    \item The 1970s brought polymorphism (Girard, Reynolds), inference (Milner), dependent types (Martin-Löf) and abstraction.
+    \item Java, C\#, Haskell and OCaml carried types to industry; Wright--Felleisen made safety proofs routine.
+    \item Recent decades: gradual types in dynamic languages, ownership types in Rust, dependent types for mathematics.
+  \end{itemize}
+\end{summarybox}

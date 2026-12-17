@@ -1,0 +1,53 @@
+\chapter{Bayesian Nonparametrics}
+\label{ch:bnp3}
+
+\epigraph{Let the data decide how complex the model should be.}{The Bayesian nonparametric motto}
+
+Bayesian nonparametric models have infinitely many parameters, with complexity growing with the data. This chapter covers the Dirichlet process and its representations, mixture models, hierarchical extensions, Indian buffet and beta processes, theory, and applications.
+
+\section{The Dirichlet process}
+
+A random probability measure $G\sim\mathrm{DP}(\alpha,G_0)$ (Ferguson, 1973) has, for every finite partition $(A_1,\ldots,A_k)$, $(G(A_1),\ldots,G(A_k))\sim\mathrm{Dir}(\alpha G_0(A_1),\ldots,\alpha G_0(A_k))$. Representations:
+\begin{itemize}
+  \item \emph{Stick-breaking} (Sethuraman, 1994): $G = \sum_k\pi_k\delta_{\theta_k}$ with $\theta_k\sim G_0$, $\pi_k = \beta_k\prod_{j<k}(1-\beta_j)$, $\beta_k\sim\mathrm{Beta}(1,\alpha)$. $G$ is discrete almost surely.
+  \item \emph{Chinese restaurant process}: integrating out $G$, draws $\theta_1,\theta_2,\ldots$ follow: the $n+1$-th customer joins an existing table with probability proportional to its size, or a new table with probability $\propto\alpha$. The number of clusters grows as $\alpha\log n$.
+  \item \emph{Pólya urn} (Blackwell--MacQueen, 1973), equivalent to the CRP.
+\end{itemize}
+Posterior: $G\mid\theta_{1:n}\sim\mathrm{DP}(\alpha+n,\frac{\alpha G_0+\sum\delta_{\theta_i}}{\alpha+n})$, conjugate.
+
+\section{DP mixtures}
+
+$x_i\sim F(\theta_i)$, $\theta_i\sim G$, $G\sim\mathrm{DP}$: an infinite mixture model in which the number of clusters is inferred (Antoniak, 1974; Escobar and West, 1995). Inference: collapsed Gibbs sampling over CRP assignments (Neal, 2000), split--merge moves, slice samplers (Walker, 2007), and truncated stick-breaking variational inference (Blei and Jordan, 2006). Caveat: the DP mixture posterior on the number of clusters is inconsistent when data come from a finite mixture (Miller and Harrison, 2013); mixtures of finite mixtures with a prior on $K$ fix this.
+
+\section{Hierarchical and dependent processes}
+
+The \emph{hierarchical DP} (Teh, Jordan, Beal, Blei, 2006) shares atoms across groups: $G_j\sim\mathrm{DP}(\alpha,G_0)$, $G_0\sim\mathrm{DP}(\gamma,H)$, giving the Chinese restaurant franchise; used for topic models with an unbounded number of topics and infinite HMMs (Beal, Ghahramani, Rasmussen, 2002; Fox et al.\ 2011 sticky HDP-HMM). The \emph{Pitman--Yor process} (Pitman and Yor, 1997) adds a discount parameter giving power-law cluster sizes, matching word frequencies (Teh, 2006, connecting to Kneser--Ney smoothing). Dependent DPs (MacEachern, 1999) vary over covariates or time.
+
+\section{Latent feature models}
+
+The \emph{Indian buffet process} (Griffiths and Ghahramani, 2005) is a distribution over binary matrices with infinitely many columns: each object possesses a finite random subset of infinitely many latent features. It is the marginal of the beta process (Thibaux and Jordan, 2007), as the CRP is of the DP. Completely random measures (Kingman, 1967) and normalized random measures provide a general framework.
+
+\section{Gaussian processes as BNP}
+
+GP priors (Chapter~\ref{ch:gp3}) are the canonical nonparametric priors on functions. Other function priors: Bayesian additive regression trees (BART), Pólya trees for densities, and logistic GP density models.
+
+\section{Theory}
+
+Posterior consistency (Schwartz, 1965) requires the prior to put positive mass on KL neighbourhoods of the truth, and can fail in infinite dimensions (Diaconis and Freedman, 1986). Contraction rates (Ghosal, Ghosh, van der Vaart, 2000) depend on prior mass near the truth and model complexity (sieves); DP mixtures of Gaussians achieve adaptive near-minimax density estimation rates (Ghosal and van der Vaart, 2007; Shen, Tokdar, Ghosal, 2013). Bernstein--von Mises theorems for semiparametric functionals hold under conditions (Castillo and Rousseau, 2015).
+
+\section{Exchangeability}
+
+De Finetti's theorem: an infinite exchangeable sequence is a mixture of i.i.d.\ sequences, justifying Bayesian modelling via priors on the mixing measure. Extensions: partial exchangeability, exchangeable random graphs (Aldous--Hoover theorem and graphons, Lovász and Szegedy; sparse graph models via exchangeable random measures, Caron and Fox, 2017), and exchangeable partitions (Kingman's paintbox).
+
+\begin{frontier}[BNP today]
+Scalable inference for BNP models; BNP for network and relational data; misspecification-robust Bayesian clustering; generalized Bayes and coarsened posteriors; and connections with deep generative models and in-context learning (transformers as approximate Bayesian predictors: prior-fitted networks like TabPFN learn posterior predictive distributions under a prior).
+\end{frontier}
+
+\begin{exercises}
+  \item Derive the CRP predictive probabilities from the stick-breaking representation.
+  \item Show that the expected number of tables after $n$ customers is $\sum_{i=1}^n\frac{\alpha}{\alpha+i-1}\approx\alpha\log(1+n/\alpha)$.
+  \item Implement collapsed Gibbs sampling for a DP mixture of Gaussians and run it on simulated data.
+  \item Show that the DP posterior is a DP with updated parameters.
+  \item Derive the expected number of features per object in the IBP.
+  \item State de Finetti's theorem and explain why exchangeability is weaker than i.i.d.
+\end{exercises}

@@ -1,0 +1,55 @@
+\chapter{Ensembles}
+\label{ch:ensembles}
+
+\epigraph{The wisdom of crowds.}{James Surowiecki, after Francis Galton}
+
+Combining many models often beats any single one. This chapter explains bagging, random forests and boosting, the most successful classical methods on tabular data.
+
+\section{The wisdom of crowds}
+
+In 1906 Francis Galton observed a contest to guess the weight of an ox; the median of nearly 800 guesses was within 1\% of the truth, better than most individual guesses. If models make independent errors, averaging them cancels errors. The key is \emph{diversity}: models that err differently.
+
+\section{Bagging and random forests}
+
+\emph{Bagging} (bootstrap aggregating, Breiman 1996) trains many models on random resamples of the data (drawn with replacement) and averages their predictions. It mainly reduces variance, and works best with unstable models like deep decision trees.
+
+\emph{Random forests} (Breiman, 2001) add another source of diversity: at each split, each tree considers only a random subset of features. Hundreds of decorrelated deep trees, averaged, give a model that is accurate, robust to noise and to irrelevant features, needs little tuning, and provides estimates of feature importance and a built-in validation estimate (``out-of-bag'' error). Random forests became a default choice across science and industry.
+
+\section{Boosting}
+
+\emph{Boosting} builds models sequentially, each one focusing on the mistakes of the ones before. AdaBoost (Freund and Schapire, 1995) reweights misclassified examples; Friedman's \emph{gradient boosting} (2001) fits each new tree to the residual errors (more precisely, the negative gradient of the loss) and adds a small multiple of it to the ensemble. Many shallow trees, each a weak learner, combine into a strong one. Boosting mainly reduces bias.
+
+Modern implementations (XGBoost, 2014; LightGBM, 2017; CatBoost, 2017) add regularization, efficient histogram-based split finding, native handling of missing values and categorical features, and parallel and GPU training. Gradient-boosted trees have won a large share of data science competitions on tabular data and power ranking, fraud detection, credit risk, demand forecasting and countless other production systems.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[every node/.style={font=\small}]
+  \node[draw, rounded corners, fill=accent!10] (t1) at (0,0) {tree 1};
+  \node[draw, rounded corners, fill=accent!10] (t2) at (2.4,0) {tree 2};
+  \node[draw, rounded corners, fill=accent!10] (t3) at (4.8,0) {tree 3};
+  \node (dots) at (6.6,0) {$\cdots$};
+  \node[draw, rounded corners, fill=accent2!20] (s) at (3.3,-1.5) {prediction $= \sum\eta\cdot$tree$_m$};
+  \draw[-{Stealth}] (t1) -- node[above, font=\scriptsize] {residuals} (t2);
+  \draw[-{Stealth}] (t2) -- node[above, font=\scriptsize] {residuals} (t3);
+  \draw[-{Stealth}] (t3) -- (dots);
+  \foreach \n in {t1,t2,t3} { \draw[ink!50, -{Stealth}] (\n) -- (s); }
+\end{tikzpicture}
+\caption{Gradient boosting: each tree fits what the previous ones got wrong; the prediction is a weighted sum with learning rate $\eta$.}
+\end{figure}
+
+\begin{keyidea}
+Bagging and random forests reduce variance by averaging diverse models; boosting reduces bias by sequentially correcting errors. Tree ensembles remain the strongest general-purpose classical methods for tabular data.
+\end{keyidea}
+
+\begin{pitfall}[Ensembles are harder to explain]
+A forest of 500 trees is not interpretable by inspection. Tools such as feature importance, partial dependence plots and SHAP values (Lundberg and Lee, 2017) give explanations, but they summarize rather than reveal the model's full logic.
+\end{pitfall}
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Averaging diverse models cancels errors.
+    \item Bagging and random forests: bootstrap samples plus random feature subsets; robust and low-maintenance.
+    \item Boosting: sequential trees fitting residuals; XGBoost, LightGBM and CatBoost dominate tabular data.
+    \item Explanation tools (importance, SHAP) help interpret ensembles.
+  \end{itemize}
+\end{summarybox}

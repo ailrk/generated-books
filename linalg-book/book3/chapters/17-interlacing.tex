@@ -1,0 +1,88 @@
+\chapter{Interlacing Families and the Kadison--Singer Problem}
+\label{ch:interlacing3}
+
+\epigraph{The proof is not long, but it is entirely new.}{A common reaction to Marcus, Spielman and Srivastava's 2013 papers}
+
+In 2013, Adam Marcus, Daniel Spielman and Nikhil Srivastava solved two long-standing problems with a single new method: the existence of bipartite Ramanujan graphs of every degree, and the Kadison--Singer problem from operator algebras. Their \emph{method of interlacing families} shows that some outcome of a random matrix construction has a small largest eigenvalue by studying the \emph{expected characteristic polynomial}. This chapter explains the problems, the method and its descendants.
+
+\section{The Kadison--Singer problem}
+
+In 1959, Richard Kadison and Isadore Singer asked whether every pure state on the algebra of diagonal operators on $\ell^2(\Nat)$ extends uniquely to a pure state on all bounded operators, a question motivated by Dirac's treatment of quantum observables. Over five decades it was shown equivalent to dozens of problems: Anderson's paving conjecture, the Feichtinger conjecture in frame theory, the Bourgain--Tzafriri conjecture, and Weaver's conjecture, which is the finite-dimensional linear-algebra statement MSS proved:
+
+\begin{theorem}[MSS 2015, Weaver's $KS_2$ in its strong form]
+Let $\vect{u}_1,\ldots,\vect{u}_m\in\C^d$ satisfy $\sum_i\vect{u}_i\vect{u}_i\Hm = \mat{I}$ and $\norm{\vect{u}_i}^2\leq\eps$ for all $i$. Then there is a partition $S_1\cup S_2 = \{1,\ldots,m\}$ such that for $j = 1,2$,
+\[
+  \Big\|\sum_{i\in S_j}\vect{u}_i\vect{u}_i\Hm\Big\|\leq\Big(\frac{1}{\sqrt2}+\sqrt\eps\Big)^2.
+\]
+\end{theorem}
+In words: an isotropic set of vectors, none of which is large, can be split into two halves each of which is ``approximately half'' of the identity. The bound is independent of $d$ and $m$; that independence is the whole difficulty. A random partition gives $\frac12+\Oh(\sqrt{\eps\log d})$ by matrix Chernoff, but the $\log d$ kills the application to infinite dimensions.
+
+\section{Ramanujan graphs}
+
+A $d$-regular graph has adjacency eigenvalues $d = \lambda_1\geq\lambda_2\geq\cdots\geq\lambda_n\geq-d$. It is \term{Ramanujan} if every nontrivial eigenvalue (all but $\pm d$) satisfies $|\lambda|\leq2\sqrt{d-1}$. By the Alon--Boppana bound, $\lambda_2\geq2\sqrt{d-1}-o(1)$ for every $d$-regular family, so Ramanujan graphs are optimal spectral expanders. Lubotzky, Phillips and Sarnak (1988) and Margulis constructed them when $d-1$ is a prime power, using deep number theory (Deligne's proof of the Ramanujan conjecture). For other degrees, existence was open.
+
+\begin{theorem}[MSS 2013]
+For every $d\geq3$ there exist infinitely many $d$-regular bipartite Ramanujan graphs.
+\end{theorem}
+The construction takes a Ramanujan graph and repeatedly forms \emph{2-lifts}: double each vertex, and for each edge choose a sign; the new graph's eigenvalues are the old ones together with those of the \emph{signed adjacency matrix}. Bilu and Linial (2006) conjectured that some signing has all eigenvalues at most $2\sqrt{d-1}$ in absolute value. MSS proved the largest eigenvalue part, which suffices for bipartite graphs (whose spectra are symmetric).
+
+\section{The method}
+
+The key definitions:
+\begin{itemize}
+  \item Polynomials $f$ and $g$ of degree $n$ with real roots \emph{interlace} if their roots alternate. A family $\{f_s\}$ has a \emph{common interlacing} if there is a polynomial $g$ of degree $n-1$ interlacing every $f_s$.
+  \item \begin{lemma}
+  If $f_1,\ldots,f_k$ are real-rooted, monic, of the same degree, have a common interlacing, and $p_i\geq0$ sum to 1, then for some $i$, the largest root of $f_i$ is at most the largest root of $\sum_ip_if_i$.
+  \end{lemma}
+  (Between the second-largest root of $g$ and $+\infty$, each $f_i$ has exactly one root; the average has its largest root there, and some $f_i$ must be nonpositive at it.)
+  \item An \emph{interlacing family} is a tree of such choices (for example, signs chosen one edge at a time) such that at every node the children's polynomials have a common interlacing. Then the lemma applies inductively: some leaf has largest root at most that of the root of the tree, which is the expected polynomial $\E f$.
+\end{itemize}
+So it suffices to (1) show the characteristic polynomials of the random construction form an interlacing family, and (2) bound the largest root of the \emph{expected} characteristic polynomial.
+
+For 2-lifts, the expected characteristic polynomial of a uniformly random signing is the \emph{matching polynomial} of the graph (Godsil and Gutman, 1981), $\mu_G(x) = \sum_k(-1)^km_kx^{n-2k}$ with $m_k$ the number of $k$-edge matchings. Heilmann and Lieb (1972) proved, in work on monomer--dimer systems in statistical physics, that $\mu_G$ is real-rooted with all roots in $[-2\sqrt{d-1},2\sqrt{d-1}]$. Real stability arguments establish the interlacing property, finishing the proof.
+
+\section{Real stable polynomials and mixed characteristic polynomials}
+
+For Kadison--Singer, the random object is $\sum_i\vect{v}_i\vect{v}_i\Hm$ with $\vect{v}_i$ independent random vectors (each $\vect{v}_i$ is $\sqrt2\vect{u}_i$ placed in one of two blocks, at random). The expected characteristic polynomial is the \term{mixed characteristic polynomial}
+\[
+  \E\det\Big(x\mat{I}-\sum_i\vect{v}_i\vect{v}_i\Hm\Big) = \prod_{i=1}^m(1-\partial_{z_i})\det\Big(x\mat{I}+\sum_iz_i\mat{A}_i\Big)\Big|_{z = 0},\qquad\mat{A}_i = \E\vect{v}_i\vect{v}_i\Hm.
+\]
+A multivariate polynomial is \term{real stable} if it has no zeros with all coordinates in the open upper half-plane. Determinants $\det(\sum z_i\mat{A}_i)$ with PSD $\mat{A}_i$ are real stable (Borcea and Brändén), and the operators $1-\partial_{z_i}$ preserve real stability, so the mixed characteristic polynomial is real-rooted, and the interlacing family structure follows.
+
+To bound its largest root, MSS developed a multivariate \emph{barrier argument}, descended from the Batson--Spielman--Srivastava sparsification proof: track a point $\vect{z}$ above all roots and potentials $\Phi^i = \partial_{z_i}\log p(\vect{z})$, and show that applying $1-\partial_{z_i}$ moves the root-free region by a controlled amount. The result: the largest root is at most $(1+\sqrt\eps)^2$ when $\sum\mat{A}_i = \mat{I}$ and $\tr\mat{A}_i\leq\eps$, which with the scaling gives Weaver's bound.
+
+\begin{keyidea}
+To show some outcome of a random matrix has a small top eigenvalue, it is not enough to bound the expected top eigenvalue, but it \emph{is} enough to bound the top root of the expected characteristic polynomial, provided the characteristic polynomials form an interlacing family. Real stability supplies the interlacing; barrier functions bound the root.
+\end{keyidea}
+
+\section{Descendants}
+
+The method has spread:
+\begin{itemize}
+  \item \emph{Ramanujan graphs of all sizes}: MSS (2015) showed bipartite Ramanujan graphs exist of every degree and every number of vertices, via finite free convolutions; Cohen (2016) made the construction polynomial time.
+  \item \emph{Finite free probability}: Marcus, Spielman and Srivastava (2015--22) found that expected characteristic polynomials of sums and products of randomly rotated matrices are given by finite analogues of Voiculescu's free convolutions, which converge to them as dimension grows. This ``finite free probability'' is an active research area (Marcus; Arizmendi and Perales; Mirabelli).
+  \item \emph{Restricted invertibility and column subset selection}: sharp versions of Bourgain--Tzafriri restricted invertibility (Marcus, Spielman and Srivastava, 2014; Ravichandran and Srivastava).
+  \item \emph{Asymmetric TSP}: Anari and Oveis Gharan (2015) used KS-type results to bound the integrality gap of the Held--Karp relaxation by $\mathrm{polylog}\log n$ (not yet algorithmic in this form).
+  \item \emph{Spectral sparsification of sums of PSD matrices} and \emph{discrepancy theory}: matrix Spencer conjecture (partially resolved by Bansal, Jiang and Meka, 2023) asks for signings of matrices with small norm without the $\sqrt{\log d}$ loss.
+\end{itemize}
+
+\begin{frontier}[Algorithmic Kadison--Singer]
+The MSS proof is existential: the interlacing argument identifies a good branch at each level only by computing expected polynomials over exponentially many completions. Computing a Weaver partition in polynomial time is open. Partial progress gives quasi-polynomial algorithms (Anari, Oveis Gharan, Saberi and Srivastava, 2018) and polynomial-time algorithms for weaker bounds. Similarly, the Bilu--Linial conjecture for the smallest eigenvalue of signed adjacency matrices (needed for non-bipartite Ramanujan graphs via lifts) remains open, though Huang, McKenzie and Yau (2024) proved that random $d$-regular graphs are Ramanujan with probability about 69\%, matching the GOE Tracy--Widom prediction, settling another long-standing question.
+\end{frontier}
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Kadison--Singer (1959) is equivalent to Weaver's $KS_2$: isotropic vectors of small norm can be split into two well-balanced halves, independently of dimension.
+    \item Ramanujan graphs are optimal expanders; MSS proved bipartite ones exist for every degree via 2-lifts.
+    \item The method: show characteristic polynomials form an interlacing family (via real stability), then bound the top root of the expected polynomial (via barrier functions).
+    \item Descendants include finite free probability, restricted invertibility, ATSP bounds and discrepancy theory; the algorithmic question is open.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Show that if $f$ and $g$ are monic real-rooted of the same degree with a common interlacing, then $\lambda f+(1-\lambda)g$ is real-rooted for $\lambda\in[0,1]$.
+  \item Compute the matching polynomial of $K_4$ and verify its roots lie in $[-2\sqrt2,2\sqrt2]$.
+  \item Show that the eigenvalues of a 2-lift are those of $\mat{A}$ together with those of the signed matrix $\mat{A}_s$.
+  \item Show that a random partition achieves $\norm{\sum_{i\in S_j}\vect{u}_i\vect{u}_i\Hm}\leq\frac12+\Oh(\sqrt{\eps\log d})$ with positive probability, using matrix Chernoff.
+  \item Prove that $\det(\sum_iz_i\mat{A}_i)$ with PSD $\mat{A}_i$ and $\sum\mat{A}_i\succ0$ has no zeros with all $\Imag z_i>0$.
+\end{exercises}

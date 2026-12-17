@@ -1,0 +1,82 @@
+\chapter{General Relativity}
+\label{ch:gr3}
+
+\epigraph{Spacetime tells matter how to move; matter tells spacetime how to curve.}{John Archibald Wheeler}
+
+This chapter develops general relativity properly: manifolds and tensors, the metric and connection, curvature, Einstein's equations from an action, the Schwarzschild and Kerr solutions, the post-Newtonian expansion and experimental tests, and gravitational waves. We use signature $(-,+,+,+)$ and $c = 1$ unless stated.
+
+\section{Manifolds, tensors and the metric}
+
+Spacetime is a four-dimensional differentiable manifold. Physical quantities are tensors, objects that transform linearly under coordinate changes, so equations written in tensor form hold in every coordinate system (\emph{general covariance}). The \term{metric} $g_{\mu\nu}$ defines the interval $\dd s^2 = g_{\mu\nu}\dd x^\mu\dd x^\nu$, raises and lowers indices, and determines proper time $\tau = \int\sqrt{-g_{\mu\nu}\dot x^\mu\dot x^\nu}\,\dd\lambda$ along worldlines. At any point one can choose \emph{local inertial coordinates} with $g_{\mu\nu} = \eta_{\mu\nu}$ and $\partial_\lambda g_{\mu\nu} = 0$: the mathematical form of the equivalence principle.
+
+\section{Connection and geodesics}
+
+To differentiate vectors on a manifold we need a \emph{connection}. General relativity uses the unique torsion-free, metric-compatible one, with Christoffel symbols
+\[
+  \Gamma^\lambda_{\mu\nu} = \tfrac12g^{\lambda\sigma}(\partial_\mu g_{\sigma\nu}+\partial_\nu g_{\sigma\mu}-\partial_\sigma g_{\mu\nu}).
+\]
+The covariant derivative is $\nabla_\mu V^\nu = \partial_\mu V^\nu+\Gamma^\nu_{\mu\lambda}V^\lambda$. Freely falling particles follow \emph{geodesics}, curves extremizing proper time:
+\[
+  \frac{\dd^2x^\lambda}{\dd\tau^2}+\Gamma^\lambda_{\mu\nu}\frac{\dd x^\mu}{\dd\tau}\frac{\dd x^\nu}{\dd\tau} = 0.
+\]
+In the Newtonian limit ($g_{00}\approx-(1+2\Phi)$, slow motion), this reduces to $\ddot{\vb{x}} = -\grad\Phi$.
+
+\section{Curvature}
+
+The Riemann tensor measures the failure of covariant derivatives to commute, $[\nabla_\mu,\nabla_\nu]V^\rho = R^\rho{}_{\sigma\mu\nu}V^\sigma$, equivalently the change of a vector transported around a small loop. Its physical meaning is tidal acceleration: the \emph{geodesic deviation equation} $\frac{\dd^2\xi^\mu}{\dd\tau^2} = -R^\mu{}_{\nu\rho\sigma}u^\nu\xi^\rho u^\sigma$ describes how nearby free-falling particles accelerate relative to each other. Contractions give the Ricci tensor $R_{\mu\nu}$ and Ricci scalar $R$. The Bianchi identity implies $\nabla^\mu G_{\mu\nu} = 0$ for the Einstein tensor $G_{\mu\nu} = R_{\mu\nu}-\frac12Rg_{\mu\nu}$.
+
+\section{Einstein's equations}
+
+The Einstein--Hilbert action, with matter,
+\[
+  S = \frac{1}{16\pi G}\int\dd^4x\sqrt{-g}\,(R-2\Lambda)+S_{\mathrm{matter}},
+\]
+varied with respect to $g^{\mu\nu}$, gives
+\[
+  G_{\mu\nu}+\Lambda g_{\mu\nu} = 8\pi G\,T_{\mu\nu}.
+\]
+The Bianchi identity makes $\nabla^\mu T_{\mu\nu} = 0$ a consequence: energy--momentum conservation and the equations of motion of matter follow from the field equations. Lovelock's theorem (1971): in four dimensions, these are the unique second-order equations for the metric built from the metric alone. Of the ten equations, four are constraints (the Hamiltonian and momentum constraints of the ADM formulation, 1959) and four reflect diffeomorphism freedom, leaving two propagating degrees of freedom, the graviton's two polarizations.
+
+\section{Exact solutions}
+
+\paragraph{Schwarzschild} (1916): the unique spherically symmetric vacuum solution (Birkhoff's theorem),
+\[
+  \dd s^2 = -\left(1-\frac{2GM}{r}\right)\dd t^2+\left(1-\frac{2GM}{r}\right)^{-1}\dd r^2+r^2\dd\Omega^2.
+\]
+The singularity at $r = 2GM$ is a coordinate artefact (removed by Eddington--Finkelstein or Kruskal--Szekeres coordinates); the one at $r = 0$ is a genuine curvature singularity. Geodesics give perihelion precession, light deflection, the photon sphere at $r = 3GM$, and the innermost stable circular orbit at $r = 6GM$, which sets the inner edge of accretion disks.
+
+\paragraph{Kerr} (1963): the rotating black hole, with mass $M$ and angular momentum $J = aM$, $a\leq M$. It has an outer horizon at $r_+ = M+\sqrt{M^2-a^2}$ and an \emph{ergosphere} where nothing can remain static and from which rotational energy can be extracted (Penrose process; Blandford--Znajek jets). Uniqueness theorems (Israel, Carter, Robinson, Hawking) show that stationary vacuum black holes are Kerr.
+
+\paragraph{FLRW} cosmologies (\cref{ch:cosmology3}), \emph{Reissner--Nordström} and \emph{Kerr--Newman} charged black holes, \emph{de Sitter} and \emph{anti-de Sitter} maximally symmetric spaces (central to inflation and holography), gravitational plane waves, and many more.
+
+\section{Tests}
+
+The \emph{parametrized post-Newtonian} (PPN) formalism expands metric theories of gravity to first post-Newtonian order with ten parameters, allowing comparison of GR (where $\gamma = \beta = 1$, others zero) with alternatives. Current bounds: $|\gamma-1|<2.3\times10^{-5}$ (Cassini Shapiro delay), $|\beta-1|\lesssim10^{-4}$. Binary pulsars test strong-field dynamics: the double pulsar J0737-3039 confirms GR's orbital decay to 0.013\% (Kramer et al., 2021). Gravitational waves test the strong, dynamical regime: waveforms agree with numerical relativity, the speed of gravitational waves equals $c$ to $10^{-15}$ (GW170817), and the ringdown frequencies of remnant black holes match Kerr. The Event Horizon Telescope shadows agree with Kerr predictions to about 10\%.
+
+\section{Gravitational waves}
+
+Linearize $g_{\mu\nu} = \eta_{\mu\nu}+h_{\mu\nu}$. In the Lorenz gauge, $\Box\bar h_{\mu\nu} = -16\pi GT_{\mu\nu}$; in vacuum, the transverse-traceless part propagates at $c$ with two polarizations, $h_+$ and $h_\times$. The \emph{quadrupole formula} gives the radiated power $P = \frac{G}{5c^5}\langle\dddot Q_{ij}\dddot Q^{ij}\rangle$; there is no monopole or dipole gravitational radiation, by mass and momentum conservation. For a compact binary, the frequency and amplitude increase as the orbit shrinks (the ``chirp''), and the \emph{chirp mass} $\mathcal{M} = (m_1m_2)^{3/5}/(m_1+m_2)^{1/5}$ is measured from $\dot f\propto\mathcal{M}^{5/3}f^{11/3}$.
+
+Modelling mergers required \emph{numerical relativity}, which struggled for four decades with instabilities until Pretorius's breakthrough (2005) and the moving-puncture method (Campanelli et al.; Baker et al., 2005). Combined with post-Newtonian theory and black hole perturbation theory (effective-one-body, phenomenological models), it produced the waveform templates used by LIGO--Virgo--KAGRA. By 2025 the network had reported over 300 candidate events, including GW190521 (a remnant of about 140 solar masses, in the ``pair-instability gap'') and the loudest event GW250114, whose ringdown tested Hawking's area theorem.
+
+\begin{frontier}[Gravitational-wave astronomy]
+Next steps: LIGO A\# upgrades, the Einstein Telescope and Cosmic Explorer (third-generation ground detectors, 2030s), LISA (space interferometer, adopted by ESA in 2024 for launch around 2035) for supermassive black hole mergers and extreme mass ratio inspirals that map Kerr geometry precisely, and pulsar timing arrays at nanohertz frequencies. Open questions: the origin of merging black holes (isolated binaries versus dynamical assembly in clusters), tests of the no-hair theorem, and searches for primordial gravitational waves.
+\end{frontier}
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Spacetime is a Lorentzian manifold; physics is written covariantly with tensors.
+    \item The Levi-Civita connection defines geodesics; curvature (Riemann) is tidal acceleration.
+    \item Einstein's equations follow from the Einstein--Hilbert action; two propagating degrees of freedom.
+    \item Schwarzschild and Kerr black holes; photon sphere, ISCO, ergosphere, uniqueness.
+    \item Tests via PPN parameters, binary pulsars, gravitational waves and black hole imaging; numerical relativity enabled GW astronomy.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Compute the Christoffel symbols of the 2-sphere metric $\dd\theta^2+\sin^2\theta\,\dd\phi^2$ and show great circles are geodesics.
+  \item Derive the Newtonian limit of the geodesic equation.
+  \item Find the effective potential for massive particles in Schwarzschild and derive the ISCO radius $6GM$.
+  \item Show that the light deflection angle for impact parameter $b$ is $4GM/b$ to first order.
+  \item Estimate the gravitational-wave strain at Earth from two 30-solar-mass black holes 400~Mpc away just before merger, using $h\sim(GM/c^2)^2/(rd)$ with orbital separation $r\sim6GM/c^2$.
+\end{exercises}

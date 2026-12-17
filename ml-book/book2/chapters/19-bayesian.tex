@@ -1,0 +1,61 @@
+\chapter{Bayesian Inference and Gaussian Processes}
+\label{ch:bayesian2}
+
+\epigraph{Today's posterior is tomorrow's prior.}{Dennis Lindley}
+
+This chapter treats Bayesian learning: Bayesian linear regression, predictive distributions, model comparison, approximate inference by Laplace, variational and MCMC methods, and Gaussian process regression and classification.
+
+\section{Bayesian linear regression}
+
+With $y = X\beta+\epsilon$, $\epsilon\sim\N(0,\sigma^2I)$, prior $\beta\sim\N(0,\tau^2I)$, the posterior is Gaussian:
+\[
+  \beta\mid y\sim\N(m,S),\quad S = \left(\tfrac{1}{\sigma^2}X^\top X+\tfrac{1}{\tau^2}I\right)^{-1},\quad m = \tfrac{1}{\sigma^2}SX^\top y.
+\]
+The posterior mean is ridge regression with $\lambda = \sigma^2/\tau^2$. The \emph{predictive distribution} at $x_*$ is $\N(x_*^\top m,\ \sigma^2+x_*^\top Sx_*)$: noise plus parameter uncertainty, which grows away from the data.
+
+\section{Model comparison}
+
+The \emph{marginal likelihood} (evidence) $p(y\mid\mathcal M) = \int p(y\mid\theta)p(\theta\mid\mathcal M)\,\dd\theta$ automatically penalizes complexity (Bayesian Occam's razor): flexible models spread probability over many datasets. Bayes factors compare models; hyperparameters can be set by maximizing the evidence (empirical Bayes, type-II maximum likelihood). The evidence is sensitive to priors, and for prediction, cross-validation-based criteria (PSIS-LOO, Vehtari, Gelman, Gabry, 2017) are often preferred.
+
+\section{Approximate inference}
+
+\begin{itemize}
+  \item \emph{Laplace approximation}: a Gaussian at the posterior mode with covariance the inverse Hessian of the negative log posterior. Cheap; good for unimodal, nearly Gaussian posteriors; gives BIC asymptotically.
+  \item \emph{Variational inference}: choose $q$ from a tractable family to maximize the ELBO $\E_q[\log p(y,\theta)]-\E_q[\log q(\theta)]$, equivalently minimize $\mathrm{KL}(q\|p(\theta\mid y))$. Mean-field families factorize $q$; coordinate ascent updates are closed-form for conjugate-exponential models. Stochastic VI (Hoffman et al., 2013) and black-box VI with reparameterization gradients scale to large data. VI tends to underestimate posterior variance.
+  \item \emph{MCMC}: construct a Markov chain with the posterior as stationary distribution. Metropolis--Hastings: propose $\theta'\sim q(\cdot\mid\theta)$, accept with probability $\min\left(1,\frac{p(\theta')q(\theta\mid\theta')}{p(\theta)q(\theta'\mid\theta)}\right)$. Gibbs sampling: sample each block from its full conditional. Hamiltonian Monte Carlo (Duane et al., 1987; Neal) uses gradients to make distant proposals; the No-U-Turn Sampler (Hoffman and Gelman, 2014) tunes it automatically and powers Stan. Diagnose convergence with $\hat R$ and effective sample size.
+\end{itemize}
+
+\section{Gaussian process regression}
+
+A Gaussian process $f\sim\mathcal{GP}(0,k)$ is a distribution over functions such that any finite vector $(f(x_1),\ldots,f(x_n))$ is Gaussian with covariance $K_{ij} = k(x_i,x_j)$. With observations $y = f(X)+\epsilon$, $\epsilon\sim\N(0,\sigma^2I)$, the posterior at $x_*$ is Gaussian with
+\[
+  \mu_* = k_*^\top(K+\sigma^2I)^{-1}y,\qquad\sigma_*^2 = k(x_*,x_*)-k_*^\top(K+\sigma^2I)^{-1}k_*.
+\]
+The mean equals kernel ridge regression; the variance quantifies uncertainty. Hyperparameters (length scales, signal and noise variances) are fitted by maximizing the log marginal likelihood
+\[
+  \log p(y\mid X) = -\tfrac12y^\top(K+\sigma^2I)^{-1}y-\tfrac12\log|K+\sigma^2I|-\tfrac n2\log2\pi,
+\]
+which balances data fit and complexity. Automatic relevance determination (a length scale per input) performs soft feature selection.
+
+\paragraph{Classification and scaling.} With non-Gaussian likelihoods (e.g.\ logistic), the posterior is approximated by Laplace, expectation propagation or variational methods. Exact GP regression costs $O(n^3)$; sparse approximations with $m$ inducing points (Snelson--Ghahramani 2006; Titsias 2009; Hensman et al.\ 2013) cost $O(nm^2)$, and structured kernel interpolation and GPU solvers (GPyTorch) scale further.
+
+\paragraph{Uses.} Small-data regression with uncertainty, spatial statistics (kriging), surrogate models in engineering, and Bayesian optimization (choose the next evaluation by an acquisition function such as expected improvement or upper confidence bound; used for hyperparameter tuning and experimental design).
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Bayesian linear regression: Gaussian posterior; predictive variance includes parameter uncertainty.
+    \item Marginal likelihood penalizes complexity; empirical Bayes; LOO-based criteria.
+    \item Laplace, variational inference and MCMC (MH, Gibbs, HMC/NUTS) approximate posteriors.
+    \item GP regression: closed-form posterior; hyperparameters by marginal likelihood.
+    \item Sparse GPs scale; GPs drive Bayesian optimization.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Derive the posterior for Bayesian linear regression by completing the square.
+  \item Derive the GP posterior mean and variance from the Gaussian conditioning formula.
+  \item Show that the evidence for Bayesian linear regression is $\N(y\mid0,\sigma^2I+\tau^2XX^\top)$.
+  \item Show that Metropolis--Hastings satisfies detailed balance with respect to the target.
+  \item Draw samples from GP priors with RBF kernels of different length scales and describe them.
+  \item (Computational) Implement Bayesian optimization with a GP and expected improvement on a 1D test function.
+\end{exercises}

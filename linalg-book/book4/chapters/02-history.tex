@@ -1,0 +1,51 @@
+\chapter{From Human Computers to Exaflops}
+\label{ch:history4}
+
+\epigraph{I could not see how anyone could reasonably expect to solve a system of more than a dozen equations.}{A remark attributed to an engineer of the 1940s}
+
+This chapter tells the history of linear algebra as an activity: who did the computing, with what tools, at what scale, and for whom.
+
+\section{Human computers}
+
+Before 1945, a ``computer'' was a person. Large calculations were organized like factories. Geodetic surveys, which fit networks of triangulation measurements by least squares, employed teams who solved normal equations by hand for months; the 1927 adjustment of the North American Datum involved thousands of unknowns, broken into blocks by clever ordering (an early sparse method). The British Nautical Almanac Office, the Harvard Observatory and the US Mathematical Tables Project (a Depression-era jobs programme employing hundreds) produced tables and solutions. Many human computers were women, paid less than men and rarely credited.
+
+Mechanical calculators (Brunsviga, Marchant, Friden) sped up arithmetic; in the 1930s punched-card tabulators from IBM were used for least-squares problems in astronomy (Leslie Comrie and Wallace Eckert). A dense system of 10 equations was a respectable day's work; 30 was a project.
+
+\section{The first electronic decades}
+
+Electronic computers were built for military calculation (ballistics tables, bomb design, codebreaking), and linear algebra was among their first uses. In 1947, ENIAC solved small linear systems; by the early 1950s the Institute for Advanced Study machine, UNIVAC and IBM's 701 solved systems of order 100 or so. Leontief's 1949 input--output model with 42 sectors was solved on Harvard's Mark II, a relay machine, in 56 hours.
+
+Two research centres shaped the field. At the National Physical Laboratory in Britain, James Wilkinson used the Pilot ACE (1950) and DEUCE to study what actually happened to rounding errors, discovering backward stability. At the Institute for Numerical Analysis at UCLA (1947--54), funded by the US Navy and National Bureau of Standards, Hestenes, Stiefel, Lanczos, Forsythe and others invented Krylov methods. The Atomic Energy Commission's laboratories (Los Alamos, Livermore, Oak Ridge, Argonne) became the largest consumers of numerical linear algebra and, with the National Science Foundation, its main funders for decades.
+
+\section{The library era}
+
+By the 1960s, algorithms were published in journals as code: the \emph{Handbook for Automatic Computation, Volume II: Linear Algebra} (Wilkinson and Reinsch, 1971) collected carefully tested ALGOL procedures. Argonne National Laboratory's EISPACK (1974) translated the eigenvalue procedures into Fortran; LINPACK (1979, Dongarra, Bunch, Moler and Stewart) did the same for linear systems, built on the first BLAS. The LINPACK user's guide included, as an appendix, a table of the time to solve a $100\times100$ system on various computers, which Jack Dongarra kept updating; it grew into the LINPACK benchmark.
+
+\begin{history}[MATLAB's accidental birth]
+Cleve Moler, teaching linear algebra at the University of New Mexico in the late 1970s, wanted students to use LINPACK and EISPACK without learning Fortran. He wrote a small interactive interpreter in which the only data type was the matrix. He gave it away; copies spread. In 1984 Jack Little and Steve Bangert rewrote it in C and, with Moler, founded MathWorks. MATLAB became the standard tool of engineering education and practice, and MathWorks a company with several billion dollars of annual revenue, still privately held. NumPy, R and Julia later followed the model of a high-level language wrapped around compiled linear algebra.
+\end{history}
+
+\section{Vector and parallel supercomputers}
+
+Seymour Cray's machines (CDC 6600, 1964; Cray-1, 1976) were the fastest of their time, and the Cray-1's vector registers were ideal for level-1 BLAS operations. The arrival of cache-based microprocessors and parallel machines in the late 1980s made memory hierarchy the dominant concern, motivating level-3 BLAS (1990) and LAPACK (1992). ScaLAPACK (1997) brought it to distributed memory.
+
+The TOP500 list began in June 1993, ranking machines by the High-Performance LINPACK (HPL) benchmark, an LU factorization of a dense random matrix as large as fits in memory. The first number one, a Thinking Machines CM-5 at Los Alamos, ran HPL at 59.7 gigaflops. Thirty years later, Frontier at Oak Ridge (2022) passed one exaflop ($10^{18}$ flops), a factor of more than ten million.
+
+\section{The GPU and AI turn}
+
+In 2006 NVIDIA released CUDA, making its graphics processors programmable for general computation. Researchers quickly found that dense matrix multiplication ran ten times faster than on CPUs. In 2012, Alex Krizhevsky, Ilya Sutskever and Geoffrey Hinton trained the AlexNet image classifier on two consumer GPUs, winning the ImageNet competition by a wide margin, and the deep learning boom began. Neural network training is mostly matrix multiplication, and demand for it has grown faster than any previous computing workload.
+
+Hardware followed: NVIDIA's tensor cores (2017), Google's TPUs (2015 onward), and accelerators from AMD, Intel, Cerebras, Graphcore, Groq, Amazon, Microsoft and Meta. By 2025, the largest AI training clusters had more than 100{,}000 GPUs, with aggregate low-precision throughput far exceeding the double-precision peak of any traditional supercomputer. The centre of gravity of linear algebra computing moved from national laboratories to technology companies.
+
+\begin{keyidea}
+In eighty years, the largest dense linear system people could routinely solve grew from about 30 unknowns to tens of millions, and the speed of arithmetic grew by more than fifteen orders of magnitude. The customers changed from surveyors and bomb designers to scientists, engineers and finally AI companies.
+\end{keyidea}
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Before 1945, linear algebra was done by teams of human computers; 30 equations was a large job.
+    \item Early electronic computing was funded by defence and atomic energy; Wilkinson and the INA invented the methods.
+    \item EISPACK, LINPACK, MATLAB, LAPACK and the BLAS created a durable software ecosystem.
+    \item The TOP500 has tracked performance since 1993; GPUs and AI made matrix multiplication the dominant workload of computing.
+  \end{itemize}
+\end{summarybox}

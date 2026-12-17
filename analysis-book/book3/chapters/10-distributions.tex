@@ -1,0 +1,67 @@
+\chapter{Distributions and Sobolev Spaces}
+\label{ch:distributions3}
+
+\epigraph{The Dirac delta function is not a function, but it is very useful.}{Paul Dirac, paraphrased}
+
+Distributions (generalized functions) let us differentiate anything. Sobolev spaces measure functions through the integrability of their distributional derivatives. Together they are the setting of modern PDE. This chapter develops both.
+
+\section{Test functions and distributions}
+
+Let $\Omega\subseteq\R^n$ be open. $\mathcal D(\Omega) = C_c^\infty(\Omega)$ with the inductive limit topology: $\phi_k\to\phi$ if supports lie in a fixed compact set and all derivatives converge uniformly. A \emph{distribution} is a continuous linear functional on $\mathcal D(\Omega)$; the space is $\mathcal D'(\Omega)$. Concretely, $u$ is a distribution iff for each compact $K$ there are $C, N$ with $|u(\phi)|\leq C\sum_{|\alpha|\leq N}\sup|\partial^\alpha\phi|$ for $\phi$ supported in $K$.
+
+Examples: locally integrable functions $f$ via $\phi\mapsto\int f\phi$; Radon measures; $\delta_a(\phi) = \phi(a)$; principal value $\mathrm{p.v.}\frac1x(\phi) = \lim_{\epsilon\to0}\int_{|x|>\epsilon}\frac{\phi(x)}{x}\dd x$.
+
+\paragraph{Operations.} Derivatives: $(\partial^\alpha u)(\phi) = (-1)^{|\alpha|}u(\partial^\alpha\phi)$. Multiplication by smooth functions. Convolution with test functions gives smooth functions, and $u*\phi_\epsilon\to u$ in $\mathcal D'$. Every distribution is locally a finite-order derivative of a continuous function.
+
+\begin{example}
+$H' = \delta$ for the Heaviside function. $(\ln|x|)' = \mathrm{p.v.}\frac1x$. In $\R^3$, $\Delta\frac{-1}{4\pi|x|} = \delta$: the Newtonian potential is a fundamental solution of the Laplacian.
+\end{example}
+
+\section{Tempered distributions and the Fourier transform}
+
+The Schwartz space $\Sch(\R^n)$ consists of smooth functions with all derivatives decaying faster than any polynomial. The Fourier transform $\hat\phi(\xi) = \int e^{-2\pi ix\cdot\xi}\phi(x)\,\dd x$ is an isomorphism of $\Sch$, extending to its dual $\Sch'$ (\emph{tempered distributions}) by $\hat u(\phi) = u(\hat\phi)$. Then $\hat\delta = 1$, $\hat1 = \delta$, $\widehat{\partial_ju} = 2\pi i\xi_j\hat u$, and $\widehat{|x|^{-\alpha}} = c_{n,\alpha}|\xi|^{\alpha-n}$ for $0<\alpha<n$.
+
+\begin{theorem}[Malgrange--Ehrenpreis]
+Every nonzero linear constant-coefficient differential operator $P(D)$ has a fundamental solution $E\in\mathcal D'$ with $P(D)E = \delta$.
+\end{theorem}
+Fundamental solutions: heat kernel $(4\pi t)^{-n/2}e^{-|x|^2/4t}$ (for $t>0$); wave equation in $\R^3$: $\frac{\delta(t-|x|)}{4\pi|x|}$ (Huygens' principle); Schrödinger kernel $(4\pi it)^{-n/2}e^{i|x|^2/4t}$.
+
+\section{Sobolev spaces}
+
+$W^{k,p}(\Omega)$ consists of $u\in L^p$ with distributional derivatives $\partial^\alpha u\in L^p$ for $|\alpha|\leq k$, normed by $\sum\|\partial^\alpha u\|_p$. $H^k = W^{k,2}$. $W_0^{k,p}$ is the closure of $C_c^\infty$. On $\R^n$, $H^s = \{u: (1+|\xi|^2)^{s/2}\hat u\in L^2\}$ for any real $s$. \emph{Meyers--Serrin} (1964): $C^\infty\cap W^{k,p}$ is dense in $W^{k,p}(\Omega)$ (``$H = W$'').
+
+\begin{theorem}[Sobolev embedding]
+Let $1\leq p<n$ and $p^* = \frac{np}{n-p}$. Then $\|u\|_{L^{p^*}(\R^n)}\leq C\|\nabla u\|_p$ (Gagliardo--Nirenberg--Sobolev). For $p>n$, $W^{1,p}\hookrightarrow C^{0,1-n/p}$ (Morrey). For $p = n$, $W^{1,n}$ functions are in BMO and exponentially integrable (Trudinger--Moser) but need not be bounded.
+\end{theorem}
+\begin{proof}[Proof of the case $p = 1$]
+$|u(x)|\leq\int|\partial_ju|\,\dd x_j$ for each $j$. Multiply the $n$ inequalities, take the $\frac1{n-1}$ power, and integrate one variable at a time with Hölder (Loomis--Whitney): $\|u\|_{n/(n-1)}\leq\prod_j\|\partial_ju\|_1^{1/n}$. Apply this to $|u|^\gamma$ for general $p$.
+\end{proof}
+Scaling explains the exponents: $u_\lambda(x) = u(\lambda x)$ forces $\frac{n}{p^*} = \frac np-1$.
+
+\begin{theorem}[Rellich--Kondrachov]
+For bounded Lipschitz $\Omega$ and $p<n$, $W^{1,p}(\Omega)\hookrightarrow L^q(\Omega)$ is compact for $q<p^*$.
+\end{theorem}
+Compactness fails at $q = p^*$ (concentration by scaling) and on unbounded domains (translation).
+
+\paragraph{Traces and extensions.} For Lipschitz domains, $u|_{\partial\Omega}$ makes sense for $u\in W^{1,p}$, landing in the Besov space $B^{1-1/p}_{p,p}(\partial\Omega)$ ($H^{1/2}$ for $p = 2$). Extension operators $W^{k,p}(\Omega)\to W^{k,p}(\R^n)$ exist (Stein's universal extension).
+
+\paragraph{Poincaré inequality.} $\|u\|_{L^p(\Omega)}\leq C\|\nabla u\|_p$ for $u\in W_0^{1,p}(\Omega)$, $\Omega$ bounded; and $\|u-u_\Omega\|_p\leq C\|\nabla u\|_p$ for connected Lipschitz $\Omega$.
+
+\section{Fractional spaces and Besov--Triebel--Lizorkin}
+
+Fractional Sobolev spaces $W^{s,p}$ ($0<s<1$) use the Gagliardo seminorm $\iint\frac{|u(x)-u(y)|^p}{|x-y|^{n+sp}}$. Besov spaces $B^s_{p,q}$ and Triebel--Lizorkin spaces $F^s_{p,q}$, defined by Littlewood--Paley decomposition (Chapter~\ref{ch:singular3}), unify Hölder, Sobolev, Hardy and BMO spaces and are the natural scale for nonlinear PDE and approximation theory. The fractional Laplacian $(-\Delta)^s$, with symbol $|\xi|^{2s}$, became central after Caffarelli--Silvestre's extension (2007), which realizes it as a Dirichlet-to-Neumann map for a degenerate elliptic equation in one more dimension.
+
+\begin{frontier}[Distributions and function spaces]
+Research directions: Sobolev spaces on metric measure spaces (Hajłasz, Cheeger, Shanmugalingam) and on fractals; Bourgain--Brezis--Mironescu formulas recovering Sobolev norms from nonlocal ones (2001); critical embeddings and their extremals; function spaces for singular stochastic PDE (Chapter~\ref{ch:stochastic3}); and products of distributions, which are undefined in general (Schwartz's impossibility theorem) but can be constructed in renormalized form via paracontrolled calculus (Gubinelli, Imkeller, Perkowski, 2015) and regularity structures.
+\end{frontier}
+
+\begin{exercises}
+  \item Show that $\delta$ is not given by a locally integrable function.
+  \item Compute the distributional derivatives of $|x|$ and of $\ln|x|$ on $\R$.
+  \item Verify that $\frac{-1}{4\pi|x|}$ is a fundamental solution of $\Delta$ in $\R^3$, using Green's identity on $\{|x|>\epsilon\}$.
+  \item Compute the Fourier transform of $e^{-\pi|x|^2}$ and of $\one_{[-1/2,1/2]}$.
+  \item Show that $\ln\ln(1+1/|x|)\in W^{1,2}(B(0,1/2))$ in $\R^2$ but is unbounded.
+  \item Prove the Poincaré inequality on $(0,1)$ for $u\in H_0^1$ with the sharp constant $1/\pi$.
+  \item Use scaling to show the Sobolev inequality $\|u\|_q\leq C\|\nabla u\|_p$ on $\R^n$ can hold only if $q = p^*$.
+  \item Show that $H^s(\R^n)\subseteq C_0(\R^n)$ for $s>n/2$, using $\hat u\in L^1$.
+\end{exercises}

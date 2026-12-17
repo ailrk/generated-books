@@ -1,0 +1,61 @@
+\chapter{Rigid Bodies and Fluids}
+\label{ch:rotation2}
+
+\epigraph{Give me a place to stand, and I shall move the Earth.}{Archimedes, on the lever}
+
+Extended objects rotate as well as move; fluids flow. This chapter covers rotational dynamics of rigid bodies (moment of inertia, torque, rolling, gyroscopes) and fluid mechanics (pressure, buoyancy, Bernoulli's principle, viscosity and turbulence).
+
+\section{Rotation about a fixed axis}
+
+A rigid body rotating with angular velocity $\omega$ about a fixed axis has kinetic energy $\frac12I\omega^2$ and angular momentum $L = I\omega$, where the \term{moment of inertia} $I = \sum m_ir_i^2 = \int r^2\,\dd m$ measures resistance to angular acceleration. The rotational second law is $\tau = I\alpha$. Standard results: thin rod about its centre $\frac{1}{12}ML^2$, about one end $\frac13ML^2$; solid disk $\frac12MR^2$; hoop $MR^2$; solid sphere $\frac25MR^2$; hollow sphere $\frac23MR^2$. The \emph{parallel axis theorem}: $I = I_{\mathrm{cm}}+Md^2$ for an axis displaced by $d$ from a parallel axis through the centre of mass.
+
+\paragraph{Statics.} A body is in equilibrium when net force and net torque vanish. This gives the law of the lever (Archimedes), and governs the design of bridges, cranes and the human skeleton (the biceps exerts several times the weight held in the hand, because it attaches close to the elbow).
+
+\section{Rolling}
+
+A wheel rolling without slipping has $v = \omega R$, and its kinetic energy is $\frac12Mv^2+\frac12I\omega^2$. Objects released together down an incline arrive in order of $I/MR^2$: solid sphere first ($2/5$), then solid cylinder ($1/2$), then hollow sphere ($2/3$), then hoop ($1$), independent of mass and radius, because more of their energy goes into rotation. Rolling friction is far smaller than sliding friction, which is why the wheel was such an advance.
+
+\section{Angular momentum in three dimensions}
+
+In general, $\vb{L} = \mathsf{I}\vb{\omega}$, where $\mathsf{I}$ is the \emph{inertia tensor}, a symmetric $3\times3$ matrix. Its eigenvectors are the \emph{principal axes}; about them, $\vb{L}$ and $\vb{\omega}$ are parallel. Rotation about the axes of largest and smallest moment is stable; about the intermediate axis it is unstable (the \emph{tennis racket theorem}, or Dzhanibekov effect, dramatically filmed on the Space Station: a spinning wing nut flips periodically).
+
+\paragraph{Gyroscopes and precession.} A spinning top tilted in gravity does not fall; it \emph{precesses}, its axis sweeping a cone. Gravity's torque changes $\vb{L}$ sideways: $\dd\vb{L}/\dd t = \vb{\tau}$ perpendicular to $\vb{L}$, at rate $\Omega = Mgd/(I\omega)$. The Earth's axis precesses with a period of 26{,}000 years because of the Sun's and Moon's torques on its equatorial bulge, slowly changing the pole star. Gyroscopes stabilize satellites and, before GPS, guided ships, aircraft and missiles.
+
+\section{Fluids at rest}
+
+\emph{Pressure} is force per unit area, acting equally in all directions in a fluid at rest. In a fluid of density $\rho$ under gravity, pressure increases with depth: $P = P_0+\rho gh$. At 10~m of water depth the pressure doubles; at the bottom of the Mariana Trench (11~km) it is about 1100 atmospheres. Pascal's principle: pressure applied to an enclosed fluid is transmitted undiminished, the basis of hydraulic jacks and brakes.
+
+\paragraph{Buoyancy.} Archimedes' principle: a body immersed in a fluid experiences an upward force equal to the weight of fluid displaced. An object floats if its average density is less than the fluid's. Ships of steel float because their hulls enclose air; icebergs float with about 90\% submerged; hot-air balloons rise because hot air is less dense.
+
+\section{Fluids in motion}
+
+For steady flow of an incompressible fluid, the \emph{continuity equation} $A_1v_1 = A_2v_2$ says flow speeds up where the pipe narrows. \emph{Bernoulli's principle}, energy conservation along a streamline for an inviscid fluid:
+\[
+  P+\tfrac12\rho v^2+\rho gh = \text{constant}.
+\]
+Faster flow means lower pressure. Applications: Venturi meters, atomizers, the flow from a tank's spout ($v = \sqrt{2gh}$, Torricelli). Lift on a wing is often explained by Bernoulli, but a complete explanation involves the wing turning the airflow downward (Newton's third law) and circulation around the wing (the Kutta--Joukowski theorem); both pictures are aspects of the same fluid dynamics.
+
+\section{Viscosity and turbulence}
+
+Real fluids have \emph{viscosity}: internal friction resisting shear. Honey is viscous, water less so, air much less. Laminar flow in a pipe has a parabolic velocity profile, and flow rate $\propto r^4$ (Poiseuille's law), which is why narrowing of arteries is so dangerous: halving an artery's radius cuts flow sixteenfold at fixed pressure.
+
+The \emph{Reynolds number} $Re = \rho vL/\mu$ compares inertia to viscosity. At low $Re$ (bacteria, $Re\sim10^{-4}$) viscosity dominates, inertia is irrelevant, and swimming requires non-reciprocal motions (Purcell's ``Life at low Reynolds number'', 1977). At high $Re$ (aircraft, $Re\sim10^7$), flow becomes \emph{turbulent}: chaotic, with eddies at many scales, transferring energy from large to small scales until viscosity dissipates it (Kolmogorov's 1941 theory predicts the $k^{-5/3}$ energy spectrum). The full equations of viscous flow, the \emph{Navier--Stokes equations}, are nonlinear and largely unsolved analytically; whether smooth solutions always exist in three dimensions is a Millennium Prize problem.
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Moment of inertia, $\tau = I\alpha$, rotational energy $\frac12I\omega^2$, parallel axis theorem.
+    \item Rolling: $v = \omega R$; race down an incline set by $I/MR^2$.
+    \item Inertia tensor, principal axes, intermediate axis instability; precession of tops and of Earth's axis.
+    \item Hydrostatic pressure $\rho gh$, Pascal's principle, Archimedes' buoyancy.
+    \item Continuity, Bernoulli, viscosity, Poiseuille's $r^4$ law, Reynolds number and turbulence.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Derive the moment of inertia of a solid sphere about a diameter.
+  \item A solid cylinder and a hoop of equal mass and radius roll from rest down a 1~m high incline. Find each final speed.
+  \item A 70~kg person holds a 10~kg weight in the hand, forearm horizontal, 35~cm from the elbow; the biceps attaches 4~cm from the elbow. Estimate the biceps force.
+  \item What fraction of an ice cube (density 917~kg/m$^3$) floats above seawater (1025~kg/m$^3$)?
+  \item Water flows through a pipe narrowing from 4~cm to 2~cm diameter. If the speed is 1~m/s in the wide section, find the speed and pressure drop in the narrow section.
+  \item Estimate the Reynolds number of a swimming human and of a swimming bacterium.
+\end{exercises}

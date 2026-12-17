@@ -1,0 +1,38 @@
+\chapter{Outlook}
+\label{ch:outlook4}
+
+\epigraph{It is difficult to make predictions, especially about the future.}{Danish proverb}
+
+Where is the world of linear algebra going? This closing chapter offers some reasoned guesses, organized by the forces that will shape it.
+
+\section{AI as the dominant customer}
+
+For the foreseeable future, the largest buyer of matrix computations will be artificial intelligence. That means hardware optimized for low-precision dense multiplication, with high-bandwidth memory and fast interconnects; software ecosystems built around tensor compilers rather than Fortran libraries; and research priorities set by what makes models cheaper to train and run. Scientific computing will increasingly piggyback on AI hardware, which means numerical analysts will continue developing methods to get accurate answers from inaccurate arithmetic: mixed precision, emulation, randomization and error-tolerant algorithms. The double-precision floating-point unit may become a minority feature.
+
+\section{AI as a tool for linear algebra}
+
+The influence also runs the other way. Machine learning is being used to discover algorithms (AlphaTensor and AlphaEvolve for matrix multiplication schemes; learned preconditioners and multigrid components; learned sparse orderings), to write and optimize kernels (LLM-assisted code generation for GPU kernels, autotuning), and potentially to assist in proofs (formal verification of numerical algorithms in Lean or Isabelle; LLMs suggesting lemmas). Surrogate models trained on simulation data are replacing some simulations entirely, as in weather forecasting, though the training data still come from classical solvers. A plausible future has classical linear algebra as the trusted core inside systems with many learned components around it.
+
+\section{Energy and sustainability}
+
+If AI computing continues to grow, the energy cost of matrix multiplication becomes a first-order societal issue. Expect intense work on energy-efficient arithmetic (low precision, sparsity, structured matrices), on reducing data movement (in-memory and near-memory computing, optical interconnects, 3D stacking), and possibly on analog or photonic matrix multipliers. Algorithmic improvements, as Book~III discussed, can save as much as hardware improvements; a slightly better exponent for matrix multiplication will not matter, but better use of low rank, sparsity and communication-avoiding algorithms will.
+
+\section{Quantum computing}
+
+Quantum computers will not replace classical linear algebra. If they fulfil their promise, they will simulate quantum systems (chemistry, materials) that classical linear algebra cannot handle because the state vectors are exponentially large. For classical data-analysis problems, dequantization results suggest at most modest speedups. Meanwhile, classical linear algebra (tensor networks, sparse eigensolvers) remains the benchmark against which every claimed quantum advantage must be measured, and has repeatedly narrowed such claims.
+
+\section{Software sustainability}
+
+The critical libraries need maintainers. Possible futures include institutional funding for research software as infrastructure (along the lines of the Sovereign Tech Fund in Germany or national research software engineering programmes), increased corporate investment by hardware vendors who benefit, and modernization of the code base into languages and build systems that new contributors can work with. A less happy future has key libraries decaying until a security vulnerability or a numerical bug in a widely used routine forces a crisis response.
+
+\section{Education}
+
+Linear algebra is becoming a core literacy, alongside statistics and programming, for anyone working with data or AI. Expect continued growth in applied, computational and visual teaching; more emphasis on the SVD, least squares, eigenvalues and numerical stability early; and closer integration with programming. Generative AI tools may change how students practise computation, increasing the value of understanding what the computation means over the ability to perform it by hand.
+
+\section{The mathematics}
+
+Finally, research. The open problems of Book~III will keep theorists busy: the exponent $\omega$, the complexity of eigenvalue computation, lower bounds, tensor ranks, the stability of Gaussian elimination, and the linear-algebraic structure of learning. These questions have a habit of producing ideas (randomization, sparsification, interlacing families) that spread far beyond their origins. Linear algebra will remain what it has been for seventy years: the mathematics that the rest of computation is built on.
+
+\begin{keyidea}
+Linear algebra's future is shaped by AI as customer and tool, by energy constraints, by quantum computing's narrow but real niche, by the need to sustain critical software, and by research questions that remain open after centuries. Its centrality is not in doubt; its form will keep changing.
+\end{keyidea}

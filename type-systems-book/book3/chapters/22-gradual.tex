@@ -1,0 +1,64 @@
+\chapter{Gradual Typing: Theory and Performance}
+\label{ch:gradual3}
+
+\epigraph{Gradual typing is a cooperation between the static and the dynamic.}{After Jeremy Siek and Philip Wadler}
+
+This chapter covers the theory of gradual typing in depth: the cast calculus and blame, the refined criteria for gradual typing, abstracting gradual typing, gradual extensions of advanced features, space efficiency, and the performance debate between natural, transient and erasure semantics.
+
+\section{Criteria}
+
+Siek, Vitousek, Cimini and Boyland (2015) proposed criteria for gradual type systems:
+\begin{enumerate}
+  \item \emph{Conservative extension}: on fully static programs, the gradual system agrees with the static one.
+  \item \emph{Embedding of dynamic typing}: every untyped program is accepted (with all types $\star$) and behaves as in the dynamic language.
+  \item \emph{Type safety}: well-typed programs either produce values, diverge, or fail with blame on a cast.
+  \item \emph{Blame-subtyping theorem}: casts from more to less precise types cannot be blamed.
+  \item \emph{Gradual guarantee}: making annotations less precise preserves typing and behaviour (static and dynamic parts).
+\end{enumerate}
+New and Ahmed (2018) gave a semantic foundation: the dynamic gradual guarantee is equivalent to casts forming \emph{embedding--projection pairs} with respect to a precision ordering, characterized via \emph{graduality} proved by logical relations; they derived the unique cast semantics compatible with $\eta$-laws for functions. \emph{Gradual type theory} (New, Licata and Ahmed, 2019) axiomatizes this in a type theory where precision is a judgement, showing that the ``lazy'' (wrapping) semantics of function casts is forced by extensionality.
+
+\section{Abstracting gradual typing}
+
+Garcia, Clark and Tanter's AGT (2016) derives gradual type systems from static ones via abstract interpretation. Interpret gradual types as sets of static types ($\gamma(\star) = $ all types, $\gamma(\Int\to\star) = \{\Int\to T\}$); lift static predicates (equality, subtyping) and functions (type constructors, joins) to gradual types existentially (\emph{consistent} subtyping: $G_1\lesssim G_2$ iff some $T_1\in\gamma(G_1)$, $T_2\in\gamma(G_2)$ have $T_1<:T_2$); derive the dynamic semantics from \emph{evidence} of consistent judgements, refined during evaluation. AGT systematically produced gradual versions of subtyping, effects (Bañados Schwerter, Garcia and Tanter, 2014--16), refinement types (Lehmann and Tanter, 2017), security typing (Toro, Garcia and Tanter, 2018), and parametric polymorphism (Toro, Labrada and Tanter, 2019), and clarified when the gradual guarantee can be achieved.
+
+\section{Gradual polymorphism and parametricity}
+
+Gradualizing System F is hard: casts from $\star$ to $\forall\alpha.\,\alpha\to\alpha$ must ensure the function behaves parametrically, which requires run-time \emph{sealing}: values entering a polymorphic context at an abstract type are wrapped in seals that can only be unwrapped by the same type abstraction (Matthews and Ahmed, 2008; Ahmed, Findler, Siek and Wadler, 2011; Ahmed, Jamner, Siek and Wadler, 2017). Toro, Labrada and Tanter (2019) showed that parametricity and the dynamic gradual guarantee cannot both hold in general for gradual System F; New, Jamner and Ahmed (2020) recovered graduality with explicit, \emph{nominal} sealing in the source language. These results map the boundary of what gradual typing can achieve for rich features.
+
+\section{Space efficiency}
+
+Higher-order casts create wrappers, and in tail-recursive code wrappers can accumulate without bound, breaking space safety. \emph{Coercion calculi} represent casts as composable coercions in a normal form (Henglein, 1994; Herman, Tomb and Flanagan, 2007--10); composing adjacent coercions eagerly keeps size bounded. Siek, Thiemann and Wadler's $\lambda S$ (2015) gave a space-efficient calculus proven equivalent to the standard blame calculus; \emph{threesomes} (Siek and Wadler, 2010) represent casts by labelled middle types. Kuhlenschmidt, Almahallawi and Siek's Grift compiler (2019) implemented space-efficient coercions with competitive performance.
+
+\section{The performance debate}
+
+Takikawa, Feltey, Greenman, New, Vitek and Felleisen (2016) introduced a methodology for evaluating gradual typing performance: for a program with $n$ modules, measure all $2^n$ typed/untyped configurations, and report the fraction that are within a factor $D$ of the untyped baseline (``$D$-deliverable''). For Typed Racket's natural (guarded) semantics, many benchmarks had configurations 10--100$\times$ slower, due to boundary checks of higher-order values and data structures.
+
+Responses:
+\begin{itemize}
+  \item \emph{Transient} semantics (Reticulated Python; Vitousek, Swords and Siek, 2017): only shallow tag checks at use sites; overheads are more uniform (often 2--3$\times$ worst case) but spread throughout typed code; guarantees weaker (tag soundness rather than full type soundness). Typed Racket added a \emph{shallow} mode (Greenman, Lazarek, Dimoulas and Felleisen, 2022), letting programmers choose per module; Greenman's thesis compared semantics systematically by the guarantees they give (``complete monitoring'').
+  \item \emph{JIT compilation} (Pycket, Bauman et al., 2017) eliminates much of the overhead of guarded casts.
+  \item \emph{Nominal and concrete types} (Muehlboeck and Tate's Nom, 2017; Thorn's Thorn and C\#-style ``like types'', Wrigstad et al.\ 2010; Richards, Arteca and Turcotte's KafKa, 2018) make casts cheap tag checks by restricting what types mean at boundaries.
+  \item \emph{Erasure} (TypeScript, mypy, Flow, Sorbet in part): no run-time checks; the overwhelming industrial choice. Sorbet (Stripe's Ruby type checker) adds optional run-time checks of signatures, a pragmatic middle ground. Dart 2 chose \emph{sound} typing with run-time checks where needed, to enable optimizations.
+\end{itemize}
+
+\begin{frontier}[Typed migration and inference]
+How should large untyped codebases be migrated? Research addresses inferring gradual types that maximize precision without breaking programs (Migeed and Palsberg, 2020, showed finding a maximally precise migration is NP-hard), learning types with neural models validated by checkers, and measuring how migrations affect bugs and performance. Empirical studies of TypeScript and Python codebases (e.g.\ how often \texttt{any} is used, and where unsoundness bites) inform which guarantees matter in practice.
+\end{frontier}
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Criteria: conservative extension, embedding, safety, blame-subtyping, gradual guarantee; graduality is characterized semantically by embedding--projection pairs.
+    \item AGT derives gradual systems from static ones by abstract interpretation and evidence.
+    \item Gradual polymorphism needs sealing; parametricity and the gradual guarantee are in tension.
+    \item Coercion calculi achieve space efficiency.
+    \item Natural semantics can be slow; transient, JIT, nominal and erasure approaches trade guarantees for speed.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Show that with consistency defined via AGT, $\Int\to\star\lesssim\star\to\Int$.
+  \item Give an example where repeated function casts accumulate wrappers in a tail-recursive loop, and show how coercion composition avoids it.
+  \item Explain why a cast from $\star$ to $\forall\alpha.\,\alpha\to\alpha$ needs run-time sealing to preserve parametricity.
+  \item For a three-module program, enumerate the $2^3$ configurations and describe how you would measure $D$-deliverability.
+  \item Compare the guarantees of natural, transient and erasure semantics on a program where untyped code passes a list of strings to a typed function expecting a list of integers.
+\end{exercises}

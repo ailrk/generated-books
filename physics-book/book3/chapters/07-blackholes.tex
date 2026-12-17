@@ -1,0 +1,70 @@
+\chapter{Black Holes: Thermodynamics and Information}
+\label{ch:blackholes3}
+
+\epigraph{Black holes ain't so black.}{Stephen Hawking}
+
+Black holes are where gravity, quantum mechanics and thermodynamics meet. This chapter covers horizons and singularity theorems, the laws of black hole mechanics, Hawking radiation and black hole entropy, the information paradox and its recent progress, and astrophysical black holes.
+
+\section{Horizons and singularities}
+
+An \emph{event horizon} is the boundary of the region from which no signal can reach future null infinity. Penrose's 1965 singularity theorem showed that once a \emph{trapped surface} forms (a surface from which even outgoing light converges), and given reasonable energy conditions, spacetime must be geodesically incomplete: a singularity forms. Hawking extended this to cosmology (the Big Bang). Penrose's \emph{cosmic censorship conjecture} (1969) proposes that singularities from realistic collapse are hidden behind horizons; it remains unproven, with counterexamples in fine-tuned or higher-dimensional settings. Strong cosmic censorship (determinism inside black holes) is violated in some charged black holes in de Sitter space (Cardoso et al., 2018), and its status for Kerr is subtle.
+
+\section{The laws of black hole mechanics}
+
+Bardeen, Carter and Hawking (1973) found:
+\begin{enumerate}
+  \setcounter{enumi}{-1}
+  \item The surface gravity $\kappa$ is constant over the horizon of a stationary black hole.
+  \item $\dd M = \frac{\kappa}{8\pi G}\dd A+\Omega_H\dd J+\Phi_H\dd Q$.
+  \item The horizon area never decreases in classical processes (Hawking's area theorem, 1971).
+  \item $\kappa = 0$ cannot be reached in finitely many steps.
+\end{enumerate}
+The analogy with thermodynamics is striking, with $\kappa$ as temperature and $A$ as entropy. Bekenstein (1972) argued that black holes must actually have entropy proportional to area, or the second law would fail when entropy falls in.
+
+\section{Hawking radiation}
+
+Hawking (1974) computed quantum field theory on a black hole background and found that a black hole radiates thermally at temperature
+\[
+  T_H = \frac{\hbar\kappa}{2\pi\kB c} = \frac{\hbar c^3}{8\pi GM\kB}\approx6\times10^{-8}\left(\frac{M_\odot}{M}\right)\ \mathrm{K}.
+\]
+The entropy is then fixed:
+\[
+  S_{\mathrm{BH}} = \frac{\kB c^3A}{4G\hbar} = \frac{A}{4\ell_P^2}\kB.
+\]
+A solar-mass black hole has $S\sim10^{77}\kB$, vastly more than the star that formed it. The \emph{Unruh effect} (1976) is a related result: a uniformly accelerating observer in the Minkowski vacuum sees a thermal bath at $T = \hbar a/(2\pi c\kB)$. Hawking radiation makes black holes evaporate, in time $\sim G^2M^3/(\hbar c^4)$: about $10^{67}$ years for a solar mass, faster for small primordial black holes. Astrophysical black holes are colder than the CMB and currently grow. Analogue Hawking radiation has been observed in fluid and optical systems and Bose--Einstein condensates (Steinhauer, 2016--19).
+
+\section{What counts the entropy?}
+
+If $S = A/4\ell_P^2$ is a true entropy, it should count microstates. Strominger and Vafa (1996) counted the microstates of certain supersymmetric black holes in string theory as bound states of D-branes and reproduced $A/4$ exactly. Loop quantum gravity counts horizon area quanta. The area scaling suggests the \emph{holographic principle} ('t Hooft 1993, Susskind 1995): the degrees of freedom in a region are bounded by its boundary area, realized concretely in AdS/CFT (\cref{ch:qg3}).
+
+\section{The information paradox}
+
+A black hole formed from a pure quantum state evaporates into apparently thermal radiation, a mixed state. Unitarity of quantum mechanics would be violated. Page (1993) showed that if evaporation is unitary, the entanglement entropy of the radiation must rise until the \emph{Page time} (about half the evaporation) and then fall to zero: the \emph{Page curve}. Hawking's calculation gives an ever-rising curve.
+
+Proposed resolutions included information loss (Hawking, later retracted), remnants, \emph{black hole complementarity} (Susskind, Thorlacius and Uglum, 1993), and \emph{firewalls}: Almheiri, Marolf, Polchinski and Sully (AMPS, 2012) argued that unitarity, effective field theory outside the horizon and a smooth horizon for infalling observers cannot all hold, provoking ``ER = EPR'' (Maldacena and Susskind, 2013) and other proposals.
+
+\begin{frontier}[Islands and the Page curve]
+In 2019, Penington and, independently, Almheiri, Engelhardt, Marolf and Maxfield computed the entropy of Hawking radiation using \emph{quantum extremal surfaces}, a generalization of the Ryu--Takayanagi formula for holographic entanglement entropy. After the Page time, a new extremal surface dominates, and an ``island'' inside the black hole effectively belongs to the radiation. The resulting entropy follows the Page curve. Replica-wormhole derivations of the gravitational path integral (Almheiri et al.; Penington, Shenker, Stanford and Yang, 2019--20) justify the island rule. This strongly suggests information is preserved, but the mechanism of how information escapes, and what the interior looks like for an infalling observer, are still debated.
+\end{frontier}
+
+\section{Astrophysical black holes}
+
+Stellar black holes in X-ray binaries (Cygnus X-1, 21 solar masses), gravitational-wave sources (5--150 solar masses), supermassive black holes in galaxy centres ($10^6$--$10^{10}$ solar masses), and possibly intermediate-mass black holes. Spins are measured from X-ray reflection spectra and gravitational waves. Supermassive black holes regulate galaxy growth through feedback from jets and winds. JWST found surprisingly massive black holes less than a billion years after the Big Bang, challenging models of their seeds (light seeds from Population III stars versus heavy seeds from direct collapse).
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Singularity theorems; cosmic censorship conjectures.
+    \item Four laws of black hole mechanics parallel thermodynamics; area theorem.
+    \item Hawking temperature $\hbar\kappa/2\pi$; Bekenstein--Hawking entropy $A/4\ell_P^2$; evaporation; Unruh effect.
+    \item Microstate counting in string theory; holographic principle.
+    \item Information paradox, Page curve, firewalls; islands and replica wormholes (2019) reproduce the Page curve.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Compute the Hawking temperature and evaporation time of a black hole of mass $10^{12}$~kg.
+  \item Compute the Bekenstein--Hawking entropy of a solar-mass black hole and compare with the Sun's entropy ($\sim10^{58}\kB$).
+  \item Derive the Unruh temperature for an acceleration of $g$ and of $10^{20}$~m/s$^2$.
+  \item Show that two merging Schwarzschild black holes of masses $m_1,m_2$ can radiate at most $m_1+m_2-\sqrt{m_1^2+m_2^2}$ by the area theorem.
+  \item Sketch the Page curve and explain why the Page time is roughly half the evaporation time.
+\end{exercises}

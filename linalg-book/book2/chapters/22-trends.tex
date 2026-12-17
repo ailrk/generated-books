@@ -1,0 +1,58 @@
+\chapter{Where the Subject Is Going}
+\label{ch:trends2}
+
+\epigraph{The best way to predict the future is to invent it.}{Alan Kay}
+
+This book has covered the linear algebra that was settled by about 1995 and is now standard in courses, libraries and practice. This final chapter surveys the questions that occupy researchers today, as a bridge to Book~III.
+
+\section{Randomization}
+
+The most important methodological change since 2000 is the use of randomness. Multiply a large matrix $\mat{A}$ by a random $n\times(k+p)$ matrix $\mat{\Omega}$ (with $p$ a small oversampling, say 10). The columns of $\mat{Y} = \mat{A}\mat{\Omega}$ almost surely span a space close to the top-$k$ left singular subspace. Orthonormalize $\mat{Y} = \mat{Q}\mat{R}$, form the small matrix $\mat{B} = \mat{Q}\T\mat{A}$, and compute its SVD exactly. This \emph{randomized SVD} (Halko, Martinsson and Tropp, 2011) needs only two passes over $\mat{A}$, is dominated by matrix multiplications, and comes with error bounds close to the optimal $\sigma_{k+1}$. Related \emph{sketching} methods solve overdetermined least-squares problems by compressing $\mat{A}$ with a random projection and using the result as a preconditioner, beating LAPACK by large factors on tall matrices. Randomized NLA is now in mainstream libraries and is the subject of an extensive community effort to standardize it (the RandLAPACK and RandBLAS projects).
+
+\section{Fast and nearly linear algorithms}
+
+Two theoretical lines are reshaping what is considered possible:
+\begin{itemize}
+  \item \emph{Matrix multiplication exponent}: $\omega<2.372$, improved several times since 2020 by refining the ``laser method''. Researchers have also proved limitations: certain approaches cannot reach $\omega = 2$.
+  \item \emph{Laplacian and structured solvers}: graph Laplacian systems can be solved in nearly linear time, and the techniques (sparsification, low-stretch spanning trees, interior point methods with fast linear-system solves) have led to almost-linear-time algorithms for maximum flow (2022) and other classic graph problems.
+\end{itemize}
+
+\section{High-dimensional probability}
+
+Random matrix theory and concentration of measure explain the behaviour of large random matrices: when a sample covariance can be trusted, how many random measurements suffice to recover a sparse vector or a low-rank matrix (compressed sensing, matrix completion), and why randomized algorithms work. Matrix concentration inequalities (Ahlswede--Winter, Tropp) are now standard tools in theoretical computer science and statistics.
+
+\section{Tensors}
+
+Data with more than two indices calls for tensor decompositions (CP, Tucker, tensor trains), which generalize the SVD but lose much of its good behaviour: tensor rank is NP-hard to compute, best low-rank approximations may not exist, and border rank (limits of low-rank tensors) differs from rank. Tensor networks compress quantum many-body states and, increasingly, large neural network layers. The complexity of matrix multiplication is itself a question about the rank of a particular tensor.
+
+\section{Hardware and precision}
+
+The machine learning boom has made low-precision matrix multiplication the dominant operation of computing, and hardware is optimized for it. Numerical linear algebra is adapting: mixed-precision algorithms, emulation of high precision with low-precision units, probabilistic rounding-error analysis (which explains why errors grow like $\sqrt n\,u$ rather than $nu$ in practice), and stochastic rounding. Communication-avoiding algorithms, which minimize data movement rather than flops, are central for exascale machines.
+
+\section{Linear algebra and learning}
+
+Deep learning raises its own linear-algebra questions: why do overparameterized models trained by gradient descent find solutions that generalize (implicit regularization towards low rank or minimum norm)? What is the spectral structure of trained weight matrices? Can attention, which is quadratic in sequence length, be approximated by low-rank or structured matrices? How should large matrices be factored for efficient training (low-rank adaptation, structured matrices like Monarch and butterfly factorizations)? Conversely, learned methods are being used to discover algorithms (AlphaTensor's matrix multiplication schemes) and to build preconditioners.
+
+\section{Quantum computing}
+
+Quantum algorithms for linear systems (HHL, 2009) and the quantum singular value transformation (Gilyén, Su, Low and Wiebe, 2019) unify many quantum algorithms as polynomial transformations of singular values of block-encoded matrices. Dequantization results (Tang, 2018, and successors) show that some claimed exponential speedups disappear against classical randomized algorithms with comparable access to the data. Where quantum advantages for linear algebra genuinely lie is open.
+
+\begin{keyidea}
+The classical theory is complete, but the computational questions are not. How fast can we multiply, solve and decompose? How does randomness help? What can be done in low precision, on new hardware, at the scale of modern data? These are the questions of Book~III.
+\end{keyidea}
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Randomized algorithms (sketching, randomized SVD) are now practical and standard.
+    \item Theoretical advances: $\omega<2.372$; nearly linear Laplacian solvers; almost-linear max flow.
+    \item Random matrix theory and concentration inequalities underpin modern data analysis.
+    \item Tensors, low precision, communication avoidance, machine learning and quantum computing pose new problems.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item (Computer) Implement the randomized SVD described above and compare its error $\norm{\mat{A}-\mat{Q}\mat{Q}\T\mat{A}}_2$ with $\sigma_{k+1}$ on a matrix with slowly and rapidly decaying singular values.
+  \item Let $\mat{S}\in\R^{s\times m}$ have i.i.d.\ $\N(0,1/s)$ entries. Show that $\E\norm{\mat{S}\vect{x}}^2 = \norm{\vect{x}}^2$ for any fixed $\vect{x}$.
+  \item Read about Strassen's algorithm and verify its seven products for $2\times2$ matrices.
+  \item Compute the rank of the $2\times2\times2$ tensor with slices $\begin{pmatrix}1&0\\0&0\end{pmatrix}$ and $\begin{pmatrix}0&1\\1&0\end{pmatrix}$. (This is a classic example whose rank is 3 but which is a limit of rank-2 tensors.)
+\end{exercises}

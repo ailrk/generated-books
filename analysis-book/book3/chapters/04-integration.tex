@@ -1,0 +1,77 @@
+\chapter{Integration and Modes of Convergence}
+\label{ch:integration3}
+
+\epigraph{The integral is the most important tool in analysis; the convergence theorems are what make it a tool.}{After Lebesgue}
+
+This chapter treats the integral on a general measure space, convergence in measure, uniform integrability and Vitali's theorem, and weak convergence of measures.
+
+\section{The integral}
+
+On $(X,\M,\mu)$, the integral is built as in Book~II: simple functions, then nonnegative measurable functions by supremum, then integrable functions by $f = f^+-f^-$. Monotone convergence, Fatou's lemma and dominated convergence hold in general with the same proofs. The integral is linear, monotone, and $|\int f|\leq\int|f|$.
+
+\begin{theorem}[Change of variables / pushforward]
+If $T: X\to Y$ is measurable and $T_\#\mu(B) = \mu(T^{-1}B)$, then $\int_Yg\,\dd(T_\#\mu) = \int_Xg\circ T\,\dd\mu$.
+\end{theorem}
+In probability, this is the law of the unconscious statistician: $\mathbb E[g(Z)] = \int g\,\dd P_Z$.
+
+\section{Modes of convergence}
+
+For measurable $f_n, f$:
+\begin{itemize}
+  \item \emph{a.e.}: $f_n(x)\to f(x)$ except on a null set;
+  \item \emph{in measure}: $\mu(|f_n-f|>\epsilon)\to0$ for every $\epsilon$;
+  \item \emph{in $L^p$}: $\|f_n-f\|_p\to0$;
+  \item \emph{uniformly} or \emph{almost uniformly} (uniformly off sets of small measure).
+\end{itemize}
+Relations: $L^p$ convergence implies convergence in measure (Chebyshev). Convergence in measure implies a.e.\ convergence of a subsequence (Riesz). On finite measure spaces, a.e.\ convergence implies convergence in measure and almost uniform convergence (Egorov). Counterexamples: the typewriter sequence (indicators of dyadic intervals sweeping $[0,1]$ repeatedly) converges in $L^1$ but nowhere a.e.; $n\one_{[0,1/n]}$ converges a.e.\ but not in $L^1$; $\one_{[n,n+1]}$ converges pointwise to 0 but not in measure on $\R$.
+
+\section{Uniform integrability}
+
+\begin{definition}
+A family $\mathcal F\subseteq L^1(\mu)$ ($\mu$ finite) is \emph{uniformly integrable} if $\lim_{M\to\infty}\sup_{f\in\mathcal F}\int_{|f|>M}|f| = 0$.
+\end{definition}
+Equivalently: bounded in $L^1$ and uniformly absolutely continuous ($\mu(E)<\delta\Rightarrow\int_E|f|<\epsilon$ for all $f$). Bounded subsets of $L^p$, $p>1$, are uniformly integrable (de la Vallée Poussin: $\sup\int\Phi(|f|)<\infty$ for some superlinear $\Phi$ characterizes UI).
+
+\begin{theorem}[Vitali convergence theorem]
+On a finite measure space, $f_n\to f$ in $L^1$ iff $f_n\to f$ in measure and $(f_n)$ is uniformly integrable.
+\end{theorem}
+Vitali strictly generalizes dominated convergence and is the right tool in probability (convergence of expectations, martingale convergence in $L^1$).
+
+\begin{theorem}[Dunford--Pettis]
+A subset of $L^1(\mu)$ ($\mu$ finite) is relatively weakly compact iff it is uniformly integrable.
+\end{theorem}
+
+\section{Weak convergence of measures}
+
+On a metric space $X$, probability measures $\mu_n$ converge \emph{weakly} (narrowly) to $\mu$ if $\int\phi\,\dd\mu_n\to\int\phi\,\dd\mu$ for all bounded continuous $\phi$. Portmanteau theorem: equivalently, $\limsup\mu_n(F)\leq\mu(F)$ for closed $F$, or $\mu_n(A)\to\mu(A)$ for $\mu$-continuity sets $A$.
+
+\begin{theorem}[Prokhorov]
+On a complete separable metric space, a family of probability measures is relatively compact for weak convergence iff it is \emph{tight}: for every $\epsilon$ there is a compact $K$ with $\mu(K)>1-\epsilon$ for all members.
+\end{theorem}
+Prokhorov's theorem is the basic compactness tool for constructing limits of random processes (Donsker's invariance principle: rescaled random walks converge to Brownian motion) and for optimal transport and calculus of variations (Young measures, defect measures).
+
+\paragraph{Metrics.} Weak convergence on probability measures with finite $p$-th moments is metrized (together with moment convergence) by Wasserstein distances (Chapter~\ref{ch:transport3}); on all probability measures by the Lévy--Prokhorov or bounded Lipschitz metrics.
+
+\section{Concentration and compactness}
+
+In PDE and the calculus of variations, bounded sequences may lose compactness by \emph{concentration} (mass collapsing to a point), \emph{vanishing} (spreading out), or \emph{dichotomy} (splitting into separated pieces). Lions's \emph{concentration compactness principle} (1984) classifies these alternatives for bounded sequences of probability densities and is used to prove existence of minimizers for problems with symmetry (Sobolev and Hardy--Littlewood--Sobolev extremals, ground states of nonlinear Schrödinger equations). The modern refinement is \emph{profile decomposition} (Gérard, Bahouri--Gérard, 1998): a bounded sequence in $\dot H^1$ decomposes as a sum of rescaled, translated fixed profiles plus a remainder small in a weaker norm. It underpins the Kenig--Merle concentration-compactness/rigidity method for critical dispersive equations (Chapter~\ref{ch:dispersive3}).
+
+\begin{summarybox}
+  \begin{itemize}
+    \item General integral and convergence theorems; pushforward measures.
+    \item a.e., in measure, $L^p$ and uniform convergence and their relations and counterexamples.
+    \item Uniform integrability; Vitali's theorem; Dunford--Pettis.
+    \item Weak convergence of measures; Prokhorov's theorem.
+    \item Concentration compactness and profile decompositions.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Prove that convergence in measure implies a.e.\ convergence of a subsequence.
+  \item Define the typewriter sequence precisely and verify its properties.
+  \item Prove that if $\sup_n\|f_n\|_p<\infty$ for some $p>1$ on a finite measure space, $(f_n)$ is uniformly integrable.
+  \item Prove Vitali's convergence theorem.
+  \item Show that $\delta_{1/n}\to\delta_0$ weakly but $\delta_{1/n}(\{0\})\not\to\delta_0(\{0\})$; reconcile with the portmanteau theorem.
+  \item Show that the family $\{N(n,1): n\in\N\}$ of normal distributions is not tight.
+  \item Show that $f_n(x) = n^{1/2}\phi(nx)$ for fixed $\phi\in L^2(\R)$ is bounded in $L^2$ with no strongly convergent subsequence; identify its weak limit.
+\end{exercises}

@@ -1,0 +1,40 @@
+\chapter{Fairness, Accountability and Law}
+\label{ch:fairnesslaw4}
+
+\epigraph{Algorithms are opinions embedded in code.}{Cathy O'Neil}
+
+Automated decisions affect people's lives, and law and society have responded. This chapter covers notable controversies, the legal landscape, and the practice of responsible ML.
+
+\section{Controversies}
+
+\begin{itemize}
+  \item \emph{COMPAS} (2016): ProPublica reported that a recidivism risk tool used in US courts had higher false positive rates for Black defendants; the vendor showed it was equally calibrated across groups. The dispute revealed the mathematical impossibility of satisfying both criteria with different base rates.
+  \item \emph{Amazon's recruiting tool} (reported 2018): trained on past hiring, it penalized résumés mentioning women's colleges or the word ``women's''; it was abandoned.
+  \item \emph{Healthcare cost proxy} (2019): see Chapter~\ref{ch:health4}.
+  \item \emph{Dutch childcare benefits scandal} (\emph{toeslagenaffaire}, revealed 2019--21): a risk-scoring system and aggressive enforcement wrongly accused tens of thousands of families of fraud, disproportionately those with dual nationality; the Dutch government resigned in January 2021.
+  \item \emph{UK A-level grading algorithm} (2020): with exams cancelled, a statistical model downgraded many students, disproportionately from state schools; it was withdrawn after protests.
+  \item \emph{Robodebt} (Australia, 2016--19): automated income averaging wrongly raised welfare debts; a Royal Commission (2023) condemned it.
+\end{itemize}
+Common themes: proxies encoding historical bias, lack of contestability, automation of punitive decisions, and opacity.
+
+\section{Law}
+
+\begin{itemize}
+  \item \emph{Anti-discrimination law}: in the US, disparate treatment and disparate impact doctrines (Title VII, ECOA, Fair Housing Act) apply to algorithmic decisions; in the EU and UK, equality law prohibits direct and indirect discrimination.
+  \item \emph{Data protection}: the EU GDPR (2018) restricts solely automated decisions with legal or similarly significant effects (Article 22) and requires meaningful information about the logic involved; the extent of a ``right to explanation'' has been debated (Wachter, Mittelstadt, Floridi, 2017) and clarified by the EU Court of Justice (\emph{SCHUFA}, 2023, holding that credit scoring can itself be an automated decision).
+  \item \emph{EU AI Act} (2024): risk-based regulation; prohibited practices (e.g.\ social scoring by public authorities) from February 2025; obligations for general-purpose AI models from August 2025; requirements for high-risk systems (credit, employment, education, essential services, law enforcement, medical devices) phased in from 2026--27, including risk management, data governance, documentation, human oversight, accuracy and robustness.
+  \item \emph{US}: sectoral regulation (credit, housing, employment), FTC enforcement against unfair or deceptive AI practices, state and city laws (New York City's Local Law 144, effective 2023, requiring bias audits of automated employment decision tools; Colorado's AI Act, 2024).
+\end{itemize}
+
+\section{Responsible practice}
+
+Impact assessments before deployment; dataset documentation; fairness audits across groups and intersections; explanations and recourse for affected people; human review for consequential decisions; contestability and appeal; monitoring after deployment; and, sometimes, deciding not to automate. Participatory design involves affected communities. Technical fairness metrics are tools, not substitutes for judgement about what is just in context.
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Controversies (COMPAS, hiring, healthcare, Dutch benefits, A-levels, Robodebt) exposed proxy bias and opacity.
+    \item Anti-discrimination and data protection law apply; GDPR Article 22; SCHUFA ruling.
+    \item The EU AI Act imposes risk-based obligations phased in 2025--27; US regulation is sectoral and local.
+    \item Responsible practice: assessments, audits, explanations, human oversight, contestability.
+  \end{itemize}
+\end{summarybox}

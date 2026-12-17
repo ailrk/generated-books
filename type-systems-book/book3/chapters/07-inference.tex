@@ -1,0 +1,74 @@
+\chapter{Constraint-Based Inference at Scale}
+\label{ch:inference3}
+
+\epigraph{Let should not be generalized.}{Dimitrios Vytiniotis, Simon Peyton Jones and Tom Schrijvers, title of a 2010 paper}
+
+Real languages combine HM with type classes, GADTs, type families, records, higher-rank types and more. This chapter describes the constraint-based architecture that makes such combinations tractable, with GHC's OutsideIn(X) as the main example, and discusses principal types, local assumptions and the trade-offs that industrial inference engines make.
+
+\section{HM(X)}
+
+Odersky, Sulzmann and Wehr's HM(X) (1999) parameterizes Hindley--Milner by a \emph{constraint domain} $X$: type equalities plus domain-specific constraints (subtyping, type classes, records, units of measure). Type schemes have the form $\forall\vec\alpha.\,C\Rightarrow\tau$ with $C$ a constraint in $X$. Inference generates constraints and solves them in $X$; if $X$ has suitable properties (a ``principal constraint'' and projection operations), principal types exist. Pottier and Rémy's presentation (2005) separates generation from solving with constraint terms including $\exists$ (fresh variables) and $\kw{let}$ (polymorphic abstraction of constraints), giving clean proofs and implementations.
+
+\section{Local assumptions and the loss of principal types}
+
+GADTs (and existential types with class constraints, and type families with local equations) introduce \emph{local assumptions}: in a case branch matching \texttt{IntE n :: Expr a}, the assumption $a\sim\Int$ holds. Inference must solve constraints under such \emph{implications}: $\forall\vec\beta.\,(a\sim\Int)\Rightarrow C$. Principal types can be lost:
+\begin{lstlisting}[language=Haskell]
+data T a where TInt :: T Int
+f TInt = 3           -- f :: T a -> Int   or   f :: T a -> a ?
+\end{lstlisting}
+Both types are valid: in the branch the local assumption $a\sim\Int$ holds, so the literal \texttt{3 :: Int} can also be viewed as having type \texttt{a}. Neither type is more general than the other. Simonet and Pottier (2007) analysed constraint solving with implications in HMG(X) and showed that principal types require annotations in general.
+
+\section{OutsideIn(X)}
+
+GHC's solution (Vytiniotis, Peyton Jones, Schrijvers and Sulzmann, 2011) has two key decisions:
+\begin{enumerate}
+  \item \emph{Don't infer under local assumptions from the outside in}: unification variables from outside an implication may only be solved using information from outside, not from the local assumption. The solver processes the outer constraints first, then the implications (``outside in''), so that local equations like $a\sim\Int$ do not leak into the types of outer variables. Programs whose typing would require guessing are rejected, with a request for an annotation.
+  \item \emph{Don't generalize local lets} (with \texttt{MonoLocalBinds}, implied by GADTs and type families): local \texttt{let} definitions without signatures are given monomorphic types unless they are closed (mention no local variables). Vytiniotis, Peyton Jones and Schrijvers (2010) found that local let-polymorphism is rarely used and greatly complicates inference with local assumptions.
+\end{enumerate}
+The solver itself is a rewriting engine over a set of constraints (equalities, class constraints, type family applications, implications): an \emph{inert set} of fully simplified constraints and a \emph{work list}, with rules for interaction (two constraints combine), top-level reactions (instance and type family axioms), and canonicalization (flattening type family applications). Termination and confluence are delicate with type families (open families with overlapping, possibly non-terminating equations); GHC uses fuel limits and conservative checks.
+
+\section{Type families and injectivity}
+
+Type families are type-level functions:
+\begin{lstlisting}[language=Haskell]
+type family Elem c where
+  Elem [e] = e
+  Elem Text = Char
+\end{lstlisting}
+They make inference harder because $\mathit{Elem}\ \alpha\sim\ty{Char}$ does not determine $\alpha$ (non-injectivity). \emph{Injectivity annotations} (Stolarek, Peyton Jones and Eisenberg, 2015) let users declare that a family's result determines its argument, recovering inference. Closed type families (Eisenberg, Vytiniotis, Peyton Jones and Weirich, 2014) are matched in order with an ``apartness'' check that makes them consistent with GHC's core language System FC, whose equality coercions are the evidence the solver produces.
+
+\section{System FC: evidence}
+
+GHC elaborates every program into System FC (Sulzmann, Chakravarty, Peyton Jones and Donnelly, 2007): System F$\omega$ plus explicit \emph{coercions}, proof terms witnessing type equalities, used by casts $e\triangleright\gamma$. GADT matches bind coercion variables; type family axioms are coercion constants; newtypes are zero-cost coercions. The solver must produce coercion evidence for every equality it solves, and Core Lint type-checks the result, a valuable internal consistency check. Roles (Breitner, Eisenberg, Peyton Jones and Weirich, 2014) distinguish nominal and representational equality to make \texttt{coerce} between a newtype and its representation safe.
+
+\section{Records and rows}
+
+Extensible records and variants are naturally typed with \emph{row polymorphism}: $\{x:\Int\mid\rho\}$. Rémy's (1989) and Wand's systems, and Gaster and Jones's qualified-type approach (1996) with ``lacks'' constraints, support inference. OCaml's object types and polymorphic variants use rows; PureScript and Elm (records), Koka (effect rows), Ur/Web and Links use them extensively. Duplicate labels (scoped rows, Leijen 2005) are useful for effect handlers. Row unification is unification modulo a theory (commutativity of labels), still with principal solutions.
+
+\section{Inference and usability}
+
+Industrial experience suggests:
+\begin{itemize}
+  \item Require signatures at top level (Haskell style guides, Rust, Scala) and infer locally: predictable, documented, and makes errors local.
+  \item Keep inference \emph{principal} or reject: guessing among incomparable types makes behaviour fragile.
+  \item Prefer \emph{local} reasoning: features that make a function's type depend on distant uses (like whole-module inference with overloading) hurt modularity and error messages.
+  \item Make the solver's behaviour \emph{specifiable}: declarative specifications of what is accepted (as with Quick Look) help users and implementers.
+\end{itemize}
+
+\begin{summarybox}
+  \begin{itemize}
+    \item HM(X) parameterizes inference by a constraint domain; constraint generation and solving are separated.
+    \item Local assumptions (GADTs, type families) break principal types; OutsideIn(X) solves outside-in and declines to guess.
+    \item MonoLocalBinds: local lets are not generalized in the presence of local assumptions.
+    \item Type families need injectivity and apartness; System FC coercions are the evidence of solved equalities.
+    \item Row polymorphism types extensible records and effects with principal unification.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Give two incomparable types for \texttt{f TInt = 3} with \texttt{data T a where TInt :: T Int}.
+  \item Write constraints (with an implication) generated for a function matching on a GADT, and solve them outside-in.
+  \item Show a program accepted with let-generalization but rejected under MonoLocalBinds, and fix it with a signature.
+  \item Explain why \texttt{Elem a $\sim$ Char} does not determine \texttt{a}, and what injectivity would add.
+  \item Give the row-polymorphic type of a function that reads field \texttt{x} and returns the record with \texttt{x} incremented.
+\end{exercises}

@@ -1,0 +1,86 @@
+\chapter{Multiple Integrals}
+\label{ch:multiple2}
+
+\epigraph{The integral of a derivative over a region equals the integral of the function over the boundary: this is all of Stokes.}{A modern summary}
+
+This chapter extends the Riemann integral to $\R^n$, proves Fubini's theorem and the change of variables formula, and introduces line and surface integrals with the theorems of Green, Gauss and Stokes.
+
+\section{Integrals over boxes}
+
+A box is $R = [a_1,b_1]\times\cdots\times[a_n,b_n]$, with volume $\prod(b_i-a_i)$. Partitions into sub-boxes, upper and lower sums, and integrability are defined as in one variable. Continuous functions on boxes are integrable. A bounded set $A$ has \emph{content zero} if it can be covered by finitely many boxes of arbitrarily small total volume; graphs of continuous functions over compact sets have content zero. To integrate over a bounded region $\Omega$, extend $f$ by zero to a box; this works if $f$ is continuous on $\Omega$ and the boundary $\partial\Omega$ has content zero (Jordan measurable).
+
+\section{Fubini's theorem}
+
+\begin{theorem}[Fubini for Riemann integrals]
+If $f$ is integrable on $R = [a,b]\times[c,d]$ and $y\mapsto f(x,y)$ is integrable for each $x$, then $x\mapsto\int_c^df(x,y)\,\dd y$ is integrable and
+\[
+  \iint_Rf = \int_a^b\left(\int_c^df(x,y)\,\dd y\right)\dd x.
+\]
+\end{theorem}
+In particular, for continuous $f$ the iterated integrals in either order agree. Without integrability on $R$, they may differ: $\int_0^1\int_0^1\frac{x^2-y^2}{(x^2+y^2)^2}\dd y\,\dd x = \frac\pi4$, while the other order gives $-\frac\pi4$.
+
+\section{Change of variables}
+
+\begin{theorem}
+Let $\phi: U\to V$ be a $C^1$ bijection between open sets in $\R^n$ with $C^1$ inverse, and $f$ integrable on a compact Jordan measurable $\phi(A)$. Then
+\[
+  \int_{\phi(A)}f = \int_Af(\phi(u))\,|\det D\phi(u)|\,\dd u.
+\]
+\end{theorem}
+The factor $|\det D\phi|$ is the local volume scaling: $\phi$ maps a small cube to approximately a parallelepiped with volume $|\det D\phi|$ times the cube's. Polar coordinates: $\dd x\,\dd y = r\,\dd r\,\dd\theta$. Spherical: $\dd V = r^2\sin\phi\,\dd r\,\dd\phi\,\dd\theta$.
+
+\begin{example}[The Gaussian integral]
+$\left(\int_\R e^{-x^2}\dd x\right)^2 = \iint_{\R^2}e^{-(x^2+y^2)}\dd x\,\dd y = \int_0^{2\pi}\int_0^\infty e^{-r^2}r\,\dd r\,\dd\theta = \pi$.
+\end{example}
+
+\begin{example}[Volume of the unit ball]
+$\omega_n = \frac{\pi^{n/2}}{\Gamma(n/2+1)}$, obtained by computing $\int_{\R^n}e^{-\|x\|^2}$ in Cartesian and spherical coordinates. $\omega_n\to0$ as $n\to\infty$: high-dimensional balls have tiny volume and most of it lies near the boundary.
+\end{example}
+
+\section{Line integrals and Green's theorem}
+
+For a vector field $F$ and a $C^1$ curve $\gamma:[a,b]\to\R^n$, $\int_\gamma F\cdot\dd r = \int_a^bF(\gamma(t))\cdot\gamma'(t)\,\dd t$. If $F = \nabla\phi$, the integral is $\phi(\gamma(b))-\phi(\gamma(a))$ (path independence). On a simply connected domain, a $C^1$ field with $\partial_iF_j = \partial_jF_i$ is a gradient. The field $\frac{(-y,x)}{x^2+y^2}$ on $\R^2\setminus\{0\}$ satisfies the condition but has circulation $2\pi$ around the origin: topology matters.
+
+\begin{theorem}[Green]
+For a bounded region $D\subseteq\R^2$ with piecewise $C^1$ boundary oriented counterclockwise, and $C^1$ functions $P,Q$,
+\[
+  \oint_{\partial D}(P\,\dd x+Q\,\dd y) = \iint_D\left(\frac{\partial Q}{\partial x}-\frac{\partial P}{\partial y}\right)\dd A.
+\]
+\end{theorem}
+\begin{proof}[Proof for a rectangle]
+$\iint\partial_xQ\,\dd x\,\dd y = \int_c^d(Q(b,y)-Q(a,y))\,\dd y$ by FTC, which is the contribution of $Q\,\dd y$ along the vertical sides. Similarly for $P$.
+\end{proof}
+Area of $D$ is $\frac12\oint(x\,\dd y-y\,\dd x)$; the planimeter measures area by tracing boundaries.
+
+\section{Divergence and Stokes}
+
+\begin{theorem}[Gauss divergence theorem]
+For a bounded region $\Omega\subseteq\R^3$ with piecewise smooth boundary and outward normal $n$, and a $C^1$ vector field $F$: $\iiint_\Omega\nabla\cdot F\,\dd V = \iint_{\partial\Omega}F\cdot n\,\dd S$.
+\end{theorem}
+
+\begin{theorem}[Stokes]
+For an oriented surface $S$ with boundary curve $\partial S$: $\iint_S(\nabla\times F)\cdot n\,\dd S = \oint_{\partial S}F\cdot\dd r$.
+\end{theorem}
+
+These, with Green's theorem and FTC, are instances of the generalized Stokes theorem $\int_M\dd\omega = \int_{\partial M}\omega$ for differential forms on manifolds. They express conservation laws (Gauss's law in electromagnetism, continuity equations in fluids) and connect analysis with topology (de Rham cohomology).
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Riemann integrals on boxes and Jordan measurable regions.
+    \item Fubini: iterated integrals agree for integrable functions; counterexamples otherwise.
+    \item Change of variables with the Jacobian determinant; Gaussian integral and ball volumes.
+    \item Line integrals, conservative fields, Green's theorem.
+    \item Divergence and Stokes theorems; generalized Stokes for forms.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Compute $\iint_Dxy\,\dd A$ over the triangle with vertices $(0,0)$, $(1,0)$, $(0,1)$ in both orders.
+  \item Verify the two iterated integrals of $\frac{x^2-y^2}{(x^2+y^2)^2}$ on $[0,1]^2$ differ. Why doesn't this contradict Fubini?
+  \item Compute the volume of the ellipsoid $x^2/a^2+y^2/b^2+z^2/c^2\leq1$ by change of variables.
+  \item Derive the formula for $\omega_n$ and show $\omega_n\to0$.
+  \item Compute the circulation of $\frac{(-y,x)}{x^2+y^2}$ around the unit circle; explain why Green's theorem does not apply on the disk.
+  \item Use Green's theorem to find the area enclosed by the ellipse $(a\cos t,b\sin t)$.
+  \item Verify the divergence theorem for $F = (x,y,z)$ on the unit ball.
+  \item Show that $\int_0^1\int_0^1\frac{1}{1-xy}\dd x\,\dd y = \sum1/n^2$, and evaluate it using the substitution $x = \frac{u-v}{\sqrt2}$, $y = \frac{u+v}{\sqrt2}$ (Beukers--Calabi--Kolk).
+\end{exercises}

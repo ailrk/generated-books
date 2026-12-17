@@ -1,0 +1,49 @@
+\chapter{Clustering}
+\label{ch:clustering2}
+
+\epigraph{Clustering is in the eye of the beholder.}{Estivill-Castro, 2002}
+
+Clustering groups similar objects without labels. This chapter covers $k$-means and its theory, hierarchical clustering, density-based clustering, spectral clustering, mixture-model clustering, and validation.
+
+\section{$k$-means}
+
+Minimize the within-cluster sum of squares $W(C,\mu) = \sum_k\sum_{i\in C_k}\|x_i-\mu_k\|^2$. Lloyd's algorithm alternates assignment to the nearest centre and centre update to cluster means; each step decreases $W$, so it converges, but only to a local minimum (the global problem is NP-hard even for $k = 2$). \emph{$k$-means++} (Arthur and Vassilvitskii, 2007) seeds centres with probability proportional to squared distance from existing centres and is $O(\log k)$-competitive in expectation. Mini-batch $k$-means scales to huge data. $k$-means assumes convex, roughly isotropic clusters of similar size; it is sensitive to scaling and outliers ($k$-medoids is more robust). Choosing $k$: elbow plots, silhouette scores, gap statistic (Tibshirani, Walther, Hastie, 2001), or BIC under a Gaussian mixture interpretation.
+
+\section{Hierarchical clustering}
+
+\emph{Agglomerative}: start with singletons, repeatedly merge the closest pair of clusters. Linkage defines cluster distance: single (minimum distance; finds elongated clusters, prone to chaining), complete (maximum), average (UPGMA), Ward (merge minimizing increase in within-cluster variance). The result is a dendrogram; cut it at a height to get clusters. Naive cost $O(n^3)$, $O(n^2)$ with efficient algorithms for some linkages. Single linkage is equivalent to the minimum spanning tree. Hierarchical clustering is standard in biology (phylogenetics, gene expression heatmaps).
+
+\section{Density-based clustering}
+
+\emph{DBSCAN} (Ester et al., 1996): points with at least \texttt{minPts} neighbours within radius $\epsilon$ are core points; clusters are connected components of core points plus their neighbours; others are noise. Finds arbitrarily shaped clusters and outliers, without specifying $k$, but struggles with varying densities. \emph{HDBSCAN} (Campello, Moulavi, Sander, 2013) builds a hierarchy over $\epsilon$ and extracts stable clusters. \emph{Mean shift} finds modes of a kernel density estimate.
+
+\section{Spectral clustering}
+
+Build a similarity graph (e.g.\ $W_{ij} = \exp(-\|x_i-x_j\|^2/2\sigma^2)$ or $k$-NN graph), form the graph Laplacian $L = D-W$ (or normalized $L_{\text{sym}} = I-D^{-1/2}WD^{-1/2}$), compute the $k$ eigenvectors with smallest eigenvalues, and run $k$-means on the rows of the eigenvector matrix (Ng, Jordan, Weiss, 2002). The number of zero eigenvalues of $L$ equals the number of connected components; spectral clustering relaxes the NP-hard normalized cut problem (Shi and Malik, 2000). It finds non-convex clusters; cost is dominated by the eigendecomposition. Community detection in networks (modularity maximization, Louvain and Leiden algorithms) is closely related.
+
+\section{Model-based clustering}
+
+Gaussian mixture models give soft assignments, elliptical clusters and a likelihood for model selection (BIC). Constrained covariance structures (spherical, diagonal, tied, full) trade flexibility for stability (mclust, Fraley and Raftery). Mixtures of other distributions handle counts, categorical data and directional data.
+
+\section{Validation}
+
+\emph{Internal} indices: silhouette coefficient $s(i) = \frac{b(i)-a(i)}{\max(a(i),b(i))}$ (mean distance to own cluster $a$ versus nearest other cluster $b$), Davies--Bouldin, Calinski--Harabasz. \emph{External} indices against known labels: adjusted Rand index, normalized mutual information. \emph{Stability}: clusters that persist under resampling are more trustworthy. Kleinberg's impossibility theorem (2002) shows no clustering function satisfies three natural axioms (scale invariance, richness, consistency) simultaneously; clustering always involves choices.
+
+\begin{summarybox}
+  \begin{itemize}
+    \item $k$-means: Lloyd's algorithm, local optima, $k$-means++ seeding; assumes convex clusters.
+    \item Hierarchical clustering with single, complete, average or Ward linkage; dendrograms.
+    \item DBSCAN/HDBSCAN find arbitrary shapes and noise.
+    \item Spectral clustering uses Laplacian eigenvectors; relaxes normalized cuts.
+    \item GMMs give soft, model-based clustering; validate with internal, external and stability measures.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Show that each step of Lloyd's algorithm does not increase $W$.
+  \item Show that for fixed assignments the optimal centre is the cluster mean, and for absolute distances it is the coordinatewise median.
+  \item Construct a dataset where single linkage chains clusters together but complete linkage separates them.
+  \item Show that the multiplicity of eigenvalue 0 of the graph Laplacian equals the number of connected components.
+  \item Compute the silhouette coefficient for a small example by hand.
+  \item (Computational) Compare $k$-means, DBSCAN and spectral clustering on two-moons and concentric circles data.
+\end{exercises}

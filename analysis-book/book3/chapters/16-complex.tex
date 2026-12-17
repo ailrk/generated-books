@@ -1,0 +1,52 @@
+\chapter{Complex Analysis: Advanced Topics}
+\label{ch:complex3}
+
+\epigraph{Complex analysis is the good twin and real analysis the evil one: beautiful formulas and elegant theorems seem to blossom spontaneously in the complex domain.}{Steven Strogatz}
+
+This chapter surveys advanced complex analysis: conformal mapping and univalent functions, potential theory, quasiconformal maps, Schramm--Loewner evolution, value distribution, several complex variables, and analytic number theory.
+
+\section{Conformal mapping}
+
+\begin{theorem}[Riemann mapping theorem]
+Every simply connected proper open subset of $\C$ is conformally equivalent to the unit disc $\mathbb D$, uniquely given a normalization $f(z_0) = 0$, $f'(z_0)>0$.
+\end{theorem}
+Proof: maximize $|f'(z_0)|$ over injective holomorphic maps into $\mathbb D$, using Montel's theorem (normal families). Carathéodory's theorem extends the map homeomorphically to the boundary when the boundary is a Jordan curve. The \emph{uniformization theorem} (Koebe, Poincaré, 1907): every simply connected Riemann surface is conformally the sphere, the plane or the disc; so every Riemann surface is a quotient of one of these, and most carry hyperbolic metrics.
+
+\paragraph{Univalent functions.} For injective $f$ on $\mathbb D$ with $f(z) = z+\sum_{n\geq2}a_nz^n$, Bieberbach conjectured $|a_n|\leq n$ (1916), with equality for the Koebe function $\frac{z}{(1-z)^2}$. De Branges proved it (1984) using Löwner's differential equation (1923) and an inequality of Askey and Gasper on hypergeometric functions. The Koebe $\frac14$ theorem and distortion theorems control univalent maps.
+
+\section{Potential theory}
+
+Harmonic and subharmonic functions in the plane: Perron's method solves the Dirichlet problem; regularity of boundary points is characterized by Wiener's criterion. Harmonic measure $\omega(z,E)$ is the probability that Brownian motion from $z$ first exits through $E$ (Kakutani, 1944). Makarov's theorem (1985): harmonic measure on any simply connected planar domain is supported on a set of Hausdorff dimension 1; Jones and Wolff (1988) extended the dimension bound to arbitrary planar domains. Logarithmic capacity measures the size of compact sets for potential theory and polynomial approximation.
+
+\section{Quasiconformal maps}
+
+A homeomorphism $f$ is $K$-\emph{quasiconformal} if it is in $W^{1,2}_{loc}$ and $|f_{\bar z}|\leq k|f_z|$ a.e., $k = \frac{K-1}{K+1}<1$: infinitesimal circles go to ellipses of bounded eccentricity. The \emph{measurable Riemann mapping theorem} (Morrey 1938, Ahlfors--Bers 1960): for every measurable $\mu$ with $\|\mu\|_\infty<1$ there is a quasiconformal solution of the Beltrami equation $f_{\bar z} = \mu f_z$, depending analytically on $\mu$. Applications: Teichmüller theory (deformations of Riemann surfaces), holomorphic dynamics (Sullivan's no wandering domains theorem, 1985), and Kleinian groups. Astala (1994) proved sharp area distortion: $K$-quasiconformal maps send sets of dimension $t$ to sets of dimension at most $\frac{2Kt}{2+(K-1)t}$, using the Beurling transform and holomorphic motions.
+
+\section{Schramm--Loewner evolution}
+
+Löwner's equation describes growing curves by conformal maps: $\partial_tg_t(z) = \frac{2}{g_t(z)-W_t}$, with driving function $W_t$. Schramm (2000) observed that conformal invariance plus a domain Markov property force $W_t = \sqrt\kappa B_t$ (Brownian motion): \emph{SLE$_\kappa$}. SLE describes scaling limits of planar statistical physics models: loop-erased random walk ($\kappa = 2$, Lawler--Schramm--Werner), percolation interfaces ($\kappa = 6$, via Smirnov's proof of Cardy's formula, 2001), the Ising model interfaces ($\kappa = 3$, Smirnov and Chelkak), and the uniform spanning tree ($\kappa = 8$). Fields Medals: Werner (2006), Smirnov (2010). The dimension of SLE$_\kappa$ curves is $\min(1+\kappa/8,2)$ (Beffara, 2008). SLE couples with Liouville quantum gravity (Sheffield, Duplantier, Miller), and the rigorous construction of Liouville CFT and the DOZZ formula (Kupiainen, Rhodes, Vargas, 2020) is a major recent achievement.
+
+\section{Value distribution}
+
+\emph{Picard's theorems}: a nonconstant entire function omits at most one value; near an essential singularity every value but one is taken infinitely often. \emph{Nevanlinna theory} (1925) quantifies this with the characteristic function $T(r,f)$ and the second main theorem $\sum_{j=1}^q m(r,a_j)\leq2T(r,f)+o(T)$, an analogue of Diophantine approximation (Vojta's dictionary, 1987) that relates value distribution to Roth's theorem and Schmidt's subspace theorem. Hayman's problems and the theory of entire functions of finite order (Hadamard factorization) remain active.
+
+\section{Several complex variables}
+
+Hartogs's phenomenon (1906): in $\C^n$, $n\geq2$, every holomorphic function on a punctured ball extends across the puncture, so singularities cannot be isolated. Domains of holomorphy are characterized by pseudoconvexity (Levi problem, solved by Oka 1953, Bremermann, Norguet). Hörmander's $L^2$ estimates for $\bar\partial$ (1965) solve $\bar\partial u = f$ with weights and are a basic tool in complex geometry (Ohsawa--Takegoshi extension, Siu's invariance of plurigenera, the Demailly--Păun work on Kähler cones). Pluripotential theory (Bedford--Taylor) studies plurisubharmonic functions and the complex Monge--Ampère equation, which Yau solved on compact Kähler manifolds (1978), giving Calabi--Yau metrics. The existence of Kähler--Einstein metrics on Fano manifolds was characterized by K-stability (Chen, Donaldson, Sun, 2015).
+
+\section{Analytic number theory}
+
+Complex analysis of Dirichlet series: the Riemann zeta function, Dirichlet $L$-functions (primes in progressions), and automorphic $L$-functions. Zero-free regions give the prime number theorem with error term; the Vinogradov--Korobov region (1958) is still essentially the best. \emph{Zero density estimates} bound how many zeros can lie far from the critical line: Guth and Maynard (2024) improved Ingham's 1940 bound $N(\sigma,T)\ll T^{3(1-\sigma)/(2-\sigma)+\epsilon}$ near $\sigma = \frac34$ for the first time, giving better estimates for primes in short intervals ($[x,x+x^{17/30+\epsilon}]$ contains the expected number of primes). Their proof used Fourier analysis of Dirichlet polynomials in the spirit of decoupling. Montgomery's pair correlation conjecture (1973) and numerical work by Odlyzko connect zeros with random matrix eigenvalues.
+
+\begin{frontier}[Complex analysis frontiers]
+The Riemann hypothesis; Brennan's conjecture on integrability of derivatives of conformal maps; the dimension of harmonic measure in higher dimensions; Smale's mean value conjecture; the Hayman and Erdős problems on entire functions; rigorous conformal field theory beyond Liouville; and the analytic Langlands program (recent work by Etingof, Frenkel, Kazhdan and others).
+\end{frontier}
+
+\begin{exercises}
+  \item Show that there is no conformal map from $\C$ onto $\mathbb D$, and explain why the Riemann mapping theorem excludes $\C$.
+  \item Verify that the Koebe function is univalent on $\mathbb D$ and maps it onto $\C\setminus(-\infty,-\frac14]$.
+  \item Compute the harmonic measure of an arc of the unit circle from the centre and from a general point (Poisson kernel).
+  \item Show that $f(z) = z|z|^{K-1}$ is $K$-quasiconformal.
+  \item Prove Hartogs's extension phenomenon for a function holomorphic on a neighbourhood of the boundary of the bidisc, using Cauchy's formula in one variable.
+  \item Explain why SLE$_\kappa$ with $\kappa\leq4$ produces simple curves (a heuristic via Bessel processes suffices).
+\end{exercises}

@@ -1,0 +1,63 @@
+\chapter{Frontiers}
+\label{ch:frontiers}
+
+\epigraph{It is a common misconception that linear algebra is a finished subject.}{Nick Trefethen}
+
+Linear algebra is one of the oldest branches of mathematics, and its basic theory was complete by about 1930. It would be natural to assume nothing new happens in it. In fact, some of its most basic questions are still open, and research is very active, driven by the scale of modern data and by connections to computer science, physics and machine learning. This chapter gives a taste. Book~III treats each topic in depth.
+
+\section{How fast can we multiply matrices?}
+
+The schoolbook method multiplies two $n\times n$ matrices with $n^3$ multiplications. Everyone assumed this was necessary until 1969, when Volker Strassen found a way to multiply $2\times2$ matrices with 7 multiplications instead of 8. Applied recursively to blocks, this gives about $n^{2.81}$ operations. The race was on.
+
+Write the cost as $n^\omega$. Strassen showed $\omega \leq 2.81$. By 1990, Coppersmith and Winograd had $\omega < 2.376$. After two decades of stagnation, a series of improvements since 2010 brought the bound to about $2.371$ (by 2024). The lower bound is $\omega \geq 2$, since you must at least look at all $n^2$ entries. Many researchers suspect $\omega = 2$, meaning matrix multiplication is essentially as easy as reading the input. No one knows.
+
+The fast algorithms beyond Strassen's are not used in practice: their hidden constants are astronomically large, so they win only for matrices too big to exist. They are called \emph{galactic algorithms}. Strassen's own method is occasionally used for very large matrices. In 2022, DeepMind's AlphaTensor used reinforcement learning to search for new small multiplication schemes and found some that beat the best human-designed ones for particular sizes, for example multiplying $4\times4$ matrices in 47 multiplications over arithmetic modulo 2.
+
+\begin{keyidea}
+  Whether two matrices can be multiplied in about $n^2$ operations is one of the central open problems of computer science. Its answer would also settle the cost of inverting matrices, solving systems and computing determinants, which are all equivalent to multiplication in this sense.
+\end{keyidea}
+
+\section{Randomness as a tool}
+
+A surprising trend since about 2005: randomness makes linear algebra faster. To find the dominant singular vectors of a huge matrix, multiply it by a few random vectors. The results lie almost entirely in the space of the top singular vectors, and a small exact computation on them gives an excellent approximation. These \emph{randomized} algorithms (sketching, randomized SVD) process data that does not fit in memory, run in a few passes, and come with rigorous guarantees that they fail with vanishingly small probability. They are now in standard libraries.
+
+The idea goes back to a 1984 theorem of Johnson and Lindenstrauss: any set of points in a high-dimensional space can be projected onto a random space of much lower dimension while nearly preserving all distances. Random projections are now used in databases, streaming algorithms and machine learning.
+
+\section{Solving systems in nearly linear time}
+
+For a general $n\times n$ system, elimination costs about $n^3$. But for an important class, systems whose matrix is a \emph{graph Laplacian} (arising from networks, electrical circuits and many optimisation problems), Daniel Spielman and Shang-Hua Teng showed in 2004 that they can be solved in time nearly proportional to the number of nonzero entries. Their method approximates the network by a much sparser one with nearly the same electrical properties (a \emph{spectral sparsifier}) and builds a hierarchy of such approximations.
+
+This breakthrough rippled through algorithm design. In 2022 a team led by Rasmus Kyng, Yang Liu, Richard Peng, Sushant Sachdeva and others gave an algorithm for maximum flow in networks running in almost linear time, solving a problem studied since the 1950s. Linear algebra, in the form of electrical flows and Laplacians, was at its heart.
+
+\section{Random matrices}
+
+What do the eigenvalues of a large matrix with random entries look like? In the 1950s Eugene Wigner, trying to understand the energy levels of heavy atomic nuclei, found that they follow a universal pattern: their density is a semicircle, and their spacings repel each other in a precise way. These patterns turn out to appear everywhere: in the zeros of the Riemann zeta function, in bus arrival times in Cuernavaca, in the growth of crystals and in the spectra of neural network weight matrices. Random matrix theory is now a major field linking probability, physics, number theory and statistics. It tells statisticians, for example, which eigenvalues of a sample covariance matrix reflect real structure and which are just noise.
+
+\section{Beyond matrices: tensors}
+
+A matrix is a two-dimensional table; a \emph{tensor} is a table with three or more indices, such as a video (height, width, time) or a table of user, product and time. Many matrix ideas generalise, but badly. The rank of a tensor is defined like matrix rank (the smallest number of simple pieces summing to it), but computing it is NP-hard; the best low-rank approximation may not exist; and tensors over the real and complex numbers can have different ranks. Matrix multiplication itself is a tensor, and $\omega$ is a statement about its rank. Tensor methods are used in chemistry, signal processing, machine learning and quantum physics, where \emph{tensor networks} compress the state of many-particle systems.
+
+\section{Quantum linear algebra}
+
+In 2009 Aram Harrow, Avinatan Hassidim and Seth Lloyd (HHL) gave a quantum algorithm that, under strong conditions, ``solves'' a linear system exponentially faster than classical methods. The catch is that the answer is stored in a quantum state that cannot be read out in full. Then in 2018 Ewin Tang, an undergraduate, showed that for an important application (recommendation systems) a classical randomized algorithm could achieve similar speed-ups, ``dequantizing'' the quantum algorithm. The frontier of which linear-algebra tasks quantum computers can genuinely speed up is an active area.
+
+\section{Questions with simple statements}
+
+Some open problems that anyone with this book behind them can understand:
+\begin{itemize}
+  \item Is $\omega = 2$?
+  \item Can a general linear system be solved exactly faster than matrix multiplication? (For sparse systems, recent work by Peng and Vempala, 2021, gave the first improvement.)
+  \item Why does Gaussian elimination with partial pivoting essentially never fail, though it can in principle?
+  \item The permanent is the determinant without signs. Is it truly much harder to compute? (This is an algebraic version of P versus NP.)
+  \item How well can the eigenvalues of an arbitrary matrix be computed, in the worst case, and how fast? A 2020 result by Banks, Garza-Vargas, Kulkarni and Srivastava gave the first provably fast and stable algorithm for all matrices, using random perturbations.
+\end{itemize}
+
+\begin{summarybox}
+  \begin{itemize}
+    \item The exponent of matrix multiplication is known to be between 2 and about 2.371; its true value is open.
+    \item Randomized algorithms compute approximate SVDs and solve least squares faster, with guarantees.
+    \item Laplacian systems can be solved in nearly linear time, with consequences across algorithm design.
+    \item Random matrix theory finds universal eigenvalue patterns in physics, number theory and data.
+    \item Tensors generalise matrices but lose most of the nice theory; quantum computing poses new linear-algebra questions.
+  \end{itemize}
+\end{summarybox}

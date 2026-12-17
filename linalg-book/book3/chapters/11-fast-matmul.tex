@@ -1,0 +1,121 @@
+\chapter{The Complexity of Matrix Multiplication}
+\label{ch:matmul3}
+
+\epigraph{Gaussian elimination is not optimal.}{Volker Strassen, title of his 1969 paper}
+
+How many arithmetic operations are needed to multiply two $n\times n$ matrices? The answer, $n^{\omega+o(1)}$ for an unknown exponent $\omega\in[2,2.3714]$, governs the complexity of almost all of linear algebra. This chapter explains the algebraic framework (bilinear complexity and tensor rank), the key techniques (border rank, the asymptotic sum inequality, the laser method), the history of bounds, the known barriers, and the practical side (Strassen in practice, AlphaTensor).
+
+\section{Strassen's algorithm}
+
+For $2\times2$ block matrices, Strassen's seven products are
+\[
+\begin{aligned}
+  M_1 &= (A_{11}+A_{22})(B_{11}+B_{22}), & M_5 &= (A_{11}+A_{12})B_{22},\\
+  M_2 &= (A_{21}+A_{22})B_{11}, & M_6 &= (A_{21}-A_{11})(B_{11}+B_{12}),\\
+  M_3 &= A_{11}(B_{12}-B_{22}), & M_7 &= (A_{12}-A_{22})(B_{21}+B_{22}),\\
+  M_4 &= A_{22}(B_{21}-B_{11}),
+\end{aligned}
+\]
+with $C_{11} = M_1+M_4-M_5+M_7$, $C_{12} = M_3+M_5$, $C_{21} = M_2+M_4$, $C_{22} = M_1-M_2+M_3+M_6$. Since the blocks need not commute, the scheme applies recursively, giving $T(n) = 7T(n/2)+\Oh(n^2)$, so $\Oh(n^{\log_27})\approx\Oh(n^{2.807})$.
+
+\section{Equivalences}
+
+The exponent $\omega$ is defined as the infimum of $\tau$ such that $n\times n$ matrices can be multiplied with $\Oh(n^\tau)$ arithmetic operations (over a fixed field, say $\C$). Many problems have the same exponent:
+
+\begin{theorem}
+Matrix inversion, determinant, LU and QR factorization, solving linear systems, and computing the characteristic polynomial can all be done in $\Oh(n^{\omega+\eps})$ operations for every $\eps>0$; conversely, inversion is at least as hard as multiplication.
+\end{theorem}
+For inversion, use block elimination: $\mat{M}\inv$ in terms of $\mat{A}\inv$ and the inverse of the Schur complement, recursively (Strassen; Bunch and Hopcroft for LU). For the converse, $\begin{pmatrix}\mat{I}&\mat{A}&\mat{0}\\ \mat{0}&\mat{I}&\mat{B}\\ \mat{0}&\mat{0}&\mat{I}\end{pmatrix}\inv$ contains $\mat{A}\mat{B}$ as a block. Numerically stable versions exist (Demmel, Dumitriu, Holtz and Kleinberg, 2007), with logarithmic loss in precision. Beyond linear algebra, $\omega$ governs transitive closure, all-pairs shortest paths in some settings, triangle detection, context-free parsing (Valiant) and many graph algorithms.
+
+\section{Bilinear complexity and tensor rank}
+
+Matrix multiplication is a bilinear map, encoded by the \term{matrix multiplication tensor}
+\[
+  \langle n,m,p\rangle = \sum_{i,j,k}\vect{e}_{ij}\otimes\vect{e}_{jk}\otimes\vect{e}_{ki}\in\C^{nm}\otimes\C^{mp}\otimes\C^{pn}.
+\]
+A bilinear algorithm with $r$ multiplications is exactly a decomposition of this tensor into $r$ rank-one terms: each product $M_\ell = (\sum\alpha_{ij}A_{ij})(\sum\beta_{jk}B_{jk})$ contributes $\vect{\alpha}_\ell\otimes\vect{\beta}_\ell\otimes\vect{\gamma}_\ell$, where $\vect{\gamma}_\ell$ records how $M_\ell$ enters the output. So the bilinear complexity is the tensor rank $R(\langle n,n,n\rangle)$, and
+\[
+  \omega = \inf\{\tau: R(\langle n,n,n\rangle) = \Oh(n^\tau)\} = \lim_{n\to\infty}\log_nR(\langle n,n,n\rangle).
+\]
+Since $R(\langle n,n,n\rangle^{\otimes k})\leq R(\langle n,n,n\rangle)^k$ and $\langle n,n,n\rangle^{\otimes k} = \langle n^k,n^k,n^k\rangle$, any rank-$r$ decomposition of $\langle n,n,n\rangle$ gives $\omega\leq\log_nr$. Strassen: $R(\langle2,2,2\rangle) = 7$ (and Winograd proved 7 is optimal), so $\omega\leq\log_27$.
+
+\section{Border rank}
+
+A tensor has \term{border rank} $\leq r$ if it is a limit of tensors of rank $\leq r$. Border rank can be strictly smaller than rank: the tensor $W = \vect{a}\otimes\vect{a}\otimes\vect{b}+\vect{a}\otimes\vect{b}\otimes\vect{a}+\vect{b}\otimes\vect{a}\otimes\vect{a}$ has rank 3 but is $\lim_{t\to0}\frac1t[(\vect{a}+t\vect{b})^{\otimes3}-\vect{a}^{\otimes3}]$, border rank 2. Bini, Capovani, Lotti and Romani (1979) found approximate algorithms of this kind for partial matrix multiplication, and Bini (1980) showed border rank bounds also bound $\omega$: $\underline{R}(\langle n,n,n\rangle)\leq r$ implies $\omega\leq\log_nr$ (the approximation parameter can be eliminated at polylogarithmic cost via polynomial interpolation).
+
+\section{The asymptotic sum inequality and the laser method}
+
+\begin{theorem}[Schönhage, 1981]
+If the direct sum $\bigoplus_{i=1}^s\langle n_i,m_i,p_i\rangle$ has border rank at most $r$, then $\sum_{i=1}^s(n_im_ip_i)^{\omega/3}\leq r$.
+\end{theorem}
+So a cheap algorithm for several \emph{independent} small matrix products, even if no single one is efficient, bounds $\omega$. Schönhage obtained $\omega<2.522$.
+
+Strassen's \term{laser method} (1986) goes further: take a tensor $T$ that is not itself a matrix multiplication tensor but has low border rank and decomposes into blocks that are matrix multiplications. Take a large tensor power $T^{\otimes N}$ and zero out ("laser away") blocks to leave a large direct sum of independent matrix multiplications; then apply the asymptotic sum inequality. Coppersmith and Winograd (1990) used the tensor
+\[
+  CW_q = \sum_{i=1}^q(\vect{x}_0\vect{y}_i\vect{z}_i+\vect{x}_i\vect{y}_0\vect{z}_i+\vect{x}_i\vect{y}_i\vect{z}_0)+\vect{x}_0\vect{y}_0\vect{z}_{q+1}+\vect{x}_0\vect{y}_{q+1}\vect{z}_0+\vect{x}_{q+1}\vect{y}_0\vect{z}_0,
+\]
+of border rank $q+2$, with a combinatorial construction (Salem--Spencer sets, avoiding three-term arithmetic progressions) to ensure independence of the retained blocks, obtaining $\omega<2.376$.
+
+\section{The modern race}
+
+After 1990 the bound stood still for twenty years. Then:
+\begin{center}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Year & Authors & Bound on $\omega$ \\ \midrule
+1969 & Strassen & 2.8074 \\
+1978 & Pan & 2.796 \\
+1979 & Bini et al. & 2.78 \\
+1981 & Schönhage & 2.522 \\
+1986 & Strassen & 2.479 \\
+1990 & Coppersmith, Winograd & 2.3755 \\
+2010 & Stothers & 2.3737 \\
+2012 & Vassilevska Williams & 2.3729 \\
+2014 & Le Gall & 2.3728639 \\
+2020 & Alman, Vassilevska Williams & 2.3728596 \\
+2022 & Duan, Wu, Zhou & 2.371866 \\
+2023 & Vassilevska Williams, Xu, Xu, Zhou & 2.371552 \\
+2024 & Alman, Duan, Vassilevska Williams, Xu, Xu, Zhou & 2.371339 \\
+\bottomrule
+\end{tabular}
+\end{center}
+The 2010--2014 improvements analysed higher tensor powers of $CW_q$ ($CW_q^{\otimes 2^k}$) directly, solving large nonconvex optimization problems. The 2020 refinement made the zeroing-out more efficient. Duan, Wu and Zhou (2022) found that previous analyses had been ``too greedy'' in combining blocks, introducing asymmetric hashing; subsequent papers exploited more asymmetry. Analogous progress lowered the dual exponent $\alpha$ (the largest $a$ with $\langle n,n^a,n\rangle$ multipliable in $n^{2+o(1)}$) above $0.32$.
+
+\section{Barriers}
+
+Can the laser method with $CW_q$ reach $\omega = 2$? No. Ambainis, Filmus and Le Gall (2015) showed that analysing powers of $CW_q$ with the laser method cannot yield better than $\omega\approx2.3725$ (a limit the later asymmetric methods circumvent only slightly by a refined method, and they too have proven limits). More fundamentally, Alman and Vassilevska Williams (2018) and Christandl, Vrana and Zuiddam (2019) showed limits for broad classes of ``starting tensors'' using \emph{asymptotic slice rank} and \emph{quantum functionals}: any tensor with certain degeneracy properties, including $CW_q$, cannot give $\omega = 2$ via these methods. These barrier results use the theory of \emph{asymptotic spectra of tensors} (Strassen, 1988; Christandl, Vrana and Zuiddam's construction of the first infinite family of spectral points, 2018).
+
+\paragraph{The group-theoretic approach.} Cohn and Umans (2003) proposed embedding matrix multiplication into the group algebra $\C[G]$ of a finite group, where multiplication is block-diagonalized by the Fourier transform (Wedderburn decomposition). If $G$ has three subgroups satisfying a ``triple product property'' and small irreducible representations, one obtains good bounds; Cohn, Kleinberg, Szegedy and Umans (2005) recovered $\omega<2.41$ this way and formulated conjectures implying $\omega = 2$. Some of these conjectures were later refuted for abelian groups and certain families using the cap-set slice-rank bounds (Blasiak, Church, Cohn, Grochow, Naslund, Sawin and Umans, 2017).
+
+\section{Lower bounds}
+
+Trivially $R(\langle n,n,n\rangle)\geq n^2$. Known: $R(\langle n,n,n\rangle)\geq3n^2-o(n^2)$ (Landsberg, 2014) and $\underline R(\langle n,n,n\rangle)\geq2n^2-\log_2n-1$ (Landsberg and Michałek, 2017). For $3\times3$, the rank is between 19 (Bläser, 2003) and 23 (Laderman, 1976); the border rank is at least 17 (Conner, Harper and Landsberg, 2023) and at most 20 (Smirnov). In the general arithmetic circuit model, no superlinear lower bound (in the input size $n^2$) is known for matrix multiplication: Raz (2002) proved $\Omega(n^2\log n)$ only for bounded-coefficient circuits.
+
+\section{Practice}
+
+\paragraph{Strassen in practice.} Strassen--Winograd (15 additions instead of 18) wins over well-tuned classical multiplication only above $n$ of a few thousand, and its error bounds are normwise rather than componentwise: $\norm{\hat{\mat{C}}-\mat{C}}\leq c\,n^{\log_212}u\norm{\mat{A}}\norm{\mat{B}}$, acceptable for many uses but weaker. Implementations exist in some vendor libraries and research codes (Huang, Smith, Henry and van de Geijn, 2016, showed Strassen can be practical even at moderate sizes by fusing it with BLIS's packing). On GPUs, memory traffic and tensor cores have made it rarely used.
+
+\paragraph{AlphaTensor and searches.} Fawzi et al.\ (DeepMind, 2022) cast finding low-rank decompositions as a single-player game and trained a reinforcement-learning agent. It found a rank-47 decomposition of $\langle4,4,4\rangle$ over $\F_2$ (improving Strassen's 49) and improvements for several other small sizes; Kauers and Moosbauer quickly improved some of these by flip-graph search. In 2025, DeepMind's AlphaEvolve found a $\langle4,4,4\rangle$ decomposition with 48 multiplications over $\C$ (characteristic zero), the first improvement over 49 in that setting. These discoveries matter for practical small-block kernels but not for $\omega$.
+
+\begin{frontier}[Is $\omega = 2$?]
+Many researchers believe so, partly because the best bounds for rectangular multiplication and for related problems (e.g.\ $\alpha$) keep improving, and because no natural obstruction is known. But all known methods face proven barriers above 2. A proof of $\omega = 2$ will likely require a new starting tensor or a new method. Equally open is whether a matching \emph{lower} bound of $n^{2+\delta}$ can be proved in any reasonable model.
+\end{frontier}
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Strassen's 7-product scheme gives $\omega\leq2.807$; inversion, determinants and factorizations share the exponent.
+    \item Bilinear algorithms are tensor decompositions; $\omega$ is the growth rate of the rank of $\langle n,n,n\rangle$.
+    \item Border rank, Schönhage's asymptotic sum inequality and Strassen's laser method drove $\omega$ to $2.376$; refined laser analyses reached about $2.3713$ by 2024.
+    \item Barriers show current methods cannot reach 2; the group-theoretic approach offers an alternative route.
+    \item Lower bounds are weak; practical algorithms rarely use anything beyond Strassen; machine-learned searches improve small cases.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Verify Strassen's formulas for $C_{11}$ and $C_{22}$.
+  \item Write $\langle2,2,2\rangle$ as a $4\times4\times4$ array and identify the rank-one terms of Strassen's algorithm.
+  \item Show that border rank $\leq r$ for $W$ above: compute $\frac1t[(\vect{a}+t\vect{b})^{\otimes3}-\vect{a}^{\otimes3}]$ and take the limit.
+  \item Show that inversion reduces to multiplication via block elimination, and derive the recurrence for its cost.
+  \item Suppose $\langle n,n,n\rangle\oplus\langle n,n,n\rangle$ had border rank $r$. What bound on $\omega$ does the asymptotic sum inequality give? Explain why it is useful only when $r$ is less than twice the border rank of a single copy.
+  \item Show that if $\omega = 2$ then the determinant of an $n\times n$ matrix can be computed in $n^{2+o(1)}$ operations.
+\end{exercises}

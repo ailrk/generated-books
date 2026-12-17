@@ -1,0 +1,102 @@
+\chapter{Monads and Effect Systems}
+\label{ch:effects2}
+
+\epigraph{Monads provide a uniform framework for describing a wide range of programming language features.}{Philip Wadler, 1992}
+
+This chapter treats effects formally: Moggi's monadic metalanguage, monads in Haskell and their laws, effect systems with regions and rows, and the typing of algebraic effects and handlers.
+
+\section{Moggi's computational lambda calculus}
+
+Moggi (1989, 1991) observed that many language features (state, exceptions, nondeterminism, continuations, I/O) can be modelled uniformly by distinguishing \emph{values} of type $\tau$ from \emph{computations} of type $T\tau$, where $T$ is a \emph{monad}: a type constructor with
+\[
+  \kw{return}:\tau\to T\tau,\qquad(\gg\!=):T\tau_1\to(\tau_1\to T\tau_2)\to T\tau_2
+\]
+satisfying
+\begin{align*}
+  \kw{return}\ v\gg\!=f &= f\,v\\
+  m\gg\!=\kw{return} &= m\\
+  (m\gg\!=f)\gg\!=g &= m\gg\!=(\lam{x}{f\,x\gg\!=g}).
+\end{align*}
+A call-by-value language with effects translates into a pure language with $T$: a function $\tau_1\to\tau_2$ becomes $\tau_1\to T\tau_2$, and sequencing becomes bind. Different monads give different effects:
+\begin{center}
+\begin{tabular}{@{}ll@{}}
+\toprule
+Effect & $T\tau$ \\ \midrule
+partiality / failure & $\tau+\Unit$ (\texttt{Maybe}) \\
+exceptions & $\tau+E$ (\texttt{Either E}) \\
+state & $S\to\tau\times S$ \\
+reader / environment & $R\to\tau$ \\
+writer / logging & $\tau\times W$ ($W$ a monoid) \\
+nondeterminism & $\ty{List}\ \tau$ or finite sets \\
+continuations & $(\tau\to A)\to A$ \\
+probability & distributions over $\tau$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+Levy's \emph{call-by-push-value} (2003) refines Moggi's calculus by separating value types and computation types throughout, subsuming both call-by-value and call-by-name.
+
+\section{Monads in Haskell}
+
+Wadler (1992) and Peyton Jones and Wadler (1993) brought monads to Haskell as a programming idiom, with \texttt{do}-notation as syntactic sugar for bind. \texttt{IO} is an abstract monad whose values are descriptions of actions; purity of the rest of the language is preserved because \texttt{IO} actions can only be sequenced, not run, by pure code. \texttt{ST s} (Launchbury and Peyton Jones, 1994) provides local mutable state with a rank-2 type that guarantees, by parametricity, that the state cannot escape:
+\[
+  \mathit{runST}:(\forall s.\,\ty{ST}\ s\ \alpha)\to\alpha.
+\]
+The universally quantified $s$ prevents any reference of type \texttt{STRef s} from leaking out, so \texttt{runST} is observably pure.
+
+\paragraph{Combining effects.} Monads do not compose in general: the composition of two monads need not be a monad. \emph{Monad transformers} (Liang, Hudak and Jones, 1995) build a monad from a base by layering: \texttt{StateT s (ExceptT e IO)}. The order matters (does an exception roll back the state?), lifting operations through layers is tedious, and performance can suffer. \texttt{mtl}-style type classes (\texttt{MonadState s m}) abstract over the stack. These difficulties motivated effect systems and handlers.
+
+\section{Effect systems}
+
+An \term{effect system} annotates judgements with the effects a term may perform: $\Gamma\vdash e:\tau\,!\,\varepsilon$, and function types with \emph{latent} effects, $\tau_1\xrightarrow{\varepsilon}\tau_2$.
+\begin{mathpar}
+  \inferrule{\Gamma,x{:}\tau_1\vdash e:\tau_2\,!\,\varepsilon}{\Gamma\vdash\lam{x}{e}:\tau_1\xrightarrow{\varepsilon}\tau_2\,!\,\emptyset}
+  \and
+  \inferrule{\Gamma\vdash e_1:\tau_1\xrightarrow{\varepsilon}\tau_2\,!\,\varepsilon_1 \\ \Gamma\vdash e_2:\tau_1\,!\,\varepsilon_2}{\Gamma\vdash e_1\,e_2:\tau_2\,!\,\varepsilon_1\cup\varepsilon_2\cup\varepsilon}
+\end{mathpar}
+Building a closure has no effect; calling it performs its latent effect. Effects form a join-semilattice, with subeffecting ($\varepsilon\subseteq\varepsilon'$ allows weakening). Gifford and Lucassen (1986) introduced the idea; Talpin and Jouvelot (1992) gave inference with \emph{region} polymorphism, tracking which memory regions are read, written or allocated. Tofte and Talpin's region inference (1994) used effects to allocate ML values in stack-like regions instead of a garbage-collected heap.
+
+\paragraph{Effect polymorphism and rows.} For higher-order functions, effects must be polymorphic: $\mathit{map}:\forall\alpha\beta\epsilon.\,(\alpha\xrightarrow{\epsilon}\beta)\to\ty{List}\,\alpha\xrightarrow{\epsilon}\ty{List}\,\beta$. Koka (Leijen, 2014) represents effects as \emph{rows} $\langle\mathit{exn},\mathit{state}\langle h\rangle\mid\epsilon\rangle$ with a row variable for ``and possibly others'', inferred by HM extended with row unification. Effect rows allow duplicate labels, which matters for handlers.
+
+\paragraph{Effects and monads.} Wadler and Thiemann (2003) showed effect systems correspond to indexed families of monads $T^\varepsilon$, connecting the two traditions; \emph{graded monads} (Katsumata, 2014) make the correspondence precise.
+
+\section{Algebraic effects and handlers}
+
+Plotkin and Power (2001--03) observed that many effects are \emph{algebraic}: generated by operations satisfying equations (state by $\mathit{get}$, $\mathit{put}$; nondeterminism by $\mathit{choose}$; exceptions by $\mathit{raise}$), with the monad being the free model of the theory. Plotkin and Pretnar (2009) added \emph{handlers}, which interpret operations, generalizing exception handlers by giving access to the continuation.
+
+A typed calculus: effect signatures declare operations, $\mathit{op}:\tau_{\mathrm{arg}}\leadsto\tau_{\mathrm{res}}$. Performing $\kw{do}\ \mathit{op}(v)$ in a computation typed with effect row containing $\mathit{op}$ yields a $\tau_{\mathrm{res}}$. A handler
+\[
+  \kw{handle}\ e\ \kw{with}\ \{\kw{return}\ x\mapsto e_r;\ \mathit{op}(x,k)\mapsto e_{op}\}
+\]
+removes $\mathit{op}$ from the row of $e$. In the clause for $\mathit{op}$, $x:\tau_{\mathrm{arg}}$ and $k:\tau_{\mathrm{res}}\to\tau'\,!\,\varepsilon'$ is the continuation, the rest of the handled computation, re-wrapped in the handler (\emph{deep} handlers) or not (\emph{shallow}). The handler may call $k$ zero times (exceptions), once (state, generators, async) or many times (nondeterminism, backtracking). Typing ensures every performed operation is eventually handled: a closed program with an empty row has no unhandled effects.
+
+\begin{worked}[State as a handler]
+With $\mathit{get}:\Unit\leadsto\Int$ and $\mathit{put}:\Int\leadsto\Unit$, the handler
+\[
+\begin{aligned}
+\kw{handle}\ e\ \kw{with}\ \{&\kw{return}\ x\mapsto\lam{s}{x};\\
+&\mathit{get}((),k)\mapsto\lam{s}{k\,s\,s};\\
+&\mathit{put}(s',k)\mapsto\lam{\_}{k\,()\,s'}\}
+\end{aligned}
+\]
+turns a stateful computation into a function from initial state to result: the state-passing monad, recovered from operations and a handler.
+\end{worked}
+
+Implementations: Eff, Koka, Frank (Lindley, McBride and McLaughlin, 2017), Links, Effekt, Helium; OCaml 5 (2022) ships untyped (in the effect sense) handlers with one-shot continuations implemented by fibers; WebAssembly's stack-switching proposal; and libraries in Haskell (\texttt{polysemy}, \texttt{effectful}, \texttt{eff}) and Scala. Typing challenges include effect encapsulation (an effect performed inside a higher-order function argument should not be accidentally captured by a handler inside the function; \emph{lexically scoped} handlers and capability passing address this, as in Effekt) and combining effects with linearity (one-shot continuations).
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Moggi: computations of type $T\tau$ for a monad $T$; return and bind with three laws; many effects as monads.
+    \item Haskell uses monads for I/O and local state (\texttt{runST} with rank-2 types); transformers combine effects awkwardly.
+    \item Effect systems annotate types with effect sets or rows; polymorphism and inference are essential; regions enable memory management.
+    \item Algebraic effects are operations with equations; handlers interpret them using continuations; typing removes handled operations from effect rows.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Verify the monad laws for \texttt{Maybe} and for the state monad.
+  \item Show that the composition of two monads need not be a monad (find a counterexample, or explain why a distributive law is needed).
+  \item Explain why \texttt{runST (newSTRef 0)} does not type-check.
+  \item Give effect-system typing rules for references (\kw{ref}, $!$, $:=$) with effects $\mathit{alloc}$, $\mathit{read}$, $\mathit{write}$.
+  \item Write a handler for a $\mathit{choose}:\Unit\leadsto\Bool$ operation that collects all results in a list.
+  \item Write a handler that implements exceptions (an operation $\mathit{raise}:E\leadsto\bot$ whose handler ignores the continuation).
+\end{exercises}

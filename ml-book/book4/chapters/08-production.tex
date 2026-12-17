@@ -1,0 +1,36 @@
+\chapter{ML in Production}
+\label{ch:production4}
+
+\epigraph{Only a small fraction of real-world ML systems is composed of the ML code.}{Sculley et al., ``Hidden technical debt in machine learning systems'', 2015}
+
+Building a model is a small part of running a machine learning system. This chapter covers the lifecycle of production ML: data pipelines, deployment, monitoring, technical debt, and organizational practice.
+
+\section{The lifecycle}
+
+Problem definition; data collection and labelling; feature engineering and pipelines; training and validation; deployment (batch scoring or real-time services); monitoring; retraining; retirement. Each step involves engineering, not only modelling.
+
+\section{Technical debt}
+
+Sculley et al.\ (2015) identified ML-specific debt: entanglement (changing one feature changes everything), hidden feedback loops (models influence their own future training data), undeclared consumers of model outputs, data dependencies more costly than code dependencies, glue code and pipeline jungles, and configuration complexity. The paper became a foundational reference for MLOps.
+
+\section{Training--serving skew and drift}
+
+Features computed differently in training and serving, or with different data availability, cause \emph{training--serving skew}. After deployment, input distributions drift (seasonality, product changes, economic shocks like the COVID-19 pandemic, which broke many demand forecasting and credit models in 2020) and relationships change. Monitoring tracks input distributions (population stability index, KL divergence), prediction distributions, and performance when labels arrive. Retraining schedules, shadow deployments, canary releases and rollback plans manage risk.
+
+\section{Feedback loops}
+
+Predictions change the world that generates data: credit models determine who gets loans (so outcomes of rejected applicants are never observed: selective labels, Lakkaraju et al., 2017), predictive policing directs patrols to areas that then generate more recorded crime (Ensign et al., 2018), recommendations shape what users click. Correcting requires exploration, causal reasoning, or reject inference.
+
+\section{Organization}
+
+Successful teams combine data scientists, ML engineers, data engineers and domain experts, with clear ownership, documentation (model cards, datasheets, Gebru et al., 2018/2021), model registries, and governance (model risk management in banks; algorithmic impact assessments in government). Many ML projects fail to reach production or to deliver value; common causes are unclear objectives, poor data, and lack of integration with business processes rather than modelling.
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Production ML spans data, deployment, monitoring and retraining.
+    \item ML technical debt: entanglement, feedback loops, data dependencies.
+    \item Training--serving skew and drift require monitoring and safe deployment.
+    \item Feedback loops bias future data; selective labels complicate evaluation.
+    \item Cross-functional teams, documentation and governance matter as much as models.
+  \end{itemize}
+\end{summarybox}

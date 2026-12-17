@@ -1,0 +1,68 @@
+\chapter{Hints and Answers to Selected Exercises}
+\label{app:answers2}
+
+\section*{Chapter \ref{ch:what2}}
+\textbf{2.} $\lam{x}{x}$ has type $\tau\to\tau$ for every $\tau$.
+
+\section*{Chapter \ref{ch:history2}}
+\textbf{2.} $\mathsf{K}:A\to B\to A$ and $\mathsf{S}:(A\to B\to C)\to(A\to B)\to A\to C$, the two axioms of implicational intuitionistic logic (with modus ponens as application).
+
+\section*{Chapter \ref{ch:judgements2}}
+\textbf{2.} The term evaluates to \kw{0} but the conditional's branches have different types; type systems are incomplete (conservative).
+
+\section*{Chapter \ref{ch:untyped2}}
+\textbf{2.} $\mathit{times} = \lam{m}{\lam{n}{\lam{s}{m\,(n\,s)}}}$; $\mathit{exp} = \lam{m}{\lam{n}{n\,m}}$ (computes $m^n$).
+\textbf{3.} Iterate $(a,b)\mapsto(b,b+1)$ starting from $(0,0)$ $n$ times and take the first component.
+
+\section*{Chapter \ref{ch:stlc2}}
+\textbf{4.} Typing $x\,x$ requires $\sigma = \sigma\to\tau$, which has no finite solution.
+\textbf{6.} $\kw{if}\ \kw{false}\ \kw{then}\ \kw{true}\ \kw{else}\ \lam{x}{x}$ would get type $\Bool$ but reduce to a function.
+
+\section*{Chapter \ref{ch:extensions2}}
+\textbf{3.} $\kw{fix}\ p{:}(\Nat\to\Bool)\times(\Nat\to\Bool).\,(\lam{n}{\ldots p.2\ldots},\lam{n}{\ldots p.1\ldots})$.
+\textbf{4.} $\kw{fix}\ x{:}\mathbf{0}.\,x$.
+
+\section*{Chapter \ref{ch:normalization2}}
+\textbf{4.} The \rn{T-Fix} case: proving $\kw{fix}\ f.e\in\mathcal{R}_\tau$ needs $\kw{fix}\ f.e\in\mathcal{R}_\tau$ as a hypothesis (circular).
+
+\section*{Chapter \ref{ch:systemf2}}
+\textbf{5.} Fix $f$ and booleans $a,b$. Apply parametricity with the relation $R = \{(\kw{true},a),(\kw{false},b)\}$ between $\Bool$ and $\Bool$: since $(\kw{true},a)\in R$ and $(\kw{false},b)\in R$, we get $(f\,[\Bool]\,\kw{true}\,\kw{false},\ f\,[\Bool]\,a\,b)\in R$. So if $f$ returns its first argument on $(\kw{true},\kw{false})$ it returns $a$ in general, and otherwise $b$: $f$ is $\kw{true}$ or $\kw{false}$.
+\textbf{6.} $\tlam{x}{\forall\alpha.\alpha\to\alpha}{x\,[\forall\alpha.\alpha\to\alpha]\,x}$ and $\tlam{x}{\forall\alpha.\alpha}{x\,[(\forall\alpha.\alpha)\to(\forall\alpha.\alpha)]\,x}$.
+
+\section*{Chapter \ref{ch:hm2}}
+\textbf{1.} $(\beta\to\gamma)\to(\alpha\to\beta)\to\alpha\to\gamma$; and $(\alpha\to\beta\to\gamma)\to(\alpha\to\beta)\to\alpha\to\gamma$.
+\textbf{3.} $\kw{let}\ x_1 = \lam{y}{(y,y)}\ \kw{in}\ \kw{let}\ x_2 = \lam{y}{x_1\,(x_1\,y)}\ \kw{in}\cdots$; each level squares the size.
+
+\section*{Chapter \ref{ch:typeclasses2}}
+\textbf{1.} \texttt{elem :: EqDict a -> a -> [a] -> Bool}; \texttt{eqList :: EqDict a -> EqDict [a]}.
+
+\section*{Chapter \ref{ch:existentials2}}
+\textbf{3.} Without it, $\kw{unpack}\ p\ \kw{as}\ \langle\alpha,x\rangle\ \kw{in}\ x.\mathit{new}$ would have type $\alpha$ outside $\alpha$'s scope; two unpackings could then be confused.
+
+\section*{Chapter \ref{ch:higher2}}
+\textbf{1.} \texttt{Either}: $\star\Rightarrow\star\Rightarrow\star$; \texttt{Either String}: $\star\Rightarrow\star$; \texttt{StateT}: $\star\Rightarrow(\star\Rightarrow\star)\Rightarrow\star\Rightarrow\star$; \texttt{Fix}: $(\star\Rightarrow\star)\Rightarrow\star$.
+\textbf{6.} $f = \lam{\alpha}{\alpha\to\Bool}$ with $a = \Int$, or $f = \lam{\alpha}{\Int\to\alpha}$ with $a = \Bool$, among others.
+
+\section*{Chapter \ref{ch:subtyping2}}
+\textbf{2.} $\{a:\Int,b:\Bool\}\to\{c:\Int\}$.
+
+\section*{Chapter \ref{ch:recursive2}}
+\textbf{4.} Let $\mathit{bad} = \lam{x{:}\mathit{Bad}}{(\kw{unfold}\ x)\,x}:\mathit{Bad}\to\bot$; then $\mathit{bad}\,(\mathit{mk}\ \mathit{bad}):\bot$.
+
+\section*{Chapter \ref{ch:linear2}}
+\textbf{1.} The first is linear; the second uses $f$ twice; the third is linear (with $\otimes$).
+
+\section*{Chapter \ref{ch:effects2}}
+\textbf{3.} \texttt{newSTRef 0 :: ST s (STRef s Int)}; \texttt{runST} needs $\forall s.\,\ty{ST}\,s\,\alpha$ with $\alpha$ not mentioning $s$, but here $\alpha = \ty{STRef}\,s\,\Int$.
+
+\section*{Chapter \ref{ch:refinement2}}
+\textbf{1.} $x{:}\Int\to y{:}\Int\to\{v:\Int\mid v\geq x\wedge v\geq y\wedge(v = x\vee v = y)\}$.
+
+\section*{Chapter \ref{ch:gradual2}}
+\textbf{2.} $(\lam{x{:}\star}{\langle\Int\Leftarrow\star\rangle x+1})\,(\langle\star\Leftarrow\Bool\rangle\kw{true})$; the projection fails, blaming the label of the projection inside the function (the untyped-to-typed boundary).
+
+\section*{Chapter \ref{ch:dependent2}}
+\textbf{5.} $\Type:\Type$ allows encoding a paradoxical type of all well-founded types (Girard); System F's impredicativity quantifies only over types of a fixed universe whose elements are not themselves universes of types.
+
+\section*{Chapter \ref{ch:assistants2}}
+\textbf{2.} Prove $n+0 = n$ and $n+\mathrm{succ}\,m = \mathrm{succ}\,(n+m)$ first (one holds by definition), then commutativity by induction on one argument.

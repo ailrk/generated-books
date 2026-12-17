@@ -1,0 +1,56 @@
+\chapter{Gaussian Processes and Bayesian Optimization}
+\label{ch:gp3}
+
+\epigraph{A Gaussian process is a distribution over functions, and inference is linear algebra.}{After Rasmussen and Williams}
+
+This chapter treats Gaussian processes in depth: covariance design, inference and hyperparameter learning, scalable approximations, non-Gaussian likelihoods, posterior contraction theory, and Bayesian optimization.
+
+\section{Covariance functions}
+
+The kernel encodes prior beliefs: smoothness (RBF gives infinitely differentiable samples; Matérn-$\nu$ gives $\lceil\nu\rceil-1$ times differentiable samples), length scales, periodicity ($\exp(-2\sin^2(\pi|x-x'|/p)/\ell^2)$), linear trends, and additive or multiplicative combinations. Automatic relevance determination uses a length scale per input. Kernel structure search over grammars of combinations (Duvenaud et al., 2013; the ``Automatic Statistician'') produced interpretable models of time series. Spectral mixture kernels (Wilson and Adams, 2013) approximate any stationary kernel. Deep kernel learning composes neural feature extractors with GP kernels.
+
+\section{Inference and learning}
+
+With Gaussian likelihood, the posterior mean and covariance are closed-form (Book~II). Numerically, use the Cholesky factor $L$ of $K+\sigma^2I$: $\alpha = L^\top\backslash(L\backslash y)$; log marginal likelihood $-\frac12y^\top\alpha-\sum\log L_{ii}-\frac n2\log2\pi$; gradients with respect to hyperparameters $\frac12\operatorname{tr}((\alpha\alpha^\top-(K+\sigma^2I)^{-1})\partial K/\partial\theta)$. Type-II maximum likelihood can overfit with many hyperparameters; fully Bayesian treatment of hyperparameters via MCMC is more robust.
+
+\section{Scalable GPs}
+
+Exact inference costs $O(n^3)$.
+\begin{itemize}
+  \item \emph{Inducing points}: approximate with $m$ pseudo-inputs. FITC, DTC (Quiñonero-Candela and Rasmussen, 2005), and the variational free energy approach (Titsias, 2009), which treats inducing locations as variational parameters and gives a lower bound on the marginal likelihood; stochastic variational GPs (Hensman, Fusi, Lawrence, 2013) scale to millions of points with mini-batches.
+  \item \emph{Structured kernels}: Kronecker and Toeplitz structure on grids; KISS-GP / structured kernel interpolation (Wilson and Nickisch, 2015).
+  \item \emph{Iterative methods}: conjugate gradients with preconditioning and stochastic trace estimation for log determinants, on GPUs (GPyTorch, Gardner et al., 2018).
+  \item \emph{State-space} representations for temporal GPs give $O(n)$ Kalman filtering (Särkkä and Hartikainen).
+  \item \emph{Vecchia approximations} for spatial statistics.
+\end{itemize}
+
+\section{Non-Gaussian likelihoods}
+
+Classification, counts and robust regression lead to non-conjugate posteriors. Approximations: Laplace, expectation propagation (Minka, 2001; often most accurate for classification), variational inference with Gaussian approximations, and MCMC (elliptical slice sampling, Murray, Adams, MacKay, 2010). Multi-output GPs (coregionalization), GP latent variable models (Lawrence, 2005) and deep GPs (Damianou and Lawrence, 2013) extend the framework.
+
+\section{Posterior contraction}
+
+Frequentist analysis of Bayesian procedures: if the truth $f_0$ has smoothness $\beta$ and the prior is a Matérn-like GP of smoothness $\alpha$, the posterior contracts around $f_0$ at rate $n^{-\min(\alpha,\beta)/(2\alpha+d)}$ (van der Vaart and van Zanten, 2008), optimal when $\alpha = \beta$. Adaptive priors (hierarchical length scales) achieve near-optimal rates without knowing $\beta$. Credible sets may fail to cover when priors are too smooth; frequentist coverage of Bayesian credible sets is subtle (Szabó, van der Vaart, van Zanten, 2015).
+
+\section{Bayesian optimization}
+
+To optimize an expensive black-box $f$: fit a GP surrogate, choose the next point by maximizing an \emph{acquisition function}, evaluate, and repeat.
+\begin{itemize}
+  \item Expected improvement $\E[\max(f(x)-f^+,0)]$ (Močkus 1975; Jones, Schonlau, Welch, 1998, EGO).
+  \item Upper confidence bound $\mu(x)+\beta_t^{1/2}\sigma(x)$, with regret bounds via the maximum information gain $\gamma_T$ (Srinivas, Krause, Kakade, Seeger, 2010): cumulative regret $O(\sqrt{T\beta_T\gamma_T})$.
+  \item Thompson sampling, knowledge gradient, entropy search, and predictive entropy search.
+\end{itemize}
+Extensions: batch and asynchronous evaluations, constraints, multi-fidelity, multi-objective (Pareto fronts), high-dimensional BO (additive structure, embeddings, TuRBO trust regions, Eriksson et al., 2019). Applications: hyperparameter tuning, materials and chemistry (self-driving labs), A/B test design, robotics, and drug discovery.
+
+\begin{frontier}[GP research]
+Scalable exact GPs on GPUs; GPs on non-Euclidean domains (graphs, manifolds via SPDE representations; Borovitskiy et al., 2020); calibrated uncertainty under misspecification; high-dimensional Bayesian optimization; and GP-based uncertainty for neural networks (Laplace approximations and linearization as GPs).
+\end{frontier}
+
+\begin{exercises}
+  \item Sample from GP priors with Matérn-$\frac12$, $\frac32$, $\frac52$ and RBF kernels; describe smoothness.
+  \item Derive the gradient of the log marginal likelihood with respect to a kernel hyperparameter.
+  \item Derive the closed form of expected improvement under a Gaussian posterior.
+  \item Show that the DTC approximation corresponds to a Nyström approximation of the kernel matrix.
+  \item Show that a GP with periodic kernel produces exactly periodic sample paths.
+  \item (Computational) Compare EI and UCB on the Branin function over 50 evaluations.
+\end{exercises}

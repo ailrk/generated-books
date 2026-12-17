@@ -1,0 +1,66 @@
+\chapter{Stars and Stellar Evolution}
+\label{ch:stars2}
+
+\epigraph{The stars are the landmarks of the universe.}{John Herschel}
+
+Stars are physics laboratories: gravity, thermodynamics, nuclear physics and quantum mechanics all play roles. This chapter covers stellar observables, hydrostatic equilibrium, energy generation and transport, the Hertzsprung--Russell diagram, stellar evolution, and compact remnants.
+
+\section{Observing stars}
+
+\begin{itemize}
+  \item \emph{Distance}: by parallax (the Gaia satellite measured over a billion stars' parallaxes to microarcsecond precision), and for distant objects by standard candles.
+  \item \emph{Luminosity} $L$ from flux and distance: $F = L/(4\pi d^2)$. The Sun's is $3.8\times10^{26}$~W.
+  \item \emph{Temperature} from colour or spectrum (Wien's law); \emph{radius} from $L = 4\pi R^2\sigma T^4$.
+  \item \emph{Composition} from spectral lines: Cecilia Payne-Gaposchkin showed in 1925 that stars are mostly hydrogen and helium.
+  \item \emph{Mass} from binary orbits (Kepler's third law).
+\end{itemize}
+
+\section{The structure of stars}
+
+A star is held in \emph{hydrostatic equilibrium}: at each radius, the pressure gradient balances gravity, $\dd P/\dd r = -GM(r)\rho/r^2$. The \emph{virial theorem} relates thermal and gravitational energy: $2K+U = 0$ on average. A contracting star heats up (half the gravitational energy released heats it, half is radiated), which is how protostars reach fusion temperatures. Estimates: the Sun's central temperature $T_c\sim GM m_p/(\kB R)\sim10^7$~K, correct to within a factor of two.
+
+\section{Energy generation}
+
+Hydrogen fusion in the core powers main-sequence stars. In the Sun, the \emph{pp chain} (first step $p+p\to d+e^++\nu_e$ via the weak force, so slow that a proton waits billions of years on average) dominates; in stars over about 1.3 solar masses, the CNO cycle, which uses carbon as a catalyst and is far more temperature sensitive ($\propto T^{\sim17}$), dominates. Solar neutrinos, detected since the 1960s (and from individual reaction branches by Borexino, 2014--20), directly confirm the Sun's fusion. The energy produced per second in the Sun's core is low per volume (about that of a compost heap), but the core is enormous.
+
+\section{Energy transport}
+
+Energy moves outward by radiation (photons random-walking through dense plasma, taking $10^4$--$10^5$ years) or by convection (where the temperature gradient is steep, as in the Sun's outer 30\%, visible as granulation). \emph{Opacity}, set by atomic physics, controls radiative transport. Helioseismology (studying solar oscillations) measures the Sun's interior structure and confirmed the standard solar model to better than 1\% in sound speed.
+
+\section{The Hertzsprung--Russell diagram}
+
+Plotting luminosity against temperature (Hertzsprung, Russell, 1910s) sorts stars: the \emph{main sequence} (hydrogen-burning stars, from hot, luminous, massive O stars to cool, dim red dwarfs), \emph{giants} and \emph{supergiants} (cool but very luminous, so very large), and \emph{white dwarfs} (hot but dim, so small). Main-sequence luminosity scales steeply with mass ($L\propto M^{3.5}$ roughly), so lifetime $\propto M/L\propto M^{-2.5}$: the Sun lasts 10 billion years, a 10-solar-mass star 20 million, a 0.2-solar-mass red dwarf over a trillion.
+
+\section{Stellar evolution}
+
+\begin{itemize}
+  \item \emph{Low-mass stars} (like the Sun): after core hydrogen is exhausted, the core contracts and hydrogen burns in a shell; the envelope expands into a red giant. Helium ignites in the core (explosively in a ``helium flash'' for degenerate cores), producing carbon and oxygen. The star sheds its envelope as a planetary nebula, leaving a carbon--oxygen white dwarf.
+  \item \emph{Massive stars} ($\gtrsim8$ solar masses): successive burning stages (helium, carbon, neon, oxygen, silicon) in shells like an onion, each shorter (silicon burning lasts about a day), until an iron core forms. Iron fusion absorbs energy, so the core, supported by electron degeneracy, collapses when it exceeds the Chandrasekhar mass; it implodes in a fraction of a second to nuclear density, rebounds, and with the help of an enormous neutrino flux ($10^{58}$ neutrinos), drives a \emph{core-collapse supernova}. Supernova 1987A in the Large Magellanic Cloud was observed in neutrinos (about 25 events in Kamiokande-II, IMB and Baksan) hours before the light.
+  \item \emph{Binary evolution}: mass transfer between stars produces novae, X-ray binaries and Type Ia supernovae (a white dwarf pushed over the Chandrasekhar limit, or two white dwarfs merging), which are standard candles for cosmology.
+\end{itemize}
+
+\section{Compact objects}
+
+\begin{itemize}
+  \item \emph{White dwarfs} are supported by electron degeneracy pressure; their radius decreases with mass ($R\propto M^{-1/3}$), and above $M_{\mathrm{Ch}}\approx1.4M_\odot$ electrons become relativistic and no stable configuration exists (Chandrasekhar, 1930; Nobel Prize 1983).
+  \item \emph{Neutron stars}, supported by neutron degeneracy and nuclear forces, have radii about 12~km, densities exceeding nuclear density, magnetic fields up to $10^{11}$~T (magnetars), and spin periods down to 1.4~ms. Pulsars are lighthouses of radio emission; their timing tests general relativity. The maximum neutron star mass (about 2.1--2.3$M_\odot$) constrains the physics of dense matter; NICER and gravitational waves from mergers measure radii.
+  \item \emph{Black holes} form above that limit.
+\end{itemize}
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Distance, luminosity, temperature, radius, composition and mass are measured with parallax, spectra and binaries.
+    \item Hydrostatic equilibrium and the virial theorem set stellar structure; central temperatures $\sim10^7$~K.
+    \item The pp chain and CNO cycle; solar neutrinos confirm fusion.
+    \item Radiative and convective transport; helioseismology.
+    \item HR diagram and main sequence; evolution to white dwarfs or core-collapse supernovae; neutron stars and black holes.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Estimate the Sun's main-sequence lifetime from the fraction of its mass (about 10\%) that fuses, the 0.7\% mass-to-energy conversion, and its luminosity.
+  \item Use $L = 4\pi R^2\sigma T^4$ to find the radius of Betelgeuse ($L\approx10^5L_\odot$, $T\approx3500$~K) in solar radii.
+  \item Estimate the central pressure of the Sun from hydrostatic equilibrium ($P_c\sim GM^2/R^4$).
+  \item Compute the gravitational energy released in collapsing a 1.4$M_\odot$ core to a 12~km neutron star, and compare with the Sun's lifetime output.
+  \item Estimate the surface gravity and escape velocity of a neutron star.
+\end{exercises}

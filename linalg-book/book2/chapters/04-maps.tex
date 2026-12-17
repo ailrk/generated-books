@@ -1,0 +1,134 @@
+\chapter{Linear Maps and Matrices}
+\label{ch:maps2}
+
+\epigraph{The matrix of a linear map is a portrait taken from a particular angle.}{After Paul Halmos}
+
+Vector spaces are the stage; linear maps are the actors. This chapter defines linear maps, proves the rank--nullity theorem, shows that every linear map between finite-dimensional spaces is a matrix once bases are chosen, and works out how the matrix changes when the bases do.
+
+\section{Definitions}
+
+\begin{definition}
+A map $T: V\to W$ between vector spaces over $\F$ is \term{linear} if $T(\vect{u}+\vect{v}) = T\vect{u} + T\vect{v}$ and $T(a\vect{v}) = aT\vect{v}$ for all $\vect{u},\vect{v}\in V$, $a\in\F$.
+\end{definition}
+
+Examples: multiplication by a matrix, $\F^n\to\F^m$; differentiation $\mathcal{P}_n\to\mathcal{P}_{n-1}$; integration $C[0,1]\to\R$, $f\mapsto\int_0^1 f$; the trace $\F^{n\times n}\to\F$; the transpose $\F^{m\times n}\to\F^{n\times m}$; the shift $(x_1,x_2,\ldots)\mapsto(x_2,x_3,\ldots)$ on sequences.
+
+A linear map is determined by its values on a basis: if $\vect{b}_1,\ldots,\vect{b}_n$ is a basis of $V$, then for any $\vect{w}_1,\ldots,\vect{w}_n\in W$ there is exactly one linear $T$ with $T\vect{b}_j = \vect{w}_j$, namely $T(\sum c_j\vect{b}_j) = \sum c_j\vect{w}_j$.
+
+The linear maps $V\to W$ themselves form a vector space $\mathcal{L}(V,W)$, under pointwise addition and scaling. Composition of linear maps is linear, and distributes over addition.
+
+\section{Kernel and image}
+
+\begin{definition}
+The \term{kernel} (null space) of $T$ is $\ker T = \{\vect{v} : T\vect{v} = \vect{0}\}\subseteq V$. The \term{image} (range) is $\im T = \{T\vect{v} : \vect{v}\in V\}\subseteq W$.
+\end{definition}
+Both are subspaces. $T$ is injective (one-to-one) if and only if $\ker T = \{\vect{0}\}$: indeed $T\vect{u} = T\vect{v}$ iff $T(\vect{u}-\vect{v}) = \vect{0}$. $T$ is surjective (onto) iff $\im T = W$.
+
+\begin{theorem}[Rank--nullity]
+If $V$ is finite-dimensional and $T: V\to W$ is linear, then
+\[
+  \dim V = \dim\ker T + \dim\im T .
+\]
+\end{theorem}
+\begin{proof}
+Choose a basis $\vect{u}_1,\ldots,\vect{u}_k$ of $\ker T$ and extend it to a basis $\vect{u}_1,\ldots,\vect{u}_k,\vect{v}_1,\ldots,\vect{v}_r$ of $V$. We claim $T\vect{v}_1,\ldots,T\vect{v}_r$ is a basis of $\im T$, which gives $\dim V = k + r$.
+
+\emph{Spanning}: any $\vect{v}\in V$ is $\sum a_i\vect{u}_i + \sum b_j\vect{v}_j$, so $T\vect{v} = \sum b_j T\vect{v}_j$ since the $T\vect{u}_i$ vanish.
+
+\emph{Independence}: if $\sum b_j T\vect{v}_j = \vect{0}$ then $T(\sum b_j\vect{v}_j) = \vect{0}$, so $\sum b_j\vect{v}_j\in\ker T$, so $\sum b_j\vect{v}_j = \sum a_i\vect{u}_i$ for some $a_i$. This is a linear relation among basis vectors of $V$, so all coefficients vanish; in particular all $b_j = 0$.
+\end{proof}
+
+\begin{corollary}
+If $\dim V = \dim W$ (finite), then for linear $T: V\to W$: injective $\iff$ surjective $\iff$ bijective.
+\end{corollary}
+\begin{corollary}
+A homogeneous system with more unknowns than equations has a nonzero solution.
+\end{corollary}
+\begin{proof}
+$\mat{A}: \F^n\to\F^m$ with $n > m$ has $\dim\im\leq m$, so $\dim\ker\geq n - m > 0$.
+\end{proof}
+
+A bijective linear map is an \term{isomorphism}; its inverse is automatically linear. Two finite-dimensional spaces over $\F$ are isomorphic iff they have the same dimension.
+
+\section{The matrix of a linear map}
+
+Let $\mathcal{B} = (\vect{b}_1,\ldots,\vect{b}_n)$ be a basis of $V$ and $\mathcal{C} = (\vect{c}_1,\ldots,\vect{c}_m)$ a basis of $W$. The \term{matrix of $T$} with respect to these bases, $[T]_{\mathcal{C}\leftarrow\mathcal{B}}$, is the $m\times n$ matrix whose $j$-th column is $[T\vect{b}_j]_{\mathcal{C}}$, the coordinates of the image of the $j$-th basis vector. Then for all $\vect{v}$,
+\[
+  [T\vect{v}]_{\mathcal{C}} = [T]_{\mathcal{C}\leftarrow\mathcal{B}}\,[\vect{v}]_{\mathcal{B}} .
+\]
+Composition corresponds to matrix multiplication: $[S\circ T]_{\mathcal{D}\leftarrow\mathcal{B}} = [S]_{\mathcal{D}\leftarrow\mathcal{C}}[T]_{\mathcal{C}\leftarrow\mathcal{B}}$. This is \emph{why} matrix multiplication is defined as it is. It is also why it is associative: composition of functions is.
+
+\begin{keyidea}
+Choosing bases turns linear maps into matrices, composition into multiplication, and the abstract space $\mathcal{L}(V,W)$ into $\F^{m\times n}$. Everything true of linear maps is true of matrices and vice versa; the only thing that depends on the choice is the particular array of numbers.
+\end{keyidea}
+
+\section{The four fundamental subspaces}
+
+For a matrix $\mat{A}\in\R^{m\times n}$, Gilbert Strang popularised four subspaces:
+\begin{center}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Subspace & Lives in & Dimension \\ \midrule
+column space $\col\mat{A} = \im\mat{A}$ & $\R^m$ & $r$ \\
+null space $\nul\mat{A} = \ker\mat{A}$ & $\R^n$ & $n - r$ \\
+row space $\col\mat{A}\T$ & $\R^n$ & $r$ \\
+left null space $\nul\mat{A}\T$ & $\R^m$ & $m - r$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+Here $r = \rank\mat{A} = \dim\col\mat{A}$. That the row space also has dimension $r$ is the theorem ``row rank equals column rank''. Here is a proof that uses only rank--nullity and a dot product: if $\mat{A}\vect{x} = \vect{0}$ then $\vect{x}$ is orthogonal to every row of $\mat{A}$, so $\nul\mat{A}$ and $\col\mat{A}\T$ are orthogonal subspaces of $\R^n$ and meet only in $\vect{0}$. Hence $\dim\col\mat{A}\T + \dim\nul\mat{A}\leq n$, i.e.\ $\rank\mat{A}\T\leq n - (n - r) = r$. Applying the same to $\mat{A}\T$ gives $r\leq\rank\mat{A}\T$. (\Cref{ch:inner2} upgrades ``orthogonal'' to ``orthogonal complements'', giving the picture of $\R^n = \col\mat{A}\T\oplus\nul\mat{A}$.)
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[scale=0.85]
+  \draw[ink!60, fill=accent2!10, text=ink] (0,1.2) rectangle (2.8,3.4) node[midway, align=center, font=\small] {row space\\ dim $r$};
+  \draw[ink!60, fill=accent2!4, text=ink] (0,-1.4) rectangle (2.8,0.8) node[midway, align=center, font=\small] {null space\\ dim $n-r$};
+  \draw[ink!60, fill=accent!10, text=ink] (6.4,1.2) rectangle (9.2,3.4) node[midway, align=center, font=\small] {column space\\ dim $r$};
+  \draw[ink!60, fill=accent!4, text=ink] (6.4,-1.4) rectangle (9.2,0.8) node[midway, align=center, font=\small] {left null space\\ dim $m-r$};
+  \node at (1.4,4) {$\R^n$}; \node at (7.8,4) {$\R^m$};
+  \draw[arr] (3,2.3) -- node[above, font=\small] {$\mat{A}$, bijective} (6.2,2.3);
+  \fill[ink] (7.8,1.0) circle (1.6pt) node[right, font=\small] {$\vect{0}$};
+  \draw[arr] (3,-0.3) -- node[below, font=\small] {$\mat{A}$} (7.7,0.97);
+\end{tikzpicture}
+\caption{The four fundamental subspaces. $\mat{A}$ maps the row space one-to-one onto the column space and sends the null space to $\vect{0}$.}
+\end{figure}
+
+\section{Change of basis}
+
+If $\mathcal{B}$ and $\mathcal{B}'$ are two bases of $V$, the \term{change-of-basis matrix} $\mat{P} = [\mathrm{id}]_{\mathcal{B}\leftarrow\mathcal{B}'}$ has as columns the $\mathcal{B}$-coordinates of the vectors of $\mathcal{B}'$. It converts coordinates: $[\vect{v}]_{\mathcal{B}} = \mat{P}[\vect{v}]_{\mathcal{B}'}$.
+
+For an operator $T: V\to V$ (same space in and out, same basis on both sides), write $[T]_{\mathcal{B}}$. Then
+\[
+  [T]_{\mathcal{B}'} = \mat{P}\inv[T]_{\mathcal{B}}\mat{P}.
+\]
+Read right to left: convert $\mathcal{B}'$-coordinates to $\mathcal{B}$-coordinates, apply $T$, convert back. Matrices related this way, $\mat{B} = \mat{P}\inv\mat{A}\mat{P}$, are \term{similar}. Similar matrices represent the same operator in different bases, so they share every basis-independent property: rank, determinant, trace, characteristic polynomial, eigenvalues. Much of Part~III is the search for a basis in which $[T]_{\mathcal{B}}$ is as simple as possible: diagonal if we can, triangular or Jordan if we cannot.
+
+For maps between different spaces we may change bases independently on each side: $[T]' = \mat{Q}\inv[T]\mat{P}$. With that freedom every matrix of rank $r$ is equivalent to $\begin{pmatrix}\mat{I}_r & \mat{0}\\ \mat{0} & \mat{0}\end{pmatrix}$, so rank is the \emph{only} invariant. (Choose a basis of $V$ as in the proof of rank--nullity, with the kernel vectors last, and a basis of $W$ beginning with the images $T\vect{v}_j$.) The singular value decomposition (\cref{ch:svd2}) is the same statement with the extra demand that the bases be orthonormal; then the singular values survive as invariants too.
+
+\section{Duality}
+
+The \term{dual space} $V^* = \mathcal{L}(V,\F)$ consists of linear functionals: linear maps from $V$ to scalars. If $\vect{b}_1,\ldots,\vect{b}_n$ is a basis of $V$, the coordinate functionals $\varphi_i(\sum c_j\vect{b}_j) = c_i$ form the \term{dual basis}, so $\dim V^* = \dim V$. A linear map $T: V\to W$ induces the \term{dual map} $T^*: W^*\to V^*$, $\psi\mapsto\psi\circ T$, and in dual bases its matrix is the transpose. This is the intrinsic meaning of the transpose, and the source of ``row rank equals column rank'' in its most general form: $\rank T^* = \rank T$.
+
+Rows of a matrix are naturally elements of the dual: a row vector eats a column vector and returns a number. Physicists' bras and kets, $\bra{\psi}$ and $\ket{\phi}$, are dual vectors and vectors.
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Linear maps form a vector space and are determined by their values on a basis.
+    \item Rank--nullity: $\dim V = \dim\ker T + \dim\im T$.
+    \item With bases chosen, maps become matrices and composition becomes multiplication.
+    \item The four fundamental subspaces have dimensions $r, n-r, r, m-r$; row rank equals column rank.
+    \item Change of basis: $[T]_{\mathcal{B}'} = \mat{P}\inv[T]_{\mathcal{B}}\mat{P}$. Similar matrices share all basis-independent properties.
+    \item The transpose is the matrix of the dual map.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Find the kernel and image of $D: \mathcal{P}_3\to\mathcal{P}_3$ and verify rank--nullity.
+  \item Show that $T: \R^{n\times n}\to\R^{n\times n}$, $T(\mat{X}) = \mat{X} - \mat{X}\T$, is linear and find $\dim\ker T$ and $\dim\im T$.
+  \item Prove that the space of $3\times3$ magic squares has dimension 3. (Consider the linear map sending a matrix to its eight line sums minus a common value; or exhibit a basis directly.)
+  \item Prove that $\rank(\mat{A}\mat{B})\leq\min(\rank\mat{A},\rank\mat{B})$.
+  \item Let $\mat{A}$ be $m\times n$ of rank $r$. Show $\mat{A} = \mat{C}\mat{R}$ where $\mat{C}$ is $m\times r$ (consisting of $r$ independent columns of $\mat{A}$) and $\mat{R}$ is $r\times n$. This is the \emph{CR factorization}.
+  \item Rotate the basis of $\R^2$ by $45^\circ$. Find $\mat{P}$ and the matrix of the reflection across the line $y = x$ in the new basis.
+  \item Show that similar matrices have the same trace, using $\tr(\mat{X}\mat{Y}) = \tr(\mat{Y}\mat{X})$.
+  \item Let $V = \mathcal{P}_2$ and define $\varphi_a(p) = p(a)$. Show that $\varphi_0,\varphi_1,\varphi_2$ is a basis of $V^*$, and find the basis of $V$ to which it is dual. (These are the Lagrange interpolation polynomials.)
+\end{exercises}

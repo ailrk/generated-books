@@ -1,0 +1,76 @@
+\chapter{The Software Stack}
+\label{ch:software4}
+
+\epigraph{Good programmers know what to write. Great ones know what to rewrite (and reuse).}{Eric S.\ Raymond}
+
+When a data scientist types \texttt{numpy.linalg.solve(A, b)} or an engineer clicks ``solve'' in a finite element package, a tower of software activates. This chapter describes that tower, how it came to be, who maintains it and how it is paid for.
+
+\section{The layers}
+
+\begin{center}
+\begin{tikzpicture}[every node/.style={layer}, node distance=1pt]
+  \node (a) {Applications: simulation codes, ML frameworks, CAD, statistics};
+  \node[below=of a] (b) {High-level environments: MATLAB, NumPy/SciPy, R, Julia, PyTorch, JAX};
+  \node[below=of b] (c) {Solver libraries: LAPACK, SuiteSparse, PETSc, Trilinos, MUMPS, ARPACK};
+  \node[below=of c] (d) {BLAS / tensor kernels: OpenBLAS, MKL, BLIS, cuBLAS, cuDNN};
+  \node[below=of d] (e) {Hardware: CPUs (SIMD), GPUs (tensor cores), TPUs and other accelerators};
+\end{tikzpicture}
+\end{center}
+
+Each layer hides the one below. A NumPy user need not know that \texttt{solve} calls LAPACK's \texttt{dgesv}, which calls \texttt{dgetrf} for LU factorization, which calls the BLAS routine \texttt{dgemm} for the trailing matrix updates, which runs a hand-written assembly micro-kernel tuned for the specific processor. The interfaces between layers (the BLAS and LAPACK calling conventions, written in Fortran 77 style in the 1970s--90s) have proved remarkably durable.
+
+\section{The BLAS: a standard by consensus}
+
+The BLAS were never a formal standard in the ISO sense. Level 1 (1979) was proposed by Lawson, Hanson, Kincaid and Krogh; levels 2 (1988) and 3 (1990) by Dongarra, Du Croz, Duff, Hammarling and Hanson. Hardware vendors agreed to provide optimized versions because their customers' codes called them. This created a beneficial division of labour: algorithm designers wrote portable code calling the BLAS, and vendors made the BLAS fast on their machines.
+
+Optimized BLAS implementations include:
+\begin{itemize}
+  \item \emph{Intel MKL} (now oneMKL), free to use since 2017, long the fastest on Intel CPUs.
+  \item \emph{OpenBLAS}, an open-source continuation (Zhang Xianyi and others, from 2011) of Kazushige Goto's GotoBLAS. Goto, working at the University of Texas, hand-tuned kernels so effectively in the mid-2000s that his library was faster than vendor versions; his approach (pack data for cache, then run a register-blocked micro-kernel) is now universal.
+  \item \emph{BLIS} (van Zee and van de Geijn, 2015), a framework that isolates the architecture-specific micro-kernel so that porting to new hardware takes days rather than months; adopted by AMD as its official BLAS.
+  \item \emph{Apple Accelerate}, \emph{ARM Performance Libraries}, \emph{IBM ESSL}.
+  \item \emph{cuBLAS} (NVIDIA), \emph{rocBLAS}/\emph{hipBLAS} (AMD), \emph{oneMKL for GPUs} (Intel), plus deep-learning-specific kernel libraries (cuDNN, CUTLASS) and compilers (Triton, XLA) that generate fused matrix kernels.
+\end{itemize}
+
+\section{LAPACK and its descendants}
+
+LAPACK (1992), led by James Demmel and Jack Dongarra with a team at Tennessee, Berkeley, NAG, Argonne and elsewhere, replaced LINPACK and EISPACK. It is estimated to be called, directly or indirectly, by most scientific software in existence. It is distributed freely under a permissive license, and vendors ship optimized versions. Its successors and companions:
+\begin{itemize}
+  \item \emph{ScaLAPACK} (1997) for distributed memory; \emph{SLATE} (2019--) as its modern replacement for GPU-accelerated clusters, developed under the US Exascale Computing Project.
+  \item \emph{MAGMA} (Tennessee, 2009--) for hybrid CPU--GPU systems.
+  \item \emph{PLASMA} for multicore with task-based scheduling.
+  \item \emph{Eigen} (C++ templates, 2006--), widely used in robotics, graphics and Google's software (TensorFlow originally used it for CPU kernels).
+  \item \emph{Armadillo}, \emph{Blaze} and others in C++; \emph{nalgebra} and \emph{faer} in Rust.
+\end{itemize}
+
+\section{Sparse and iterative solvers}
+
+Sparse linear algebra has no single dominant library, because problems vary so much.
+\begin{itemize}
+  \item \emph{SuiteSparse} (Timothy Davis, Texas A\&M) contains CHOLMOD, UMFPACK, KLU, SPQR and the AMD and COLAMD orderings. It is inside MATLAB's backslash for sparse matrices, Julia's standard library, SciPy, R's Matrix package, Mathematica, and Google's Ceres solver (used for Street View and other 3D reconstruction).
+  \item \emph{MUMPS} (French academic consortium) and \emph{PARDISO} (Olaf Schenk; a version is in MKL) are parallel sparse direct solvers used in engineering codes.
+  \item \emph{PETSc} (Argonne, from 1991) and \emph{Trilinos} (Sandia, from 2003) are frameworks for large-scale PDE simulation: Krylov solvers, preconditioners (including algebraic multigrid from \emph{hypre}, Livermore), nonlinear solvers and time integrators, running on the largest supercomputers.
+  \item \emph{ARPACK} (Sorensen, Lehoucq and Yang, 1990s) for large eigenproblems, behind \texttt{eigs} in MATLAB and SciPy; \emph{SLEPc} (built on PETSc) for parallel eigenproblems.
+\end{itemize}
+
+\section{Commercial software}
+
+Commercial engineering software (Ansys, Abaqus/Dassault Systèmes, Siemens NX Nastran, COMSOL, Altair) is built around proprietary sparse solvers, often based on academic research and sometimes licensing academic codes. NASTRAN, originally developed for NASA in the late 1960s, is still a standard for structural analysis. The Numerical Algorithms Group (NAG, Oxford, since 1970) and IMSL have sold numerical libraries for over fifty years. MathWorks (MATLAB), Wolfram (Mathematica) and Maplesoft sell high-level environments.
+
+\begin{industry}[Who pays for open numerical software?]
+Most open-source numerical linear algebra was funded by government research grants, especially the US Department of Energy (through its national laboratories and the Exascale Computing Project, 2016--2023, about \$1.8 billion including hardware partnerships and software), the National Science Foundation, and European research councils. Companies contribute too: Intel, AMD, NVIDIA and ARM fund their own optimized libraries; NumFOCUS, the Chan Zuckerberg Initiative and the Sovereign Tech Fund have funded NumPy, SciPy and related projects. Funding gaps remain chronic. The 2023 end of the Exascale Computing Project left many teams seeking new support, and a 2022--24 community effort to modernize LAPACK and design RandLAPACK proceeded on modest grants.
+\end{industry}
+
+\section{The Fortran question}
+
+Much of this software is in Fortran 77 or Fortran 90, which younger programmers rarely learn. It works, it is fast, and it has been tested for decades. Rewriting it risks introducing bugs and losing subtle numerical safeguards. Yet the pool of people who can maintain it shrinks. Approaches include wrapping (most users call LAPACK from Python or C++ without touching Fortran), automatic translation, modern Fortran revival efforts (the fortran-lang community, the LFortran compiler), and selective rewriting in C++, Julia or Rust with extensive testing against the originals.
+
+\begin{summarybox}
+  \begin{itemize}
+    \item The stack runs from applications through high-level environments, solver libraries and BLAS kernels to hardware.
+    \item The BLAS are a durable consensus interface; vendors and open projects provide fast implementations.
+    \item LAPACK and its parallel and GPU successors underpin dense linear algebra everywhere.
+    \item Sparse solvers (SuiteSparse, MUMPS, PARDISO, PETSc, Trilinos, hypre, ARPACK) serve simulation and data.
+    \item Funding is mostly public and often precarious; much critical code is old Fortran.
+  \end{itemize}
+\end{summarybox}

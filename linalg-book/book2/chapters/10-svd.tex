@@ -1,0 +1,101 @@
+\chapter{The Singular Value Decomposition}
+\label{ch:svd2}
+
+\epigraph{The SVD is the Swiss Army knife of matrix computations.}{After Gene Golub}
+
+The spectral theorem diagonalizes symmetric matrices with one orthonormal basis. The singular value decomposition diagonalizes \emph{every} matrix, of any shape, with two. This chapter proves it, connects it to norms, rank and conditioning, proves the Eckart--Young theorem, and develops the pseudoinverse and principal component analysis.
+
+\section{Existence}
+
+\begin{theorem}[SVD]
+Every $\mat{A}\in\R^{m\times n}$ can be written $\mat{A} = \mat{U}\mat{\Sigma}\mat{V}\T$ where $\mat{U}\in\R^{m\times m}$ and $\mat{V}\in\R^{n\times n}$ are orthogonal and $\mat{\Sigma}\in\R^{m\times n}$ is diagonal with entries $\sigma_1\geq\sigma_2\geq\cdots\geq\sigma_p\geq0$, $p = \min(m,n)$.
+\end{theorem}
+\begin{proof}
+$\mat{A}\T\mat{A}$ is symmetric PSD, so by the spectral theorem $\mat{A}\T\mat{A} = \mat{V}\mat{\Lambda}\mat{V}\T$ with $\lambda_1\geq\cdots\geq\lambda_n\geq0$. Set $\sigma_i = \sqrt{\lambda_i}$, and let $r$ be the number of nonzero $\sigma_i$. For $i\leq r$ define $\vect{u}_i = \mat{A}\vect{v}_i/\sigma_i$. These are orthonormal:
+\[
+  \vect{u}_i\T\vect{u}_j = \frac{\vect{v}_i\T\mat{A}\T\mat{A}\vect{v}_j}{\sigma_i\sigma_j} = \frac{\lambda_j\vect{v}_i\T\vect{v}_j}{\sigma_i\sigma_j} = \delta_{ij}.
+\]
+Extend $\vect{u}_1,\ldots,\vect{u}_r$ to an orthonormal basis of $\R^m$. For $i > r$, $\norm{\mat{A}\vect{v}_i}^2 = \lambda_i = 0$, so $\mat{A}\vect{v}_i = \vect{0}$. Hence $\mat{A}\vect{v}_i = \sigma_i\vect{u}_i$ for all $i\leq p$, which is $\mat{A}\mat{V} = \mat{U}\mat{\Sigma}$.
+\end{proof}
+
+The singular values are uniquely determined (as square roots of eigenvalues of $\mat{A}\T\mat{A}$); the singular vectors are unique up to sign when the singular values are distinct. The \term{reduced} (or thin) SVD keeps only the first $r$ columns: $\mat{A} = \mat{U}_r\mat{\Sigma}_r\mat{V}_r\T = \sum_{i=1}^r\sigma_i\vect{u}_i\vect{v}_i\T$.
+
+\section{What the SVD reveals}
+
+\begin{itemize}
+  \item \emph{Rank}: $r$, the number of nonzero singular values.
+  \item \emph{Fundamental subspaces}: $\vect{u}_1..\vect{u}_r$ span $\col\mat{A}$; $\vect{u}_{r+1}..\vect{u}_m$ span $\nul\mat{A}\T$; $\vect{v}_1..\vect{v}_r$ span the row space; $\vect{v}_{r+1}..\vect{v}_n$ span $\nul\mat{A}$. Orthonormal bases for all four at once.
+  \item \emph{Norms}: the \term{spectral norm} $\norm{\mat{A}}_2 = \max_{\norm{\vect{x}}=1}\norm{\mat{A}\vect{x}} = \sigma_1$; the \term{Frobenius norm} $\norm{\mat{A}}_F = (\sum a_{ij}^2)^{1/2} = (\sum\sigma_i^2)^{1/2}$; the \term{nuclear norm} $\norm{\mat{A}}_* = \sum\sigma_i$.
+  \item \emph{Condition number}: for square invertible $\mat{A}$, $\kappa_2(\mat{A}) = \norm{\mat{A}}_2\norm{\mat{A}\inv}_2 = \sigma_1/\sigma_n$.
+  \item \emph{Distance to singularity}: $\min\{\norm{\mat{E}}_2 : \mat{A}+\mat{E}\text{ singular}\} = \sigma_n$.
+  \item \emph{Symmetric case}: if $\mat{A}$ is symmetric, its singular values are $|\lambda_i|$. If SPD, the SVD and eigendecomposition coincide.
+\end{itemize}
+
+\section{Best low-rank approximation}
+
+\begin{theorem}[Eckart--Young--Mirsky]
+Let $\mat{A}_k = \sum_{i=1}^k\sigma_i\vect{u}_i\vect{v}_i\T$. For every matrix $\mat{B}$ of rank at most $k$,
+\[
+  \norm{\mat{A} - \mat{B}}_2\geq\norm{\mat{A}-\mat{A}_k}_2 = \sigma_{k+1}, \qquad \norm{\mat{A} - \mat{B}}_F\geq\norm{\mat{A}-\mat{A}_k}_F = \Big(\sum_{i>k}\sigma_i^2\Big)^{1/2}.
+\]
+\end{theorem}
+\begin{proof}[Proof for the spectral norm]
+$\nul\mat{B}$ has dimension at least $n-k$, and $\spn(\vect{v}_1,\ldots,\vect{v}_{k+1})$ has dimension $k+1$, so they share a unit vector $\vect{x} = \sum_{i\leq k+1}c_i\vect{v}_i$. Then $\norm{(\mat{A}-\mat{B})\vect{x}} = \norm{\mat{A}\vect{x}} = (\sum_{i\le k+1}\sigma_i^2c_i^2)^{1/2}\geq\sigma_{k+1}$.
+\end{proof}
+
+The theorem justifies truncating the SVD to compress data, denoise signals and reduce dimension. In the Frobenius version, the relative error of a rank-$k$ approximation is $(\sum_{i>k}\sigma_i^2/\sum_i\sigma_i^2)^{1/2}$, so a plot of singular values tells you how compressible a matrix is.
+
+\section{The pseudoinverse}
+
+\begin{definition}
+The \term{Moore--Penrose pseudoinverse} of $\mat{A} = \mat{U}\mat{\Sigma}\mat{V}\T$ is $\mat{A}\pinv = \mat{V}\mat{\Sigma}\pinv\mat{U}\T$, where $\mat{\Sigma}\pinv$ is $n\times m$ with entries $1/\sigma_i$ for $\sigma_i>0$ and zeros elsewhere.
+\end{definition}
+
+\begin{theorem}
+$\vect{x}^\dagger = \mat{A}\pinv\vect{b}$ minimises $\norm{\mat{A}\vect{x}-\vect{b}}$, and among all minimisers it has the smallest norm.
+\end{theorem}
+\begin{proof}
+With $\vect{y} = \mat{V}\T\vect{x}$ and $\vect{c} = \mat{U}\T\vect{b}$, $\norm{\mat{A}\vect{x}-\vect{b}}^2 = \sum_{i\leq r}(\sigma_iy_i - c_i)^2 + \sum_{i>r}c_i^2$. This is minimised by $y_i = c_i/\sigma_i$ for $i\leq r$, with $y_i$ arbitrary for $i>r$; the smallest $\norm{\vect{y}} = \norm{\vect{x}}$ sets those to zero.
+\end{proof}
+
+When $\mat{A}$ has independent columns, $\mat{A}\pinv = (\mat{A}\T\mat{A})\inv\mat{A}\T$; when it has independent rows, $\mat{A}\pinv = \mat{A}\T(\mat{A}\mat{A}\T)\inv$. The pseudoinverse is discontinuous: a singular value passing through zero causes $1/\sigma_i$ to jump. In practice one sets a tolerance and treats $\sigma_i$ below it as zero (\emph{truncated SVD}), or replaces $1/\sigma_i$ by $\sigma_i/(\sigma_i^2+\alpha)$, which is \term{Tikhonov regularization} or ridge regression: minimise $\norm{\mat{A}\vect{x}-\vect{b}}^2 + \alpha\norm{\vect{x}}^2$.
+
+\section{Principal component analysis}
+
+Let $\mat{X}\in\R^{N\times d}$ hold $N$ observations of $d$ variables, with column means subtracted. The sample covariance is $\mat{C} = \mat{X}\T\mat{X}/(N-1)$. With $\mat{X} = \mat{U}\mat{\Sigma}\mat{V}\T$:
+\begin{itemize}
+  \item the \term{principal directions} are the columns of $\mat{V}$ (eigenvectors of $\mat{C}$);
+  \item the variance along $\vect{v}_i$ is $\sigma_i^2/(N-1)$;
+  \item the \term{scores} (coordinates of the observations in the principal basis) are $\mat{U}\mat{\Sigma}$;
+  \item the best $k$-dimensional affine subspace fitting the data, in the sense of minimising the sum of squared perpendicular distances, is spanned by $\vect{v}_1,\ldots,\vect{v}_k$ (through the mean).
+\end{itemize}
+The last statement is Eckart--Young applied to $\mat{X}$. Note the difference from regression: least squares minimises vertical distances to a predicted variable; PCA minimises perpendicular distances, treating all variables symmetrically.
+
+\begin{pitfall}[PCA depends on units]
+Measuring height in millimetres instead of metres multiplies that column by 1000 and its variance by a million, so it will dominate the first principal component. Unless variables share natural units, standardize each column (divide by its standard deviation) first, which is PCA on the correlation matrix.
+\end{pitfall}
+
+\section{Polar decomposition and other relatives}
+
+Every square $\mat{A}$ factors as $\mat{A} = \mat{Q}\mat{S}$ with $\mat{Q}$ orthogonal and $\mat{S} = (\mat{A}\T\mat{A})^{1/2}$ PSD: take $\mat{Q} = \mat{U}\mat{V}\T$, $\mat{S} = \mat{V}\mat{\Sigma}\mat{V}\T$. This \term{polar decomposition} is the matrix analogue of $z = e^{i\theta}r$: a rotation times a stretch. $\mat{Q}$ is the orthogonal matrix nearest to $\mat{A}$, which solves the \emph{orthogonal Procrustes problem} of best aligning two point clouds (used in computer vision, chemistry and shape analysis).
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Every matrix is $\mat{U}\mat{\Sigma}\mat{V}\T$; the proof diagonalizes $\mat{A}\T\mat{A}$.
+    \item The SVD gives rank, orthonormal bases of all four subspaces, the 2-, Frobenius and nuclear norms, the condition number and the distance to singularity.
+    \item Truncated SVD is the best low-rank approximation (Eckart--Young--Mirsky).
+    \item The pseudoinverse gives minimum-norm least-squares solutions; regularization tames small singular values.
+    \item PCA is the SVD of centred data; the polar decomposition is rotation times stretch.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Compute the SVD of $\begin{pmatrix} 3 & 0\\ 4 & 5\end{pmatrix}$. (Its singular values are $3\sqrt5$ and $\sqrt5$.)
+  \item Show that $\norm{\mat{A}}_2 = \sigma_1$ and $\norm{\mat{A}}_F^2 = \sum\sigma_i^2$.
+  \item Show that the nonzero eigenvalues of $\begin{pmatrix}\mat{0} & \mat{A}\\ \mat{A}\T & \mat{0}\end{pmatrix}$ are $\pm\sigma_i$.
+  \item Verify the four Penrose conditions: $\mat{A}\mat{A}\pinv\mat{A} = \mat{A}$, $\mat{A}\pinv\mat{A}\mat{A}\pinv = \mat{A}\pinv$, and $\mat{A}\mat{A}\pinv$, $\mat{A}\pinv\mat{A}$ symmetric.
+  \item Show that ridge regression's solution $(\mat{A}\T\mat{A}+\alpha\mat{I})\inv\mat{A}\T\vect{b}$ equals $\sum_i\frac{\sigma_i}{\sigma_i^2+\alpha}(\vect{u}_i\T\vect{b})\vect{v}_i$.
+  \item (Computer) Load a greyscale image as a matrix, plot its singular values on a log scale, and display rank-5, 20, 50 approximations. What fraction of $\norm{\mat{A}}_F^2$ does each capture?
+  \item Prove that $\mat{Q} = \mat{U}\mat{V}\T$ minimises $\norm{\mat{A}-\mat{Q}}_F$ over orthogonal $\mat{Q}$.
+  \item Show that $\sigma_i(\mat{A}+\mat{E})$ differs from $\sigma_i(\mat{A})$ by at most $\norm{\mat{E}}_2$ (apply Weyl to the matrix of exercise 3).
+\end{exercises}

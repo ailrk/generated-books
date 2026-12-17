@@ -1,0 +1,64 @@
+\chapter{The Learning Problem}
+\label{ch:problem}
+
+\epigraph{Prediction is very difficult, especially about the future.}{Attributed to Niels Bohr}
+
+This chapter sets up the learning problem precisely enough to reason about: data drawn from a distribution, a loss function measuring mistakes, the difference between training error and true error, and why learning is possible at all.
+
+\section{The setup}
+
+We observe $n$ examples $(x_1,y_1),\ldots,(x_n,y_n)$, where $x_i$ are inputs (feature vectors) and $y_i$ are outputs (labels or numbers). We assume they are drawn independently from some unknown distribution: the same process that will generate future examples. We want a function $f$ such that $f(x)$ is close to $y$ for new pairs $(x,y)$ from that distribution.
+
+A \emph{loss function} measures how bad a prediction is: squared error $(f(x)-y)^2$ for regression, or 0--1 loss (1 if wrong, 0 if right) for classification. The \emph{true risk} of $f$ is its average loss on new data; the \emph{training error} (empirical risk) is its average loss on the training examples. We can compute the training error but we care about the true risk.
+
+\begin{keyidea}
+Learning means choosing $f$ to make the true risk small, using only the training data. The gap between training error and true risk is what makes the problem hard.
+\end{keyidea}
+
+\section{No free lunch}
+
+Without assumptions, learning is impossible: if anything can happen on inputs we have not seen, the training data tell us nothing about them. The \emph{no free lunch theorems} (Wolpert, 1996) formalize this: averaged over all possible problems, every learning algorithm performs equally well. Learning works because real problems have structure: similar inputs tend to have similar outputs, relationships are often smooth or simple, and a few features matter more than others. Each method embodies assumptions (its \emph{inductive bias}): linear models assume straight-line relationships; nearest neighbours assume nearby points share labels; decision trees assume axis-aligned splits.
+
+\section{Why training error misleads}
+
+Imagine fitting a curve through 10 points. A straight line may miss some points slightly; a polynomial of degree 9 can pass through all of them exactly, with zero training error, but it wiggles wildly between points and predicts badly. The more flexible the model, the lower the training error can be pushed, but beyond a point the true risk rises. Chapter~\ref{ch:overfitting} develops this tradeoff.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}
+  \begin{axis}[width=8cm, height=4.5cm, axis lines=left, xmin=0, xmax=10, ymin=0, ymax=1.1, xlabel={model flexibility}, ylabel={error}, ticks=none, label style={font=\small}, legend style={font=\scriptsize, draw=none, at={(0.98,0.98)}, anchor=north east}]
+    \addplot[accent, thick, domain=0.3:10, samples=60] {0.9*exp(-0.45*x)+0.02};
+    \addlegendentry{training error}
+    \addplot[accent2, thick, domain=0.3:10, samples=60] {0.9*exp(-0.45*x)+0.012*x*x/1.5+0.12};
+    \addlegendentry{true (test) error}
+  \end{axis}
+\end{tikzpicture}
+\caption{As models become more flexible, training error keeps falling, but test error eventually rises: overfitting.}
+\end{figure}
+
+\section{Estimating true risk}
+
+Since true risk is what matters, we estimate it honestly by holding out data:
+\begin{itemize}
+  \item \emph{Train/test split}: train on, say, 80\% of the data and measure error on the remaining 20\%, which the model never saw.
+  \item \emph{Validation set}: a third split for choosing among models and settings, so the test set stays untouched until the end.
+  \item \emph{Cross-validation}: split the data into $k$ parts, train on $k-1$, test on the remaining one, rotate, and average. Uses data efficiently.
+\end{itemize}
+
+\begin{pitfall}[Leakage]
+If information from the test data leaks into training (for example, normalizing features using the whole dataset, or having the same patient in both training and test sets), test error underestimates true error. Leakage is one of the most common causes of models that look excellent in development and fail in deployment.
+\end{pitfall}
+
+\section{Learning theory in one paragraph}
+
+Why can a model fitted to finite data predict new data? Because for a model family that is not too flexible relative to the amount of data, training error is close to true risk for \emph{every} model in the family simultaneously, with high probability. Measures of flexibility (VC dimension, Rademacher complexity) quantify ``not too flexible''. This is the core of statistical learning theory (Vapnik and Chervonenkis, 1971; Valiant, 1984), treated in Books~II and III.
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Data are drawn from an unknown distribution; loss functions measure errors; true risk is average loss on new data.
+    \item No free lunch: learning requires assumptions (inductive bias).
+    \item Training error underestimates true risk for flexible models.
+    \item Estimate true risk with held-out data and cross-validation; avoid leakage.
+    \item Learning theory explains generalization via the flexibility of the model family.
+  \end{itemize}
+\end{summarybox}

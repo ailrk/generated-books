@@ -1,0 +1,52 @@
+\chapter{What Is Machine Learning?}
+\label{ch:what}
+
+\epigraph{A computer program is said to learn from experience E with respect to some class of tasks T and performance measure P, if its performance at tasks in T, as measured by P, improves with experience E.}{Tom Mitchell, 1997}
+
+This chapter explains what machine learning is, how it differs from traditional programming, and the main kinds of learning problems.
+
+\section{Programs that learn}
+
+A traditional program follows rules written by a person: if the email contains ``free money'' and comes from an unknown sender, mark it as spam. Such rules are brittle; spammers change words, and legitimate emails sometimes contain the same phrases. A machine learning program instead learns from \emph{examples}: thousands of emails labelled ``spam'' or ``not spam''. It finds patterns that distinguish them and applies the patterns to new emails.
+
+\begin{intuition}[Learning as finding a function]
+Think of the task as a function: input an email, output ``spam'' or ``not spam''. We do not know the function, but we have examples of inputs and correct outputs. Machine learning searches among many candidate functions for one that fits the examples and, crucially, works on new examples too.
+\end{intuition}
+
+\section{Kinds of learning}
+
+\begin{itemize}
+  \item \emph{Supervised learning}: examples come with correct answers (labels). \emph{Classification} predicts a category (spam or not; which digit is written; whether a patient has a disease). \emph{Regression} predicts a number (house price, temperature, sales).
+  \item \emph{Unsupervised learning}: no labels; find structure. \emph{Clustering} groups similar items (customer segments); \emph{dimensionality reduction} finds a few key directions of variation; \emph{anomaly detection} finds unusual items (fraud, faults).
+  \item \emph{Semi-supervised and self-supervised learning}: few labels, or labels created from the data itself.
+  \item \emph{Reinforcement learning}: an agent learns by trial and error from rewards (game playing, robotics). This series touches on it only briefly.
+\end{itemize}
+
+\section{Data, features, models}
+
+Most classical machine learning works with \emph{tabular data}: rows are examples (customers, patients, transactions), columns are \emph{features} (age, income, number of purchases, blood pressure). A \emph{model} is a family of functions with adjustable \emph{parameters}: for example, a straight line $y = a+bx$ with parameters $a$ and $b$. \emph{Training} chooses parameters to fit the examples, usually by minimizing a measure of error. The trained model then makes \emph{predictions} on new data.
+
+\begin{worked}[Predicting house prices]
+Data: 1000 houses with size, number of rooms, location and sale price. Model: price $\approx$ a weighted sum of the features plus a constant. Training: choose the weights to minimize the average squared difference between predicted and actual prices. Prediction: for a new house, plug in its features. Evaluation: test on houses not used in training and measure the typical error.
+\end{worked}
+
+\section{Generalization}
+
+The goal is not to fit the training examples perfectly; it is to predict well on \emph{new} examples. A model that memorizes the training data (``overfitting'') can be perfect on old data and useless on new data. A model too simple to capture the pattern (``underfitting'') does poorly on both. Balancing these is the central challenge of machine learning (Chapter~\ref{ch:overfitting}).
+
+\begin{keyidea}
+Machine learning finds functions that map inputs to outputs from examples, aiming to generalize to new data. Its key ingredients are data, a model family, a training procedure, and an honest evaluation on unseen data.
+\end{keyidea}
+
+\section{Machine learning, statistics and AI}
+
+Machine learning overlaps heavily with statistics: both learn from data. Traditionally, statistics emphasized understanding (which factors matter, with what uncertainty) and machine learning emphasized prediction (how accurately can we predict). The distinction has blurred. Machine learning is also part of artificial intelligence: the approach of building intelligent systems by learning from data rather than by hand-coded knowledge, which became dominant from the 1990s.
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Machine learning programs learn patterns from examples instead of following hand-written rules.
+    \item Supervised (classification, regression), unsupervised (clustering, dimensionality reduction, anomaly detection) and reinforcement learning.
+    \item Models have parameters fitted by minimizing error on training data.
+    \item The goal is generalization to new data; overfitting and underfitting are the dangers.
+  \end{itemize}
+\end{summarybox}

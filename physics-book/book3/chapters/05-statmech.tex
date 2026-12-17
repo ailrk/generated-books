@@ -1,0 +1,67 @@
+\chapter{Statistical Field Theory and Nonequilibrium Physics}
+\label{ch:statmech3}
+
+\epigraph{The renormalization group is not a descriptive theory of nature but a general method for constructing theories.}{Kenneth Wilson}
+
+This chapter covers the modern theory of phase transitions (Landau theory, critical phenomena, the renormalization group, conformal field theory) and the frontier of nonequilibrium statistical physics (fluctuation theorems, stochastic thermodynamics, active matter).
+
+\section{Landau theory}
+
+Near a continuous transition, describe the system by an \emph{order parameter} $m$ (magnetization, superfluid amplitude, density difference) that vanishes in the symmetric phase. Landau (1937) proposed expanding the free energy in powers of $m$ consistent with symmetry:
+\[
+  F[m] = \int\dd^dx\left[\tfrac12(\nabla m)^2+\tfrac12r\,m^2+\tfrac{u}{4}m^4-hm\right],\qquad r\propto T-T_c.
+\]
+Minimizing gives $m\propto(T_c-T)^{1/2}$, susceptibility $\chi\propto|T-T_c|^{-1}$, correlation length $\xi\propto|T-T_c|^{-1/2}$: \emph{mean-field exponents} $\beta = 1/2$, $\gamma = 1$, $\nu = 1/2$. These are wrong in low dimensions (the 2D Ising model has $\beta = 1/8$, $\nu = 1$; 3D Ising $\beta\approx0.326$, $\nu\approx0.630$), because fluctuations dominate. The \emph{Ginzburg criterion} gives when fluctuations matter: below the upper critical dimension $d_c = 4$ for this theory.
+
+\section{Scaling and universality}
+
+Near criticality, $\xi\to\infty$ and the system looks the same at all scales. Widom's scaling hypothesis (1965) and Kadanoff's block-spin argument (1966) explained relations among exponents (e.g.\ $\alpha+2\beta+\gamma = 2$, hyperscaling $d\nu = 2-\alpha$). \emph{Universality}: exponents depend only on dimension, symmetry of the order parameter and range of interactions, not on microscopic details, so the liquid--gas critical point and the uniaxial ferromagnet share 3D Ising exponents.
+
+\section{The renormalization group}
+
+Wilson's RG (1971): integrate out short-distance fluctuations (modes with momenta between $\Lambda/b$ and $\Lambda$), rescale lengths by $b$ and fields appropriately, and obtain a new effective theory with transformed couplings. Iterating defines a flow in the space of theories. \emph{Fixed points} are scale-invariant theories; critical points correspond to fixed points with relevant directions (temperature and field), which must be tuned. Linearizing around a fixed point, couplings scale as $b^{y_i}$: relevant ($y>0$), irrelevant ($y<0$, explaining universality: irrelevant details die away), marginal ($y = 0$). Critical exponents are determined by the $y_i$.
+
+The \emph{$\epsilon$-expansion} (Wilson and Fisher, 1972) computes exponents perturbatively in $\epsilon = 4-d$ around the Gaussian fixed point; the Wilson--Fisher fixed point at $u^*\sim\epsilon$ gives $\nu = \frac12+\frac{\epsilon}{12}+\cdots$. Resummed to high orders, and combined with Monte Carlo simulations, this yields 3D Ising exponents to several digits.
+
+\begin{keyidea}
+The renormalization group explains universality: under coarse-graining, most microscopic details are irrelevant, and long-distance physics is controlled by a few relevant parameters near a fixed point. The same idea underlies effective field theory and the renormalization of quantum field theories (\cref{ch:renormalization3}).
+\end{keyidea}
+
+\section{Conformal field theory}
+
+At critical points, scale invariance typically extends to \emph{conformal} invariance (angle-preserving transformations). In two dimensions, the conformal group is infinite-dimensional, and Belavin, Polyakov and Zamolodchikov (1984) solved large classes of critical theories exactly: the 2D Ising model is the minimal model with central charge $c = 1/2$. In higher dimensions, the \emph{conformal bootstrap} uses consistency conditions (crossing symmetry, unitarity) to constrain CFT data. Revived in 2008 (Rattazzi, Rychkov, Tonni and Vichi) with numerical methods, it produced the most precise 3D Ising exponents known ($\Delta_\sigma = 0.5181489(10)$, $\Delta_\epsilon = 1.412625(10)$; Kos, Poland, Simmons-Duffin and Vichi, 2016), and results for the $O(N)$ models, including resolving a discrepancy between theory and the helium superfluid transition experiment on the Space Shuttle.
+
+\section{Topological transitions}
+
+In two dimensions, continuous symmetries cannot break spontaneously at finite temperature (Mermin--Wagner, 1966), yet the 2D XY model has a transition: Kosterlitz and Thouless (1973) showed that vortex--antivortex pairs bind at low temperature and unbind above $T_{\mathrm{KT}}$, a transition without symmetry breaking with a universal jump in superfluid stiffness, observed in helium films (1978) and cold atoms (2006). This was among the first ``topological'' phase transitions (Nobel Prize 2016).
+
+\section{Nonequilibrium statistical mechanics}
+
+Equilibrium statistical mechanics is a complete theory; nonequilibrium is not. Results and frontiers:
+\begin{itemize}
+  \item \emph{Linear response}: near equilibrium, the response to perturbations is related to equilibrium fluctuations (Kubo formula; fluctuation--dissipation theorem; Onsager reciprocity).
+  \item \emph{Fluctuation theorems}: for small systems driven far from equilibrium, entropy production can be negative transiently, with $P(\Sigma)/P(-\Sigma) = e^{\Sigma/\kB}$ (Evans--Searles 1994, Gallavotti--Cohen 1995, Crooks 1999). The \emph{Jarzynski equality} $\langle e^{-W/\kB T}\rangle = e^{-\Delta F/\kB T}$ (1997) extracts equilibrium free energies from nonequilibrium work, verified by pulling single RNA molecules (2002).
+  \item \emph{Stochastic thermodynamics} (Seifert and others) defines heat, work and entropy along individual trajectories of mesoscopic systems; \emph{thermodynamic uncertainty relations} (Barato and Seifert, 2015) bound the precision of currents by entropy production.
+  \item \emph{Information thermodynamics}: Maxwell's demon is exorcised by Landauer's principle; experiments realized Szilard engines and measured the $\kB T\ln2$ erasure cost (2012).
+  \item \emph{Driven and active matter}: flocks of birds, bacterial suspensions and active colloids consume energy locally, producing collective motion, giant number fluctuations and motility-induced phase separation; the Toner--Tu theory (1995) shows 2D flocks can order despite Mermin--Wagner.
+  \item \emph{KPZ universality}: growing interfaces, directed polymers and some quantum spin chains share the Kardar--Parisi--Zhang scaling with Tracy--Widom fluctuations, solved exactly in special cases (2010s).
+  \item \emph{Glasses and spin glasses}: Parisi's replica symmetry breaking solution of the Sherrington--Kirkpatrick model (1979; proved rigorously by Talagrand 2006; Nobel Prize 2021) revealed complex energy landscapes, with impact on optimization and machine learning.
+\end{itemize}
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Landau theory gives mean-field exponents; fluctuations change them below four dimensions.
+    \item Scaling and universality; the renormalization group explains them via fixed points and relevance.
+    \item The $\epsilon$-expansion and conformal bootstrap compute exponents precisely; 2D CFT is exactly solvable.
+    \item Kosterlitz--Thouless transitions are driven by topological defects.
+    \item Nonequilibrium: fluctuation theorems, Jarzynski, stochastic thermodynamics, active matter, KPZ, spin glasses.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Minimize the Landau free energy and derive $\beta$, $\gamma$ and $\delta$ (at $T = T_c$, $m\propto h^{1/\delta}$) in mean-field theory.
+  \item Use the Ginzburg criterion to show fluctuations matter below four dimensions.
+  \item Perform a real-space RG (decimation) on the 1D Ising chain and show there is no finite-temperature fixed point.
+  \item Verify the Jarzynski equality for a particle in a harmonic trap whose centre is moved at constant speed (Gaussian work distribution).
+  \item Explain why the Mermin--Wagner theorem does not forbid the KT transition.
+\end{exercises}

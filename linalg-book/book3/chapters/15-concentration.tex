@@ -1,0 +1,87 @@
+\chapter{Matrix Concentration}
+\label{ch:concentration3}
+
+\epigraph{A random matrix is close to its expectation, and we can say how close.}{After Joel Tropp}
+
+Random matrix theory describes exact limits for specific ensembles. Algorithm analysis needs something else: non-asymptotic, distribution-light bounds saying that a sum of random matrices is close to its mean with high probability. This chapter develops matrix Chernoff and Bernstein inequalities, noncommutative Khintchine, bounds on norms of random matrices, and the applications that made them indispensable.
+
+\section{Scalar warm-up}
+
+For independent mean-zero real random variables $X_k$ with $|X_k|\leq L$ and $\sum\E X_k^2 = \sigma^2$, \term{Bernstein's inequality} gives
+\[
+  \Pr\Big[\Big|\sum_kX_k\Big|\geq t\Big]\leq2\exp\Big(\frac{-t^2/2}{\sigma^2+Lt/3}\Big).
+\]
+The proof uses the Laplace transform: $\Pr[S\geq t]\leq e^{-\theta t}\E e^{\theta S} = e^{-\theta t}\prod_k\E e^{\theta X_k}$, bounds each factor, and optimizes $\theta$. Independence turns the moment generating function of the sum into a product.
+
+\section{The matrix Laplace transform method}
+
+For random Hermitian $d\times d$ matrices, we want to bound $\lambda_{\max}(\sum_k\mat{X}_k)$. The Laplace transform step works: $\Pr[\lambda_{\max}(\mat{Y})\geq t]\leq e^{-\theta t}\E\tr e^{\theta\mat{Y}}$. But $e^{\mat{A}+\mat{B}}\neq e^{\mat{A}}e^{\mat{B}}$, so the product step fails. Ahlswede and Winter (2002) used Golden--Thompson ($\tr e^{\mat{A}+\mat{B}}\leq\tr e^{\mat{A}}e^{\mat{B}}$) iteratively, getting useful but suboptimal bounds. Tropp (2012) used Lieb's concavity theorem: $\mat{A}\mapsto\tr\exp(\mat{H}+\log\mat{A})$ is concave, so by Jensen,
+\[
+  \E\tr\exp\Big(\sum_k\theta\mat{X}_k\Big)\leq\tr\exp\Big(\sum_k\log\E e^{\theta\mat{X}_k}\Big).
+\]
+The cumulant generating functions \emph{add} inside the trace exponential, exactly as in the scalar case, at the cost of a dimensional factor $d$ from the trace.
+
+\section{Matrix Chernoff and Bernstein}
+
+\begin{theorem}[Matrix Chernoff]
+Let $\mat{X}_k$ be independent random PSD $d\times d$ matrices with $\lambda_{\max}(\mat{X}_k)\leq L$. Let $\mu_{\min} = \lambda_{\min}(\sum\E\mat{X}_k)$, $\mu_{\max} = \lambda_{\max}(\sum\E\mat{X}_k)$. Then for $\delta\in[0,1)$,
+\[
+  \Pr\Big[\lambda_{\min}\Big(\sum\mat{X}_k\Big)\leq(1-\delta)\mu_{\min}\Big]\leq d\Big[\frac{e^{-\delta}}{(1-\delta)^{1-\delta}}\Big]^{\mu_{\min}/L},
+\]
+and similarly for the upper tail.
+\end{theorem}
+
+\begin{theorem}[Matrix Bernstein]
+Let $\mat{X}_k$ be independent, mean-zero, $d_1\times d_2$ random matrices with $\norm{\mat{X}_k}\leq L$. Let $v = \max\{\norm{\sum\E\mat{X}_k\mat{X}_k\Hm},\norm{\sum\E\mat{X}_k\Hm\mat{X}_k}\}$. Then
+\[
+  \Pr\Big[\Big\|\sum_k\mat{X}_k\Big\|\geq t\Big]\leq(d_1+d_2)\exp\Big(\frac{-t^2/2}{v+Lt/3}\Big),\qquad\E\Big\|\sum\mat{X}_k\Big\|\leq\sqrt{2v\log(d_1+d_2)}+\tfrac13L\log(d_1+d_2).
+\]
+\end{theorem}
+The rectangular case follows from the Hermitian one via the dilation $\begin{pmatrix}\mat{0}&\mat{X}\\ \mat{X}\Hm&\mat{0}\end{pmatrix}$. The $\log d$ factor is necessary in general (consider diagonal matrices: the maximum of $d$ independent scalar sums), but sometimes removable.
+
+\section{Applications}
+
+\paragraph{Sampling for subspace embeddings.} If rows of $\mat{U}$ (orthonormal columns, $d$ of them) are sampled with probabilities $p_i\geq\ell_i/(\beta d)$ and rescaled, the sampled $\mat{U}\T\mat{S}\T\mat{S}\mat{U} = \sum_k\mat{X}_k$ with $\E = \mat{I}_d$ and $\norm{\mat{X}_k}\leq\beta d/s$. Matrix Chernoff gives a subspace embedding with $s = \Oh(\beta d\log d/\eps^2)$ samples. This is the engine of leverage-score sampling and spectral sparsification.
+
+\paragraph{Covariance estimation.} For i.i.d.\ samples $\vect{x}_k$ with $\norm{\vect{x}_k}\leq L$ almost surely and covariance $\mat{\Sigma}$, $\norm{\hat{\mat{\Sigma}}-\mat{\Sigma}}\lesssim\norm{\mat{\Sigma}}\big(\sqrt{\frac{L^2\log d}{\norm{\mat\Sigma}N}}+\frac{L^2\log d}{\norm{\mat\Sigma}N}\big)$, so $N\approx r\log d/\eps^2$ samples suffice for relative error $\eps$, where $r = \tr\mat\Sigma/\norm{\mat\Sigma}$ is the effective rank. Combined with Davis--Kahan this bounds PCA error.
+
+\paragraph{Random graphs.} The adjacency matrix of an Erdős--Rényi graph $G(n,p)$ concentrates around $p\vect{1}\vect{1}\T$: $\norm{\mat{A}-\E\mat{A}}\lesssim\sqrt{np\log n}$ by matrix Bernstein, and $\Oh(\sqrt{np})$ by sharper methods when $np\gtrsim\log n$ (Feige and Ofek, 2005). This underpins spectral algorithms for community detection.
+
+\paragraph{Matrix completion.} The analysis of nuclear norm minimization (\cref{ch:sparse3}) uses matrix Bernstein to show that the sampling operator restricted to a tangent space is nearly an isometry (Gross, 2011; Recht, 2011).
+
+\section{Noncommutative Khintchine and Gaussian series}
+
+For a Gaussian series $\mat{Y} = \sum_kg_k\mat{A}_k$ with fixed Hermitian $\mat{A}_k$ and i.i.d.\ standard Gaussians $g_k$, the \term{noncommutative Khintchine inequality} (Lust-Piquard and Pisier, 1986--91) gives
+\[
+  \sigma(\mat{Y})\lesssim\E\norm{\mat{Y}}\lesssim\sigma(\mat{Y})\sqrt{\log d},\qquad\sigma(\mat{Y}) = \Big\|\sum_k\mat{A}_k^2\Big\|^{1/2}.
+\]
+The $\sqrt{\log d}$ is sometimes necessary (diagonal $\mat{A}_k$) and sometimes not (GOE: $\E\norm{\mat{Y}}\approx2\sigma$). When is it needed? Bandeira and van Handel (2016) showed that for matrices with independent entries $\E\norm{\mat{X}}\lesssim\max_i\sqrt{\sum_jb_{ij}^2}+\max_{ij}b_{ij}\sqrt{\log n}$ (with $b_{ij}$ the entry standard deviations), sharp in general. Bandeira, Boedihardjo and van Handel (2023) gave a far more general answer via \emph{intrinsic freeness}: $\E\norm{\mat{Y}}\leq\norm{\mat{Y}_{\mathrm{free}}}+C v(\mat{Y})^{1/2}\sigma(\mat{Y})^{1/2}(\log d)^{3/4}$, where $\mat{Y}_{\mathrm{free}}$ is the free-probability analogue (computable by Lehner's formula) and $v(\mat{Y}) = \norm{\Cov(\mat{Y})}^{1/2}$ measures how ``non-commutative'' the coefficients are. When $v\ll\sigma$, the random matrix behaves like its free model, explaining when classical RMT predictions hold for structured random matrices.
+
+\section{Extreme singular values}
+
+For an $N\times n$ matrix $\mat{X}$ with independent sub-Gaussian rows (isotropic), with high probability
+\[
+  \sqrt N-C\sqrt n-t\leq\sigma_{\min}(\mat{X})\leq\sigma_{\max}(\mat{X})\leq\sqrt N+C\sqrt n+t
+\]
+(Vershynin's textbook form; for Gaussian matrices $C = 1$ by Gordon's inequality). So tall random matrices are nearly isometries up to scaling, which is why Gaussian sketches work. For square $n\times n$ matrices, $\sigma_{\min}\approx n^{-1/2}$ (Edelman for Gaussian; Rudelson and Vershynin, 2008, for general sub-Gaussian entries, via ``inverse Littlewood--Offord'' theory that rules out arithmetic structure in near-null vectors).
+
+\begin{frontier}[Beyond independence]
+Matrix concentration for dependent sums (matrix martingales: Freedman's inequality via Tropp; Oliveira), for random walks on expanders (matrix expander Chernoff bounds; Garg, Lee, Song and Srivastava, 2018), and for polynomials of independent random matrices are active topics. Sharp constants and the removal of dimensional factors in specific settings, for example via the intrinsic freeness programme, continue to sharpen the analysis of randomized algorithms.
+\end{frontier}
+
+\begin{summarybox}
+  \begin{itemize}
+    \item The matrix Laplace transform method plus Lieb's concavity theorem gives matrix Chernoff and Bernstein inequalities with a $\log d$ dimensional factor.
+    \item Applications: subspace embeddings, sparsification, covariance estimation, random graphs, matrix completion.
+    \item Noncommutative Khintchine bounds Gaussian series; intrinsic freeness says when the $\sqrt{\log d}$ can be dropped.
+    \item Extreme singular values of random rectangular matrices are $\sqrt N\pm\Oh(\sqrt n)$; square ones have $\sigma_{\min}\approx n^{-1/2}$.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Show that for $d\times d$ diagonal $\mat{X}_k$ the matrix Bernstein bound reduces to a union bound over $d$ scalar Bernstein inequalities.
+  \item Use matrix Chernoff to show that sampling $\Oh(n\log n/\eps^2)$ edges by effective resistance yields an $\eps$-sparsifier.
+  \item Show the dilation of a rectangular $\mat{X}$ has eigenvalues $\pm\sigma_i(\mat{X})$ (and zeros).
+  \item For $\mat{Y} = \sum_{k=1}^ng_k\vect{e}_k\vect{e}_k\T$, compute $\sigma(\mat{Y})$ and $\E\norm{\mat{Y}}$; show the $\sqrt{\log n}$ is necessary.
+  \item (Computer) Estimate $\E\norm{\hat{\mat\Sigma}-\mat\Sigma}$ for Gaussian data with $\mat\Sigma = \diag(1,1/2,\ldots,1/d)$ and compare with the effective-rank bound.
+\end{exercises}

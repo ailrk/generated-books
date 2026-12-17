@@ -1,0 +1,53 @@
+\chapter{Nearest Neighbours and Local Methods}
+\label{ch:neighbors2}
+
+\epigraph{Birds of a feather flock together.}{Proverb}
+
+Local methods predict from nearby training points. This chapter covers $k$-nearest neighbours and its theory, kernel smoothing and local regression, the curse of dimensionality, metric learning, and fast neighbour search.
+
+\section{$k$-nearest neighbours}
+
+For a query $x$, let $N_k(x)$ be the $k$ closest training points. Classification: majority vote; regression: $\hat f(x) = \frac1k\sum_{i\in N_k(x)}y_i$. Weighted variants weight neighbours by inverse distance.
+
+\paragraph{Consistency.} Cover and Hart (1967): as $n\to\infty$, the 1-NN error $R_1$ satisfies $R^*\leq R_1\leq2R^*(1-R^*)$ (binary case). Stone (1977): $k$-NN is universally consistent if $k\to\infty$ and $k/n\to0$. Rates: for $f$ Lipschitz in $\R^d$, the optimal $k\asymp n^{2/(2+d)}$ gives MSE $\asymp n^{-2/(2+d)}$, which deteriorates rapidly with $d$.
+
+\section{Kernel smoothing and local regression}
+
+\emph{Nadaraya--Watson} estimator: $\hat f(x) = \frac{\sum_iK_h(x-x_i)y_i}{\sum_iK_h(x-x_i)}$ with bandwidth $h$. \emph{Local linear regression} fits a weighted linear model around each $x$, reducing bias at boundaries (Fan, 1992). LOESS (Cleveland, 1979) is a robust local regression widely used for smoothing plots. Kernel density estimation $\hat p(x) = \frac1n\sum K_h(x-x_i)$; bandwidth selection by cross-validation or plug-in rules (Silverman's rule of thumb $h\approx1.06\hat\sigma n^{-1/5}$).
+
+\section{The curse of dimensionality}
+
+In high dimensions:
+\begin{itemize}
+  \item to capture a fraction $r$ of uniformly distributed data in $[0,1]^d$, a sub-cube needs edge length $r^{1/d}$; for $d = 10$, capturing 1\% needs edge 0.63;
+  \item distances concentrate: the ratio of farthest to nearest neighbour distance tends to 1 for many distributions (Beyer et al., 1999);
+  \item most of the volume of a ball lies near its surface.
+\end{itemize}
+Local methods work in high dimensions only when data lie near a low-dimensional manifold, or when features are carefully chosen or learned; rates then depend on the intrinsic dimension (Kpotufe, 2011).
+
+\section{Metric learning}
+
+The distance matters. Standardize features; use Mahalanobis distances $\sqrt{(x-x')^\top M(x-x')}$ with $M$ learned to pull same-class points together and push others apart: neighbourhood components analysis (Goldberger et al., 2004), large margin nearest neighbours (Weinberger and Saul, 2009). Learned embeddings from neural networks are today's most common metric.
+
+\section{Fast neighbour search}
+
+Exact search: $k$-d trees (Bentley, 1975) and ball trees work well in low dimensions but degrade to brute force in high dimensions. Approximate nearest neighbours: locality-sensitive hashing (Indyk and Motwani, 1998), product quantization (Jégou et al., 2011), and graph-based methods (HNSW, Malkov and Yashunin, 2016), which dominate benchmarks and power vector databases for retrieval systems.
+
+\begin{summarybox}
+  \begin{itemize}
+    \item $k$-NN: universally consistent; 1-NN within twice the Bayes error asymptotically.
+    \item Kernel smoothing and local regression; bandwidth controls bias--variance.
+    \item Curse of dimensionality: rates $n^{-2/(2+d)}$; distances concentrate.
+    \item Metric learning and learned embeddings improve neighbour methods.
+    \item $k$-d trees for low dimensions; LSH, product quantization and HNSW for large-scale approximate search.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Show that 1-NN has zero training error and explain why that says nothing about test error.
+  \item Derive the bias--variance tradeoff for $k$-NN regression with Lipschitz $f$ in one dimension and find the optimal $k$.
+  \item Compute the edge length of a sub-cube containing 10\% of uniform data in $[0,1]^d$ for $d = 1,10,100$.
+  \item Show that for i.i.d.\ Gaussian points in $\R^d$, $\|x-x'\|^2/d\to2$ almost surely as $d\to\infty$.
+  \item Show that Nadaraya--Watson is the solution of a locally weighted constant fit.
+  \item (Computational) Compare exact and HNSW search on $10^6$ random 128-dimensional vectors: recall versus speed.
+\end{exercises}

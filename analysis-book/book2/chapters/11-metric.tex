@@ -1,0 +1,99 @@
+\chapter{Metric Spaces}
+\label{ch:metric2}
+
+\epigraph{The great advantage of abstraction is that one proof serves many purposes.}{After Maurice Fréchet}
+
+Many concepts of analysis on $\R$ (convergence, continuity, completeness, compactness) depend only on a notion of distance. Metric spaces (Fréchet, 1906; Hausdorff, 1914) abstract this, unifying $\R^n$, function spaces and much else. This chapter develops the theory and proves the contraction mapping theorem.
+
+\section{Metrics}
+
+\begin{definition}
+A \emph{metric} on a set $X$ is a function $d: X\times X\to[0,\infty)$ with $d(x,y) = 0$ iff $x = y$, $d(x,y) = d(y,x)$, and $d(x,z)\leq d(x,y)+d(y,z)$.
+\end{definition}
+
+\begin{example}
+\begin{enumerate}
+  \item $\R^n$ with the Euclidean metric $\|x-y\|_2$, the taxicab metric $\|x-y\|_1 = \sum|x_i-y_i|$, or the max metric $\|x-y\|_\infty$.
+  \item $C[a,b]$ with the uniform metric $d(f,g) = \sup|f-g|$, or with $\int_a^b|f-g|$.
+  \item The discrete metric: $d(x,y) = 1$ for $x\neq y$.
+  \item Sequences: $\ell^p$ with $\|x\|_p = (\sum|x_n|^p)^{1/p}$, $1\leq p<\infty$, and $\ell^\infty$ bounded sequences.
+  \item The $p$-adic metric on $\Q$: $|x|_p = p^{-k}$ where $p^k$ exactly divides $x$.
+\end{enumerate}
+\end{example}
+
+A \emph{norm} on a vector space gives a metric $d(x,y) = \|x-y\|$. The triangle inequality for $\|\cdot\|_p$ is Minkowski's inequality, which follows from Hölder's inequality $\sum|x_iy_i|\leq\|x\|_p\|y\|_q$, $\frac1p+\frac1q = 1$.
+
+\section{Topology}
+
+Open balls $B(x,r) = \{y: d(x,y)<r\}$; open sets (containing a ball around each point), closed sets, closure, interior, boundary, convergence ($d(x_n,x)\to0$) and continuity ($\epsilon$--$\delta$, or preimages of open sets open) are defined as in $\R$. Results from Chapter~\ref{ch:topology2} carry over with the same proofs, \emph{except} those relying on the order or on Bolzano--Weierstrass.
+
+On $\R^n$, all norms are equivalent ($c\|x\|\leq\|x\|'\leq C\|x\|$), so they define the same open sets and convergent sequences. On infinite-dimensional spaces this fails: on $C[0,1]$, $\sup$ and $\int|\cdot|$ give different convergence.
+
+\section{Completeness}
+
+\begin{definition}
+A metric space is \emph{complete} if every Cauchy sequence converges.
+\end{definition}
+
+$\R^n$ is complete (coordinatewise). $\Q$ is not. $(0,1)$ is not. $C[a,b]$ with the uniform metric is complete (the Cauchy criterion for uniform convergence and continuity of uniform limits); with the $\int|f-g|$ metric it is not (continuous functions can approximate a step function in this metric). $\ell^p$ is complete. A closed subset of a complete space is complete. Every metric space has a \emph{completion}, unique up to isometry, constructed from Cauchy sequences as $\R$ is from $\Q$.
+
+\section{The contraction mapping theorem}
+
+\begin{theorem}[Banach fixed point theorem, 1922]
+Let $(X,d)$ be a nonempty complete metric space and $T: X\to X$ a contraction: $d(Tx,Ty)\leq kd(x,y)$ with $k<1$. Then $T$ has a unique fixed point $x^*$, and for every $x_0$ the iterates $x_{n+1} = Tx_n$ converge to $x^*$ with $d(x_n,x^*)\leq\frac{k^n}{1-k}d(x_1,x_0)$.
+\end{theorem}
+\begin{proof}
+$d(x_{n+1},x_n)\leq k^nd(x_1,x_0)$, so for $m>n$, $d(x_m,x_n)\leq(k^n+\cdots+k^{m-1})d(x_1,x_0)\leq\frac{k^n}{1-k}d(x_1,x_0)$. Thus $(x_n)$ is Cauchy and converges to some $x^*$. $T$ is continuous, so $Tx^* = \lim Tx_n = \lim x_{n+1} = x^*$. If $Ty = y$ too, $d(x^*,y) = d(Tx^*,Ty)\leq kd(x^*,y)$, so $d(x^*,y) = 0$. Let $m\to\infty$ for the estimate.
+\end{proof}
+
+Applications: Newton's method near a simple root, the inverse function theorem (Chapter~\ref{ch:several2}), existence and uniqueness for ODEs (Chapter~\ref{ch:odes2}), integral equations, and PageRank-type iterations.
+
+\section{Compactness}
+
+\begin{definition}
+A metric space is \emph{compact} if every sequence has a convergent subsequence (equivalently, every open cover has a finite subcover). It is \emph{totally bounded} if for every $\epsilon>0$ it is covered by finitely many $\epsilon$-balls.
+\end{definition}
+
+\begin{theorem}
+A metric space is compact iff it is complete and totally bounded.
+\end{theorem}
+In $\R^n$, compact sets are exactly the closed bounded sets (Heine--Borel). In infinite dimensions, closed and bounded is not enough: the closed unit ball of $\ell^2$ is not compact, since the unit vectors $e_n$ satisfy $\|e_n-e_m\| = \sqrt2$. Arzelà--Ascoli characterizes compact subsets of $C(K)$: closed, bounded and equicontinuous.
+
+Continuous functions on compact metric spaces are bounded, attain extrema and are uniformly continuous; continuous images of compact sets are compact.
+
+\section{Connectedness}
+
+A metric space is connected if it is not a union of two disjoint nonempty open sets; \emph{path-connected} if any two points are joined by a continuous path. Path-connected implies connected; the converse fails (the topologist's sine curve). Continuous images of connected spaces are connected, giving the intermediate value theorem in general form.
+
+\section{Baire's theorem}
+
+\begin{theorem}[Baire]
+In a complete metric space, a countable intersection of dense open sets is dense.
+\end{theorem}
+
+\begin{example}
+In $C[0,1]$ with the uniform metric, the set of functions differentiable at some point is a countable union of closed nowhere dense sets. Hence nowhere differentiable functions form a dense set, and are ``generic'' (Banach, 1931).
+\end{example}
+
+\begin{summarybox}
+  \begin{itemize}
+    \item A metric is a distance function satisfying the triangle inequality; norms give metrics.
+    \item Open sets, convergence and continuity generalize; norms on $\R^n$ are equivalent.
+    \item Complete spaces: $\R^n$, $C[a,b]$ with sup metric, $\ell^p$; every space has a completion.
+    \item Contraction mapping theorem: unique fixed point, geometric convergence.
+    \item Compact iff complete and totally bounded; unit balls in infinite dimensions are not compact.
+    \item Baire category in complete spaces; generic continuous functions are nowhere differentiable.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Verify that $\|\cdot\|_1$ and $\|\cdot\|_\infty$ are norms on $\R^n$ and prove $\|x\|_\infty\leq\|x\|_2\leq\|x\|_1\leq n\|x\|_\infty$.
+  \item Prove Hölder's inequality using Young's inequality, and deduce Minkowski's.
+  \item Show that $C[0,1]$ with $d(f,g) = \int_0^1|f-g|$ is not complete.
+  \item Show that $T(x) = \cos x$ is a contraction on $[0,1]$ and find its fixed point numerically.
+  \item Give an example of a map with $d(Tx,Ty)<d(x,y)$ for $x\neq y$ but no fixed point. Show that on a compact space such a map has a unique fixed point.
+  \item Prove that a compact subset of a metric space is closed and bounded, and give a closed bounded set that is not compact.
+  \item Prove that $\ell^2$ is complete.
+  \item Show that the topologist's sine curve $\{(x,\sin(1/x)): 0<x\leq1\}\cup(\{0\}\times[-1,1])$ is connected but not path-connected.
+  \item Use the contraction mapping theorem to show that $f(x) = \frac12\int_0^1\sin(x+t)f(t)\,\dd t+x$ has a unique continuous solution on $[0,1]$.
+\end{exercises}

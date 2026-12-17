@@ -1,0 +1,67 @@
+\chapter{What Is Analysis?}
+\label{ch:what}
+
+\epigraph{Analysis is the study of the infinite by finite means.}{A common characterization}
+
+Mathematics has several great branches: algebra studies structure and equations; geometry studies shape and space; number theory studies whole numbers; combinatorics studies counting. \emph{Analysis} studies the continuous: quantities that vary smoothly, processes that approach limits, sums with infinitely many terms. This chapter explains what that means.
+
+\section{Approximation}
+
+The heart of analysis is approximation. We cannot write down $\sqrt2$ exactly as a decimal, but we can approximate it: 1.4, 1.41, 1.414, 1.4142, and so on, each closer than the last. We cannot add infinitely many numbers, but we can add more and more of them and see where the totals head. We cannot compute the area of a curved region with rectangles, but we can use thinner and thinner rectangles and watch the total settle.
+
+In each case, a sequence of approximations gets closer and closer to something. Analysis makes precise what ``closer and closer'' means, when the approximations actually converge, what they converge to, and how fast.
+
+\begin{intuition}[A game of tolerance]
+Imagine an adversary who demands accuracy: ``Get within 0.01 of the answer.'' You must show that from some point on, all your approximations are that close. Then the adversary demands 0.0001, then $10^{-100}$. If you can always win, however demanding the tolerance, your approximations converge. This game is the modern definition of a limit, which Chapter~\ref{ch:limits} develops.
+\end{intuition}
+
+\section{Change}
+
+The second theme is change. Calculus measures rates of change (derivatives) and accumulations (integrals), and the fundamental theorem of calculus shows these are inverse operations. Analysis explains why calculus works and when it fails. A function can be continuous everywhere yet have no derivative anywhere (Weierstrass, 1872). A function can be differentiable but its derivative not integrable in the usual sense. Knowing where the boundaries lie is part of the subject.
+
+\section{Infinity, carefully}
+
+Analysis deals with several kinds of infinity:
+\begin{itemize}
+  \item \emph{infinitely many steps}: limits of sequences and series;
+  \item \emph{infinitely small quantities}: the intuition behind derivatives and integrals, replaced in rigorous analysis by limits;
+  \item \emph{infinitely large sets}: the real line has more points than there are whole numbers (Cantor, 1874);
+  \item \emph{infinitely many dimensions}: spaces of functions, where each function is a point (Chapter~\ref{ch:functionspaces}).
+\end{itemize}
+Careless handling of infinity leads to contradictions. Consider
+\[
+  S = 1-1+1-1+1-\cdots
+\]
+Grouping as $(1-1)+(1-1)+\cdots$ gives 0; as $1-(1-1)-(1-1)-\cdots$ gives 1; and $S = 1-S$ gives $\frac12$. Which is right? None, in the ordinary sense: the series does not converge. Analysis explains which manipulations of infinite sums are legitimate and which are not.
+
+\begin{keyidea}
+Analysis is the rigorous study of limits: of approximations, sums, rates of change and accumulations. It makes infinity safe to use by reducing every statement about the infinite to statements about finite quantities and arbitrary tolerances.
+\end{keyidea}
+
+\section{What analysts study}
+
+The subject has grown into many fields:
+\begin{itemize}
+  \item \emph{Real analysis}: real numbers, sequences, continuity, differentiation, integration.
+  \item \emph{Complex analysis}: functions of a complex variable, which have astonishing rigidity and beauty.
+  \item \emph{Measure theory}: a general theory of length, area, volume and probability.
+  \item \emph{Functional analysis}: infinite-dimensional spaces of functions and operators on them; the mathematics of quantum mechanics.
+  \item \emph{Harmonic analysis}: decomposing functions into waves (Fourier analysis) and its many generalizations.
+  \item \emph{Differential equations}: the equations of physics and engineering, and the analysis of their solutions.
+  \item \emph{Dynamical systems and ergodic theory}: long-term behaviour of evolving systems.
+  \item \emph{Probability theory}: built on measure theory; stochastic analysis studies random processes.
+  \item \emph{Numerical analysis}: approximating solutions on computers with controlled error.
+\end{itemize}
+
+\section{Why rigour matters}
+
+For much of the eighteenth century, mathematicians computed with infinitesimals and infinite series by intuition, with brilliant results and occasional nonsense. Euler summed divergent series and obtained correct formulas by methods nobody could justify. In the nineteenth century, problems arose that intuition could not settle: Fourier's claim (1807) that every function is a sum of sines and cosines raised questions about what a function is and when such sums converge. Cauchy, Weierstrass, Dedekind and others built the rigorous foundations we use today. The payoff came in the twentieth century: rigour let mathematicians go confidently where intuition fails, into infinite-dimensional spaces and pathological sets, and build tools of extraordinary power.
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Analysis studies the continuous: approximation, change and infinite processes.
+    \item Limits are defined by a game of tolerances that can always be met.
+    \item Careless reasoning about infinity gives contradictions; analysis says which manipulations are valid.
+    \item Analysis branches into real, complex, measure, functional and harmonic analysis, differential equations, dynamics, probability and numerics.
+  \end{itemize}
+\end{summarybox}

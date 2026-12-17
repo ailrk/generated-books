@@ -1,0 +1,95 @@
+\chapter{Random Matrix Theory}
+\label{ch:rmt3}
+
+\epigraph{If you want to understand the behaviour of a complicated system, assume it is random.}{The physicists' heuristic behind random matrix theory}
+
+Random matrix theory (RMT) studies the eigenvalues and eigenvectors of large matrices with random entries. Its laws are strikingly universal: the same distributions describe nuclear energy levels, zeros of the Riemann zeta function, sample covariance matrices, and the Hessians of neural networks. This chapter covers the classical ensembles, global laws (semicircle and Marchenko--Pastur), local laws and universality, the edge (Tracy--Widom), spiked models and the BBP transition, free probability, and non-Hermitian matrices.
+
+\section{Ensembles}
+
+The \term{Gaussian Orthogonal Ensemble} (GOE) consists of real symmetric $\mat{H} = (\mat{G}+\mat{G}\T)/\sqrt{2n}$ with $\mat{G}$ having i.i.d.\ $\N(0,1)$ entries; its distribution is invariant under $\mat{H}\mapsto\mat{Q}\mat{H}\mat{Q}\T$ for orthogonal $\mat{Q}$. The GUE (complex Hermitian, unitary invariance) and GSE (quaternionic) are analogues; Dyson's ``threefold way'' (1962) classifies them by time-reversal symmetry, labelled by $\beta = 1,2,4$. Their joint eigenvalue density is explicit:
+\[
+  p(\lambda_1,\ldots,\lambda_n)\propto\prod_{i<j}|\lambda_i-\lambda_j|^\beta\prod_ie^{-\beta n\lambda_i^2/4}.
+\]
+The Vandermonde factor $|\lambda_i-\lambda_j|^\beta$ makes eigenvalues \emph{repel}: the probability of two eigenvalues within $s$ of each other vanishes like $s^{\beta+1}$. The density is the Boltzmann distribution of a ``Coulomb gas'' of charges on a line with logarithmic repulsion in a quadratic potential at inverse temperature $\beta$.
+
+More general \term{Wigner matrices} have independent entries above the diagonal with mean 0 and variance $1/n$ but arbitrary distribution. \term{Wishart} (sample covariance) matrices are $\mat{W} = \frac1N\mat{X}\T\mat{X}$ for $\mat{X}\in\R^{N\times d}$ with i.i.d.\ entries.
+
+\section{Global laws}
+
+\begin{theorem}[Wigner's semicircle law, 1955--58]
+For Wigner matrices, the empirical spectral distribution $\frac1n\sum_i\delta_{\lambda_i}$ converges almost surely to the semicircle density $\rho_{sc}(x) = \frac{1}{2\pi}\sqrt{4-x^2}$ on $[-2,2]$.
+\end{theorem}
+\begin{proof}[Proof sketches]
+\emph{Moment method}: $\frac1n\E\tr\mat{H}^{k} = \frac{1}{n^{k/2+1}}\sum\E[h_{i_1i_2}h_{i_2i_3}\cdots h_{i_ki_1}]$. Only closed walks traversing each edge exactly twice, on a tree, contribute in the limit; their number is the Catalan number $C_{k/2}$, which is the $k$-th moment of the semicircle. \emph{Stieltjes transform}: $s_n(z) = \frac1n\tr(\mat{H}-z\mat{I})\inv$ satisfies, via the Schur complement formula for the diagonal resolvent entries, the approximate self-consistent equation $s = -1/(z+s)$, whose solution is the Stieltjes transform of the semicircle.
+\end{proof}
+
+\begin{theorem}[Marchenko--Pastur, 1967]
+If $d/N\to\gamma\in(0,1]$, the eigenvalue distribution of $\mat{W} = \frac1N\mat{X}\T\mat{X}$ (entries of variance 1) converges to the density $\frac{1}{2\pi\gamma x}\sqrt{(\lambda_+-x)(x-\lambda_-)}$ on $[\lambda_-,\lambda_+]$, $\lambda_\pm = (1\pm\sqrt\gamma)^2$.
+\end{theorem}
+The consequence for statistics: even when the true covariance is $\mat{I}$, sample eigenvalues spread over $[(1-\sqrt\gamma)^2,(1+\sqrt\gamma)^2]$. With $d = 500$ variables and $N = 1000$ samples, they range from about $0.09$ to $2.9$. Naive PCA ``discovers'' structure in pure noise.
+
+\section{Local laws and universality}
+
+Global laws describe the eigenvalue density at macroscopic scale. At the scale of individual eigenvalue spacings ($1/n$ in the bulk), the question is whether local statistics, such as the distribution of gaps between consecutive eigenvalues, depend on the entry distribution.
+
+\begin{theorem}[Universality; Erdős--Schlein--Yau, Tao--Vu, 2009--2012]
+For Wigner matrices whose entries have enough moments, the local eigenvalue statistics in the bulk coincide asymptotically with those of the GOE or GUE.
+\end{theorem}
+The Erdős--Schlein--Yau approach has three steps: a \emph{local semicircle law} showing the density is correct down to scales $n^{-1+\eps}$ (with eigenvectors delocalized, $\norm{\vect{u}_i}_\infty\leq n^{-1/2+\eps}$); \emph{Dyson Brownian motion}, which evolves a matrix by adding small Gaussian noise and relaxes local statistics to equilibrium quickly; and a comparison argument showing the small noise does not change the statistics. Tao and Vu's \emph{four moment theorem} matched local statistics whenever the first four moments of entries agree. The GUE gap distribution, computed by Gaudin and Mehta as a Fredholm determinant of the sine kernel $\frac{\sin\pi(x-y)}{\pi(x-y)}$, is approximately the Wigner surmise $\frac{32}{\pi^2}s^2e^{-4s^2/\pi}$.
+
+\begin{history}[Montgomery and Dyson]
+In 1972 Hugh Montgomery, working on the pair correlation of zeros of the Riemann zeta function, mentioned his formula $1-(\sin\pi u/\pi u)^2$ to Freeman Dyson at tea at the Institute for Advanced Study. Dyson recognized it immediately as the pair correlation of GUE eigenvalues. Odlyzko's computations of billions of zeros (1980s onward) confirmed the match to remarkable precision. Why zeta zeros should behave like eigenvalues of a random Hermitian matrix is unexplained; the Hilbert--Pólya idea that they are eigenvalues of some self-adjoint operator remains a hope.
+\end{history}
+
+\section{The edge: Tracy--Widom}
+
+The largest eigenvalue of a GUE matrix (normalized as above) converges to 2, with fluctuations of order $n^{-2/3}$:
+\[
+  n^{2/3}(\lambda_{\max}-2)\to\mathrm{TW}_2,
+\]
+where the \term{Tracy--Widom distribution} $F_2(s) = \exp(-\int_s^\infty(x-s)q(x)^2\dd x)$ and $q$ solves the Painlevé II equation $q'' = sq+2q^3$ with $q(s)\sim\mathrm{Ai}(s)$ (Tracy and Widom, 1994). There are analogues $\mathrm{TW}_1$, $\mathrm{TW}_4$. These distributions appear far beyond random matrices: the length of the longest increasing subsequence of a random permutation (Baik, Deift and Johansson, 1999), the fluctuations of growing interfaces in the KPZ universality class (confirmed experimentally in liquid crystals by Takeuchi and Sano, 2010), and the totally asymmetric exclusion process. Edge universality for Wigner matrices was proved by Soshnikov (1999) and others; for sample covariance matrices, Johnstone (2001) showed the largest eigenvalue of a white Wishart matrix is Tracy--Widom, giving a test for the presence of structure.
+
+\section{Spiked models and the BBP transition}
+
+Suppose the true covariance is $\mat{I}+\theta\vect{v}\vect{v}\T$, a single ``spike'' of strength $\theta$ on top of noise. Is the spike detectable from the sample covariance?
+
+\begin{theorem}[Baik--Ben Arous--Péché, 2005]
+As $d/N\to\gamma$: if $\theta\leq\sqrt\gamma$, the top sample eigenvalue converges to the noise edge $(1+\sqrt\gamma)^2$ and the top sample eigenvector is asymptotically orthogonal to $\vect{v}$. If $\theta>\sqrt\gamma$, the top eigenvalue separates from the bulk, converging to $(1+\theta)(1+\gamma/\theta)$, and $|\langle\hat{\vect{v}},\vect{v}\rangle|^2\to\frac{1-\gamma/\theta^2}{1+\gamma/\theta}$.
+\end{theorem}
+This sharp phase transition, now called the \emph{BBP transition}, appears in many detection problems: below the threshold, PCA fails completely, and (for many priors) no algorithm can do better. The analogous problem for Wigner matrices $\frac{\theta}{n}\vect{v}\vect{v}\T+\mat{H}$ has threshold $\theta = 1$ (Péché; Féral and Péché; Capitaine, Donati-Martin and Féral). Such results calibrate spectral methods in community detection, synchronization and denoising, and optimal eigenvalue \emph{shrinkage} (Donoho, Gavish and Johnstone, 2018) corrects sample eigenvalues for the bias they predict.
+
+\section{Free probability}
+
+What is the spectrum of $\mat{A}+\mat{B}$ when $\mat{A}$ and $\mat{B}$ are large and ``in general position'' (e.g.\ $\mat{B}$ replaced by $\mat{Q}\mat{B}\mat{Q}\T$ for Haar-random $\mat{Q}$)? Voiculescu's \term{free probability} (1985--91) answers: they become \emph{asymptotically free}, a noncommutative analogue of independence, and the limiting spectral distribution of the sum is the \emph{free additive convolution} $\mu_A\boxplus\mu_B$. It is computed via the \emph{R-transform}, which linearizes $\boxplus$ just as the log of the Fourier transform linearizes classical convolution. The semicircle plays the role of the Gaussian (free central limit theorem); Marchenko--Pastur is the free Poisson law. Free multiplicative convolution handles products. Free probability gives the limiting spectra of many structured random matrices arising in wireless communication (MIMO channel capacity) and in deep networks (products of random weight matrices and Jacobians; Pennington, Schoenholz and Ganguli, 2017).
+
+\section{Non-Hermitian matrices}
+
+For an $n\times n$ matrix with i.i.d.\ entries of variance $1/n$ (not symmetric), the eigenvalues are complex, and:
+\begin{theorem}[Circular law; Girko, Bai, Tao--Vu, 1984--2010]
+The empirical spectral distribution converges to the uniform distribution on the unit disk.
+\end{theorem}
+The proof is much harder than in the Hermitian case because eigenvalues of non-normal matrices are unstable; Girko's Hermitization relates eigenvalue counts to singular values of $\mat{X}-z\mat{I}$ via $\log|\det(\mat{X}-z\mat{I})| = \sum\log\sigma_i(\mat{X}-z\mat{I})$, and the key difficulty is bounding the smallest singular value, finally achieved by Tao and Vu (2010) building on Rudelson and Vershynin's work on the smallest singular value (2008), which showed $\sigma_{\min}$ of an $n\times n$ random matrix is of order $n^{-1/2}$ with high probability for very general entries. These singular value results underlie smoothed analysis and the pseudospectral shattering of \cref{ch:eigensolvers3}.
+
+\begin{frontier}[Random matrices and deep learning]
+Spectra of trained neural network weight matrices show ``heavy-tailed'' deviations from Marchenko--Pastur that correlate with generalization (Martin and Mahoney, 2019--21). Exactly solvable random-feature and linear models reproduce double descent via free probability (Mei and Montanari, 2019; Adlam and Pennington, 2020). Dynamical mean-field theory and RMT describe the high-dimensional limits of SGD on simple models (Ben Arous, Gheissari and Jagannath, 2021; Paquette and collaborators). Making these connections predictive for realistic networks is open.
+\end{frontier}
+
+\begin{summarybox}
+  \begin{itemize}
+    \item GOE/GUE/GSE have explicit eigenvalue densities with Vandermonde repulsion.
+    \item Global laws: semicircle (Wigner), Marchenko--Pastur (sample covariance).
+    \item Local statistics are universal (ESY, Tao--Vu); edge fluctuations are Tracy--Widom and appear across mathematics and physics.
+    \item Spiked models have a sharp BBP detection threshold.
+    \item Free probability computes spectra of sums and products in general position; non-Hermitian matrices obey the circular law.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Compute the 2nd and 4th moments of the semicircle law and verify they are the Catalan numbers 1 and 2.
+  \item Derive $s = -1/(z+s)$ heuristically from the Schur complement formula $(\mat{H}-z)\inv_{11} = (h_{11}-z-\vect{h}\T(\mat{H}^{(1)}-z)\inv\vect{h})\inv$, and solve it.
+  \item (Computer) Plot the eigenvalue histogram of a $2000\times2000$ Wigner matrix with Rademacher entries and overlay the semicircle.
+  \item (Computer) Plot the gap distribution of the middle half of a GUE spectrum (after unfolding) against the Wigner surmise.
+  \item Verify the BBP formula numerically for $\gamma = 0.5$, $\theta = 1$ and $\theta = 0.5$.
+  \item Show that the free convolution of two semicircles of variances $a$ and $b$ is a semicircle of variance $a+b$, using the R-transform $R(z) = \sigma^2z$.
+\end{exercises}

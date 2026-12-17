@@ -1,0 +1,63 @@
+\chapter{What a Type System Is, Precisely}
+\label{ch:what2}
+
+\epigraph{A type system can be regarded as calculating a kind of static approximation to the run-time behaviors of the terms in a program.}{Benjamin C.\ Pierce}
+
+This chapter gives a precise account of what a type system consists of and what properties we want of it, as a map for the rest of the book.
+
+\section{The ingredients}
+
+A typed language is specified by:
+\begin{enumerate}
+  \item \emph{Syntax}: grammars for terms $e$, types $\tau$, and contexts $\Gamma$ (and perhaps kinds, effects or other annotations).
+  \item \emph{Static semantics}: a typing relation $\Gamma\vdash e : \tau$, defined by inference rules.
+  \item \emph{Dynamic semantics}: how terms evaluate, usually as an operational semantics: a step relation $e\step e'$, or an evaluation relation $e\bigstep v$, with a designated set of \emph{values}.
+\end{enumerate}
+A type system is a static semantics designed to relate to the dynamic semantics in a particular way.
+
+\section{The properties we want}
+
+\paragraph{Soundness (safety).} Well-typed programs do not get stuck. Formally, if $\cdot\vdash e : \tau$ and $e\steps e'$ then $e'$ is a value or $e'\step e''$ for some $e''$. Usually proved via \emph{progress} and \emph{preservation} (\cref{ch:stlc2}). Some languages refine this: the value $e'$ reaches (if any) has type $\tau$ (``type preservation at values''), or errors that do occur belong to a declared class (``safe up to checked exceptions'').
+
+\paragraph{Decidability.} There is an algorithm that, given $\Gamma$, $e$ and $\tau$, decides whether $\Gamma\vdash e : \tau$ (\emph{type checking}), or given $\Gamma$ and $e$ finds a $\tau$ (\emph{type inference}, or \emph{synthesis}). Many expressive systems give up one or both: type inference for System F is undecidable (Wells, 1994); type checking for System F$_{<:}$ is undecidable (Pierce, 1992); type checking for full dependent type theory with arbitrary recursion is undecidable. Designers respond with annotations, restrictions or termination checks.
+
+\paragraph{Principal types.} For inference: each typable term has a most general type from which all others are instances (\cref{ch:hm2}).
+
+\paragraph{Expressiveness.} The system accepts the programs we want to write. This is informal but crucial. A trivially sound system rejects everything.
+
+\paragraph{Abstraction and parametricity.} Types enforce information hiding: clients of an abstract type cannot depend on its representation. Formally, \emph{representation independence} theorems (\cref{ch:existentials2}).
+
+\paragraph{Normalization.} For type systems used as logics, every well-typed term terminates (\cref{ch:normalization2}). This ensures consistency: no proof of false. Programming languages usually give this up by adding general recursion.
+
+\section{Static approximation}
+
+Pierce's phrase ``static approximation'' captures the relationship. A type is a conservative description of all values an expression might produce. The type checker computes these descriptions compositionally: the type of $e_1+e_2$ from the types of $e_1$ and $e_2$, without evaluating anything. This connects type systems to \emph{abstract interpretation} (Cousot and Cousot, 1977), the general theory of static approximation: a type system is an abstract interpretation whose abstract domain is the set of types. The connection was made precise by Cousot (1997) and explains why type inference and data-flow analysis look alike.
+
+\section{Curry-style and Church-style}
+
+There are two views of what types are.
+\begin{itemize}
+  \item \emph{Church-style} (intrinsic): terms carry type annotations, and only well-typed terms exist. An ill-typed term is not a term at all, as an ill-formed sentence is not a sentence. Types are part of the meaning.
+  \item \emph{Curry-style} (extrinsic): terms are untyped, with their own semantics, and a type system assigns types to some of them. A term may have many types or none. Types are predicates on an existing language.
+\end{itemize}
+Church-style suits proof assistants and languages with type-directed semantics (where the meaning of a program depends on its types, as with type classes or overloading). Curry-style suits languages that existed before their type systems (gradual typing, TypeScript, Typed Racket) and makes soundness statements natural: the untyped semantics is fixed, and soundness says typed programs behave well under it. Logical relations (Book~III) give a semantic Curry-style account of types even for Church-style systems.
+
+\section{What this book covers}
+
+The rest of the book develops each property for a sequence of systems. We start with the simply typed lambda calculus, where every property holds, and add features one at a time, noting which properties survive. A useful habit: whenever you meet a new type system feature, ask what it does to soundness, decidability, principal types, expressiveness, abstraction and normalization.
+
+\begin{summarybox}
+  \begin{itemize}
+    \item A typed language has syntax, a static semantics (typing rules) and a dynamic semantics (evaluation).
+    \item Desired properties: soundness, decidable checking/inference, principal types, expressiveness, abstraction, and (for logics) normalization.
+    \item Type systems are static approximations, related to abstract interpretation.
+    \item Church-style types are intrinsic to terms; Curry-style types are assigned to an untyped language.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Give a type system for arithmetic expressions with numbers and $+$ that is sound but rejects every program. Then one that accepts every program and is unsound. Why are both useless?
+  \item In a Curry-style system, find a term of the untyped lambda calculus with infinitely many simple types.
+  \item Explain why adding a construct \texttt{error} of every type preserves soundness if ``stuck'' excludes \texttt{error}, and how the progress theorem must change.
+  \item Find an example in a language you know where the meaning of a program depends on its types (type-directed semantics).
+\end{exercises}

@@ -1,0 +1,75 @@
+\chapter{Electrostatics}
+\label{ch:electrostatics2}
+
+\epigraph{Nothing is too wonderful to be true, if it be consistent with the laws of nature.}{Michael Faraday}
+
+Electrostatics studies charges at rest and the electric fields they produce. This chapter covers Coulomb's law, the electric field and potential, Gauss's law, conductors, capacitors, dielectrics, and the energy stored in fields.
+
+\section{Coulomb's law and the electric field}
+
+Two point charges $q_1$, $q_2$ separated by $r$ exert a force
+\[
+  F = \frac{1}{4\pi\epsilon_0}\frac{q_1q_2}{r^2},
+\]
+repulsive for like charges, with $1/4\pi\epsilon_0\approx\SI{9e9}{\newton\metre\squared\per\coulomb\squared}$. The elementary charge is $e = \SI{1.602e-19}{C}$. The \term{electric field} $\vb{E}$ is force per unit charge: a charge $q$ in field $\vb{E}$ feels $\vb{F} = q\vb{E}$. Fields from many charges add (superposition). For continuous distributions, integrate: $\vb{E}(\vb{r}) = \frac{1}{4\pi\epsilon_0}\int\frac{\rho(\vb{r}')(\vb{r}-\vb{r}')}{|\vb{r}-\vb{r}'|^3}\dd^3r'$.
+
+A \emph{dipole} (charges $\pm q$ separated by $d$, moment $p = qd$) produces a field falling as $1/r^3$; water molecules are dipoles, which is why water dissolves salts so well.
+
+\section{Gauss's law}
+
+The electric flux through a closed surface equals the enclosed charge over $\epsilon_0$:
+\[
+  \oint\vb{E}\cdot\dd\vb{A} = \frac{Q_{\mathrm{enc}}}{\epsilon_0},\qquad\text{or}\qquad\divg\vb{E} = \frac{\rho}{\epsilon_0}.
+\]
+With symmetry, Gauss's law gives fields quickly:
+\begin{itemize}
+  \item point charge or spherical distribution: $E = Q/(4\pi\epsilon_0r^2)$ outside;
+  \item infinite line of charge density $\lambda$: $E = \lambda/(2\pi\epsilon_0r)$;
+  \item infinite plane of surface density $\sigma$: $E = \sigma/(2\epsilon_0)$, independent of distance.
+\end{itemize}
+
+\section{The electric potential}
+
+The electrostatic field is conservative ($\curl\vb{E} = 0$), so $\vb{E} = -\grad V$ for a scalar \term{potential} $V$, measured in volts. A point charge has $V = q/(4\pi\epsilon_0r)$. The potential energy of charge $q$ at potential $V$ is $qV$; moving charge $q$ through potential difference $\Delta V$ requires work $q\Delta V$. An electron accelerated through 1 volt gains one \emph{electronvolt} ($\SI{1.6e-19}{J}$), the natural energy unit of atomic physics. Combining with Gauss's law gives \emph{Poisson's equation} $\nabla^2V = -\rho/\epsilon_0$, and in empty regions \emph{Laplace's equation} $\nabla^2V = 0$, whose solutions are smooth (a potential has no local maxima or minima in empty space: \emph{Earnshaw's theorem}, which implies charges cannot be held in stable equilibrium by electrostatic forces alone, which is why ion traps use oscillating fields).
+
+\section{Conductors}
+
+In a conductor, charges move freely, so in equilibrium:
+\begin{itemize}
+  \item $\vb{E} = 0$ inside; the conductor is an equipotential;
+  \item any net charge resides on the surface;
+  \item the field just outside is perpendicular to the surface with magnitude $\sigma/\epsilon_0$;
+  \item charge concentrates at sharp points, where fields are strongest (lightning rods, corona discharge).
+\end{itemize}
+A hollow conductor shields its interior from external fields: the \emph{Faraday cage}, which protects people in cars struck by lightning and blocks phone signals in lifts.
+
+\section{Capacitors}
+
+A capacitor stores charge on two separated conductors: $Q = CV$. For parallel plates of area $A$ separated by $d$, $C = \epsilon_0A/d$. Capacitance is measured in farads; practical capacitors range from picofarads to farads (supercapacitors). The stored energy is $U = \frac12CV^2 = Q^2/2C$, and more generally the energy is stored in the field itself, with density
+\[
+  u = \tfrac12\epsilon_0E^2.
+\]
+Capacitors smooth power supplies, store energy for camera flashes and defibrillators, filter signals, and form the memory cells of DRAM (a bit is charge on a tiny capacitor, refreshed every few milliseconds because it leaks).
+
+\section{Dielectrics}
+
+An insulator in an electric field becomes \emph{polarized}: its molecules' charges shift slightly or their dipoles align, partially cancelling the applied field. Filling a capacitor with a dielectric of relative permittivity $\epsilon_r$ multiplies its capacitance by $\epsilon_r$ (water has $\epsilon_r\approx80$, which is why it screens ionic charges so effectively; ceramics used in capacitors have $\epsilon_r$ up to thousands). Above a critical field, dielectrics break down and conduct: air at about 3~MV/m, which sets the length of sparks and the voltage of lightning.
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Coulomb's inverse-square law; electric field as force per charge; superposition; dipoles.
+    \item Gauss's law $\divg\vb{E} = \rho/\epsilon_0$ gives fields of symmetric distributions.
+    \item Potential $V$ with $\vb{E} = -\grad V$; electronvolts; Laplace and Poisson equations; Earnshaw's theorem.
+    \item Conductors: zero interior field, surface charge, shielding.
+    \item Capacitors store energy $\frac12CV^2$; field energy density $\frac12\epsilon_0E^2$; dielectrics increase capacitance.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Compare the electric and gravitational forces between an electron and a proton in hydrogen.
+  \item Use Gauss's law to find the field inside and outside a uniformly charged solid sphere.
+  \item Find the potential on the axis of a uniformly charged ring of radius $R$ and total charge $Q$.
+  \item A parallel-plate capacitor with 1~m$^2$ plates 1~mm apart is charged to 100~V. Find $C$, $Q$ and the stored energy.
+  \item Estimate the maximum charge a sphere of radius 10~cm can hold in air before breakdown.
+  \item Show that the energy of a charged spherical shell computed as $\frac12QV$ equals the integral of $\frac12\epsilon_0E^2$ over space.
+\end{exercises}

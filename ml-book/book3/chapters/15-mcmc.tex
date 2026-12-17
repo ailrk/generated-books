@@ -1,0 +1,43 @@
+\chapter{Markov Chain Monte Carlo}
+\label{ch:mcmc3}
+
+\epigraph{The Monte Carlo method is a way of turning a hard integral into an easy average.}{After Metropolis and Ulam}
+
+MCMC samples from distributions known up to a normalizing constant. This chapter covers Markov chain theory, Metropolis--Hastings and Gibbs, mixing times, Hamiltonian Monte Carlo, Langevin algorithms and their non-asymptotic theory, and diagnostics.
+
+\section{Markov chain foundations}
+
+A Markov kernel $P$ has stationary distribution $\pi$ if $\pi P = \pi$. Detailed balance $\pi(x)P(x,y) = \pi(y)P(y,x)$ implies stationarity (reversibility). For irreducible aperiodic chains (Harris recurrent in general spaces), the distribution converges to $\pi$ and ergodic averages satisfy a law of large numbers; under geometric ergodicity, a CLT holds with asymptotic variance $\sigma^2(1+2\sum_k\rho_k)$ involving autocorrelations, defining the effective sample size.
+
+\section{Metropolis--Hastings and Gibbs}
+
+\emph{Metropolis--Hastings} (Metropolis et al.\ 1953; Hastings 1970) satisfies detailed balance for any proposal. Random-walk Metropolis in $d$ dimensions needs step size $\propto d^{-1/2}$ and optimal acceptance rate about 0.234 (Roberts, Gelman, Gilks, 1997), so mixing time scales as $O(d)$. \emph{Gibbs sampling} (Geman and Geman 1984; Gelfand and Smith 1990) samples each block from its full conditional; natural for conditionally conjugate models but slow with strong correlations. Data augmentation (Albert--Chib for probit; Pólya--Gamma for logistic, Polson, Scott, Windle, 2013) makes Gibbs tractable.
+
+\section{Mixing times}
+
+The mixing time is the number of steps to get within total variation $\epsilon$ of $\pi$. Tools: spectral gap (for reversible chains, mixing $\lesssim\frac{1}{\mathrm{gap}}\log\frac{1}{\epsilon\pi_{\min}}$), conductance (Cheeger's inequality; Jerrum and Sinclair, 1989), coupling, and functional inequalities (Poincaré, log-Sobolev). Landmark results: polynomial-time approximate volume computation of convex bodies via random walks (Dyer, Frieze, Kannan, 1991), and the approximate permanent (Jerrum, Sinclair, Vigoda, 2004). Spectral independence (Anari, Liu, Oveis Gharan, 2020) gave optimal mixing for Glauber dynamics on many spin systems up to uniqueness thresholds, and resolved the Mihail--Vazirani conjecture on matroid basis-exchange walks (Anari, Liu, Oveis Gharan, Vinzant, 2019).
+
+\section{Hamiltonian Monte Carlo}
+
+Augment $x$ with momentum $p\sim\N(0,M)$; simulate Hamiltonian dynamics for $H(x,p) = -\log\pi(x)+\frac12p^\top M^{-1}p$ with the leapfrog integrator (volume-preserving, reversible), and accept with Metropolis correction for discretization error (Duane, Kennedy, Pendleton, Roweth, 1987). HMC makes long, low-autocorrelation moves; for well-conditioned targets in $d$ dimensions, step size scales as $d^{-1/4}$ (Beskos et al., 2013). The No-U-Turn Sampler (Hoffman and Gelman, 2014) chooses trajectory lengths adaptively and, with step size adaptation, powers Stan. Riemannian HMC adapts the metric to local curvature. HMC struggles with funnels (hierarchical models; reparameterize non-centrally) and multimodality.
+
+\section{Langevin algorithms and non-asymptotic theory}
+
+The overdamped Langevin diffusion $\dd X_t = \nabla\log\pi(X_t)\dd t+\sqrt2\dd B_t$ has stationary distribution $\pi$. Its Euler discretization is the unadjusted Langevin algorithm (ULA); adding a Metropolis step gives MALA. For strongly log-concave $\pi$ (condition number $\kappa$), ULA reaches accuracy $\epsilon$ in KL or $W_2$ in $\tilde O(\kappa d/\epsilon^2)$ steps (Dalalyan 2017; Durmus and Moulines 2017), with improved rates for MALA ($\tilde O(\kappa d^{1/2})$ in some settings), underdamped Langevin, and randomized midpoint methods (Shen and Lee, 2019). Under log-Sobolev or Poincaré inequalities, results extend beyond log-concavity (Vempala and Wibisono, 2019; Chewi et al.). The optimization-as-sampling perspective (Wasserstein gradient flow of KL; Jordan--Kinderlehrer--Otto) unifies these analyses. Stochastic gradient Langevin dynamics (Welling and Teh, 2011) uses mini-batch gradients for large datasets, at the cost of bias.
+
+\section{Diagnostics and practice}
+
+Run multiple chains from dispersed starting points; compute split-$\hat R$ (rank-normalized, Vehtari et al., 2021) and bulk and tail effective sample sizes; inspect trace plots and divergences (in HMC, a signal of pathological geometry). Thinning rarely helps. Sequential Monte Carlo and parallel tempering address multimodality; nested sampling and thermodynamic integration estimate evidences.
+
+\begin{frontier}[MCMC research]
+Lower bounds and optimal complexity for sampling (Chewi et al., 2022--23); sampling from non-log-concave targets with guarantees; diffusion-model-inspired samplers for unnormalized densities; MCMC for large-scale Bayesian models (divide-and-conquer, coresets); and sampling at statistical-physics phase transitions.
+\end{frontier}
+
+\begin{exercises}
+  \item Prove that detailed balance implies stationarity.
+  \item Show that the Gibbs sampler is a special case of Metropolis--Hastings with acceptance probability 1.
+  \item Show that the leapfrog integrator is volume-preserving and time-reversible.
+  \item Derive ULA from the Langevin SDE and show it is biased for fixed step size by computing its stationary distribution for a Gaussian target.
+  \item Compute the spectral gap of the lazy random walk on a cycle of length $n$ and deduce its mixing time.
+  \item (Computational) Sample from Neal's funnel with HMC in centred and non-centred parameterizations; compare divergences.
+\end{exercises}

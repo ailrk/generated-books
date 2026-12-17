@@ -1,0 +1,81 @@
+\chapter{$L^p$ Spaces and Interpolation}
+\label{ch:lp3}
+
+\epigraph{Everything is an $L^p$ estimate if you look at it the right way.}{Folklore of harmonic analysis}
+
+$L^p$ spaces are the natural home of integrable functions. This chapter covers their basic structure, duality, convolution and approximation, interpolation theorems, Lorentz spaces, and the sharp form of classical inequalities.
+
+\section{Basic structure}
+
+For $1\leq p<\infty$, $\|f\|_p = (\int|f|^p\dd\mu)^{1/p}$; $\|f\|_\infty = \operatorname{ess\,sup}|f|$. Hölder: $\|fg\|_1\leq\|f\|_p\|g\|_{p'}$ with $\frac1p+\frac1{p'} = 1$. Minkowski: $\|f+g\|_p\leq\|f\|_p+\|g\|_p$. Riesz--Fischer: $L^p$ is complete. For $0<p<1$, $\|\cdot\|_p$ is only a quasi-norm, and $L^p[0,1]$ has trivial dual.
+
+On a probability space, $L^q\subseteq L^p$ for $p<q$ (Jensen). On $\R^n$ there are no inclusions, but $L^p\cap L^q\subseteq L^r$ for $p<r<q$, with $\|f\|_r\leq\|f\|_p^{\theta}\|f\|_q^{1-\theta}$, $\frac1r = \frac\theta p+\frac{1-\theta}q$ (log-convexity of $p\mapsto\|f\|_{1/p}$).
+
+\emph{Uniform convexity} (Clarkson, 1936): for $1<p<\infty$, $L^p$ is uniformly convex, hence reflexive (Milman--Pettis).
+
+\section{Duality}
+
+\begin{theorem}
+For $1\leq p<\infty$ and $\sigma$-finite $\mu$, $(L^p)^*\cong L^{p'}$ via $g\mapsto(f\mapsto\int fg)$. $(L^\infty)^*$ is strictly larger than $L^1$ (finitely additive measures).
+\end{theorem}
+\begin{proof}[Sketch]
+Given $\Lambda\in(L^p)^*$, $\nu(E) = \Lambda(\one_E)$ is a measure absolutely continuous with respect to $\mu$ (on finite-measure pieces); Radon--Nikodym gives $g$; Hölder's converse shows $g\in L^{p'}$ with $\|g\|_{p'} = \|\Lambda\|$.
+\end{proof}
+Consequence: $\|f\|_p = \sup\{|\int fg|: \|g\|_{p'}\leq1\}$, the standard way to prove $L^p$ bounds by duality.
+
+\section{Convolution and approximation}
+
+On $\R^n$, $(f*g)(x) = \int f(x-y)g(y)\,\dd y$.
+\begin{theorem}[Young]
+$\|f*g\|_r\leq\|f\|_p\|g\|_q$ for $1+\frac1r = \frac1p+\frac1q$, $1\leq p,q,r\leq\infty$.
+\end{theorem}
+The sharp constant (Beckner, Brascamp--Lieb, 1975) is less than 1 except at endpoints, achieved by Gaussians.
+
+\emph{Approximate identities}: if $\phi\in L^1$, $\int\phi = 1$, $\phi_\epsilon(x) = \epsilon^{-n}\phi(x/\epsilon)$, then $f*\phi_\epsilon\to f$ in $L^p$ for $p<\infty$, and a.e.\ if $\phi$ has a radially decreasing integrable majorant (via the maximal function, Chapter~\ref{ch:differentiation3}). With $\phi\in C_c^\infty$ (mollifiers), $C_c^\infty$ is dense in $L^p$, $p<\infty$. Continuity of translation, $\|f(\cdot+h)-f\|_p\to0$, holds for $p<\infty$.
+
+\section{Interpolation}
+
+\begin{theorem}[Riesz--Thorin]
+Let $T$ be linear, bounded $L^{p_0}\to L^{q_0}$ with norm $M_0$ and $L^{p_1}\to L^{q_1}$ with norm $M_1$ (complex scalars). For $0<\theta<1$ and $\frac1{p_\theta} = \frac{1-\theta}{p_0}+\frac\theta{p_1}$, $\frac1{q_\theta} = \frac{1-\theta}{q_0}+\frac\theta{q_1}$, $T$ is bounded $L^{p_\theta}\to L^{q_\theta}$ with norm $\leq M_0^{1-\theta}M_1^\theta$.
+\end{theorem}
+\begin{proof}[Idea]
+Thorin's proof: for simple $f, g$, embed them in an analytic family $f_z, g_z$ and apply the three lines lemma (Hadamard) to $z\mapsto\int(Tf_z)g_z$ on the strip $0\leq\Real z\leq1$.
+\end{proof}
+Applications: Young's inequality, Hausdorff--Young $\|\hat f\|_{p'}\leq\|f\|_p$ for $1\leq p\leq2$ (from $L^1\to L^\infty$ and Plancherel). Stein's interpolation extends this to analytic families of operators.
+
+\begin{definition}
+$T$ is \emph{weak type} $(p,q)$ if $\mu(|Tf|>\lambda)\leq(C\|f\|_p/\lambda)^q$. The weak space $L^{q,\infty}$ consists of $g$ with $\sup_\lambda\lambda\mu(|g|>\lambda)^{1/q}<\infty$.
+\end{definition}
+
+\begin{theorem}[Marcinkiewicz]
+If a sublinear operator is weak type $(p_0,p_0)$ and $(p_1,p_1)$, $p_0<p_1$, then it is strong type $(p,p)$ for $p_0<p<p_1$.
+\end{theorem}
+Marcinkiewicz is the workhorse for maximal functions and singular integrals, which are typically weak $(1,1)$ and strong $(2,2)$ or $(\infty,\infty)$.
+
+\section{Lorentz spaces and rearrangements}
+
+The \emph{decreasing rearrangement} $f^*(t) = \inf\{\lambda: \mu(|f|>\lambda)\leq t\}$ captures the size of $f$ without position. Lorentz spaces $L^{p,q}$ with $\|f\|_{p,q} = \left(\int_0^\infty(t^{1/p}f^*(t))^q\frac{\dd t}t\right)^{1/q}$ refine $L^p = L^{p,p}$; $L^{p,\infty}$ is weak $L^p$. Real interpolation ($K$-method) produces them. Symmetric decreasing rearrangement on $\R^n$ decreases $\|\nabla f\|_p$ (Pólya--Szegő) and increases $\iint f(x)g(x-y)h(y)$ (Riesz rearrangement inequality), key tools for sharp constants and symmetry of extremals.
+
+\section{Sharp inequalities}
+
+\begin{itemize}
+  \item \emph{Hardy--Littlewood--Sobolev}: $\left|\iint\frac{f(x)g(y)}{|x-y|^\lambda}\right|\leq C\|f\|_p\|g\|_q$ for $\frac1p+\frac1q+\frac\lambda n = 2$. Lieb (1983) found the sharp constant in the conformally invariant case $p = q$, with extremals $(1+|x|^2)^{-n/p}$, using rearrangement and conformal symmetry.
+  \item \emph{Sobolev}: $\|f\|_{2n/(n-2)}\leq S_n\|\nabla f\|_2$ with sharp constant and extremals found by Aubin and Talenti (1976).
+  \item \emph{Brascamp--Lieb inequalities}: multilinear inequalities $\int\prod f_j(B_jx)\leq C\prod\|f_j\|_{p_j}$, generalizing Hölder, Young and Loomis--Whitney. Lieb (1990) showed Gaussians determine the constant; Bennett, Carbery, Christ and Tao (2008) characterized finiteness. They are central in restriction theory and decoupling.
+  \item \emph{Stability}: quantitative versions (how close to an extremal must a near-optimizer be?) are active, e.g.\ Bianchi--Egnell for Sobolev (1991), Figalli and collaborators for isoperimetric and Brunn--Minkowski inequalities (2010s), and sharp constants in stability (Dolbeault, Esteban, Figalli, Frank, Loss, 2022--23).
+\end{itemize}
+
+\begin{frontier}[$L^p$ estimates as a research genre]
+A large part of harmonic analysis consists of determining exactly for which $p, q$ an operator is bounded $L^p\to L^q$. Restriction, Bochner--Riesz, local smoothing and maximal function conjectures all have this form. Sharp constants and characterization of extremizers (e.g.\ for Fourier extension from the sphere, where Foschi (2015) proved constants are extremizers in the $L^2\to L^4$ Tomas--Stein estimate in $\R^3$) are a lively subfield.
+\end{frontier}
+
+\begin{exercises}
+  \item Prove the log-convexity inequality $\|f\|_r\leq\|f\|_p^\theta\|f\|_q^{1-\theta}$.
+  \item Show that $L^1(\R)$ is not reflexive by exhibiting a bounded sequence with no weakly convergent subsequence.
+  \item Prove Young's inequality for $p = 1$ and deduce the general case by Riesz--Thorin.
+  \item Prove the Hausdorff--Young inequality from Riesz--Thorin.
+  \item Show that $|x|^{-n/p}\in L^{p,\infty}(\R^n)$ but not $L^p$.
+  \item Prove the three lines lemma.
+  \item Show that $(L^\infty[0,1])^*\neq L^1[0,1]$ using Hahn--Banach.
+  \item Use symmetric rearrangement to show the isoperimetric inequality implies the sharp $L^1$ Sobolev inequality $\|f\|_{n/(n-1)}\leq c_n\|\nabla f\|_1$.
+\end{exercises}

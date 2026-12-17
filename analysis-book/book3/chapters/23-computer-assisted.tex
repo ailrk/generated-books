@@ -1,0 +1,55 @@
+\chapter{Computer-Assisted Proof, Formalization and AI}
+\label{ch:computer3}
+
+\epigraph{The computer is not merely a tool for calculation; it is becoming a partner in discovery and verification.}{A view widely held by 2025}
+
+Computers have become part of analytic research in three ways: rigorous numerics that prove estimates, formal verification of proofs, and machine learning to guide discovery. This chapter surveys each.
+
+\section{Rigorous numerics}
+
+\emph{Interval arithmetic} computes with intervals guaranteed to contain the true values, controlling rounding errors; combined with Taylor models and validated ODE solvers (e.g.\ CAPD, VNODE), it proves inequalities and existence of solutions. Classical successes:
+\begin{itemize}
+  \item \emph{Feigenbaum universality}: Lanford (1982) proved existence of the period-doubling fixed point with computer-assisted bounds.
+  \item \emph{Lorenz attractor}: Tucker (2002) proved the Lorenz equations have a strange attractor (Smale's 14th problem) using rigorous numerics plus normal form theory.
+  \item \emph{Kepler conjecture}: Hales (1998) proved the face-centred cubic packing is densest in 3D, with heavy computation; the Flyspeck project completed a formal verification in 2014.
+  \item \emph{Sphere packing bounds}: rigorous verification of Cohn--Elkies-type bounds; Viazovska's proofs are not computer-dependent but numerical exploration found the functions.
+  \item \emph{Elliptic problems}: rigorous enclosures of eigenvalues and of solutions of nonlinear elliptic boundary value problems (Plum, Nakao and others), proving existence of solutions near numerical approximations.
+\end{itemize}
+
+\paragraph{Blowup via computer assistance.} The modern strategy for singularity formation: (1) find an approximate self-similar profile numerically; (2) prove, with interval-arithmetic bounds, that the linearized operator around it has the needed spectral properties (a stable manifold of finite codimension); (3) close a nonlinear stability argument. Chen and Hou's proof of blowup for 3D axisymmetric Euler with boundary (2022--23), Castro, Córdoba and Gómez-Serrano's proofs of splash singularities and of global existence for vortex patches, and Buckmaster, Cao-Labora and Gómez-Serrano's work on imploding compressible fluids are examples. Gómez-Serrano's survey (2019) describes the toolbox.
+
+\section{Formal verification}
+
+Proof assistants (Lean, Coq/Rocq, Isabelle, HOL Light) check every logical step. Analysis was historically hard to formalize, because of the weight of measure theory, limits and real numbers, but this changed in the 2020s:
+\begin{itemize}
+  \item Lean's \emph{mathlib} contains measure theory, Lebesgue integration, $L^p$ spaces, Bochner integrals, Fourier analysis basics, complex analysis (Cauchy integral formula), and manifolds.
+  \item The \emph{Liquid Tensor Experiment} (2021--22) formalized a key theorem of Clausen and Scholze's condensed mathematics, prompted by Scholze's challenge.
+  \item The \emph{sphere eversion} project and Gromov's h-principle; the formal proof of the polynomial Freiman--Ruzsa conjecture within three weeks of the preprint (2023).
+  \item Carleson's theorem was formalized in Lean by a collaborative project led by Floris van Doorn (2024--25), following a more general proof for doubling metric measure spaces written for the purpose by Becker, van Doorn, Jamneshan, Srivastava and Thiele.
+  \item Kevin Buzzard's project to formalize Fermat's Last Theorem (from 2024).
+  \item The \emph{Equational Theories Project} (Tao, 2024) used crowdsourcing plus automated tools to settle 22 million implications between equational laws of magmas.
+\end{itemize}
+Formalization changes collaboration: blueprints break large proofs into many small verified lemmas that many contributors (and automated tools) can attack in parallel.
+
+\section{Machine learning in analysis}
+
+\begin{itemize}
+  \item \emph{Discovering singular solutions}: physics-informed neural networks and related solvers found candidate unstable self-similar blowup profiles for Boussinesq and porous media equations with unprecedented precision (Wang, Lai, Gómez-Serrano, Buckmaster, 2023; extended in 2025 with DeepMind collaborators), to be turned into proofs by computer-assisted analysis.
+  \item \emph{Constructing examples}: reinforcement learning and evolutionary search (FunSearch, 2023; AlphaEvolve, 2025) found new constructions in extremal combinatorics and improved bounds in analytic problems (e.g.\ autocorrelation inequalities and packing problems).
+  \item \emph{Conjecture generation}: machine-learned patterns in knot invariants and representation theory (Davies et al., 2021).
+  \item \emph{Theorem proving}: AI systems achieved gold-medal level on International Mathematical Olympiad problems in 2025 (both in formal Lean proofs and in natural language), and LLM-based assistants began contributing lemmas and literature search to research; their reliability on genuinely new research mathematics remains uneven and actively debated.
+\end{itemize}
+
+\section{Limits and philosophy}
+
+Computer-assisted proofs raise old questions (Appel and Haken's four colour theorem, 1976): is a proof that no human can check fully a proof? Formal verification answers part of this by reducing trust to a small kernel. Rigorous numerics require trusting floating-point standards and interval libraries, typically mitigated by independent implementations. AI-generated proofs raise new questions about understanding versus verification. A common view: computers extend what can be proved, but conceptual understanding, the identification of the right questions and structures, remains the core of mathematics.
+
+\begin{frontier}[Directions]
+Formalizing a substantial part of modern harmonic analysis and PDE; certified blowup for 3D Euler without boundary and for Navier--Stokes-type models; AI systems that propose and prove intermediate lemmas in long research arguments; and libraries of verified inequalities with sharp constants.
+\end{frontier}
+
+\begin{exercises}
+  \item Implement interval arithmetic for $+$, $\times$, $\exp$ and verify that $e^\pi-\pi\in[19.99,20.00]$.
+  \item Write a Lean (or other proof assistant) proof that a convergent sequence of reals is bounded.
+  \item Read the introduction of Chen--Hou's Euler blowup paper and list the components of the proof that are computer-assisted.
+\end{exercises}

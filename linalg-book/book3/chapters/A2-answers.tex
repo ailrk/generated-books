@@ -1,0 +1,67 @@
+\chapter{Hints and Answers to Selected Exercises}
+\label{app:answers3}
+
+\section*{Chapter \ref{ch:landscape3}}
+\textbf{2.} The eigenvalues of $\mat{A}+\mat{B}$ satisfy $c_1+c_2 = a_1+a_2+b_1+b_2$ and $\max(a_1+b_2,a_2+b_1)\leq c_1\leq a_1+b_1$; every such pair occurs.
+
+\section*{Chapter \ref{ch:multilinear3}}
+\textbf{6.} $xy = \frac14[(x+y)^2-(x-y)^2]$. For $x^2y$, rank 2 would force $x^2y$ to be a combination of two cubes, which a Hessian/apolarity argument rules out; an explicit rank-3 expression is $x^2y = \frac{1}{6}[(x+y)^3-(x-y)^3-2y^3]$.
+\textbf{7.} $\dim S^3\C^3 = 10$; $\dim\Lambda^3\C^6 = 20$.
+
+\section*{Chapter \ref{ch:modules3}}
+\textbf{1.} The Smith form is $\diag(2,6,12)$; the quotient is $\Z/2\oplus\Z/6\oplus\Z/12$.
+\textbf{3.} Counterexample for $4\times4$: $\mat{J}_2(0)\oplus\mat{J}_2(0)$ and $\mat{J}_2(0)\oplus\mat{J}_1(0)\oplus\mat{J}_1(0)$ share $p = x^4$, $m = x^2$.
+
+\section*{Chapter \ref{ch:perturbation3}}
+\textbf{4.} Eigenvectors rotate by an angle $\theta$ with $\tan2\theta = 2\eps/\delta$; for $\eps\ll\delta$, $\sin\theta\approx\eps/\delta$, matching Davis--Kahan.
+
+\section*{Chapter \ref{ch:positivity3}}
+\textbf{6.} The ratio $\min_\theta\frac{\theta/\pi}{(1-\cos\theta)/2}\approx0.878$, attained near $\theta\approx2.33$.
+
+\section*{Chapter \ref{ch:stability3}}
+\textbf{4.} Writing $\mat{A}+\mat{E} = \hat{\mat{L}}\hat{\mat{U}}$, the error after one step is $(\mat{A}+\mat{E})\inv\mat{E}$ times the previous error, of norm about $\kappa(\mat{A})\eta$.
+
+\section*{Chapter \ref{ch:eigensolvers3}}
+\textbf{2.} For a scalar $x$ with $\Real x>0$, $x_{k+1} = \frac12(x_k+1/x_k)$ is Newton's method for $x^2 = 1$ and converges quadratically to 1; for $\Real x<0$, to $-1$.
+
+\section*{Chapter \ref{ch:krylov3}}
+\textbf{4.} The preconditioned matrix $\mathcal{P}\inv\mathcal{A}$ satisfies $(\mathcal{P}\inv\mathcal{A}-\mat{I})(\mathcal{P}\inv\mathcal{A}^2-\mathcal{P}\inv\mathcal{A}-\mat{I}) = 0$, so its minimal polynomial has roots $1,\frac{1\pm\sqrt5}{2}$.
+
+\section*{Chapter \ref{ch:randomized3}}
+\textbf{2.} $\sum_i\ell_i = \norm{\mat{U}}_F^2 = \rank\mat{A}$; $\col(\mat{A}\mat{G}) = \col\mat{A}$ so the projection is unchanged.
+\textbf{4.} $\hat{\mat{A}} = \mat{A}^{1/2}\mat{P}\mat{A}^{1/2}$ with $\mat{P}$ the orthogonal projection onto $\col(\mat{A}^{1/2}\mat{\Omega})$.
+
+\section*{Chapter \ref{ch:matmul3}}
+\textbf{5.} The inequality would give $2n^\omega\leq r$, so $\omega\leq\log_n(r/2)$.
+
+\section*{Chapter \ref{ch:laplacian3}}
+\textbf{1.} $\sum_ew_eR_{\mathrm{eff}}(e) = \tr(\mat{L}\pinv\mat{L}) = \rank\mat{L} = n-1$.
+\textbf{3.} The deleted edge has stretch $n-1$; the others stretch 1; total $2n-2$.
+
+\section*{Chapter \ref{ch:rmt3}}
+\textbf{1.} $\int x^2\rho_{sc} = 1$, $\int x^4\rho_{sc} = 2$.
+\textbf{2.} $s(z) = \frac{-z+\sqrt{z^2-4}}{2}$.
+
+\section*{Chapter \ref{ch:concentration3}}
+\textbf{4.} $\sigma(\mat{Y}) = 1$ and $\E\norm{\mat{Y}} = \E\max_k|g_k|\approx\sqrt{2\log n}$.
+
+\section*{Chapter \ref{ch:sparse3}}
+\textbf{2.} Write $\vect{x} = \vect{u}-\vect{v}$, $\vect{u},\vect{v}\geq0$; minimize $\vect{1}\T(\vect{u}+\vect{v})$ subject to $\mat{A}(\vect{u}-\vect{v}) = \vect{b}$.
+
+\section*{Chapter \ref{ch:interlacing3}}
+\textbf{2.} $\mu_{K_4}(x) = x^4-6x^2+3$, roots $\pm\sqrt{3\pm\sqrt6}$, all of modulus at most $2.34<2\sqrt2$.
+
+\section*{Chapter \ref{ch:tensors3}}
+\textbf{4.} $\mat{G}_1(i) = (i\ \ 1)$, $\mat{G}_k(i) = \begin{pmatrix}1&0\\ i&1\end{pmatrix}$ for $1<k<d$, $\mat{G}_d(i) = \begin{pmatrix}1\\ i\end{pmatrix}$.
+
+\section*{Chapter \ref{ch:gct3}}
+\textbf{3.} For $n\geq3$ there is no way to assign signs to entries so that $\det$ of the signed matrix equals $\operatorname{perm}$ (Pólya); Marcus and Minc showed no linear map at all works for $n\geq3$.
+
+\section*{Chapter \ref{ch:quantum3}}
+\textbf{3.} Degree $\Oh(\kappa\log(\kappa/\eps))$ suffices (and is necessary up to the log), explaining the linear dependence on $\kappa$.
+
+\section*{Chapter \ref{ch:laml3}}
+\textbf{2.} $\frac{\dd}{\dd t}(\mat{W}_2\T\mat{W}_2) = -(\mat{W}_2\T\nabla\mat{W}_1\T+\mat{W}_1\nabla\T\mat{W}_2)$ and $\frac{\dd}{\dd t}(\mat{W}_1\mat{W}_1\T)$ gives the same expression, where $\nabla$ is the gradient with respect to the product.
+
+\section*{Chapter \ref{ch:open3}}
+\textbf{2.} Normalize the first three rows to have first row all ones; count agreements between rows to show $n/4$ is an integer.

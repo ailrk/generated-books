@@ -1,0 +1,112 @@
+\chapter{Floating Point, Conditioning and Stability}
+\label{ch:floating2}
+
+\epigraph{An algorithm must be seen to be believed.}{Donald Knuth}
+
+From this chapter on, we compute. The first task is to understand the arithmetic: what floating-point numbers are, how errors arise, and the two concepts, conditioning and backward stability, that let us reason about accuracy without tracking every rounding error.
+
+\section{Floating-point numbers}
+
+A floating-point number has the form $\pm m\times\beta^e$ with base $\beta$ (2 on all modern hardware), a \term{mantissa} $m$ with $t$ digits, and an exponent $e$ in a fixed range. IEEE 754 (1985, revised 2008 and 2019), designed largely by William Kahan, standardized the formats:
+\begin{center}
+\begin{tabular}{@{}lrrl@{}}
+\toprule
+Format & bits & $t$ & unit roundoff $u = 2^{-t}$ \\ \midrule
+double (binary64) & 64 & 53 & $1.1\times10^{-16}$ \\
+single (binary32) & 32 & 24 & $6.0\times10^{-8}$ \\
+half (binary16) & 16 & 11 & $4.9\times10^{-4}$ \\
+bfloat16 & 16 & 8 & $3.9\times10^{-3}$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+bfloat16, introduced by Google for machine learning, trades precision for the exponent range of single precision. Even smaller formats (8-bit FP8 variants, and 4-bit formats) are now common in AI hardware.
+
+The fundamental axiom: for each basic operation $\circ\in\{+,-,\times,\div\}$ and floating-point $x, y$, the computed result satisfies
+\[
+  \fl(x\circ y) = (x\circ y)(1+\delta),\qquad|\delta|\leq u,
+\]
+barring overflow and underflow. IEEE arithmetic guarantees this by requiring correctly rounded results. Square roots and fused multiply--add (computing $xy+z$ with a single rounding) obey it too.
+
+\section{Norms of vectors and matrices}
+
+To measure errors we need norms. On vectors: $\norm{\vect{x}}_1 = \sum|x_i|$, $\norm{\vect{x}}_2 = (\sum x_i^2)^{1/2}$, $\norm{\vect{x}}_\infty = \max|x_i|$. On matrices, the \term{induced} norm $\norm{\mat{A}} = \max_{\vect{x}\neq\vect{0}}\norm{\mat{A}\vect{x}}/\norm{\vect{x}}$ satisfies $\norm{\mat{A}\vect{x}}\leq\norm{\mat{A}}\norm{\vect{x}}$ and $\norm{\mat{A}\mat{B}}\leq\norm{\mat{A}}\norm{\mat{B}}$. Explicitly, $\norm{\mat{A}}_1$ is the largest absolute column sum, $\norm{\mat{A}}_\infty$ the largest absolute row sum, and $\norm{\mat{A}}_2 = \sigma_1$. All norms on a finite-dimensional space are equivalent (within constant factors), so the choice is a matter of convenience.
+
+\section{Conditioning}
+
+A problem maps data $x$ to a solution $f(x)$. Its (relative) \term{condition number} measures how much relative perturbations of the data are amplified:
+\[
+  \kappa = \lim_{\eps\to0}\sup_{\norm{\delta x}\leq\eps\norm{x}}\frac{\norm{f(x+\delta x)-f(x)}/\norm{f(x)}}{\norm{\delta x}/\norm{x}}.
+\]
+
+\begin{theorem}[Conditioning of linear systems]
+Let $\mat{A}\vect{x} = \vect{b}$ and $(\mat{A}+\delta\mat{A})(\vect{x}+\delta\vect{x}) = \vect{b}+\delta\vect{b}$, with $\kappa(\mat{A}) = \norm{\mat{A}}\norm{\mat{A}\inv}$ and $\norm{\mat{A}\inv}\norm{\delta\mat{A}}<1$. Then
+\[
+  \frac{\norm{\delta\vect{x}}}{\norm{\vect{x}}}\leq\frac{\kappa(\mat{A})}{1-\kappa(\mat{A})\frac{\norm{\delta\mat{A}}}{\norm{\mat{A}}}}\left(\frac{\norm{\delta\mat{A}}}{\norm{\mat{A}}}+\frac{\norm{\delta\vect{b}}}{\norm{\vect{b}}}\right).
+\]
+\end{theorem}
+\begin{proof}[Proof for $\delta\mat{A} = \mat{0}$]
+$\delta\vect{x} = \mat{A}\inv\delta\vect{b}$, so $\norm{\delta\vect{x}}\leq\norm{\mat{A}\inv}\norm{\delta\vect{b}}$; and $\norm{\vect{b}}\leq\norm{\mat{A}}\norm{\vect{x}}$. Divide.
+\end{proof}
+
+So $\kappa(\mat{A})$ is the condition number of solving linear systems. In the 2-norm, $\kappa_2 = \sigma_1/\sigma_n$. Some other condition numbers:
+\begin{itemize}
+  \item \emph{Least squares}: roughly $\kappa_2(\mat{A}) + \kappa_2(\mat{A})^2\tan\theta$, where $\theta$ is the angle between $\vect{b}$ and $\col\mat{A}$. When the residual is large, the condition number is effectively squared, even for the best algorithm.
+  \item \emph{Symmetric eigenvalues}: absolute condition number 1 (Weyl's inequality).
+  \item \emph{Simple nonsymmetric eigenvalue} $\lambda$ with unit right and left eigenvectors $\vect{x},\vect{y}$: $1/|\vect{y}\Hm\vect{x}|$, which can be huge for non-normal matrices.
+  \item \emph{Eigenvectors}: inversely proportional to the gap between $\lambda$ and the rest of the spectrum. Eigenvectors of nearly equal eigenvalues are ill-determined.
+\end{itemize}
+
+\section{Backward stability}
+
+An algorithm computes $\hat f(x)$ instead of $f(x)$. Forward error $\norm{\hat f(x)-f(x)}$ is what we care about, but is hard to analyse directly. Wilkinson's idea was to ask instead: is $\hat f(x)$ the exact answer for slightly different data?
+
+\begin{definition}
+An algorithm is \term{backward stable} if for each $x$, $\hat f(x) = f(x+\delta x)$ for some $\delta x$ with $\norm{\delta x}/\norm{x} = \Oh(u)$.
+\end{definition}
+
+\begin{keyidea}[The fundamental rule of thumb]
+\[
+  \text{forward error}\lesssim\text{condition number}\times\text{backward error}.
+\]
+A backward stable algorithm achieves forward error $\Oh(\kappa u)$, which is the best that any algorithm can guarantee, since the data itself is typically uncertain at the level $u$.
+\end{keyidea}
+
+\begin{example}
+Computing an inner product $s = \vect{x}\T\vect{y}$ by summing in order gives $\hat s = \sum x_iy_i(1+\theta_i)$ with $|\theta_i|\leq nu/(1-nu)$. So $\hat s$ is the exact inner product of $\vect{x}$ and a perturbed $\vect{y}$ with relative perturbations at most about $nu$ per entry: backward stable. The forward relative error can nevertheless be large when $|\vect{x}\T\vect{y}|\ll|\vect{x}|\T|\vect{y}|$ (cancellation).
+\end{example}
+
+Matrix multiplication is backward stable in the weaker sense $\fl(\mat{A}\mat{B}) = \mat{A}\mat{B}+\mat{E}$ with $|\mat{E}|\leq nu|\mat{A}||\mat{B}|$ (entrywise). Triangular solves are backward stable with a componentwise bound. Orthogonal transformations (Householder, Givens) applied in floating point are backward stable: the computed result is the exact result of applying an exactly orthogonal matrix to slightly perturbed data. This is why orthogonal methods dominate numerical linear algebra.
+
+\section{Examples of instability}
+
+\paragraph{Cancellation.} $\sqrt{x^2+1}-x$ for large $x$: both terms are nearly equal, and their difference loses digits. The algebraically equivalent $1/(\sqrt{x^2+1}+x)$ is accurate.
+
+\paragraph{Quadratic formula.} For $x^2 - 10^8x + 1 = 0$ the small root $(10^8-\sqrt{10^{16}-4})/2\approx10^{-8}$ suffers catastrophic cancellation. Compute the large root first and use $x_1x_2 = c/a$.
+
+\paragraph{Gram--Schmidt.} Classical Gram--Schmidt can produce vectors far from orthogonal when the input columns are nearly dependent; the loss of orthogonality is proportional to $\kappa(\mat{A})^2u$. Modified Gram--Schmidt (subtracting projections one at a time from the updated vector) improves this to $\kappa u$; Householder QR gives orthogonality to $\Oh(u)$ regardless of $\kappa$.
+
+\paragraph{Normal equations.} Forming $\mat{A}\T\mat{A}$ squares $\kappa$. With $\kappa(\mat{A}) = 10^8$ in double precision, $\kappa(\mat{A}\T\mat{A})\approx10^{16}$, and Cholesky may fail outright.
+
+\begin{history}[Kahan and IEEE 754]
+Before 1985, every computer manufacturer had its own floating-point arithmetic, with different precisions, rounding rules and behaviours on overflow. Programs gave different answers on different machines, and some machines had arithmetic so poorly designed that $x\neq y$ did not guarantee $x-y\neq0$. William Kahan, a numerical analyst at Berkeley who had studied under Wilkinson's influence, led the effort to design a standard that Intel adopted for its 8087 coprocessor. Kahan received the 1989 Turing Award. The standard's features, including gradual underflow, infinities, NaNs and correctly rounded operations, were controversial at the time and are now taken for granted.
+\end{history}
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Floating point: $\fl(x\circ y) = (x\circ y)(1+\delta)$, $|\delta|\leq u$; $u\approx10^{-16}$ in double.
+    \item Condition numbers measure sensitivity of problems; $\kappa(\mat{A}) = \sigma_1/\sigma_n$ for linear systems.
+    \item Backward stable algorithms give exact answers for nearby data; forward error $\lesssim\kappa\times$ backward error.
+    \item Orthogonal transformations are backward stable; cancellation, classical Gram--Schmidt and normal equations are classic sources of instability.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item What is the smallest positive double $x$ with $\fl(1+x)>1$? Relate it to $u$.
+  \item Show that floating-point addition is not associative by finding $a,b,c$ with $\fl(\fl(a+b)+c)\neq\fl(a+\fl(b+c))$.
+  \item Compute $\kappa_\infty$ of the Hilbert matrix $h_{ij} = 1/(i+j-1)$ for $n = 4, 8, 12$ (by computer). How many digits would you expect to lose solving systems with it?
+  \item Prove $\norm{\mat{A}}_\infty = \max_i\sum_j|a_{ij}|$.
+  \item Show that $\kappa(\mat{A})\geq1$ for any induced norm, with equality in the 2-norm iff $\mat{A}$ is a multiple of an orthogonal matrix.
+  \item Show that the condition number of evaluating $f(x) = x - 1$ near $x = 1$ is unbounded. Is subtraction backward stable?
+  \item (Computer) Run classical and modified Gram--Schmidt on the Hilbert matrix of size 10 and measure $\norm{\mat{Q}\T\mat{Q}-\mat{I}}$.
+  \item Give a stable way to compute $\log(1+x)$ for tiny $x$, and $e^x - 1$.
+\end{exercises}

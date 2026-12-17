@@ -1,0 +1,27 @@
+\chapter{Glossary}
+\label{app:glossary}
+
+\begin{description}[style=nextline, leftmargin=1.5em]
+  \item[AUC] Area under the ROC curve; probability a random positive outranks a random negative.
+  \item[Bagging] Averaging models trained on bootstrap samples.
+  \item[Bayes classifier] Predicts the most probable class; minimal 0--1 risk.
+  \item[Bias--variance tradeoff] Expected error splits into squared bias, variance and noise.
+  \item[Boosting] Sequentially adding weak learners that correct previous errors.
+  \item[Calibration] Agreement between predicted probabilities and observed frequencies.
+  \item[Cross-validation] Rotating held-out folds to estimate generalization error.
+  \item[ELBO] Evidence lower bound; objective of EM and variational inference.
+  \item[Empirical risk] Average training loss.
+  \item[Gaussian process] Distribution over functions with Gaussian finite-dimensional marginals.
+  \item[Hinge loss] $\max(0,1-yf(x))$; used by SVMs.
+  \item[Hyperparameter] A setting chosen outside training, e.g.\ regularization strength.
+  \item[Kernel] A positive definite similarity function; an inner product in a feature space.
+  \item[Lasso] $\ell^1$-penalized regression giving sparse coefficients.
+  \item[Leakage] Information from the target or test data contaminating training.
+  \item[Margin] Distance from the decision boundary to the nearest points.
+  \item[Out-of-bag error] Error estimated on points omitted from each bootstrap sample.
+  \item[Overfitting] Fitting noise; low training error but high test error.
+  \item[Proper scoring rule] A score optimized in expectation by the true distribution.
+  \item[Regularization] Penalizing complexity to improve generalization.
+  \item[Ridge] $\ell^2$-penalized regression.
+  \item[Support vectors] Training points with nonzero dual coefficients in an SVM.
+\end{description}

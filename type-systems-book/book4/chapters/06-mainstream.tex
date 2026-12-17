@@ -1,0 +1,45 @@
+\chapter{Types in the Mainstream: Java, C\#, Kotlin, Swift, Go}
+\label{ch:mainstream4}
+
+\epigraph{Simplicity is prerequisite for reliability.}{Edsger Dijkstra}
+
+The languages most professional developers use daily (Java, C\#, Kotlin, Swift, Go, C++) have type systems that evolved under heavy constraints: backward compatibility, large existing codebases, and millions of developers with varied training. This chapter traces how their type systems changed and why.
+
+\section{Java}
+
+Java (Sun, 1995) launched with a simple nominal type system, no generics, and the promise of safety through the verified bytecode type system and garbage collection. Generics arrived in Java 5 (2004) via erasure, a compromise to keep JVM compatibility, with wildcards for variance. Java 8 (2014) added lambdas and functional interfaces; Java 10 (2018) local type inference with \texttt{var}; Java 14--21 records, sealed interfaces and pattern matching for \texttt{switch} (2021--23), bringing algebraic data types to Java. Project Valhalla (in progress for over a decade) aims to add value types and specialized generics, addressing erasure's costs. The Amin--Tate unsoundness (2016) was a reminder that even mature type systems harbour subtle bugs.
+
+\section{C\#}
+
+C\# (Microsoft, 2000; Anders Hejlsberg) evolved faster: reified generics (2005), LINQ with lambdas, type inference and anonymous types (2007, influenced by Haskell's monads through Erik Meijer), \texttt{dynamic} (2010), \texttt{async}/\texttt{await} (2012, later copied by JavaScript, Python, Rust and others), pattern matching (2017--), records (2020), and nullable reference types (C\# 8, 2019), an opt-in flow analysis that warns about possible null dereferences. Discriminated unions were under design for many years. C\#'s steady incorporation of functional ideas made it a bridge between academic and mainstream design.
+
+\section{Kotlin}
+
+Kotlin (JetBrains, 2011; 1.0 in 2016) was designed as a pragmatic, safer Java: null safety in the type system (\texttt{String} vs \texttt{String?}), data classes, sealed classes, smart casts (flow-sensitive narrowing), extension functions, declaration-site variance, and coroutines. Google announced first-class support for Kotlin on Android in 2017 and ``Kotlin-first'' in 2019; Google reported that Android apps using Kotlin had fewer crashes, largely from null safety. Kotlin interoperates with Java via \emph{platform types} whose nullability is unknown, a deliberate gradual-typing-like compromise.
+
+\section{Swift}
+
+Swift (Apple, 2014; Chris Lattner) replaced Objective-C with a modern type system: optionals, enums with associated values (ADTs), protocols with associated types (type classes), generics with constraints, value types (structs) with copy-on-write, and type inference. Swift 5.5 (2021) added structured concurrency with actors and \texttt{Sendable}; Swift 6 (2024) made data-race safety checking the default, a Rust-like static guarantee for concurrent code. Swift 5.9 (2023) added macros and noncopyable types; ownership features continue to be added, drawing on Rust and linear types research.
+
+\section{Go}
+
+Go (Google, 2009; Griesemer, Pike and Thompson) chose a deliberately minimal type system: structural interfaces, no inheritance, no generics, no exceptions (multiple return values for errors). Generics were the most requested feature for a decade; after several design iterations (including formal work with Wadler and colleagues on Featherweight Go, 2020), Go 1.18 (2022) added type parameters with constraints expressed as interfaces and type sets. Go's design shows a different value system: simplicity and fast compilation over expressiveness. Its \texttt{nil} interfaces and lack of sum types remain common complaints.
+
+\section{C++}
+
+C++'s type system is powerful (templates, concepts since C++20, \texttt{constexpr} computation) but unsafe (pointer arithmetic, casts, undefined behaviour). Templates enabled generic programming (the STL, Stepanov) and accidental Turing-complete metaprogramming; concepts finally gave templates checkable interfaces. Under pressure from memory-safety concerns, the community has debated safety profiles, lifetime annotations and Safe C++ proposals (2023--25), and compilers added hardening modes (bounds-checked standard library operations in libc++ and libstdc++).
+
+\begin{keyidea}
+Mainstream type systems evolved incrementally under compatibility constraints: generics (often via erasure), inference, lambdas, ADTs and pattern matching, null safety, and recently concurrency safety. Each language borrowed from research and from each other, arriving at a broadly shared modern feature set.
+\end{keyidea}
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Java: erased generics, lambdas, records, sealed types, pattern matching; Valhalla pending.
+    \item C\#: reified generics, LINQ, async/await, nullable references.
+    \item Kotlin: null safety and smart casts drove Android adoption.
+    \item Swift: optionals, ADTs, protocols, and default data-race safety in Swift 6.
+    \item Go: minimalism; generics added in 2022 after formal design work.
+    \item C++: powerful templates and concepts, but unsafe; safety efforts ongoing.
+  \end{itemize}
+\end{summarybox}

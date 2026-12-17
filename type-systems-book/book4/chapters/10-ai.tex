@@ -1,0 +1,55 @@
+\chapter{Types, Proofs and Artificial Intelligence}
+\label{ch:ai4}
+
+\epigraph{Trust, but verify.}{Russian proverb, popularized by Ronald Reagan}
+
+Large language models now write a substantial share of new code and are learning to write proofs. They are powerful and fallible. Type checkers and proof kernels are weaker in a sense, but infallible within their scope. This chapter discusses how the combination is reshaping software and mathematics.
+
+\section{AI writes code}
+
+From GitHub Copilot (2021) to agentic coding tools (2024--), AI systems generate code from natural language and context. Companies reported large fractions of new code being AI-assisted by 2025. The code is often correct but not always: models invent APIs, misuse types, introduce subtle bugs and security vulnerabilities. Studies found that type checkers catch a significant share of errors in generated code, and that providing type information improves generation.
+
+Types help AI-assisted programming in several ways:
+\begin{itemize}
+  \item \emph{Feedback}: compiler and type errors are immediate, precise signals that agents use to repair code iteratively. Statically typed languages give agents more feedback per iteration.
+  \item \emph{Context}: types summarize interfaces compactly, so models can use APIs correctly without reading implementations.
+  \item \emph{Constraint}: type-constrained decoding can prevent ill-typed output altogether.
+  \item \emph{Review}: types make AI-generated changes easier for humans to review.
+\end{itemize}
+Some practitioners have noted a resulting shift toward typed languages and stricter type settings in AI-heavy workflows, though evidence is still mostly anecdotal.
+
+\section{AI writes proofs}
+
+In proof assistants, the kernel checks every proof, so AI-generated proofs can be trusted whatever their origin. This makes formal mathematics an ideal domain for AI:
+\begin{itemize}
+  \item \emph{2020--23}: neural provers (GPT-f, Polu and Sutskever; HyperTree Proof Search, Meta; LeanDojo) proved growing fractions of benchmark problems (miniF2F).
+  \item \emph{2024}: Google DeepMind's AlphaProof solved four of six International Mathematical Olympiad problems at silver-medal level, producing Lean proofs, after reinforcement learning on millions of autoformalized problems.
+  \item \emph{2025}: several systems reported gold-medal-level IMO performance (some in natural language, some with formal Lean proofs); open models (DeepSeek-Prover, Kimina-Prover, Goedel-Prover) reached high success rates on formal benchmarks; AI tools began contributing lemmas to research formalization projects.
+\end{itemize}
+\emph{Autoformalization}, translating informal statements and proofs into formal ones, is advancing and is the key to scaling, but it introduces the main risk: a proof of a mistranslated statement proves the wrong thing. Human review of statements remains essential.
+
+\section{Verified code generation}
+
+Combining the two: AI generates code \emph{and} a proof that it meets a specification, in Dafny, F*, Verus, Lean or Rocq. If the proof checks, correctness is guaranteed relative to the specification, regardless of how unreliable the generator is. Benchmarks for this (DafnyBench, Verus benchmarks, ``vericoding'' studies in 2025) show rapid progress on small programs. If proofs become cheap, the long-standing economic barrier to verification falls, and verified software could become routine for critical components. The bottleneck then shifts to writing and validating specifications.
+
+\begin{keyidea}
+AI is a fallible generator; type checkers and proof kernels are infallible checkers. Together they promise software and mathematics that are both abundant and trustworthy, with specifications (what we want) as the remaining human responsibility.
+\end{keyidea}
+
+\section{Risks and open questions}
+
+\begin{itemize}
+  \item \emph{Specification gaming}: AI may satisfy a weak specification while violating intent; proofs using \texttt{sorry}, axioms or exploiting checker bugs must be detected (Lean's \texttt{\#print axioms}; external checkers).
+  \item \emph{Trusted base}: kernel bugs become more consequential when proofs are machine-generated at scale; independent checkers and verified kernels (MetaCoq, lean4lean) matter.
+  \item \emph{Skills}: if machines write code and proofs, what should humans learn? Arguably, reading and writing specifications and types becomes more important.
+  \item \emph{Language design}: should languages be designed for AI as well as humans: more explicit types, more checkable contracts, fewer ambiguous features?
+\end{itemize}
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Types provide feedback, context, constraints and reviewability for AI-generated code.
+    \item AI provers in Lean reached IMO medal level in 2024--25; autoformalization is advancing.
+    \item AI-generated verified code could make verification economical; specifications become the bottleneck.
+    \item Risks: specification gaming, trusted base, skills and language design.
+  \end{itemize}
+\end{summarybox}

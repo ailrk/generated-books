@@ -1,0 +1,45 @@
+\chapter{Search, Ranking and Retrieval}
+\label{ch:search4}
+
+\epigraph{The \$25,000,000,000 eigenvector.}{Kurt Bryan and Tanya Leise, title of a 2006 article on PageRank}
+
+The story of web search is partly a story of linear algebra: vector space models of documents, latent semantic analysis, PageRank, and today's embedding-based retrieval. This chapter traces it.
+
+\section{Documents as vectors}
+
+In the 1960s and 70s Gerard Salton at Cornell built the SMART information retrieval system around the \emph{vector space model}: represent each document as a vector of term weights (one coordinate per word in the vocabulary), represent a query the same way, and rank documents by cosine similarity. Weighting by \emph{tf--idf} (term frequency times inverse document frequency, Karen Spärck Jones, 1972) emphasizes words that are frequent in the document but rare in the collection. The term--document matrix, with tens of thousands of rows and millions of columns, is very sparse, and retrieval is a sparse matrix--vector product. This model, refined with probabilistic weighting (Okapi BM25, Robertson and colleagues, 1990s), remained the core of search engines for decades and is still a strong baseline.
+
+\section{Latent semantic analysis}
+
+Synonymy (``car'' and ``automobile'') and polysemy (``bank'') defeat exact term matching. In 1988--90 Deerwester, Dumais, Furnas, Landauer and Harshman at Bellcore proposed \emph{latent semantic indexing}: compute a truncated SVD of the term--document matrix and represent terms and documents in the space of the top 100--300 singular vectors. Documents about cars and automobiles end up close because the words co-occur with the same other words. LSI was patented and used commercially, and it was an ancestor of word embeddings: word2vec (Mikolov et al., 2013) was later shown to be implicitly factorizing a shifted matrix of pointwise mutual information (Levy and Goldberg, 2014), essentially LSA with a different weighting.
+
+\section{PageRank}
+
+By the mid-1990s, the web had millions of pages, and term-based ranking was easy to manipulate. Jon Kleinberg's HITS algorithm (1998) and Larry Page and Sergey Brin's PageRank (1998) used the link structure instead.
+
+PageRank models a random surfer who follows a random outgoing link with probability $\alpha$ (0.85) or jumps to a random page with probability $1-\alpha$. A page's rank is the long-run fraction of time the surfer spends there: the dominant eigenvector of the Google matrix $\mat{G} = \alpha\mat{S}+(1-\alpha)\frac1n\vect{1}\vect{1}\T$. The teleportation term makes $\mat{G}$ positive, so Perron--Frobenius guarantees a unique positive eigenvector, and bounds the second eigenvalue by $\alpha$, so the power method converges in about 50 iterations regardless of the web's size. HITS computes the dominant singular vectors of the adjacency matrix, giving ``hub'' and ``authority'' scores.
+
+Google was founded in 1998. PageRank was one ingredient among many even then, and its role diminished as ranking came to use hundreds of signals and, later, machine learning. But the computation was famously large: in the early 2000s, ranking billions of pages was called ``the world's largest matrix computation''. The Stanford patent on PageRank, licensed exclusively to Google in exchange for shares, earned Stanford over \$300 million when it sold them.
+
+\begin{industry}[Beyond the web]
+PageRank-type eigenvector centralities are used to rank scientific journals (Eigenfactor), find important proteins in interaction networks, detect money-laundering patterns, rank sports teams (Keener's method, 1993, is Perron--Frobenius applied to game results), and in Twitter's ``who to follow'' system (personalized PageRank). Personalized PageRank, which teleports to a specific node rather than uniformly, measures proximity in graphs and is computed by fast local push algorithms (Andersen, Chung and Lang, 2006).
+\end{industry}
+
+\section{Learning to rank and embeddings}
+
+From the mid-2000s, search ranking used machine-learned models (gradient-boosted trees such as LambdaMART) combining many features. Since about 2019, neural models such as BERT have been used to score query--document relevance. The most scalable approach represents queries and documents as dense vectors (\emph{embeddings}) of a few hundred to a few thousand dimensions, produced by a neural network trained so that relevant pairs have large dot products. Retrieval becomes \emph{maximum inner product search}: given a query vector $\vect{q}$, find the documents with the largest $\vect{q}\T\vect{d}$ among billions.
+
+Exact search is too slow, so \emph{approximate nearest neighbour} algorithms are used: product quantization (Jégou, Douze and Schmid, 2011), which compresses vectors by splitting them into subvectors and quantizing each against a small codebook; graph-based indices like HNSW (Malkov and Yashunin, 2016); and inverted file indexes with coarse clustering. Facebook's FAISS library (2017) and a wave of ``vector database'' companies (Pinecone, Weaviate, Milvus and others, 2019--) commercialized these. Retrieval-augmented generation (RAG), in which a language model is fed passages found by embedding search, made vector search a standard component of AI applications from 2023.
+
+\section{Recommendation}
+
+Recommendation is search without a query: predict what a user will want. The Netflix Prize (2006--09) popularized matrix factorization (\cref{ch:ml4}). Industrial recommender systems now combine collaborative filtering embeddings with deep models over user histories, and the largest (at Meta, Google, ByteDance, Amazon) are among the biggest machine learning systems in operation, dominated by enormous embedding tables (sparse lookups) plus dense matrix multiplications.
+
+\begin{summarybox}
+  \begin{itemize}
+    \item The vector space model and tf--idf treat retrieval as sparse matrix--vector products.
+    \item Latent semantic analysis applies truncated SVD to capture meaning; word embeddings are its descendants.
+    \item PageRank is the dominant eigenvector of a stochastic matrix; Perron--Frobenius guarantees and accelerates it.
+    \item Modern search and RAG use dense embeddings and approximate maximum-inner-product search.
+  \end{itemize}
+\end{summarybox}

@@ -1,0 +1,61 @@
+\chapter{PAC Learning}
+\label{ch:pac3}
+
+\epigraph{A theory of the learnable.}{Leslie Valiant, 1984}
+
+This chapter develops the probably approximately correct (PAC) framework: realizable and agnostic learning, sample complexity of finite classes, computational hardness, and the fundamental theorem relating learnability to VC dimension.
+
+\section{Definitions}
+
+A hypothesis class $\Hyp\subseteq\{0,1\}^\X$ is \emph{PAC learnable} if there is an algorithm $A$ and a function $m_\Hyp(\epsilon,\delta)$ such that for every distribution $\D$ over $\X$ and every target $f\in\Hyp$ (realizable case), given $m\geq m_\Hyp(\epsilon,\delta)$ i.i.d.\ labelled examples, $A$ outputs $h$ with $R(h)\leq\epsilon$ with probability $\geq1-\delta$. \emph{Agnostic PAC}: for every distribution over $\X\times\{0,1\}$, $R(h)\leq\inf_{h'\in\Hyp}R(h')+\epsilon$. \emph{Efficient} PAC learning additionally requires running time polynomial in $1/\epsilon$, $1/\delta$ and the size of the problem.
+
+\section{Finite classes}
+
+\begin{theorem}[Realizable]
+ERM on finite $\Hyp$ achieves $R(\hat h)\leq\epsilon$ with probability $\geq1-\delta$ if $m\geq\frac{\log|\Hyp|+\log(1/\delta)}{\epsilon}$.
+\end{theorem}
+\begin{proof}
+A fixed bad hypothesis ($R(h)>\epsilon$) is consistent with $m$ examples with probability $\leq(1-\epsilon)^m\leq e^{-\epsilon m}$. Union bound over bad hypotheses: $|\Hyp|e^{-\epsilon m}\leq\delta$.
+\end{proof}
+
+\begin{theorem}[Agnostic]
+ERM achieves excess risk $\leq\epsilon$ with $m = O\left(\frac{\log|\Hyp|+\log(1/\delta)}{\epsilon^2}\right)$.
+\end{theorem}
+The gap between $1/\epsilon$ (realizable) and $1/\epsilon^2$ (agnostic) reflects the variance of estimating a risk near zero versus a constant; intermediate rates arise under low-noise conditions (Tsybakov's margin condition, 2004; Massart--Nédélec).
+
+\paragraph{Occam's razor.} Description length bounds: if hypotheses are encoded with a prefix-free code of $|h|$ bits, with probability $1-\delta$ all consistent $h$ have $R(h)\leq\frac{|h|\log2+\log(1/\delta)}{m}$. Shorter explanations generalize better.
+
+\section{The fundamental theorem}
+
+\begin{theorem}[Fundamental theorem of statistical learning]
+For binary classification with 0--1 loss, the following are equivalent: $\Hyp$ has the uniform convergence property; ERM is an agnostic PAC learner; $\Hyp$ is agnostic PAC learnable; $\Hyp$ is PAC learnable; $\VC(\Hyp)<\infty$. Moreover, with $d = \VC(\Hyp)$, the sample complexities are
+\[
+  m^{\text{real}}\asymp\frac{d+\log(1/\delta)}{\epsilon},\qquad m^{\text{agn}}\asymp\frac{d+\log(1/\delta)}{\epsilon^2}.
+\]
+\end{theorem}
+The realizable upper bound without an extra $\log(1/\epsilon)$ factor was achieved by Hanneke (2016); ERM itself can require the log factor (Auer and Ortner, 2007; Bousquet et al., 2020). Chapter~\ref{ch:vc3} proves the VC bounds.
+
+\paragraph{Beyond binary.} For multiclass classification, VC dimension does not characterize learnability; the \emph{DS dimension} does (Brukhim, Carmon, Dinur, Moran, Yehudayoff, 2022), and ERM can fail where other learners succeed. For real-valued losses, fat-shattering dimension characterizes learnability (Alon et al., 1997).
+
+\section{Computational hardness}
+
+Statistical learnability does not imply efficient learnability.
+\begin{itemize}
+  \item Properly learning 3-term DNF is NP-hard, though improperly learnable via 3-CNF (Pitt and Valiant, 1988): representation matters.
+  \item Learning small Boolean circuits, or even intersections of halfspaces, is hard under cryptographic assumptions (Kearns--Valiant 1994; Klivans--Sherstov 2006).
+  \item Agnostic learning of halfspaces is hard in the worst case (Guruswami--Raghavendra 2006; Feldman et al.), motivating convex surrogates and distributional assumptions (e.g.\ Gaussian marginals: Kalai, Klivans, Mansour, Servedio, 2005).
+  \item Learning parities with noise (LPN) and learning with errors (LWE) are believed hard; LWE underpins post-quantum cryptography (Regev, 2005).
+  \item The statistical query model (Kearns, 1993) captures most practical algorithms; SQ lower bounds explain hardness of parities and many high-dimensional problems.
+\end{itemize}
+
+\begin{frontier}[PAC theory today]
+Characterizations of learnability in new settings (multiclass via DS dimension, partial concepts, learning with adversarial robustness, replicable learning: Impagliazzo et al., 2022, and its equivalence with differential privacy and online learnability: Bun, Livni, Moran 2020; Alon, Bun, Livni, Malliaris, Moran 2022), optimal PAC learners (Larsen, 2023, showed majority votes of ERMs on bagged samples are optimal), and computational--statistical gaps.
+\end{frontier}
+
+\begin{exercises}
+  \item Show that axis-aligned rectangles in $\R^2$ are PAC learnable in the realizable case with $m = O(\frac1\epsilon\log\frac1\delta)$ using the tightest enclosing rectangle.
+  \item Prove the agnostic sample complexity for finite classes using Hoeffding.
+  \item Prove the Occam bound for prefix-free codes.
+  \item Show that conjunctions of Boolean literals over $n$ variables are efficiently PAC learnable.
+  \item Explain why 3-term DNF is learnable as 3-CNF and why this does not contradict NP-hardness of proper learning.
+\end{exercises}

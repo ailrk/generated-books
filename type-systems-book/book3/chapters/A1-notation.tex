@@ -1,0 +1,37 @@
+\chapter{Notation}
+\label{app:notation3}
+
+\begin{center}
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{@{}ll@{}}
+\toprule
+Symbol & Meaning \\ \midrule
+$\Gamma\vdash e:\tau$ & typing judgement \\
+$\Gamma\vdash e\Leftarrow\tau$, $\Gamma\vdash e\Rightarrow\tau$ & bidirectional checking, synthesis \\
+$\Gamma\vdash A\equiv B$ & definitional equality \\
+$e\step e'$, $e\steps e'$ & one step, many steps \\
+$\ctxeq$ & contextual equivalence \\
+$\mathcal{V}\llbracket\tau\rrbracket$, $\mathcal{E}\llbracket\tau\rrbracket$ & value and expression interpretations (logical relations) \\
+$\triangleright$ & later modality (step-indexing, guarded recursion) \\
+$\Box$, $\bigcirc$ & necessity, next-stage modalities \\
+$\Pi(x{:}A).B$, $\Sigma(x{:}A).B$ & dependent function and pair types \\
+$\Id_A(a,b)$, $a = b$ & identity type \\
+$\refl$, $J$ & reflexivity, path induction \\
+$A\simeq B$ & equivalence of types \\
+$\mathsf{ua}$ & univalence map from equivalences to paths \\
+$\mathbb{I}$, $\mathsf{Path}$, $\mathsf{PathP}$ & interval, path types (cubical) \\
+$\|A\|$, $\|A\|_n$ & propositional and $n$-truncation \\
+$\Type$, $\Type_i$, $\ty{Prop}$, $\ty{SProp}$ & universes \\
+$\lolli$, $\otimes$, $\&$, $\oplus$, $!$ & linear logic connectives \\
+$x\overset{\rho}{:}A$ & QTT variable with usage $\rho$ \\
+$\Box_rA$ & graded comonad \\
+$P\sepand Q$, $P\wand Q$, $\ell\mapsto v$ & separation logic \\
+$!T.S$, $?T.S$, $\oplus$, $\&$ & session types \\
+$\{v:B\mid p\}$ & refinement type \\
+$\star$, $\sim$, $\sqsubseteq$ & dynamic type, consistency, precision \\
+$\langle\tau\Leftarrow\sigma\rangle^\ell$ & cast with blame label \\
+$\tau_1\vee\tau_2$, $\tau_1\wedge\tau_2$, $\neg\tau$ & set-theoretic types \\
+$\mu\alpha.\tau$, $\nu\alpha.\tau$ & inductive and coinductive types \\
+\bottomrule
+\end{tabular}
+\end{center}

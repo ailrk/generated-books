@@ -1,0 +1,77 @@
+\documentclass[11pt,twoside,openright]{book}
+\input{../preamble}
+
+\title{Closer and Closer, Book II: The Working Picture}
+\begin{document}
+
+\frontmatter
+\begin{titlepage}
+  \centering
+  \vspace*{2.2cm}
+  {\sffamily\color{accent}\large\scshape A Reader's Guide to Mathematical Analysis\par}
+  \vspace{0.8cm}
+  {\sffamily\bfseries\fontsize{38}{44}\selectfont Closer and\\[4pt] Closer\par}
+  \vspace{0.8cm}
+  {\color{accent}\rule{0.35\textwidth}{1.2pt}\par}
+  \vspace{0.8cm}
+  {\large\itshape A complete course in real analysis,\\ with proofs and exercises\par}
+  \vfill
+  \begin{tikzpicture}[scale=1.1]
+    \draw[ink!40] (-0.2,0) -- (5.2,0); \draw[ink!40] (0,-0.2) -- (0,2.4);
+    \fill[accent2!15] (2.62,0) rectangle (2.98,2.4);
+    \fill[accent2!15] (0,0.57) rectangle (5,0.97);
+    \draw[accent, very thick, domain=0.15:5, samples=100] plot (\x,{1.2+0.9*sin(deg(1.3*\x))/(0.3+0.25*\x)});
+    \fill[accent2] (2.8,0.769) circle (0.05);
+    \node[font=\scriptsize, accent2] at (5.3,0.77) {$\epsilon$}; \node[font=\scriptsize, accent2] at (2.8,-0.25) {$\delta$};
+  \end{tikzpicture}
+  \vfill
+  {\sffamily\large\color{accent}Book II \quad\textbullet\quad The Working Picture\par}\vspace{4pt}
+  {\sffamily\small December 2026\par}
+\end{titlepage}
+
+\cleardoublepage
+\tableofcontents
+
+\input{chapters/00-preface}
+
+\mainmatter
+
+\part{Orientation}
+\input{chapters/01-what}
+\input{chapters/02-history}
+
+\part{The Real Line}
+\input{chapters/03-reals}
+\input{chapters/04-sequences}
+\input{chapters/05-series}
+\input{chapters/06-topology}
+
+\part{Functions of One Variable}
+\input{chapters/07-continuity}
+\input{chapters/08-differentiation}
+\input{chapters/09-riemann}
+\input{chapters/10-uniform}
+
+\part{Beyond the Line}
+\input{chapters/11-metric}
+\input{chapters/12-several}
+\input{chapters/13-multiple}
+
+\part{Gateways}
+\input{chapters/14-complex}
+\input{chapters/15-fourier}
+\input{chapters/16-lebesgue}
+\input{chapters/17-odes}
+
+\part{Outlook}
+\input{chapters/18-trends}
+
+\appendix
+\input{chapters/A1-logic}
+\input{chapters/A2-answers}
+\input{chapters/A3-glossary}
+
+\backmatter
+\input{chapters/99-reading}
+
+\end{document}

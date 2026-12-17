@@ -1,0 +1,42 @@
+\chapter{Theory of Boosting}
+\label{ch:boosting3}
+
+\epigraph{Boosting is a general method for improving the accuracy of any given learning algorithm.}{Robert Schapire}
+
+This chapter develops the theory of boosting: weak-to-strong learning, margins, boosting as optimization, statistical consistency, and the role of regularization.
+
+\section{Weak learnability equals strong learnability}
+
+Kearns and Valiant (1988) asked whether a learner slightly better than random guessing can be converted into an arbitrarily accurate one. Schapire (1990) answered yes with a recursive construction; Freund (1995) gave boost-by-majority; AdaBoost (Freund and Schapire, 1997) made it adaptive and practical. If each round's weak learner has edge $\gamma$ on the current weighted distribution, training error after $T$ rounds is $\leq e^{-2\gamma^2T}$, so $O(\frac{1}{\gamma^2}\log\frac1\epsilon)$ rounds suffice. The weak learning assumption is equivalent, by von Neumann's minimax theorem, to linear separability of the data with margin $2\gamma$ by a convex combination of base classifiers.
+
+\section{Margins}
+
+AdaBoost's test error often decreases after training error reaches zero. Schapire, Freund, Bartlett and Lee (1998) explained this by margins: the normalized margin distribution $y_if(x_i)/\sum_t|\alpha_t|$ keeps improving, and generalization is bounded by
+\[
+  \Prob(yf(x)\leq0)\leq\hat\Prob(yf(x)\leq\theta)+\tilde O\left(\sqrt{\frac{d}{m\theta^2}}\right),
+\]
+where $d$ is the VC dimension of the base class, independent of $T$. Breiman's arc-gv (1999) maximized the minimum margin yet generalized worse, challenging the theory; later work showed the full margin distribution, not just the minimum, matters (Reyzin and Schapire, 2006; Gao and Zhou, 2013 gave refined bounds; Grønlund et al., 2019, proved near-tight margin bounds).
+
+\section{Boosting as optimization}
+
+AdaBoost is coordinate descent on the exponential loss $\sum_ie^{-y_if(x_i)}$ over the span of base classifiers (Breiman 1998; Mason, Baxter, Bartlett, Frean 1999; Friedman, Hastie, Tibshirani 2000). Gradient boosting generalizes to any differentiable loss. On separable data, AdaBoost with small step sizes converges to a maximum $\ell^1$-margin solution (Rosset, Zhu, Hastie, 2004), analogous to gradient descent's implicit bias toward $\ell^2$ max margin in logistic regression. Forward stagewise regression with infinitesimal steps traces a path closely related to the lasso (Efron et al., 2004; Hastie et al., 2007 monotone lasso). Totally corrective variants (LPBoost, Demiriz, Bennett, Shawe-Taylor, 2002) solve the margin LP directly.
+
+\section{Statistical consistency}
+
+The exponential, logistic and other convex surrogates are \emph{classification-calibrated} (Bartlett, Jordan, McAuliffe, 2006; Zhang, 2004): minimizing surrogate risk drives 0--1 risk to the Bayes risk, with explicit comparison inequalities $\psi(R(f)-R^*)\leq R_\phi(f)-R_\phi^*$. Boosting with early stopping is consistent (Jiang, 2004; Zhang and Yu, 2005; Bartlett and Traskin, 2007): running forever overfits in the noisy case, since the exponential loss drives margins on mislabelled points. Regularized boosting (shrinkage, $\ell^1$ constraints) gives rates. Robustness to label noise: convex potential boosters can be defeated by random classification noise (Long and Servedio, 2010), motivating non-convex losses (BrownBoost, robust boosting).
+
+\section{Gradient boosted trees in theory}
+
+With regression trees as base learners, depth controls interaction order: depth-1 stumps give additive models, depth $k$ captures $k$-way interactions. Statistical theory for gradient boosted trees includes consistency (Biau and Cadre, 2021) and connections to kernel methods in the limit of infinitely many small randomized trees (Ustimenko, Prokhorenkova, Malinin, 2023). Why boosted trees dominate tabular benchmarks remains partly empirical (Chapter~\ref{ch:tabular3}).
+
+\begin{frontier}[Boosting theory]
+Optimal weak-to-strong sample complexity (Larsen and Ritzert, 2022, gave an optimal booster); parallel boosting lower bounds (Karbasi and Larsen, 2024); boosting for online, multiclass and agnostic learning (Kanade, Kalai, and others); and a quantitative theory of gradient boosted trees on tabular data.
+\end{frontier}
+
+\begin{exercises}
+  \item Use the minimax theorem to show the weak learning assumption is equivalent to the existence of a margin-$2\gamma$ convex combination.
+  \item Show that AdaBoost's $\alpha_t$ minimizes the exponential loss along the chosen base classifier's direction.
+  \item Show that the exponential loss is classification-calibrated and compute its $\psi$-transform.
+  \item Construct a dataset with label noise where AdaBoost run to convergence overfits.
+  \item (Computational) Plot margin distributions of AdaBoost after 10, 100 and 1000 rounds on a benchmark.
+\end{exercises}

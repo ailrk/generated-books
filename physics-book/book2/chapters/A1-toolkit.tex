@@ -1,0 +1,35 @@
+\chapter{Mathematical Toolkit}
+\label{app:toolkit}
+
+\section*{Vectors}
+Vectors $\vb{a} = (a_x,a_y,a_z)$. Dot product $\vb{a}\cdot\vb{b} = a_xb_x+a_yb_y+a_zb_z = ab\cos\theta$. Cross product $\vb{a}\times\vb{b} = (a_yb_z-a_zb_y,\ a_zb_x-a_xb_z,\ a_xb_y-a_yb_x)$, magnitude $ab\sin\theta$, perpendicular to both by the right-hand rule. Identities: $\vb{a}\times(\vb{b}\times\vb{c}) = \vb{b}(\vb{a}\cdot\vb{c})-\vb{c}(\vb{a}\cdot\vb{b})$.
+
+\section*{Calculus}
+Derivatives: $\frac{\dd}{\dd x}x^n = nx^{n-1}$, $\frac{\dd}{\dd x}e^{ax} = ae^{ax}$, $\frac{\dd}{\dd x}\sin x = \cos x$, $\frac{\dd}{\dd x}\ln x = 1/x$. Chain rule, product rule. Taylor series $f(x+h) = f(x)+hf'(x)+\frac{h^2}{2}f''(x)+\cdots$; useful approximations for small $x$: $(1+x)^n\approx1+nx$, $\sin x\approx x$, $\cos x\approx1-x^2/2$, $e^x\approx1+x$, $\ln(1+x)\approx x$.
+
+\section*{Vector calculus}
+Gradient $\grad f = (\partial_xf,\partial_yf,\partial_zf)$: direction of steepest increase. Divergence $\divg\vb{F} = \partial_xF_x+\partial_yF_y+\partial_zF_z$: source strength. Curl $\curl\vb{F}$: circulation density. Laplacian $\nabla^2f = \divg\grad f$. Theorems:
+\begin{itemize}
+  \item Divergence (Gauss): $\oint_S\vb{F}\cdot\dd\vb{A} = \int_V\divg\vb{F}\,\dd V$.
+  \item Stokes: $\oint_C\vb{F}\cdot\dd\vb{l} = \int_S(\curl\vb{F})\cdot\dd\vb{A}$.
+  \item $\curl(\grad f) = 0$; $\divg(\curl\vb{F}) = 0$.
+\end{itemize}
+In spherical coordinates, $\nabla^2f = \frac{1}{r^2}\partial_r(r^2\partial_rf)+\frac{1}{r^2\sin\theta}\partial_\theta(\sin\theta\,\partial_\theta f)+\frac{1}{r^2\sin^2\theta}\partial_\phi^2f$.
+
+\section*{Complex numbers}
+$z = x+iy = re^{i\theta}$, Euler's formula $e^{i\theta} = \cos\theta+i\sin\theta$. $|z|^2 = zz^* = x^2+y^2$. Oscillations are conveniently written as $\Real(Ae^{i\omega t})$.
+
+\section*{Differential equations}
+\begin{itemize}
+  \item $\dot x = -\lambda x$: $x = x_0e^{-\lambda t}$ (decay).
+  \item $\ddot x = -\omega^2x$: $x = A\cos(\omega t+\phi)$ (oscillation).
+  \item $\ddot x+\gamma\dot x+\omega_0^2x = 0$: try $e^{st}$, $s = -\gamma/2\pm\sqrt{\gamma^2/4-\omega_0^2}$.
+  \item Wave equation $\partial_t^2u = v^2\partial_x^2u$: $u = f(x-vt)+g(x+vt)$.
+  \item Separation of variables for PDEs: assume products of single-variable functions.
+\end{itemize}
+
+\section*{Fourier analysis}
+A periodic function is a sum of sines and cosines; a general function is an integral over frequencies: $\tilde f(k) = \int f(x)e^{-ikx}\dd x$. Narrow in $x$ means broad in $k$: $\Delta x\,\Delta k\gtrsim1$, the mathematical root of the uncertainty principle.
+
+\section*{Probability}
+Mean $\langle x\rangle = \sum xp(x)$; variance $\sigma^2 = \langle x^2\rangle-\langle x\rangle^2$. Gaussian $p(x)\propto e^{-(x-\mu)^2/2\sigma^2}$. Poisson distribution for counts with mean $\lambda$: $p(n) = \lambda^ne^{-\lambda}/n!$, standard deviation $\sqrt\lambda$. Standard error of the mean of $N$ measurements: $\sigma/\sqrt N$.

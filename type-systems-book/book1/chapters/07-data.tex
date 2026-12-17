@@ -1,0 +1,83 @@
+\chapter{Data Types and Pattern Matching}
+\label{ch:data}
+
+\epigraph{Make illegal states unrepresentable.}{Yaron Minsky, Jane Street}
+
+Types describe not only functions but data: what shape a value can take. This chapter covers products and sums (the two basic ways of building data), algebraic data types, pattern matching with exhaustiveness checking, the elimination of null, and how these ideas have spread from functional languages to the mainstream.
+
+\section{Products: this and that}
+
+A \term{product} type holds several values at once. A pair $(3, \texttt{"three"})$ has type $\Int\times\ty{String}$. Records and structs are products with named fields:
+\begin{lstlisting}[language=Rust]
+struct Point { x: f64, y: f64 }
+\end{lstlisting}
+The name ``product'' is apt: if type $A$ has 3 possible values and $B$ has 4, then $A\times B$ has $3\times4 = 12$.
+
+\section{Sums: this or that}
+
+A \term{sum} type (also called a tagged union, variant or discriminated union) holds \emph{one of} several alternatives, tagged so you know which:
+\begin{lstlisting}[language=Rust]
+enum Shape {
+    Circle { radius: f64 },
+    Rectangle { width: f64, height: f64 },
+    Triangle { a: f64, b: f64, c: f64 },
+}
+\end{lstlisting}
+A \texttt{Shape} is a circle \emph{or} a rectangle \emph{or} a triangle. If $A$ has 3 values and $B$ has 4, then $A+B$ has $3+4 = 7$. Sums and products together, possibly recursive, are called \term{algebraic data types} (ADTs). They originated in Hope (Burstall, MacQueen and Sannella, 1980) and ML, and are central to Haskell, OCaml, F\#, Rust, Swift, Scala and, since 2021--23, Java (sealed interfaces with records) and C\# (in progress).
+
+\begin{intuition}[Why the algebra works]
+Type $1$ has one value (\texttt{unit}), type $0$ none. Then $A\times1\cong A$, $A+0\cong A$, $A\times(B+C)\cong A\times B+A\times C$: the laws of arithmetic hold, up to isomorphism. Even the function type $B\to A$ behaves like the power $A^B$: there are $|A|^{|B|}$ functions from $B$ to $A$. A list of $A$ satisfies $L = 1+A\times L$, and ``solving'' formally gives $L = 1/(1-A) = 1+A+A^2+\cdots$: a list is empty, or one element, or two, and so on. (Conor McBride even showed that the \emph{derivative} of a type with respect to $A$ describes ``one-hole contexts'', a structure used to navigate data.)
+\end{intuition}
+
+\section{Pattern matching}
+
+Sum types are consumed by \term{pattern matching}, which examines the tag and extracts the fields:
+\begin{lstlisting}[language=Rust]
+fn area(s: &Shape) -> f64 {
+    match s {
+        Shape::Circle { radius } => 3.14159 * radius * radius,
+        Shape::Rectangle { width, height } => width * height,
+        Shape::Triangle { a, b, c } => {
+            let p = (a + b + c) / 2.0;
+            (p * (p - a) * (p - b) * (p - c)).sqrt()
+        }
+    }
+}
+\end{lstlisting}
+The compiler checks that the match is \term{exhaustive}: every alternative is handled. If someone later adds \texttt{Shape::Hexagon}, every \texttt{match} on shapes that does not handle it becomes a compile error. In object-oriented code, the corresponding change (adding a subclass) gives no such warning; forgotten cases surface as bugs. Exhaustiveness checking is one of the most practically valuable features of typed functional languages, and a major reason Rust, Swift and Kotlin adopted ADTs.
+
+\section{The billion-dollar mistake}
+
+In 2009 Tony Hoare called his invention of the null reference (in ALGOL W, 1965) his ``billion-dollar mistake'': ``I couldn't resist the temptation to put in a null reference, simply because it was so easy to implement. This has led to innumerable errors, vulnerabilities, and system crashes.'' In languages with null, every reference type implicitly includes an extra value that causes a crash if used. The type \texttt{String} in Java really means ``a string, or null'', and nothing in the type tells you which.
+
+ADTs offer a cure: an \emph{option} type that makes absence explicit.
+\begin{lstlisting}[language=Rust]
+fn find_user(id: u64) -> Option<User> { ... }
+
+match find_user(42) {
+    Some(user) => println!("{}", user.name),
+    None => println!("not found"),
+}
+\end{lstlisting}
+A plain \texttt{User} can never be absent; an \texttt{Option<User>} must be checked before use, and the compiler enforces it. Haskell (\texttt{Maybe}), ML (\texttt{option}), Rust, Swift (\texttt{T?}), Kotlin (\texttt{T?}), Scala and TypeScript with \texttt{strictNullChecks} all work this way. Kotlin's null safety was a major reason for its adoption on Android; C\# 8 (2019) added nullable reference annotations.
+
+\section{Errors as values}
+
+The same idea handles errors. Instead of exceptions, which are invisible in types, a function can return a \texttt{Result}:
+\begin{lstlisting}[language=Rust]
+fn parse_port(s: &str) -> Result<u16, ParseIntError> { s.parse() }
+\end{lstlisting}
+The caller must handle both outcomes. Rust's \texttt{?} operator propagates errors concisely. This makes failure visible in the type, at some cost in verbosity. Java's checked exceptions attempted the same thing with exceptions and are widely considered a failure in ergonomics, while Rust's \texttt{Result} is considered a success: the difference is largely in how convenient composition is.
+
+\section{Making illegal states unrepresentable}
+
+Yaron Minsky's slogan, from Jane Street's use of OCaml in trading systems, sums up a design philosophy: choose types so that invalid data cannot even be constructed. Instead of a record with a \texttt{connected : bool} flag and an \texttt{address} field that is meaningful only when connected, use a sum type with \texttt{Disconnected} and \texttt{Connected of address}. Instead of a list that ``must be nonempty'', use a type of nonempty lists. Each such choice moves a run-time invariant into the type system, where the compiler checks it everywhere. This style, sometimes called ``type-driven design'' or ``parse, don't validate'' (Alexis King, 2019), is one of the most transferable lessons of typed functional programming.
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Products (records, tuples) combine values; sums (variants, enums) choose among alternatives; together they form algebraic data types.
+    \item Pattern matching consumes sums, and exhaustiveness checking catches forgotten cases.
+    \item Option types replace null, making absence explicit; Result types make errors explicit.
+    \item ``Make illegal states unrepresentable'': encode invariants in types so the compiler enforces them.
+  \end{itemize}
+\end{summarybox}

@@ -1,0 +1,69 @@
+\chapter{The Learning Problem, Precisely}
+\label{ch:what2}
+
+\epigraph{The goal of learning is generalization, not memorization.}{A guiding principle}
+
+This chapter sets up supervised learning formally: data distributions, hypothesis classes, loss and risk, empirical risk minimization, and the decomposition of error.
+
+\section{Formal setup}
+
+Let $\X$ be an input space and $\Y$ an output space. An unknown distribution $P$ on $\X\times\Y$ generates i.i.d.\ training data $S = \{(x_i,y_i)\}_{i=1}^n$. A \emph{hypothesis} is a function $h:\X\to\Y$ (or to a space of predictions, e.g.\ probabilities). A \emph{loss} $\ell(\hat y,y)\geq0$ measures the cost of predicting $\hat y$ when the truth is $y$. The \emph{risk} is
+\[
+  R(h) = \E_{(x,y)\sim P}[\ell(h(x),y)],
+\]
+and the \emph{empirical risk} is $\hat R_S(h) = \frac1n\sum_i\ell(h(x_i),y_i)$.
+
+Common losses: squared $(\hat y-y)^2$; absolute $|\hat y-y|$; 0--1 $\one[\hat y\neq y]$; logistic $\log(1+e^{-y\hat y})$ for $y\in\{\pm1\}$; hinge $\max(0,1-y\hat y)$; cross-entropy $-\log\hat p(y)$.
+
+\section{The Bayes predictor}
+
+The best possible predictor, given $P$, minimizes the conditional expected loss pointwise:
+\begin{itemize}
+  \item squared loss: $h^*(x) = \E[y\mid x]$ (the regression function);
+  \item absolute loss: the conditional median;
+  \item 0--1 loss: $h^*(x) = \argmax_y P(y\mid x)$ (the Bayes classifier).
+\end{itemize}
+Its risk $R^*$ is the \emph{Bayes risk}, the irreducible error.
+
+\section{Empirical risk minimization}
+
+Given a hypothesis class $\Hyp$, \emph{empirical risk minimization} (ERM) chooses $\hat h = \argmin_{h\in\Hyp}\hat R_S(h)$. Decompose the excess risk:
+\[
+  R(\hat h)-R^* = \underbrace{R(\hat h)-\inf_{h\in\Hyp}R(h)}_{\text{estimation error}}+\underbrace{\inf_{h\in\Hyp}R(h)-R^*}_{\text{approximation error}}.
+\]
+Larger $\Hyp$ reduces approximation error but increases estimation error. This is the bias--variance tradeoff in learning-theoretic form. Optimization error (not finding the exact minimizer) adds a third term in practice (Bottou and Bousquet, 2008).
+
+\section{Generalization bound for a finite class}
+
+\begin{theorem}
+If $\Hyp$ is finite and $\ell\in[0,1]$, then with probability at least $1-\delta$ over $S$, for all $h\in\Hyp$,
+\[
+  |R(h)-\hat R_S(h)|\leq\sqrt{\frac{\log(2|\Hyp|/\delta)}{2n}}.
+\]
+\end{theorem}
+\begin{proof}
+For fixed $h$, Hoeffding's inequality gives $\Prob(|R(h)-\hat R_S(h)|>\epsilon)\leq2e^{-2n\epsilon^2}$. A union bound over $|\Hyp|$ hypotheses and setting the right side to $\delta$ gives the result.
+\end{proof}
+Consequently ERM satisfies $R(\hat h)\leq\inf_{h\in\Hyp}R(h)+2\sqrt{\log(2|\Hyp|/\delta)/(2n)}$. For infinite classes, $\log|\Hyp|$ is replaced by a complexity measure such as VC dimension (Book~III).
+
+\section{Inductive bias}
+
+No algorithm works for all distributions (no free lunch). Every method encodes assumptions: smoothness (neighbours, kernels), sparsity (lasso), additivity (linear and additive models), hierarchy of interactions (trees), conditional independence (naive Bayes). Choosing a method is choosing an inductive bias suited to the problem.
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Data i.i.d.\ from $P$; risk is expected loss; empirical risk is its sample estimate.
+    \item The Bayes predictor depends on the loss: mean, median or most probable class.
+    \item ERM; excess risk = estimation + approximation (+ optimization) error.
+    \item Finite classes generalize at rate $\sqrt{\log|\Hyp|/n}$ by Hoeffding plus union bound.
+    \item Every method has an inductive bias.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Show that $\E[y\mid x]$ minimizes $\E[(h(x)-y)^2]$ over all measurable $h$.
+  \item Show that the conditional median minimizes expected absolute loss.
+  \item Show that the Bayes classifier minimizes 0--1 risk, and that its risk is $\E[1-\max_yP(y\mid x)]$.
+  \item How many examples suffice so that, with probability 0.95, all of $10^6$ hypotheses have empirical risk within 0.01 of their true risk?
+  \item For $y\in\{\pm1\}$ and $\eta(x) = P(y = 1\mid x)$, find the minimizer of the expected logistic loss and of the expected hinge loss.
+\end{exercises}

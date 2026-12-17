@@ -1,0 +1,76 @@
+\chapter{Energy and Conservation Laws}
+\label{ch:energy}
+
+\epigraph{There is a fact, or if you wish, a law, governing all natural phenomena that are known to date. There is no known exception to this law. It is called the conservation of energy.}{Richard Feynman, \emph{The Feynman Lectures on Physics}}
+
+Energy is the most important concept in physics, and one of the hardest to define. It comes in many forms (motion, height, heat, chemical bonds, mass itself) and can change from one form to another, but the total never changes. This chapter explains energy, momentum and angular momentum, the three great conservation laws, and the deep reason they hold.
+
+\section{Forms of energy}
+
+\begin{itemize}
+  \item \emph{Kinetic energy}: energy of motion, $\frac12mv^2$. Double the speed and the kinetic energy quadruples, which is why car crashes at 100~km/h are so much worse than at 50.
+  \item \emph{Gravitational potential energy}: energy of height, $mgh$ near the Earth's surface. Lift a 1~kg book by 1~m and you store about 10 joules.
+  \item \emph{Elastic energy} in stretched springs and bent bows.
+  \item \emph{Chemical energy} in the bonds of molecules: food, fuel, batteries.
+  \item \emph{Thermal energy}: the random motion of atoms (heat).
+  \item \emph{Electrical and electromagnetic energy}: in currents, fields and light.
+  \item \emph{Nuclear energy}: in the binding of protons and neutrons.
+  \item \emph{Mass energy}: $E = mc^2$; mass itself is a form of energy (\cref{ch:relativity}).
+\end{itemize}
+Energy is measured in joules. A food Calorie (kilocalorie) is about 4200 joules; a kilowatt-hour, the unit on electricity bills, is 3.6 million joules.
+
+\section{Conservation of energy}
+
+A pendulum swings: at the top it is momentarily still (all potential energy); at the bottom it moves fastest (all kinetic energy). Without friction, it would swing forever, energy sloshing between the two forms. With friction, it slows, but the energy is not lost: it becomes heat, warming the air and the pivot very slightly.
+
+The law of conservation of energy says that in an isolated system, the total energy is constant. Energy can change form and move from place to place, but it is never created or destroyed. This was established in the 1840s by Julius Robert von Mayer, James Joule and Hermann von Helmholtz, unifying mechanics and the study of heat. Joule's experiments, in which a falling weight turned a paddle wheel in water and the water's temperature rose by a measured amount, showed that heat and mechanical work are interchangeable at a fixed rate.
+
+\begin{keyidea}
+Energy takes many forms and changes between them, but the total in an isolated system never changes. This is the most general and reliable law in physics.
+\end{keyidea}
+
+\begin{worked}[How high can you jump?]
+A person running at 10~m/s has kinetic energy $\frac12mv^2 = 50m$ joules. If all of it went into height, $mgh = 50m$ gives $h\approx\SI{5}{m}$. The pole vault world record is about 6.3~m: vaulters convert running speed into height through the bending pole, and their centre of mass starts about 1~m up. Energy conservation explains why the record is near 6 metres and not 20.
+\end{worked}
+
+\section{Momentum}
+
+\emph{Momentum} is mass times velocity, $p = mv$, a quantity with direction. The total momentum of an isolated system is conserved. When a gun fires, the bullet's forward momentum is matched by the gun's backward recoil. A rocket in space accelerates by throwing exhaust backward; its momentum gain equals the exhaust's momentum in the opposite direction. Newton's third law is equivalent to momentum conservation.
+
+In a collision, momentum is always conserved, but kinetic energy may or may not be. In an \emph{elastic} collision (billiard balls, approximately) kinetic energy is also conserved; in an \emph{inelastic} one (cars crumpling) some becomes heat, sound and deformation. Crumple zones in cars are designed to extend the collision time, reducing the force on passengers for the same change in momentum.
+
+\section{Angular momentum}
+
+Rotating objects have \emph{angular momentum}, which is also conserved. A figure skater spinning with arms extended who pulls them in spins faster: the same angular momentum with mass closer to the axis requires faster rotation. The same principle makes a collapsing cloud of gas spin up into a disk as it forms a star and planets, makes neutron stars spin hundreds of times a second, and keeps a spinning top (or a gyroscope in a satellite) pointing steadily.
+
+\section{Why conservation laws hold: Noether's theorem}
+
+Why should energy, momentum and angular momentum be conserved? In 1915--18, the mathematician Emmy Noether, working in Göttingen at the invitation of David Hilbert, proved a theorem that answers this, one of the deepest results in physics:
+
+\begin{keyidea}[Noether's theorem]
+Every continuous symmetry of the laws of physics implies a conserved quantity.
+\begin{itemize}
+  \item Laws that are the same today as tomorrow (symmetry under time shifts) imply conservation of energy.
+  \item Laws that are the same here as there (symmetry under spatial shifts) imply conservation of momentum.
+  \item Laws that are the same in every direction (rotational symmetry) imply conservation of angular momentum.
+\end{itemize}
+\end{keyidea}
+Conservation laws are not separate facts about nature; they are consequences of the uniformity of the laws themselves. Noether's theorem became a guiding principle of twentieth-century physics: particle physicists find conservation laws (of electric charge, of quark ``colour'') and infer symmetries, or postulate symmetries and derive forces from them (\cref{ch:particles}).
+
+\begin{history}[Emmy Noether]
+Emmy Noether (1882--1935) was one of the greatest mathematicians of the twentieth century and a founder of modern abstract algebra. As a woman she was barred from a regular academic position for years; Hilbert's support (``we are a university, not a bathhouse'') got her permission to lecture, initially under his name. Expelled by the Nazis in 1933 because she was Jewish, she emigrated to Bryn Mawr College in the United States, where she died two years later. Einstein called her ``the most significant creative mathematical genius thus far produced since the higher education of women began''.
+\end{history}
+
+\section{Power and efficiency}
+
+\emph{Power} is the rate of energy transfer, measured in watts (joules per second). A human at rest uses about 100 watts; a car engine 100 kilowatts; a large power station a gigawatt. Converting energy from one form to another is never perfectly efficient in practice: car engines turn about 25--35\% of fuel energy into motion, power stations 35--60\% of fuel into electricity, electric motors over 90\% of electricity into motion. The rest becomes heat, and the second law of thermodynamics (\cref{ch:heat}) explains why heat engines cannot do much better.
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Energy takes many forms: kinetic, potential, chemical, thermal, electromagnetic, nuclear, mass.
+    \item Total energy in an isolated system is conserved; heat and work are interchangeable.
+    \item Momentum and angular momentum are also conserved; they explain recoil, rockets, spinning skaters and stars.
+    \item Noether's theorem: conservation laws follow from symmetries of the laws of physics.
+    \item Power is energy per unit time; real energy conversions are never perfectly efficient.
+  \end{itemize}
+\end{summarybox}

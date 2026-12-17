@@ -1,0 +1,85 @@
+\chapter{Determinants: Volume and Orientation}
+\label{ch:determinants}
+
+\epigraph{The determinant is the factor by which a linear map scales volumes.}{Every geometric textbook}
+
+For two centuries, determinants were the centre of linear algebra. Today they play a smaller role in computation, but they remain the cleanest answer to a natural question: by how much does a matrix stretch or shrink space? This chapter explains determinants geometrically, so that their strange-looking formula becomes something you could have invented.
+
+\section{The area of a parallelogram}
+
+A $2\times2$ matrix sends the unit square to a parallelogram whose sides are the matrix's columns (\cref{ch:matrices}). Every other square of the grid goes to a copy of the same parallelogram. So every region in the plane has its area multiplied by the same factor: the area of that one parallelogram. That factor, with a sign attached, is the \term{determinant}.
+
+For $\mat{A} = \begin{pmatrix} a & b \\ c & d \end{pmatrix}$, the parallelogram has sides $(a,c)$ and $(b,d)$. A little geometry (draw the parallelogram inside a rectangle and subtract the triangles) gives its area as $ad - bc$. So
+\[
+  \det \begin{pmatrix} a & b \\ c & d \end{pmatrix} = ad - bc.
+\]
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[scale=0.9]
+  \foreach \x in {0,...,4} \draw[gridline] (\x,0) -- (\x,3);
+  \foreach \y in {0,...,3} \draw[gridline] (0,\y) -- (4,\y);
+  \fill[accent!20] (0,0) -- (3,1) -- (4,3) -- (1,2) -- cycle;
+  \draw[vec, accent] (0,0) -- (3,1) node[below right] {$(a,c)=(3,1)$};
+  \draw[vec, accent2] (0,0) -- (1,2) node[above left] {$(b,d)=(1,2)$};
+  \draw[ink!50] (3,1) -- (4,3) -- (1,2);
+  \node at (2,1.5) {\small area $=5$};
+\end{tikzpicture}
+\caption{The columns $(3,1)$ and $(1,2)$ span a parallelogram of area $3\cdot2 - 1\cdot1 = 5$. The matrix with these columns multiplies every area by 5.}
+\end{figure}
+
+\section{The sign: orientation}
+
+Why can the determinant be negative? Because some transformations flip space over, like a mirror. In the plane, the standard basis has $\vect{e}_2$ a quarter-turn \emph{anticlockwise} from $\vect{e}_1$. If the images of $\vect{e}_1$ and $\vect{e}_2$ keep that orientation, the determinant is positive; if the transformation reverses it (as a reflection does), the determinant is negative. A reflection across an axis has determinant $-1$: it preserves areas but flips orientation. In three dimensions the sign tells whether a right hand stays a right hand or becomes a left hand.
+
+And a determinant of zero means the parallelogram is flat: the two columns lie on one line, area is crushed to nothing, and the matrix is singular.
+
+\begin{keyidea}
+  $\det \mat{A}$ is the factor by which $\mat{A}$ multiplies areas (in 2D), volumes (in 3D), or $n$-dimensional volumes in general, with a minus sign if $\mat{A}$ reverses orientation. $\det\mat{A} = 0$ exactly when $\mat{A}$ flattens space, that is, when $\mat{A}$ is singular.
+\end{keyidea}
+
+\section{Properties that follow from the picture}
+
+Once you think of the determinant as a volume factor, its main properties are obvious.
+\begin{itemize}
+  \item \emph{Products.} Doing $\mat{B}$ then $\mat{A}$ multiplies volumes by $\det\mat{B}$ and then by $\det\mat{A}$. So $\det(\mat{A}\mat{B}) = \det\mat{A}\cdot\det\mat{B}$. This is not at all obvious from the formula.
+  \item \emph{Inverses.} $\mat{A}\inv$ undoes $\mat{A}$, so it must scale volumes by $1/\det\mat{A}$. If $\det\mat{A} = 0$ there is no inverse: you cannot un-flatten.
+  \item \emph{Triangular matrices.} For a triangular matrix, the determinant is the product of the diagonal entries. (A shear does not change area, and a triangular matrix is a stretch along the axes combined with shears.)
+  \item \emph{Elimination.} Subtracting a multiple of one row from another is a shear, which preserves volume. Swapping two rows flips orientation. So the determinant can be computed by elimination: it is $\pm$ the product of the pivots. This is how computers compute determinants, in about $\tfrac23 n^3$ operations.
+\end{itemize}
+
+\section{The formula, and why not to use it}
+
+For a $3\times3$ matrix there is a formula with six terms; for $n\times n$, one with $n!$ terms, each a product of $n$ entries, one from each row and each column, with signs given by a rule about permutations. Generations of students have expanded determinants ``along the first row'' using \emph{cofactors}.
+
+For $n = 20$, the formula has $20! \approx 2.4\times10^{18}$ terms. Elimination needs about 5000 operations. The formula is a theoretical tool, useful for proving things (for example, that the determinant is a polynomial in the entries, so it changes continuously as they change), not for computing.
+
+\begin{pitfall}[A small determinant does not mean nearly singular]
+  It is natural to think that if $\det\mat{A}$ is tiny then $\mat{A}$ is close to singular. Not so. The matrix $0.1\,\mat{I}$ of size $100\times100$ has determinant $10^{-100}$, yet it is perfectly well behaved: it just shrinks everything by a factor of ten, and its inverse is $10\,\mat{I}$. Conversely, nearly singular matrices can have determinant 1. The right measure of nearness to singularity is the \emph{condition number}, discussed in \cref{ch:computing}.
+\end{pitfall}
+
+\section{Where determinants still matter}
+
+Although computational practice avoids determinants, they appear throughout mathematics and science.
+
+\begin{itemize}
+  \item \emph{Change of variables.} When you change coordinates in an integral, say from Cartesian to polar, the local volume factor is the absolute value of a determinant, the \emph{Jacobian}. This is why $\dd x\,\dd y = r\,\dd r\,\dd\theta$.
+  \item \emph{Eigenvalues.} The eigenvalues of $\mat{A}$ are the numbers $\lambda$ for which $\det(\mat{A} - \lambda\mat{I}) = 0$ (\cref{ch:eigen}). This ``characteristic polynomial'' is the theoretical starting point for eigenvalues, even though computers find them by other means.
+  \item \emph{Probability and physics.} The density of a multivariate normal distribution contains $\det$ of its covariance matrix. In quantum mechanics, the wavefunction of many electrons is a determinant (a Slater determinant), and its antisymmetry under swapping rows is exactly the Pauli exclusion principle.
+  \item \emph{Combinatorics.} The number of spanning trees of a network equals a determinant (Kirchhoff's matrix-tree theorem, 1847). Determinants count perfect matchings in planar graphs, a trick used in statistical physics.
+  \item \emph{Complexity theory.} The determinant can be computed quickly, but its close cousin the \emph{permanent} (the same formula without the signs) appears to be extremely hard to compute. The gap between them is a central question of algebraic complexity theory (Book~III).
+\end{itemize}
+
+\begin{history}[Determinants first]
+  Seki Takakazu in Japan wrote about determinants in 1683, and Leibniz described them in a 1693 letter, in both cases as a criterion for whether equations can be solved. Cramer's rule (1750) writes each unknown as a ratio of two determinants. Cauchy (1812) proved $\det(\mat{A}\mat{B}) = \det\mat{A}\det\mat{B}$ and gave determinants their modern name. The geometric meaning as volume was understood by Lagrange and Gauss but took a long time to become the standard way of teaching them.
+\end{history}
+
+\begin{summarybox}
+  \begin{itemize}
+    \item The determinant is the signed volume-scaling factor of a linear map.
+    \item Negative means orientation is reversed; zero means space is flattened and the matrix is singular.
+    \item $\det(\mat{A}\mat{B}) = \det\mat{A}\det\mat{B}$; the determinant of a triangular matrix is the product of its diagonal.
+    \item Computers compute determinants by elimination, never by the $n!$-term formula.
+    \item Determinants appear in changes of variables, eigenvalues, probability, quantum mechanics and combinatorics.
+  \end{itemize}
+\end{summarybox}

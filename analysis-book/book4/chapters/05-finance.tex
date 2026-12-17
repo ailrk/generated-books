@@ -1,0 +1,40 @@
+\chapter{Finance and Economics}
+\label{ch:finance4}
+
+\epigraph{The market can stay irrational longer than you can stay solvent.}{Attributed to John Maynard Keynes}
+
+Stochastic analysis transformed finance. This chapter covers Bachelier's random walk, the Black--Scholes model, risk-neutral pricing, the quantitative finance industry, and the uses and limits of analysis in economics.
+
+\section{Bachelier}
+
+Louis Bachelier's thesis \emph{Théorie de la spéculation} (1900), supervised by Poincaré, modelled stock prices as a random walk and derived the diffusion equation for their distribution, five years before Einstein's work on Brownian motion. It was largely ignored until the 1950s, when economists (Samuelson) rediscovered it. Kolmogorov's theory of diffusions (1931), Wiener's construction of Brownian motion, and Itô's calculus (1944) supplied the mathematics.
+
+\section{Black--Scholes}
+
+Fischer Black, Myron Scholes and Robert Merton (1973) showed that an option can be replicated by continuously trading the underlying stock and a bond, so its price is determined without knowing investors' preferences. If the stock follows geometric Brownian motion $\dd S = \mu S\,\dd t+\sigma S\,\dd B$, Itô's formula and a no-arbitrage argument give the \emph{Black--Scholes equation}
+\[
+  V_t+\tfrac12\sigma^2S^2V_{SS}+rSV_S-rV = 0,
+\]
+which transforms into the heat equation. Its solution for a European call is the Black--Scholes formula. The drift $\mu$ disappears: prices are expectations under a \emph{risk-neutral measure} (Harrison, Kreps, Pliska, 1979--81), constructed by Girsanov's theorem. Scholes and Merton received the 1997 Nobel Prize in economics (Black had died in 1995).
+
+\section{The quant industry}
+
+The Chicago Board Options Exchange opened in 1973, the same year; traders soon used Black--Scholes on calculators. Derivatives markets grew to notional values in the hundreds of trillions of dollars. Mathematicians and physicists became ``quants'', building models for interest rates (Vasicek, Heath--Jarrow--Morton), credit risk, volatility (stochastic volatility models, Heston 1993; local volatility, Dupire 1994; rough volatility, Gatheral--Jaisson--Rosenbaum 2018, based on fractional Brownian motion), and computational methods (Monte Carlo, finite differences, Fourier pricing).
+
+\section{Failures and limits}
+
+Models fail when assumptions do. Log returns have fat tails, not Gaussian ones (Mandelbrot, 1963); volatility is not constant (the ``volatility smile'' after the 1987 crash); markets are not continuous (jumps); liquidity can vanish. Long-Term Capital Management, whose partners included Scholes and Merton, collapsed in 1998. The 2008 financial crisis exposed flawed models of correlated mortgage defaults (the Gaussian copula). Lessons: models are tools with limits; risk management must account for model uncertainty, extreme events and feedback effects. Modern regulation (Basel accords) requires stress testing and expected shortfall measures.
+
+\section{Economics}
+
+Economics uses analysis extensively: optimization and Lagrange multipliers (consumer and producer theory), fixed point theorems (Brouwer and Kakutani for the existence of general equilibrium, Arrow--Debreu 1954), dynamic programming and optimal control (growth theory), stochastic calculus (asset pricing), optimal transport (matching markets), and mean field games (Lasry--Lions, Huang--Caines--Malhamé, 2006--07), which model large populations of interacting rational agents with coupled Hamilton--Jacobi and Fokker--Planck equations.
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Bachelier modelled prices as Brownian motion in 1900.
+    \item Black--Scholes--Merton used Itô calculus and replication to price options; risk-neutral pricing followed.
+    \item Quantitative finance grew into a large industry built on stochastic analysis.
+    \item Model failures (fat tails, jumps, crises) show the limits of mathematical models.
+    \item Economics uses optimization, fixed points, control, transport and mean field games.
+  \end{itemize}
+\end{summarybox}

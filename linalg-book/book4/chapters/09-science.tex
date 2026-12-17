@@ -1,0 +1,48 @@
+\chapter{Science: Molecules, Climate and the Cosmos}
+\label{ch:science4}
+
+\epigraph{The underlying physical laws necessary for the mathematical theory of a large part of physics and the whole of chemistry are thus completely known, and the difficulty is only that the exact application of these laws leads to equations much too complicated to be soluble.}{Paul Dirac, 1929}
+
+Dirac's remark became the programme of computational science: make the equations soluble by computers. Linear algebra is at the core. This chapter tours quantum chemistry, climate and weather, astronomy, genomics and other sciences.
+
+\section{Quantum chemistry and materials}
+
+Quantum chemistry is one of the largest consumers of supercomputer time. The Hartree--Fock method approximates the many-electron wavefunction by a Slater determinant of orbitals expanded in a basis of $n$ functions, leading to the \emph{Roothaan--Hall equations} $\mat{F}\mat{C} = \mat{S}\mat{C}\mat{\varepsilon}$, a generalized symmetric eigenproblem in which the Fock matrix $\mat{F}$ depends on the solution, solved by self-consistent field iteration. Density functional theory (Kohn and Sham, 1965; Kohn received the 1998 Nobel Prize in Chemistry with John Pople, who built the Gaussian program) has the same structure and is the most used method in materials science; VASP, Quantum ESPRESSO, CP2K and others run it on millions of cores. The dense eigensolver is often the bottleneck, motivating ELPA and two-stage eigensolvers; linear-scaling methods exploit the sparsity of the density matrix in insulators.
+
+Higher-accuracy methods (coupled cluster, the ``gold standard'' CCSD(T)) are dominated by tensor contractions costing $\Oh(n^7)$; libraries like the Cyclops Tensor Framework and TBLIS map them onto distributed matrix multiplications. For strongly correlated systems, the density matrix renormalization group (White, 1992) uses tensor trains (matrix product states), and full configuration interaction is an eigenvalue problem in a space of dimension $\binom{n}{k}^2$, attacked by Davidson's method (1975) and selected-CI and quantum Monte Carlo variants. Machine-learned interatomic potentials, trained on DFT data, now extend simulations to millions of atoms.
+
+\section{Weather and climate}
+
+Numerical weather prediction began with Lewis Fry Richardson's hand computation (1922, a six-hour forecast taking six weeks and badly wrong) and the first successful computer forecast on ENIAC (Charney, Fjørtoft and von Neumann, 1950). Modern models solve the primitive equations on grids with hundreds of millions of points; semi-implicit time stepping requires solving elliptic (Helmholtz) equations each step, often by spectral transforms (on the sphere, spherical harmonic transforms with fast Legendre transforms) or Krylov methods with multigrid.
+
+\emph{Data assimilation}, estimating the current state of the atmosphere from observations, is perhaps the largest routine least-squares problem in the world. 4D-Var (operational at ECMWF since 1997) minimizes a cost function measuring misfit to the previous forecast (weighted by a background error covariance matrix with $\sim10^{17}$ entries, never formed, modelled by diffusion operators and spectral transforms) and to tens of millions of observations over a time window, using adjoint models to compute gradients and conjugate gradient or Lanczos for inner loops. Ensemble Kalman filters represent covariances by low-rank ensembles of 50--100 forecasts, with \emph{localization} (Schur products with compactly supported correlation matrices) to suppress spurious long-range correlations. Since 2023, machine-learned weather models (GraphCast, Pangu-Weather, FourCastNet, ECMWF's AIFS) have matched or exceeded physics-based forecasts at a fraction of the cost, but they are trained on reanalyses produced by data assimilation.
+
+Climate models (CMIP ensembles behind IPCC reports) couple atmosphere, ocean, ice and land; ocean models need sparse elliptic solvers for barotropic modes. Spin-up to equilibrium is accelerated by Newton--Krylov methods.
+
+\section{Astronomy and cosmology}
+
+Astronomy has used least squares since Gauss found Ceres. Modern examples:
+\begin{itemize}
+  \item \emph{Astrometry}: the Gaia mission's astrometric solution fits positions, parallaxes and proper motions of nearly two billion stars plus satellite attitude and calibration parameters, a sparse least-squares problem with around $10^{10}$ unknowns, solved by a block-iterative conjugate gradient method.
+  \item \emph{Radio interferometry}: arrays measure Fourier components of the sky; imaging inverts an undersampled Fourier transform, using CLEAN (a greedy sparse method, Högbom 1974) and increasingly compressed sensing. The Event Horizon Telescope's 2019 image of the M87 black hole combined data from telescopes across Earth with regularized maximum-likelihood imaging.
+  \item \emph{Cosmic microwave background}: map-making from time-ordered detector data solves a generalized least-squares problem with noise covariance; power spectrum estimation involves huge covariance matrices and their inverses, handled by conjugate gradients and Monte Carlo.
+  \item \emph{Gravitational waves}: LIGO's matched filtering correlates data against template banks, computed by FFTs; singular value decomposition of template banks reduces the cost (Cannon et al., 2010).
+\end{itemize}
+
+\section{Genomics and biology}
+
+Population genetics uses PCA of genotype matrices (individuals by genetic markers, $10^5$--$10^6$ by $10^6$) to describe ancestry and correct for population structure in genome-wide association studies (Price et al., EIGENSTRAT, 2006). Linear mixed models, with genetic relationship matrices, estimate heritability; scaling them to UK Biobank's half-million genomes needed randomized and iterative linear algebra (BOLT-LMM, REGENIE). Single-cell RNA sequencing produces sparse matrices of millions of cells by tens of thousands of genes, analysed by PCA, nearest-neighbour graphs and spectral embeddings. Protein structure prediction (AlphaFold, 2020--21; Nobel Prize in Chemistry 2024 to Hassabis and Jumper, with David Baker) uses attention over residue pairs, matrix multiplication at scale, plus geometric modules that apply rotations; superposition of structures uses the Kabsch SVD algorithm.
+
+\section{Particle physics and beyond}
+
+Lattice QCD, which computes properties of protons and other hadrons from the theory of the strong force, spends most of its time solving sparse linear systems with the Dirac operator on a four-dimensional lattice: billions of complex unknowns, extremely ill-conditioned as quark masses approach physical values. Algebraic multigrid adapted to gauge fields (2010s) gave order-of-magnitude speedups. Experimental particle physics fits tracks with Kalman filters and unfolds detector effects with regularized least squares.
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Quantum chemistry: self-consistent generalized eigenproblems, tensor contractions, tensor networks.
+    \item Weather: elliptic solvers in models and enormous least-squares data assimilation; ML forecasts are trained on its output.
+    \item Astronomy: Gaia's $10^{10}$-unknown least squares, interferometric imaging, CMB map-making.
+    \item Genomics: PCA and mixed models at biobank scale; protein structure by attention and SVD.
+    \item Lattice QCD: huge ill-conditioned sparse systems, accelerated by multigrid.
+  \end{itemize}
+\end{summarybox}

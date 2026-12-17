@@ -1,0 +1,64 @@
+\chapter{Graphical Models}
+\label{ch:graphical2}
+
+\epigraph{Probability is not really about numbers; it is about the structure of reasoning.}{Glenn Shafer}
+
+Graphical models represent joint distributions of many variables through graphs, making structure explicit and inference tractable. This chapter covers directed and undirected models, conditional independence, exact inference by variable elimination and belief propagation, and learning.
+
+\section{Bayesian networks}
+
+A directed acyclic graph $G$ over variables $X_1,\ldots,X_d$ defines the factorization
+\[
+  p(x_1,\ldots,x_d) = \prod_jp(x_j\mid x_{\mathrm{pa}(j)}).
+\]
+Each node depends directly only on its parents. A chain of binary variables needs $O(d)$ parameters instead of $2^d-1$.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[->, >={Stealth}, node distance=1.6cm]
+  \node[node] (c) {C};
+  \node[node, below left of=c] (s) {S};
+  \node[node, below right of=c] (r) {R};
+  \node[obs, below right of=s] (w) {W};
+  \draw (c) -- (s); \draw (c) -- (r); \draw (s) -- (w); \draw (r) -- (w);
+\end{tikzpicture}
+\caption{The classic sprinkler network: cloudy (C) influences sprinkler (S) and rain (R), which both influence wet grass (W, observed).}
+\end{figure}
+
+\paragraph{d-separation.} Conditional independences can be read from the graph. In a chain $A\to B\to C$ or fork $A\leftarrow B\to C$, observing $B$ blocks the path. In a collider $A\to B\leftarrow C$, $A$ and $C$ are independent until $B$ (or a descendant) is observed: ``explaining away'' (wet grass makes rain and sprinkler negatively dependent).
+
+\section{Markov random fields}
+
+An undirected graph with cliques $C$ defines $p(x) = \frac1Z\prod_C\psi_C(x_C)$ with nonnegative potentials and partition function $Z$. Separation in the graph implies conditional independence; for positive distributions the converse holds (Hammersley--Clifford). Examples: Ising models, image denoising grids, conditional random fields for sequence labelling (Lafferty, McCallum, Pereira, 2001). Computing $Z$ is generally intractable (\#P-hard).
+
+\section{Exact inference}
+
+\emph{Variable elimination}: to compute a marginal, sum out variables one at a time, multiplying the factors that mention each. Cost is exponential in the size of the largest intermediate factor, determined by the elimination order (the graph's treewidth). \emph{Belief propagation} (Pearl, 1982) passes messages along edges; it is exact on trees, computing all marginals in two passes (sum--product); the max--product variant gives MAP assignments (Viterbi is a special case). The \emph{junction tree algorithm} handles general graphs by clustering into a tree of cliques, exponential in treewidth.
+
+\section{Approximate inference}
+
+For loopy graphs: loopy belief propagation (often surprisingly accurate; the basis of decoding turbo and LDPC codes), variational methods (mean field, Chapter~\ref{ch:bayesian2} and Book~III), and sampling (Gibbs sampling, which resamples each variable given its Markov blanket).
+
+\section{Learning}
+
+\emph{Parameters}: with complete data and a known structure, maximum likelihood for Bayesian networks reduces to counting (conditional frequency tables), with Bayesian smoothing via Dirichlet priors. With latent variables, use EM. MRF parameters require gradient methods with expensive partition function gradients (pseudo-likelihood and contrastive divergence approximate them).
+\emph{Structure}: score-based search (BIC or Bayesian scores over DAGs, an NP-hard problem; greedy equivalence search), constraint-based methods using conditional independence tests (PC algorithm, Spirtes and Glymour), and continuous optimization formulations (NOTEARS, 2018). Without interventions, structure is identifiable only up to Markov equivalence classes, a key issue for causal discovery (Book~III).
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Bayesian networks factorize along DAGs; d-separation reads off independences; explaining away.
+    \item MRFs use clique potentials and a partition function; Hammersley--Clifford.
+    \item Exact inference: variable elimination, belief propagation on trees, junction trees; cost exponential in treewidth.
+    \item Approximate: loopy BP, variational, Gibbs sampling.
+    \item Learning parameters by counting or EM; structure by scores, tests, or continuous optimization.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item For the sprinkler network, list all conditional independences implied by d-separation.
+  \item Show explaining away numerically with chosen probabilities.
+  \item Show that belief propagation on a chain computes exact marginals and relate it to forward--backward.
+  \item Show that the number of parameters of a Bayesian network with binary variables is $\sum_j2^{|\mathrm{pa}(j)|}$.
+  \item Find an elimination order for a $3\times3$ grid MRF and the size of the largest factor created.
+  \item Show that $A\to B\to C$ and $A\leftarrow B\leftarrow C$ are Markov equivalent but $A\to B\leftarrow C$ is not.
+\end{exercises}

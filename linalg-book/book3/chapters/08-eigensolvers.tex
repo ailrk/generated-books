@@ -1,0 +1,84 @@
+\chapter{Eigensolvers: Theory and the State of the Art}
+\label{ch:eigensolvers3}
+
+\epigraph{Eigenvalues are where the action is.}{Beresford Parlett}
+
+Book~II described the QR algorithm and its relatives. This chapter goes deeper: convergence theory of the shifted QR algorithm, modern aggressive deflation and multishift techniques, two-stage reductions for parallel hardware, structured eigenproblems, and the 2020 breakthrough on the worst-case complexity of diagonalization.
+
+\section{Convergence of the shifted QR algorithm}
+
+For symmetric tridiagonal matrices, QR with the Wilkinson shift converges globally, at least quadratically and in practice cubically (Wilkinson 1968; Hoffmann and Parlett 1978 gave a simple proof). For nonsymmetric Hessenberg matrices, the Francis double shift usually converges quadratically, but there are matrices on which it cycles forever (examples go back to Parlett and Kahan, and the permutation matrix is the simplest). Practical codes use \emph{exceptional shifts} after a number of iterations without progress. Whether there exists a shifting strategy with guaranteed rapid global convergence for all nonsymmetric matrices was open for decades. Banks, Garza-Vargas and Srivastava (2021--22) gave the first such strategy, with provably rapid convergence on all inputs, using a ``Kac'' style analysis of shifts derived from Ritz values of higher degree.
+
+\section{Modern QR: multishift and aggressive deflation}
+
+Classical Francis steps chase one small bulge down the diagonal, a level-2 BLAS operation with poor cache use. Braman, Byers and Mathias (2002) introduced two ideas that made LAPACK's nonsymmetric eigensolver several times faster:
+\begin{itemize}
+  \item \emph{Multishift QR with small bulges}: compute many shifts (e.g.\ eigenvalues of a trailing $k\times k$ block), and chase a tightly packed chain of small bulges simultaneously. The updates can be accumulated into orthogonal matrices and applied with level-3 BLAS.
+  \item \emph{Aggressive early deflation}: examine a larger trailing window, compute its Schur form, and identify eigenvalues that have \emph{already} converged (their ``spike'' entries are negligible) long before the subdiagonal entries indicate it. This often deflates many eigenvalues per sweep and cuts iteration counts dramatically.
+\end{itemize}
+Distributed-memory versions (Granat, Kågström, Kressner and Shao) scale to tens of thousands of processes.
+
+\section{Two-stage reductions}
+
+The initial reduction to Hessenberg or tridiagonal form costs $\Oh(n^3)$ and, in its classical one-stage form, half its flops are level-2 BLAS (matrix--vector products with the trailing matrix). On GPUs this is a bottleneck. \emph{Two-stage} algorithms first reduce to \emph{band} form using level-3 BLAS (fast), then reduce band to tridiagonal by \emph{bulge chasing} with small, cache-resident operations (Bischof, Lang and Sun 2000; Haidar, Ltaief and Dongarra 2011). The price is more expensive eigenvector back-transformation. Two-stage symmetric eigensolvers are standard in MAGMA, ELPA (used in electronic structure codes) and recent LAPACK.
+
+\section{Structured eigenproblems}
+
+Many applications produce matrices with structure that algorithms should preserve, because preserving it preserves physically meaningful eigenvalue symmetries.
+\begin{itemize}
+  \item \emph{Hamiltonian} matrices ($\mat{J}\mat{H}$ symmetric, $\mat{J} = \begin{pmatrix}\mat{0}&\mat{I}\\-\mat{I}&\mat{0}\end{pmatrix}$) from optimal control and Riccati equations have eigenvalues in pairs $\pm\lambda$. Structure-preserving algorithms (Van Loan's square-reduced method, Benner--Mehrmann--Xu) keep the pairing.
+  \item \emph{Symplectic}, \emph{palindromic} and \emph{even} polynomial eigenproblems arise in vibration of rails and structures, with eigenvalues paired as $\lambda,1/\lambda$ or $\lambda,-\bar\lambda$.
+  \item \emph{Generalized} problems $\mat{A}\vect{x} = \lambda\mat{B}\vect{x}$ are solved by the QZ algorithm (Moler and Stewart, 1973), a QR analogue applied to the pair. Singular pencils require the Kronecker canonical form and staircase algorithms.
+  \item \emph{Nonlinear} eigenproblems $\mat{T}(\lambda)\vect{x} = \vect{0}$ (delay equations, resonances in photonics) are solved by contour integration, rational Krylov or linearization of polynomial or rational approximations (NLEIGS, AAA-based methods).
+\end{itemize}
+
+\section{Contour-integral eigensolvers}
+
+The spectral projector onto eigenvalues inside a contour $\Gamma$ is $\mat{P} = \frac{1}{2\pi i}\oint_\Gamma(z\mat{I}-\mat{A})\inv\dd z$. Approximating the integral by quadrature gives $\mat{P}\approx\sum_jw_j(z_j\mat{I}-\mat{A})\inv$, a rational filter that amplifies the wanted eigenvectors and suppresses the rest. Applying it to a block of random vectors and doing Rayleigh--Ritz extraction gives the FEAST (Polizzi, 2009) and Sakurai--Sugiura methods. Their appeal: the shifted solves at different $z_j$ are independent and run in parallel; different contours can be processed independently, slicing the spectrum across machines.
+
+\section{The complexity of diagonalization}
+
+How fast can all eigenvalues and eigenvectors of an arbitrary $n\times n$ matrix be computed, with guaranteed accuracy, in floating point? The QR algorithm is $\Oh(n^3)$ in practice but lacks a worst-case convergence guarantee for nonsymmetric matrices, and it cannot benefit from fast matrix multiplication. Theoretical algorithms in exact arithmetic (via characteristic polynomials) have poor numerical stability. Demmel, Dumitriu and Holtz (2007) showed that many linear algebra tasks, including eigenvalues, can be done stably in $\Oh(n^{\omega+\eta})$ via randomized divide and conquer, given a way to split the spectrum, but nonsymmetric eigenproblems lacked guarantees because of possible ill-conditioning.
+
+\begin{theorem}[Banks, Garza-Vargas, Kulkarni, Srivastava, 2020]
+There is a randomized algorithm that, given $\mat{A}\in\C^{n\times n}$ with $\norm{\mat{A}}\leq1$ and accuracy $\delta$, computes in floating point with $\Oh(\log^4(n/\delta)\log n)$ bits of precision an invertible $\mat{V}$ and diagonal $\mat{D}$ with $\norm{\mat{A}-\mat{V}\mat{D}\mat{V}\inv}\leq\delta$, using $\Oh(T_{\mathrm{MM}}(n)\log^2(n/\delta))$ arithmetic operations, where $T_{\mathrm{MM}}(n)$ is the cost of matrix multiplication.
+\end{theorem}
+
+The key ideas:
+\begin{enumerate}
+  \item \emph{Pseudospectral shattering}: add a tiny complex Gaussian perturbation $\gamma\mat{G}$. With high probability, the eigenvalues of $\mat{A}+\gamma\mat{G}$ are well separated and the eigenvector condition number is polynomially bounded; more strongly, a grid can be laid over the plane with each eigenvalue in its own cell and the pseudospectrum shattered into separate components. This builds on results on the smallest singular value of $z\mat{I}-\mat{A}-\gamma\mat{G}$ (Śniady; Sankar, Spielman and Teng) and on Davies's 2007 observation that random perturbations make matrices well diagonalizable.
+  \item \emph{Spectral bisection via the matrix sign function}: the sign function of $\mat{A}-z\mat{I}$ (computed by Newton's iteration $\mat{X}\gets\frac12(\mat{X}+\mat{X}\inv)$, using only inversion and multiplication) gives the spectral projector onto eigenvalues on one side of a line. The shattering guarantees well-separated splits, so the Newton iteration converges quickly and stably, and recursion on the two halves finishes the job.
+\end{enumerate}
+
+\begin{frontier}[Practical impact and open questions]
+The algorithm is theoretical: its constants and precision requirements make it slower than LAPACK in practice. But it settled that diagonalization is, up to logarithmic factors, no harder than matrix multiplication, and its perturbation ideas have fed into practical work on shifting strategies. Open problems include reducing the required precision to $\Oh(\log(n/\delta))$ bits, deterministic algorithms, and analogous results for the generalized eigenproblem (on which Demmel, Dumitriu and Schneider have made progress) and for computing the Schur form.
+\end{frontier}
+
+\section{Large-scale eigenproblems}
+
+For sparse matrices with millions of rows, one wants a few eigenpairs. The state of the art:
+\begin{itemize}
+  \item \emph{Krylov--Schur} (Stewart, 2001), a restarting scheme for Arnoldi equivalent to implicit restarting but simpler and more robust; implemented in SLEPc and ARPACK-NG.
+  \item \emph{LOBPCG} (Knyazev, 2001) for symmetric problems with a good preconditioner: a block CG-like method minimizing the Rayleigh quotient, popular in electronic structure and spectral clustering.
+  \item \emph{Jacobi--Davidson} (Sleijpen and van der Vorst, 1996) for interior eigenvalues: solve a correction equation approximately at each step.
+  \item \emph{Randomized subspace iteration}, effectively the randomized SVD, when the spectrum decays.
+  \item \emph{Spectrum slicing and density of states}: kernel polynomial methods and stochastic Lanczos quadrature estimate eigenvalue counts and $\tr f(\mat{A})$ without computing eigenpairs (Lin, Saad and Yang, 2016).
+\end{itemize}
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Symmetric QR with Wilkinson shift converges globally; nonsymmetric QR can stall, and provably convergent shifting strategies are recent.
+    \item Multishift QR with aggressive early deflation and two-stage reductions make dense eigensolvers fast on modern hardware.
+    \item Structured, generalized and nonlinear eigenproblems need structure-preserving and specialized algorithms; contour integrals give parallel filters.
+    \item Diagonalization is possible in nearly matrix-multiplication time, stably, via pseudospectral shattering and the matrix sign function (2020).
+    \item Large sparse problems use Krylov--Schur, LOBPCG, Jacobi--Davidson and randomized methods.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Show that the unshifted QR algorithm makes no progress on the cyclic permutation matrix, and that Rayleigh quotient shifts also fail.
+  \item Show that the Newton iteration $\mat{X}_{k+1} = \frac12(\mat{X}_k+\mat{X}_k\inv)$, $\mat{X}_0 = \mat{A}$, converges to $\mathrm{sign}(\mat{A})$ when $\mat{A}$ has no eigenvalues on the imaginary axis. (Diagonalize, then study the scalar iteration.)
+  \item Show that $\frac12(\mat{I}+\mathrm{sign}(\mat{A}))$ is the spectral projector onto eigenvalues with positive real part.
+  \item Show the eigenvalues of a real Hamiltonian matrix come in quadruples $\pm\lambda,\pm\bar\lambda$.
+  \item (Computer) Compute $\kappa(\mat{V})$ for a $100\times100$ Jordan block plus $\gamma\mat{G}$ for $\gamma = 10^{-2},10^{-4},10^{-6}$, with $\mat{G}$ complex Gaussian scaled by $1/\sqrt n$.
+\end{exercises}

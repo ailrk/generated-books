@@ -1,0 +1,117 @@
+\chapter{Eigenvalues and Diagonalization}
+\label{ch:eigen2}
+
+\epigraph{The eigenvalue problem is the most important problem of numerical linear algebra.}{After James Wilkinson}
+
+An operator $T: V\to V$ is simplest in a basis where it acts on each basis vector by scaling. This chapter defines eigenvalues and eigenvectors, proves that every complex operator has at least one, establishes when diagonalization is possible, and shows that every complex matrix can at least be triangularized by a unitary change of basis (Schur's theorem).
+
+\section{Definitions}
+
+\begin{definition}
+$\lambda\in\F$ is an \term{eigenvalue} of $T$ if $T\vect{v} = \lambda\vect{v}$ for some $\vect{v}\neq\vect{0}$, called an \term{eigenvector}. The \term{eigenspace} $E_\lambda = \ker(T - \lambda I)$ consists of all eigenvectors for $\lambda$, together with $\vect{0}$. The set of eigenvalues is the \term{spectrum}.
+\end{definition}
+
+For a matrix, $\lambda$ is an eigenvalue iff $\mat{A} - \lambda\mat{I}$ is singular iff $p_{\mat{A}}(\lambda) = \det(\lambda\mat{I} - \mat{A}) = 0$. The \term{characteristic polynomial} $p_{\mat{A}}$ is monic of degree $n$:
+\[
+  p_{\mat{A}}(\lambda) = \lambda^n - (\tr\mat{A})\lambda^{n-1} + \cdots + (-1)^n\det\mat{A}.
+\]
+Over $\C$ it factors completely, $p_{\mat{A}}(\lambda) = \prod(\lambda - \lambda_i)$, so the trace is the sum and the determinant the product of the eigenvalues. The multiplicity of $\lambda$ as a root is its \term{algebraic multiplicity}; $\dim E_\lambda$ is its \term{geometric multiplicity}. Geometric $\leq$ algebraic, always.
+
+\begin{example}
+$\mat{A} = \begin{pmatrix} 0 & 1 \\ 0 & 0 \end{pmatrix}$ has $p(\lambda) = \lambda^2$: eigenvalue $0$ with algebraic multiplicity 2 but $E_0 = \spn(\vect{e}_1)$, geometric multiplicity 1. It cannot be diagonalized. Rotation by $90^\circ$, $\begin{pmatrix} 0 & -1\\ 1 & 0\end{pmatrix}$, has $p(\lambda) = \lambda^2+1$, no real eigenvalues, and eigenvalues $\pm i$ over $\C$.
+\end{example}
+
+\section{Existence without determinants}
+
+Over $\C$, every operator on a nonzero finite-dimensional space has an eigenvalue. The determinant proof says $p_{\mat{A}}$ has a root by the fundamental theorem of algebra. Here is Axler's determinant-free proof, which shows the mechanism.
+
+\begin{theorem}
+Every operator $T$ on a finite-dimensional complex vector space $V\neq\{\vect{0}\}$ has an eigenvalue.
+\end{theorem}
+\begin{proof}
+Let $n = \dim V$ and pick $\vect{v}\neq\vect{0}$. The $n+1$ vectors $\vect{v}, T\vect{v},\ldots,T^n\vect{v}$ are dependent, so some nonzero polynomial $q$ of degree at most $n$ has $q(T)\vect{v} = \vect{0}$. Factor $q(z) = c(z-\mu_1)\cdots(z-\mu_k)$ over $\C$ with $c \ne 0$. Then $(T-\mu_1 I)\cdots(T-\mu_k I)\vect{v} = \vect{0}$ with $\vect{v}\ne\vect{0}$, so at least one factor $T - \mu_j I$ is not injective, and $\mu_j$ is an eigenvalue.
+\end{proof}
+
+\section{Independence of eigenvectors}
+
+\begin{theorem}
+Eigenvectors for distinct eigenvalues are linearly independent.
+\end{theorem}
+\begin{proof}
+Suppose not, and take a shortest dependent list of eigenvectors $\vect{v}_1,\ldots,\vect{v}_k$ with distinct eigenvalues, $\sum a_i\vect{v}_i = \vect{0}$, all $a_i\neq0$. Apply $T - \lambda_k I$: $\sum_{i<k}a_i(\lambda_i - \lambda_k)\vect{v}_i = \vect{0}$, a shorter nontrivial relation (since $\lambda_i\neq\lambda_k$), contradiction.
+\end{proof}
+
+\begin{corollary}
+An $n\times n$ matrix with $n$ distinct eigenvalues is diagonalizable.
+\end{corollary}
+
+\section{Diagonalization}
+
+\begin{theorem}
+$\mat{A}\in\F^{n\times n}$ is diagonalizable, $\mat{A} = \mat{V}\mat{\Lambda}\mat{V}\inv$ with $\mat{\Lambda}$ diagonal, iff $\F^n$ has a basis of eigenvectors of $\mat{A}$, iff $p_{\mat{A}}$ splits over $\F$ and every eigenvalue's geometric multiplicity equals its algebraic multiplicity.
+\end{theorem}
+
+The columns of $\mat{V}$ are eigenvectors, the diagonal of $\mat{\Lambda}$ the eigenvalues: $\mat{A}\mat{V} = \mat{V}\mat{\Lambda}$ is just $\mat{A}\vect{v}_j = \lambda_j\vect{v}_j$ for all $j$ at once. With diagonalization, functions of $\mat{A}$ become functions of numbers:
+\[
+  \mat{A}^k = \mat{V}\mat{\Lambda}^k\mat{V}\inv, \qquad e^{\mat{A}t} = \mat{V}e^{\mat{\Lambda}t}\mat{V}\inv,
+\]
+and the linear recurrence $\vect{x}_{k+1} = \mat{A}\vect{x}_k$ has solution $\vect{x}_k = \sum c_i\lambda_i^k\vect{v}_i$ where $\vect{x}_0 = \sum c_i\vect{v}_i$.
+
+\begin{keyidea}
+Diagonalizing decouples a linear system into $n$ independent scalar systems, one per eigenvector. Most matrices (in the sense that a random matrix almost surely has distinct eigenvalues) are diagonalizable over $\C$. The exceptions, \emph{defective} matrices, need the Jordan form of \cref{ch:jordan2}.
+\end{keyidea}
+
+\begin{pitfall}[Diagonalizable is not the same as well-behaved]
+A matrix may be diagonalizable but with an eigenvector matrix $\mat{V}$ that is nearly singular. Then $\mat{A} = \mat{V}\mat{\Lambda}\mat{V}\inv$ is numerically treacherous, and the behaviour of $\mat{A}^k$ for moderate $k$ can be wildly different from what the eigenvalues suggest: $\norm{\mat{A}^k}$ may grow by orders of magnitude before eventually decaying, even if all $|\lambda_i| < 1$. Such matrices are called \emph{non-normal}; they arise in fluid dynamics (transition to turbulence), ecology and Markov chains. \emph{Pseudospectra} (Trefethen and Embree) are the tool for studying them.
+\end{pitfall}
+
+\section{Invariant subspaces and Schur's theorem}
+
+A subspace $U$ is \term{invariant} under $T$ if $T(U)\subseteq U$. Eigenspaces are invariant; so is $\spn(\vect{v}, T\vect{v}, \ldots, T^{k}\vect{v})$ once it stops growing. If $U$ is invariant, then in a basis starting with a basis of $U$, the matrix of $T$ is block upper triangular.
+
+\begin{theorem}[Schur, 1909]
+Every $\mat{A}\in\C^{n\times n}$ is unitarily similar to an upper triangular matrix: $\mat{A} = \mat{U}\mat{T}\mat{U}\Hm$ with $\mat{U}$ unitary and $\mat{T}$ upper triangular. The diagonal of $\mat{T}$ consists of the eigenvalues.
+\end{theorem}
+\begin{proof}
+Induction on $n$. Take an eigenvector $\vect{u}_1$ of unit length, extend to an orthonormal basis $\vect{u}_1,\ldots,\vect{u}_n$ (Gram--Schmidt), and let $\mat{U}_1$ have these columns. Then $\mat{U}_1\Hm\mat{A}\mat{U}_1 = \begin{pmatrix}\lambda_1 & *\\ \vect{0} & \mat{A}'\end{pmatrix}$. Apply the induction hypothesis to the $(n-1)\times(n-1)$ matrix $\mat{A}'$.
+\end{proof}
+
+Schur's theorem is the computational substitute for diagonalization: it always exists, it uses only unitary (perfectly conditioned) transformations, and it is what the QR algorithm computes (\cref{ch:eigalg2}). For real matrices there is a real Schur form, with $2\times2$ blocks on the diagonal for complex conjugate pairs of eigenvalues.
+
+\section{Normal matrices}
+
+When is the triangular $\mat{T}$ in Schur's theorem actually diagonal? A matrix is \term{normal} if $\mat{A}\Hm\mat{A} = \mat{A}\mat{A}\Hm$.
+
+\begin{theorem}[Spectral theorem for normal matrices]
+$\mat{A}\in\C^{n\times n}$ is unitarily diagonalizable iff it is normal.
+\end{theorem}
+\begin{proof}
+If $\mat{A} = \mat{U}\mat{\Lambda}\mat{U}\Hm$, both $\mat{A}\Hm\mat{A}$ and $\mat{A}\mat{A}\Hm$ equal $\mat{U}|\mat{\Lambda}|^2\mat{U}\Hm$. Conversely, if $\mat{A}$ is normal so is its Schur form $\mat{T}$. Compare the $(1,1)$ entries of $\mat{T}\Hm\mat{T}$ and $\mat{T}\mat{T}\Hm$: $|t_{11}|^2 = \sum_j|t_{1j}|^2$, so the rest of row 1 is zero. Continue down the rows.
+\end{proof}
+
+Normal matrices include Hermitian ($\mat{A}\Hm = \mat{A}$), skew-Hermitian and unitary matrices. For them, eigenvalues tell the whole story: $\norm{\mat{A}^k} = \max|\lambda_i|^k$ exactly. The next chapter specializes to the real symmetric case, the most important of all.
+
+\section{Markov chains and Perron--Frobenius (preview)}
+
+A \term{stochastic matrix} $\mat{P}$ has nonnegative entries and columns summing to 1; $\mat{P}\vect{\pi}$ evolves a probability distribution $\vect{\pi}$ one step. Since $\vect{1}\T\mat{P} = \vect{1}\T$, the number 1 is an eigenvalue (of $\mat{P}\T$, hence of $\mat{P}$). The Perron--Frobenius theorem (\cref{ch:functions2}) says that if some power of $\mat{P}$ has all entries positive, then 1 is a simple eigenvalue, all others have $|\lambda|<1$, and the eigenvector can be chosen positive: it is the unique stationary distribution, and every starting distribution converges to it at a rate governed by the second-largest $|\lambda|$. This ``spectral gap'' controls the mixing time of Markov chain Monte Carlo methods and random walks on graphs.
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Eigenvalues are roots of $\det(\lambda\mat{I} - \mat{A})$; over $\C$ every operator has one.
+    \item Eigenvectors for distinct eigenvalues are independent; distinct eigenvalues imply diagonalizable.
+    \item Diagonalizable iff geometric multiplicity equals algebraic multiplicity for every eigenvalue.
+    \item Schur: every complex matrix is unitarily triangularizable. Normal matrices are exactly the unitarily diagonalizable ones.
+    \item Non-normal matrices can behave very differently from what their eigenvalues suggest.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Find eigenvalues and eigenvectors of $\begin{pmatrix} 4 & 1\\ 2 & 3\end{pmatrix}$ and use them to compute $\mat{A}^{10}$.
+  \item Derive Binet's formula $F_k = (\varphi^k - \psi^k)/\sqrt5$ for Fibonacci numbers by diagonalizing $\begin{pmatrix}1&1\\1&0\end{pmatrix}$.
+  \item Show that $\mat{A}$ and $\mat{A}\T$ have the same eigenvalues but in general different eigenvectors.
+  \item Show that $\mat{A}\mat{B}$ and $\mat{B}\mat{A}$ have the same eigenvalues (for square matrices). Hint: if $\mat{A}\mat{B}\vect{v} = \lambda\vect{v}$ with $\lambda\neq0$ consider $\mat{B}\vect{v}$; handle $\lambda = 0$ with determinants.
+  \item Prove that geometric multiplicity is at most algebraic multiplicity.
+  \item Compute $\norm{\mat{A}^k}$ for $\mat{A} = \begin{pmatrix} 0.9 & 10\\ 0 & 0.9\end{pmatrix}$ and $k = 1, 10, 50, 200$. What do you observe?
+  \item Show that a real orthogonal matrix is normal, that its eigenvalues have $|\lambda| = 1$, and that a $3\times3$ rotation has the eigenvalue 1 (its axis).
+  \item Show that a triangular normal matrix is diagonal, completing the proof of the spectral theorem.
+\end{exercises}

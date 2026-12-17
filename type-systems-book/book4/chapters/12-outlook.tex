@@ -1,0 +1,30 @@
+\chapter{Outlook}
+\label{ch:outlook4}
+
+\epigraph{We can only see a short distance ahead, but we can see plenty there that needs to be done.}{Alan Turing, 1950}
+
+Where are type systems going in the world? A few reasoned predictions.
+
+\section{Types everywhere, mostly gradual}
+
+Static types will continue to spread, but mostly in gradual, optional and inferred forms. TypeScript and typed Python will deepen (faster checkers, better inference, more precise library types). Ecosystems still largely untyped (Ruby, Elixir, Lua, shell scripting) are adding types. Fully dynamic production code will become rarer for large systems.
+
+\section{Memory safety as a requirement}
+
+Memory safety is moving from best practice to requirement. Expect continued growth of Rust in operating systems, browsers, cloud infrastructure and embedded systems; safer subsets and hardening for C and C++; automated translation of legacy C to Rust, increasingly AI-assisted; and regulatory or procurement pressure (secure-by-design guidance, liability discussions) favouring memory-safe languages. Type systems for concurrency safety (Rust's \texttt{Send}/\texttt{Sync}, Swift 6, OCaml's modes) will follow the same path.
+
+\section{Verification becomes ordinary}
+
+If AI makes proofs cheap, verification of critical components (cryptography, parsers, kernels, authorization, smart contracts, financial logic) could become standard practice, and lightweight verification (refinement types, contracts) could become common in ordinary code. The scarce skill will be writing good specifications; type systems that make specifications concise and readable will be valuable.
+
+\section{Mathematics transformed}
+
+Formalized mathematics will grow rapidly, with AI assistance, collaborative blueprints and expanding libraries. Within a decade, it is plausible that new results in some areas will routinely be accompanied by formal proofs, and that AI systems will contribute original formal proofs of research-level lemmas. Type theory (or simple type theory, in Isabelle) will be the substrate.
+
+\section{Research directions with practical impact}
+
+From Book~III, the research most likely to reach practice soon: typed effect handlers in mainstream languages; ownership beyond Rust (Swift, OCaml, new languages); sound gradual typing with low overhead; better inference and error messages powered by both algorithms and AI; set-theoretic types in dynamic languages (Elixir); verification tools exploiting ownership (Verus, Aeneas); and type-constrained AI code generation.
+
+\begin{keyidea}
+The future of type systems in the world is shaped by four forces: the scale of software (favouring types), security (favouring memory-safe types), AI (favouring checkable code and cheap proofs), and mathematics (embracing formalization). All four push in the same direction: more of what matters about programs and proofs will be stated in types and checked by machines.
+\end{keyidea}

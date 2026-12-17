@@ -1,0 +1,88 @@
+\chapter{Positivity}
+\label{ch:positivity3}
+
+\epigraph{Positive definite matrices are to matrices what positive numbers are to numbers.}{Rajendra Bhatia}
+
+Positive semidefinite matrices form a convex cone with rich geometry. This chapter studies Schur complements, the Loewner order and operator monotone functions, matrix means, entrywise positivity (Perron--Frobenius, total positivity) and the semidefinite programming that turns positivity into an algorithmic tool.
+
+\section{The PSD cone}
+
+The set $\mathbb{S}^n_+$ of $n\times n$ real symmetric PSD matrices is a closed convex cone, self-dual under the trace inner product: $\mat{A}\succeq0$ iff $\tr(\mat{A}\mat{B})\geq0$ for all $\mat{B}\succeq0$. Its extreme rays are the rank-one matrices $\vect{v}\vect{v}\T$; its faces are $\{\mat{A}\succeq0: \col\mat{A}\subseteq U\}$ for subspaces $U$, each a copy of a smaller PSD cone. The boundary consists of singular PSD matrices, and the cone is not polyhedral: it is the prototype of a \emph{spectrahedral} cone.
+
+\section{Schur complements}
+
+For a symmetric block matrix with $\mat{A}$ invertible,
+\[
+  \mat{M} = \begin{pmatrix}\mat{A}&\mat{B}\\ \mat{B}\T&\mat{C}\end{pmatrix} = \begin{pmatrix}\mat{I}&\mat{0}\\ \mat{B}\T\mat{A}\inv&\mat{I}\end{pmatrix}\begin{pmatrix}\mat{A}&\mat{0}\\ \mat{0}&\mat{C}-\mat{B}\T\mat{A}\inv\mat{B}\end{pmatrix}\begin{pmatrix}\mat{I}&\mat{A}\inv\mat{B}\\ \mat{0}&\mat{I}\end{pmatrix}.
+\]
+The \term{Schur complement} $\mat{M}/\mat{A} = \mat{C}-\mat{B}\T\mat{A}\inv\mat{B}$ is what remains after eliminating the first block. By Sylvester's inertia:
+\begin{theorem}
+If $\mat{A}\succ0$, then $\mat{M}\succeq0$ iff $\mat{M}/\mat{A}\succeq0$, and $\mat{M}\succ0$ iff $\mat{M}/\mat{A}\succ0$.
+\end{theorem}
+Schur complements are everywhere. In statistics, if $(\vect{x},\vect{y})$ is jointly Gaussian with covariance $\mat{M}$, the conditional covariance of $\vect{y}$ given $\vect{x}$ is $\mat{M}/\mat{A}$. In optimization, the theorem converts nonlinear matrix inequalities into linear ones: $\mat{C}\succeq\mat{B}\T\mat{A}\inv\mat{B}$ is equivalent to the LMI $\mat{M}\succeq0$. In graph theory, the Schur complement of a Laplacian onto a subset of vertices is the Laplacian of the electrically equivalent network (Kron reduction), a key step in Laplacian solvers. $\det\mat{M} = \det\mat{A}\det(\mat{M}/\mat{A})$, and $(\mat{M}\inv)_{22} = (\mat{M}/\mat{A})\inv$.
+
+\section{The Loewner order and operator monotone functions}
+
+$\mat{A}\succeq\mat{B}$ means $\mat{A}-\mat{B}\succeq0$. It is a partial order compatible with addition and congruence ($\mat{A}\succeq\mat{B}\Rightarrow\mat{X}\T\mat{A}\mat{X}\succeq\mat{X}\T\mat{B}\mat{X}$), but not with multiplication or most functions. A function $f: (0,\infty)\to\R$ is \term{operator monotone} if $\mat{A}\succeq\mat{B}\succ0$ implies $f(\mat{A})\succeq f(\mat{B})$ for matrices of every size.
+
+\begin{example}
+$f(t) = t^2$ is \emph{not} operator monotone: take $\mat{A} = \begin{pmatrix}2&1\\1&1\end{pmatrix}\succeq\mat{B} = \begin{pmatrix}1&0\\0&0\end{pmatrix}$; then $\mat{A}^2-\mat{B}^2 = \begin{pmatrix}4&3\\3&2\end{pmatrix}$ has negative determinant. But $f(t) = -1/t$ is: $\mat{A}\succeq\mat{B}\succ0$ implies $\mat{B}\inv\succeq\mat{A}\inv$.
+\end{example}
+
+\begin{theorem}[Loewner, 1934]
+$f$ is operator monotone on $(0,\infty)$ iff it has an integral representation
+\[
+  f(t) = \alpha+\beta t+\int_0^\infty\frac{t}{t+s}\,\dd\mu(s)
+\]
+with $\beta\geq0$ and $\mu$ a positive measure; equivalently, iff $f$ extends analytically to the upper half-plane mapping it into itself (a Pick or Nevanlinna function).
+\end{theorem}
+So $t^p$ is operator monotone exactly for $0\leq p\leq1$ (the \emph{Loewner--Heinz inequality}), and $\log t$ is operator monotone. Related: $f$ is \emph{operator convex} if $f(\lambda\mat{A}+(1-\lambda)\mat{B})\preceq\lambda f(\mat{A})+(1-\lambda)f(\mat{B})$; $t^p$ for $p\in[-1,0]\cup[1,2]$ and $t\log t$ are operator convex.
+
+\paragraph{Trace inequalities.} Weaker but still important are inequalities for traces: $\tr f(\mat{A})$ is convex whenever $f$ is convex (Peierls). Deeper results include \emph{Lieb's concavity theorem} (1973): $\mat{A}\mapsto\tr\exp(\mat{H}+\log\mat{A})$ is concave on PD matrices, which implies the strong subadditivity of quantum entropy (Lieb and Ruskai) and is the key to Tropp's matrix concentration inequalities (\cref{ch:concentration3}); and the \emph{Golden--Thompson inequality} $\tr e^{\mat{A}+\mat{B}}\leq\tr(e^{\mat{A}}e^{\mat{B}})$.
+
+\section{Matrix means}
+
+How should one average two PD matrices? The arithmetic mean $\frac12(\mat{A}+\mat{B})$ and harmonic mean $2(\mat{A}\inv+\mat{B}\inv)\inv$ are easy. The \term{geometric mean} is
+\[
+  \mat{A}\#\mat{B} = \mat{A}^{1/2}(\mat{A}^{-1/2}\mat{B}\mat{A}^{-1/2})^{1/2}\mat{A}^{1/2},
+\]
+the unique PD solution of $\mat{X}\mat{A}\inv\mat{X} = \mat{B}$ and the midpoint of the geodesic between $\mat{A}$ and $\mat{B}$ in the Riemannian metric $\dd s = \norm{\mat{A}^{-1/2}\,\dd\mat{A}\,\mat{A}^{-1/2}}_F$ on the PD cone. With this metric the cone is a complete manifold of non-positive curvature, and the mean of several matrices (the \emph{Karcher mean}) is well defined; it is used for averaging covariance matrices in brain--computer interfaces, diffusion tensor imaging and radar. Kubo and Ando (1980) characterized all ``operator means'' via operator monotone functions.
+
+\section{Entrywise positivity}
+
+\paragraph{Perron--Frobenius} for nonnegative irreducible matrices (Book~II) has been extended in many directions: to cones (Krein--Rutman), to nonlinear maps (Hilbert's projective metric and Birkhoff's contraction theorem, which gives a clean proof of convergence of the power method for positive matrices), and to tensors.
+
+\paragraph{Total positivity.} A matrix is \term{totally positive} (TP) if every minor is positive, and totally nonnegative (TN) if every minor is nonnegative. Examples: Vandermonde matrices with $0<x_1<\cdots<x_n$; the Pascal matrix; kernels $e^{-(x_i-y_j)^2}$; Green's functions of Sturm--Liouville problems (Gantmacher and Krein). TP matrices have distinct positive eigenvalues, and the $k$-th eigenvector has exactly $k-1$ sign changes, mirroring vibrating strings. TN matrices factor as products of elementary bidiagonal matrices with nonnegative entries (Loewner--Whitney), parametrized by planar networks (Lindström--Gessel--Viennot). Koev (2005) showed that all standard linear algebra on TN matrices, including eigenvalues and SVD, can be done to high relative accuracy from such a parametrization. Total positivity connects to Lusztig's positivity in Lie theory, cluster algebras (Fomin and Zelevinsky) and the positive Grassmannian that appears in scattering amplitudes (Arkani-Hamed et al.).
+
+\section{Semidefinite programming}
+
+A \term{semidefinite program} (SDP) minimizes a linear function over the intersection of the PSD cone with an affine space:
+\[
+  \min\tr(\mat{C}\mat{X})\quad\text{s.t.}\quad\tr(\mat{A}_i\mat{X}) = b_i,\ \mat{X}\succeq0.
+\]
+SDPs generalize linear programming (diagonal $\mat{X}$) and are solvable to accuracy $\eps$ in polynomial time by interior point methods (Nesterov and Nemirovski, 1988--94), using the barrier $-\log\det\mat{X}$ whose Hessian is given by Kronecker products.
+
+SDP relaxations are among the most powerful tools for hard combinatorial problems. Goemans and Williamson (1995) approximated MAX-CUT within $0.878$ by replacing $\pm1$ vertex labels with unit vectors (an SDP), then cutting with a random hyperplane; under the Unique Games Conjecture this is optimal. Lovász's theta function (1979), an SDP, computes a number sandwiched between the clique number and chromatic number of the complement of a graph, and solved the Shannon capacity of the pentagon. The \emph{sum-of-squares hierarchy} (Shor, Nesterov, Parrilo, Lasserre) certifies polynomial nonnegativity by SDP and gives the best known algorithms for many average-case problems, as well as lower bounds when it fails.
+
+\begin{frontier}[First-order methods for huge SDPs]
+Interior point methods need $\Oh(n^3)$ or more per iteration and dense $n\times n$ variables, limiting them to $n$ in the low thousands. Since about 2017, low-rank methods (Burer--Monteiro factorization $\mat{X} = \mat{R}\mat{R}\T$, whose nonconvex landscape is benign when the rank exceeds roughly $\sqrt{2m}$ for $m$ constraints, as shown by Boumal, Voroninski and Bandeira), sketching (Yurtsever, Tropp, Fercoq, Udell and Cevher's SketchyCGAL, 2021) and fast interior point methods using sparse and structured linear algebra (Jiang, Kathuria, Lee, Padmanabhan and Song, 2020) are extending SDP to millions of variables.
+\end{frontier}
+
+\begin{summarybox}
+  \begin{itemize}
+    \item The PSD cone is self-dual with rank-one extreme rays.
+    \item Schur complements characterize positivity of block matrices and describe conditioning, elimination and network reduction.
+    \item Operator monotone functions are characterized by Loewner's theorem; $t^p$ for $0\le p\le1$ and $\log t$ qualify. Lieb concavity and Golden--Thompson are key trace inequalities.
+    \item The geometric mean and the Riemannian geometry of the PD cone give principled matrix averaging.
+    \item Total positivity yields oscillation properties and high-accuracy algorithms; SDP turns positivity into algorithms and approximation guarantees.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Prove that $\mat{M}\succ0$ iff $\mat{A}\succ0$ and $\mat{M}/\mat{A}\succ0$.
+  \item Show that $\mat{X}\mapsto\mat{X}\inv$ is operator convex on PD matrices.
+  \item Show that $\mat{A}\#\mat{B}$ solves $\mat{X}\mat{A}\inv\mat{X} = \mat{B}$, and that $\mat{A}\#\mat{B} = \sqrt{ab}$ in the scalar case.
+  \item Show that the Vandermonde matrix with $0<x_1<x_2<x_3$ is totally positive (check all minors for $n = 3$ or find a general argument).
+  \item Formulate the problem of finding the largest $\lambda_{\min}(\sum_ix_i\mat{A}_i)$ subject to $\sum x_i = 1$, $x\geq0$ as an SDP.
+  \item Derive the Goemans--Williamson ratio: for unit vectors at angle $\theta$, the probability a random hyperplane separates them is $\theta/\pi$; compare with $(1-\cos\theta)/2$.
+\end{exercises}

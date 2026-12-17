@@ -1,0 +1,64 @@
+\chapter{Complex Analysis}
+\label{ch:complex}
+
+\epigraph{The shortest path between two truths in the real domain passes through the complex domain.}{Jacques Hadamard}
+
+Complex analysis studies functions of a complex variable. Requiring a complex function to be differentiable turns out to be extraordinarily restrictive, and the result is a theory of unmatched elegance and power. This chapter introduces complex numbers geometrically, holomorphic functions, Cauchy's theorem, and some of its astonishing consequences.
+
+\section{Complex numbers}
+
+A complex number $z = x+iy$, with $i^2 = -1$, is a point in the plane. Addition is vector addition; multiplication multiplies lengths and adds angles. In polar form, $z = re^{i\theta}$, using Euler's formula
+\[
+  e^{i\theta} = \cos\theta+i\sin\theta,
+\]
+which gives $e^{i\pi}+1 = 0$, linking five fundamental constants. Complex numbers were introduced reluctantly in the sixteenth century to solve cubic equations (Cardano, Bombelli), and accepted fully only when Gauss, Argand and Wessel interpreted them as points in a plane (c.\ 1800). The fundamental theorem of algebra (every polynomial has a complex root) shows the complex numbers are algebraically complete.
+
+\section{Holomorphic functions}
+
+A function $f(z)$ is \emph{complex differentiable} (holomorphic) if $\lim_{h\to0}\frac{f(z+h)-f(z)}{h}$ exists with $h$ approaching 0 from any direction in the plane. This is much stronger than real differentiability: writing $f = u+iv$, it requires the \emph{Cauchy--Riemann equations} $u_x = v_y$, $u_y = -v_x$. Geometrically, a holomorphic function is locally a rotation and scaling: it preserves angles (it is \emph{conformal}). Polynomials, $e^z$, $\sin z$ and $\log z$ (on suitable domains) are holomorphic; $\bar z$ and $|z|$ are not.
+
+\section{Cauchy's theorem and its miracles}
+
+\begin{theorem}[Cauchy's integral theorem, 1825]
+If $f$ is holomorphic inside and on a closed curve $C$, then $\oint_Cf(z)\,\dd z = 0$.
+\end{theorem}
+
+From this flows a cascade of consequences that have no real analogue:
+\begin{itemize}
+  \item \emph{Cauchy's integral formula}: the values of $f$ inside a circle are determined by its values on the circle: $f(a) = \frac{1}{2\pi i}\oint\frac{f(z)}{z-a}\dd z$.
+  \item \emph{Infinite differentiability}: once complex differentiable, always infinitely differentiable.
+  \item \emph{Analyticity}: every holomorphic function equals its Taylor series near each point. (Compare $e^{-1/x^2}$ in the real case.)
+  \item \emph{Rigidity}: if two holomorphic functions agree on a small segment, they agree everywhere on a connected domain (identity theorem). This allows \emph{analytic continuation}: extending a function uniquely beyond where it was first defined, as with the zeta function.
+  \item \emph{Liouville's theorem}: a bounded function holomorphic on the whole plane is constant. This gives a short proof of the fundamental theorem of algebra.
+  \item \emph{Maximum principle}: $|f|$ has no interior maximum.
+\end{itemize}
+
+\begin{keyidea}
+Complex differentiability is so restrictive that a holomorphic function is determined by its values on any small set, is infinitely differentiable, and equals its power series. This rigidity is the source of complex analysis's power.
+\end{keyidea}
+
+\section{Residues and real integrals}
+
+Functions with isolated singularities (poles) have \emph{residues}, and the \emph{residue theorem} computes contour integrals by summing residues. This evaluates real integrals that resist real methods:
+\[
+  \int_{-\infty}^\infty\frac{\dd x}{1+x^2} = \pi,\qquad\int_{-\infty}^\infty\frac{\cos x}{1+x^2}\dd x = \frac\pi e,\qquad\int_0^\infty\frac{\sin x}{x}\dd x = \frac\pi2.
+\]
+Physicists and engineers use residues for Fourier transforms, signal processing, and quantum field theory calculations.
+
+\section{Conformal maps}
+
+Holomorphic functions map regions to regions, preserving angles. The \emph{Riemann mapping theorem} (1851; proved rigorously by Koebe and others, 1900s) says any simply connected region of the plane (other than the whole plane) can be conformally mapped onto the unit disk. Conformal maps solve problems in fluid flow (aerofoil design: Joukowski's map turns a circle into a wing shape), electrostatics and heat conduction, because they preserve solutions of Laplace's equation. Riemann surfaces handle multi-valued functions like $\sqrt z$ and $\log z$ geometrically, a founding idea of modern geometry and topology.
+
+\section{The Riemann zeta function}
+
+Euler studied $\zeta(s) = \sum n^{-s}$ for real $s>1$ and found the product formula $\zeta(s) = \prod_p(1-p^{-s})^{-1}$ over primes, linking it to prime numbers. Riemann (1859) analytically continued $\zeta$ to complex $s$ and showed that the distribution of primes is governed by its zeros. The \emph{Riemann hypothesis}, that all nontrivial zeros have real part $\frac12$, is the most famous unsolved problem in mathematics (a Millennium Prize problem). The prime number theorem (the number of primes below $x$ is about $x/\ln x$), proved by Hadamard and de la Vallée Poussin in 1896 using complex analysis, follows from the absence of zeros on the line $\Real s = 1$.
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Complex numbers are points in the plane; $e^{i\theta} = \cos\theta+i\sin\theta$.
+    \item Holomorphic functions satisfy Cauchy--Riemann and preserve angles.
+    \item Cauchy's theorem implies integral formulas, infinite differentiability, analyticity, rigidity and Liouville's theorem.
+    \item Residues evaluate difficult real integrals.
+    \item Conformal maps solve physical problems; the zeta function connects complex analysis to primes.
+  \end{itemize}
+\end{summarybox}

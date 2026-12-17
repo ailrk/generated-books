@@ -1,0 +1,90 @@
+\chapter{Rounding Errors, Mixed Precision and Exact Arithmetic}
+\label{ch:stability3}
+
+\epigraph{The worst-case bounds are almost never attained; the art is in knowing why.}{After Nick Higham}
+
+Classical rounding-error analysis gives worst-case bounds that grow like $nu$. Modern hardware offers precisions from 64 bits down to 4, and modern problems have $n$ in the millions. This chapter covers the modern theory: probabilistic error analysis, mixed-precision algorithms, stochastic rounding, compensated and error-free arithmetic, and the open problem of growth in Gaussian elimination.
+
+\section{Worst-case analysis revisited}
+
+The standard model $\fl(a\circ b) = (a\circ b)(1+\delta)$, $|\delta|\leq u$, leads to bounds involving $\gamma_n = nu/(1-nu)$. For an inner product of length $n$, $|\fl(\vect{x}\T\vect{y})-\vect{x}\T\vect{y}|\leq\gamma_n|\vect{x}|\T|\vect{y}|$; for LU, $\hat{\mat{L}}\hat{\mat{U}} = \mat{A}+\mat{E}$ with $|\mat{E}|\leq\gamma_n|\hat{\mat{L}}||\hat{\mat{U}}|$.
+
+These bounds have two problems at modern scale. First, $\gamma_n$ is only meaningful when $nu<1$: in half precision ($u\approx4.9\times10^{-4}$), that means $n<2048$, yet low-precision dot products of length $10^5$ are routine in machine learning and produce reasonable answers. Second, they are pessimistic: they assume every rounding error has the worst sign.
+
+\section{Probabilistic rounding-error analysis}
+
+Wilkinson observed that errors in practice grow like $\sqrt n\,u$, as if rounding errors were random and cancelled. Higham and Mary (2019) made this rigorous:
+
+\begin{theorem}[Higham--Mary, informal]
+Assume the rounding errors $\delta_k$ are independent random variables of mean zero with $|\delta_k|\leq u$. Then for any $\lambda>0$, with probability at least $1-2n e^{-\lambda^2/2}$ (or a similar bound),
+\[
+  |\fl(\vect{x}\T\vect{y})-\vect{x}\T\vect{y}|\leq\tilde\gamma_n(\lambda)|\vect{x}|\T|\vect{y}|,\qquad\tilde\gamma_n(\lambda) = \exp\!\Big(\frac{\lambda\sqrt n\,u+nu^2}{1-u}\Big)-1\approx\lambda\sqrt n\,u.
+\]
+\end{theorem}
+The proof applies Azuma--Hoeffding to a martingale formed by the products of $(1+\delta_k)$. The same replacement $\gamma_n\to\tilde\gamma_n$ holds for matrix multiplication, LU, Cholesky and triangular solves. Later work (Higham and Mary 2020; Connolly, Higham and Mary 2021) relaxed the independence assumption to mean-independence and showed that when data has nonzero mean, errors can grow faster; centring the data restores $\sqrt n$ behaviour.
+
+Rounding to nearest is not truly random: with structured data (e.g.\ summing many equal numbers) errors can be systematically biased and grow like $n$. \term{Stochastic rounding}, which rounds up or down with probability proportional to proximity, makes the errors genuinely independent with mean zero, guaranteeing $\sqrt n$ growth and avoiding \emph{stagnation} (where many small increments are each rounded away). It is now offered in some AI hardware (Graphcore, some NVIDIA formats) and has been analysed for ODE solvers and neural network training (Connolly, Higham and Mary, 2021; Croci et al., 2022).
+
+\section{Mixed-precision iterative refinement}
+
+Classical iterative refinement (Wilkinson, Moler) factored in working precision and computed residuals in extra precision. The modern version uses up to three precisions:
+\begin{itemize}
+  \item $u_f$ for the LU factorization (low, fast: half or single, on tensor cores);
+  \item $u$ for the working precision of the solution (e.g.\ double);
+  \item $u_r$ for residual computation (double or quadruple).
+\end{itemize}
+
+\begin{theorem}[Carson--Higham, 2018, informal]
+If $\kappa(\mat{A})u_f$ is sufficiently less than 1, LU-based iterative refinement converges to a forward error of order $u$ (when $u_r = u^2$, independent of $\kappa$ up to that limit) or to a backward error of order $u$.
+\end{theorem}
+When $\kappa(\mat{A})u_f\gtrsim1$ the low-precision LU is too inaccurate to converge by itself, but it remains a good \emph{preconditioner}: \emph{GMRES-based iterative refinement} solves the correction equation with GMRES preconditioned by the low-precision LU factors, extending the range of condition numbers that can be handled far beyond what low-precision LU refinement alone allows, in favourable cases up to about $u^{-1}$. These ideas let a GPU deliver a double-precision-accurate solution several times faster than a double-precision factorization, and they define the HPL-MxP (formerly HPL-AI) benchmark, on which the fastest supercomputers exceed 10 exaflops.
+
+\begin{pitfall}[Range, not just precision]
+fp16 has a maximum of about 65504 and a smallest normal number of about $6\times10^{-5}$. Factoring a matrix with entries outside this range overflows or underflows regardless of conditioning. Practical mixed-precision codes scale the matrix (e.g.\ two-sided diagonal scaling to bring entries into range) before converting, or use bfloat16, which has single precision's range with less precision.
+\end{pitfall}
+
+\section{Error-free transformations and emulation}
+
+Floating-point operations can be made exact by keeping the rounding error. Knuth's \texttt{TwoSum} computes $s = \fl(a+b)$ and $e$ with $s+e = a+b$ exactly in six operations; Dekker's \texttt{TwoProduct} (or a single fused multiply--add) does the same for products. Building on these:
+\begin{itemize}
+  \item \emph{Compensated summation} (Kahan, 1965) carries the lost low-order bits along, giving error $\Oh(u)+\Oh(nu^2)$ instead of $\Oh(nu)$.
+  \item \emph{Double-double} and \emph{quad-double} arithmetic represent numbers as unevaluated sums of two or four doubles, emulating about 32 or 64 digits in software.
+  \item \emph{Accurate dot products} (Ogita, Rump and Oishi, 2005) compute $\vect{x}\T\vect{y}$ as if in $K$-fold precision and then round, at a small constant cost multiple.
+  \item The \emph{Ozaki scheme} (2012, revived in the 2020s) splits each matrix into slices with few significant bits, so that products of slices are computed \emph{exactly} on low-precision or integer units (INT8 tensor cores), then sums the exact partial products in high precision. On recent GPUs with very high INT8 throughput and comparatively weak FP64, Ozaki-based emulation of double-precision matrix multiplication can outrun native FP64, a striking reversal.
+\end{itemize}
+
+\section{Verified computation}
+
+\term{Interval arithmetic} computes with intervals guaranteed to contain the true value. Naive interval Gaussian elimination produces intervals that blow up. Better: compute an approximate inverse $\mat{R}\approx\mat{A}\inv$ in floating point, then verify by Krawczyk-type tests that $\norm{\mat{I}-\mat{R}\mat{A}}<1$ in rigorous interval arithmetic, which proves $\mat{A}$ is nonsingular and encloses the solution. Rump's INTLAB implements this at nearly floating-point speed using directed rounding. Verified linear algebra underlies computer-assisted proofs in analysis and dynamical systems (\cref{ch:open3}).
+
+\section{The growth factor problem}
+
+Recall that GEPP is backward stable with constant proportional to the growth factor $\rho_n$, which can be $2^{n-1}$ but in practice is small. What is known:
+\begin{itemize}
+  \item For random Gaussian matrices, experiments show $\rho_n\approx n^{1/2}$ to $n^{2/3}$. Huang and Tikhomirov (2022) proved that GEPP on Gaussian matrices has polynomially bounded growth with high probability, the first rigorous result of this kind; the correct exponent is still not known.
+  \item \emph{Smoothed analysis}: Sankar, Spielman and Teng (2006) showed that for GE \emph{without} pivoting on $\mat{A}+\sigma\mat{G}$ (Gaussian $\mat{G}$), growth is polynomial in $n$ and $1/\sigma$ with high probability. Extending this to partial pivoting for arbitrary $\mat{A}$ remains open.
+  \item \emph{Complete pivoting}: Wilkinson's 1961 bound is roughly $n^{\frac12+\frac14\ln n}$. It was long conjectured that $\rho_n\leq n$, but Gould (1991) and Edelman found counterexamples in floating point for $n = 13$, and recent work (Bisain, Edelman and Urschel, 2023; Edelman and Urschel, 2024) improved Wilkinson's upper bound and showed that growth exceeding $n$ occurs for many sizes. The exact worst case is unknown.
+  \item \emph{Randomized preconditioning}: multiplying by random butterfly or orthogonal matrices before GE without pivoting avoids pivoting entirely with high probability (Parker, 1995; Baboulin, Dongarra and collaborators), attractive on GPUs where pivoting is costly.
+\end{itemize}
+
+\begin{frontier}[Why does GEPP work?]
+A satisfactory explanation of the empirical stability of partial pivoting, one that predicts small growth on structured matrices from applications rather than only random ones, is one of the oldest open problems in numerical analysis. Trefethen and Schreiber (1990) argued that matrices with large growth have a very particular structure in their column spaces that random and applied matrices avoid. Making this precise remains open.
+\end{frontier}
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Worst-case bounds grow like $nu$ and fail when $nu\geq1$; probabilistic analysis gives $\sqrt n\,u$ with high probability.
+    \item Stochastic rounding guarantees unbiased errors and avoids stagnation.
+    \item Mixed-precision iterative refinement, with GMRES as needed, gets double accuracy from low-precision factorizations.
+    \item Error-free transformations enable compensated sums, multi-word arithmetic, accurate dot products and Ozaki emulation.
+    \item Verified computation proves enclosures; GEPP's practical stability is still unexplained.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Show that \texttt{TwoSum} (with $s = a+b$, $b' = s-a$, $a' = s-b'$, $e = (a-a')+(b-b')$) gives $s+e = a+b$ exactly.
+  \item Sum $10^6$ copies of $0.1$ in single precision with recursive summation, pairwise summation and Kahan summation. Compare errors with $nu$, $\log_2n\,u$ and $\sqrt nu$ predictions.
+  \item Simulate stochastic rounding to 8 mantissa bits and compute $\sum_{k=1}^{n}1/k$ for $n = 10^5$; compare with round-to-nearest.
+  \item Prove that one step of iterative refinement with exact residual and LU computed with backward error $\eta$ reduces the error by a factor of about $\kappa\eta$.
+  \item Construct the $n\times n$ matrix with $\rho_n = 2^{n-1}$ for GEPP and verify that GE with complete pivoting has small growth on it.
+\end{exercises}

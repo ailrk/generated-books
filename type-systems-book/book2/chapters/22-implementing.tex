@@ -1,0 +1,90 @@
+\chapter{Implementing a Type Checker}
+\label{ch:implementing2}
+
+\epigraph{The proof of the pudding is in the eating.}{Proverb}
+
+This chapter is about building type checkers: representing syntax and binding, bidirectional checking, unification-based inference, error reporting, and the architecture of checkers in real compilers. Appendix~\ref{app:checker} contains a complete small implementation.
+
+\section{Representing syntax and binding}
+
+Names are convenient for humans and treacherous for implementations: substitution must avoid capture, and alpha-equivalent terms must compare equal. Standard representations:
+\begin{itemize}
+  \item \emph{Named} with fresh-name generation: simple, error-prone.
+  \item \emph{De Bruijn indices} (1972): a variable is a number counting enclosing binders; $\lam{x}{\lam{y}{x}}$ is $\lambda.\lambda.\,1$. Alpha-equivalence is syntactic equality; substitution needs index shifting.
+  \item \emph{De Bruijn levels}: count from the outside; good for values in normalization by evaluation because weakening is free.
+  \item \emph{Locally nameless} (McKinna and Pollack; Charguéraud 2012): indices for bound variables, names for free ones; popular in mechanized metatheory.
+  \item \emph{Higher-order abstract syntax} (HOAS): represent object binders by host-language functions; elegant in logical frameworks (Twelf, Beluga), awkward in general-purpose languages.
+\end{itemize}
+Production compilers mostly use unique identifiers (each binder gets a globally unique name) and careful renaming.
+
+\section{Bidirectional type checking}
+
+Rather than one judgement $\Gamma\vdash e:\tau$, use two modes:
+\begin{itemize}
+  \item \emph{checking} $\Gamma\vdash e\Leftarrow\tau$: given $e$ and $\tau$, verify;
+  \item \emph{synthesis} $\Gamma\vdash e\Rightarrow\tau$: given $e$, produce $\tau$.
+\end{itemize}
+Rules are oriented so that information flows predictably (Pierce and Turner, 2000; Dunfield and Krishnaswami's survey, 2021):
+\begin{mathpar}
+  \inferrule{x{:}\tau\in\Gamma}{\Gamma\vdash x\Rightarrow\tau}
+  \and
+  \inferrule{\Gamma\vdash e_1\Rightarrow\tau_1\to\tau_2 \\ \Gamma\vdash e_2\Leftarrow\tau_1}{\Gamma\vdash e_1\,e_2\Rightarrow\tau_2}
+  \and
+  \inferrule{\Gamma,x{:}\tau_1\vdash e\Leftarrow\tau_2}{\Gamma\vdash\lam{x}{e}\Leftarrow\tau_1\to\tau_2}
+  \and
+  \inferrule{\Gamma\vdash e\Rightarrow\sigma \\ \sigma = \tau}{\Gamma\vdash e\Leftarrow\tau}
+  \and
+  \inferrule{\Gamma\vdash e\Leftarrow\tau}{\Gamma\vdash(e:\tau)\Rightarrow\tau}
+\end{mathpar}
+Variables and applications synthesize; lambdas check (so unannotated lambdas are fine when their expected type is known, e.g.\ as function arguments); a mode switch compares synthesized and expected types (replace $=$ by $<:$ with subtyping); annotations switch from checking to synthesis. The \emph{Pfenning recipe}: introduction forms check, elimination forms synthesize their principal argument. Bidirectional checking scales to polymorphism, subtyping, dependent types and effects with predictable annotation requirements, and localizes errors well because expected types are known. Most new languages and every major proof assistant use it.
+
+\section{Unification-based inference}
+
+For HM-style inference, implement type variables as mutable references (union--find):
+\begin{itemize}
+  \item a \emph{meta variable} is an unknown type, either unsolved or pointing to its solution;
+  \item \emph{unify} walks both types (following solved meta variables), solves meta variables, and performs the occurs check;
+  \item \emph{levels} (Rémy, 1992; used in OCaml) make generalization efficient: each meta variable records the \texttt{let}-depth at which it was created; on exiting a \texttt{let}, variables with level greater than the current one are generalized, avoiding a scan of the whole context.
+\end{itemize}
+This is the design of OCaml's and Elm's checkers; GHC uses a constraint-solving architecture (generate constraints, solve with an inert set and work list, report residual constraints).
+
+\section{Errors}
+
+A type checker's most important output for humans is its error messages. Techniques:
+\begin{itemize}
+  \item \emph{Expected versus actual}: bidirectional checking knows what was expected, so messages say ``expected \texttt{Int}, found \texttt{String}'' at the right place.
+  \item \emph{Provenance}: record why each constraint arose (this argument, this return statement) and report the chain.
+  \item \emph{Blame localization}: when unification fails after many constraints, search for a minimal set to blame (SHErrLoc, Zhang and Myers 2014; MinErrLoc), or use statistical models of likely mistakes.
+  \item \emph{Recovery}: continue after an error with an ``error type'' that unifies with everything, to report multiple independent errors without cascades.
+  \item \emph{Suggestions}: Rust and Elm suggest fixes (``consider borrowing here: \texttt{\&x}''), often from pattern databases.
+\end{itemize}
+
+\section{Architecture in real compilers}
+
+Real type checkers are large: GHC's type checker is over 100{,}000 lines; Rust's \texttt{rustc} type system includes trait resolution (a logic programming engine, being rewritten as the ``next-generation trait solver''), the borrow checker on MIR (a control-flow graph IR), and coherence checking. TypeScript's checker is a single file of over 50{,}000 lines, now being ported to Go for speed. Common structure:
+\begin{enumerate}
+  \item name resolution (which declaration does each identifier refer to?);
+  \item kind checking of type declarations;
+  \item signature collection (types of top-level definitions), possibly with dependency analysis to infer groups of mutually recursive definitions together;
+  \item checking/inferring bodies, producing an elaborated, explicitly typed IR (System FC in GHC, typed HIR/MIR in Rust);
+  \item post-checks: exhaustiveness, borrow checking, lints.
+\end{enumerate}
+\emph{Incrementality} matters for IDE use: query-based compilers (rustc's query system; salsa; Roslyn for C\#; TypeScript's language service) cache results and recompute only what an edit invalidates.
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Binding representations: names, de Bruijn indices/levels, locally nameless, HOAS.
+    \item Bidirectional checking splits checking and synthesis, predicts annotation needs and localizes errors.
+    \item HM-style inference uses mutable meta variables, union--find and levels for fast generalization.
+    \item Good errors need expected types, provenance, localization, recovery and suggestions.
+    \item Production checkers are multi-phase, elaborate to typed IRs, and are increasingly incremental and query-based.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Convert $\lam{x}{\lam{y}{x\,(\lam{z}{z\,y})}}$ to de Bruijn indices, and implement substitution with shifting.
+  \item Give bidirectional rules for pairs, sums, \kw{let} and \kw{if}, following the Pfenning recipe.
+  \item Show that $(\lam{x}{x})\,\kw{true}$ cannot be checked by the bidirectional rules above without an annotation, and add a rule that makes it work.
+  \item Implement unification with union--find and levels, and measure its speed on the exponential-type example of \cref{ch:hm2}.
+  \item Design an error message for a type mismatch in a function argument that shows the function's signature and the offending argument.
+\end{exercises}

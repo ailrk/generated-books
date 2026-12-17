@@ -1,0 +1,76 @@
+\chapter{Particle Physics}
+\label{ch:particles2}
+
+\epigraph{The more the universe seems comprehensible, the more it also seems pointless.}{Steven Weinberg, \emph{The First Three Minutes}}
+
+This chapter introduces the Standard Model of particle physics quantitatively: particles and antiparticles, conservation laws, the four interactions, quarks and hadrons, the electroweak theory and the Higgs mechanism, neutrinos, accelerators and detectors.
+
+\section{Natural units and scales}
+
+Particle physicists use \emph{natural units} with $\hbar = c = 1$: energy, mass and momentum are all measured in electronvolts, and length and time in inverse electronvolts ($\hbar c = 197$~MeV\,fm, so 1~fm $\approx$ (200~MeV)$^{-1}$). The electron mass is 0.511~MeV, the proton's 938.3~MeV, the W's 80.4~GeV, the Z's 91.2~GeV, the Higgs's 125.1~GeV, the top quark's 172.6~GeV. Probing distance $d$ requires momentum $\sim\hbar/d$: the LHC's 13.6~TeV collisions probe about $10^{-19}$~m.
+
+\section{Particles and antiparticles}
+
+Dirac's relativistic equation for the electron (1928) had negative-energy solutions, which he interpreted as predicting an antiparticle of opposite charge: the positron, discovered in 1932. Every particle has an antiparticle (some, like the photon, are their own). Particle--antiparticle pairs can be created from energy and annihilate into energy: $e^+e^-\to\gamma\gamma$. Quantum field theory unifies this: particles are excitations of quantum fields, and the number of particles is not conserved.
+
+\section{The interactions}
+
+\begin{center}
+\begin{tabular}{@{}lllll@{}}
+\toprule
+Force & Carrier & Relative strength & Range & Acts on \\ \midrule
+strong & gluons (8) & 1 & $\sim$1~fm (confined) & quarks, gluons \\
+electromagnetic & photon & $1/137$ & infinite & charged particles \\
+weak & $W^\pm$, $Z$ & $\sim10^{-6}$ at low energy & $10^{-18}$~m & all fermions \\
+gravity & (graviton?) & $\sim10^{-38}$ & infinite & everything \\
+\bottomrule
+\end{tabular}
+\end{center}
+Interactions are pictured with \emph{Feynman diagrams}: lines for particles, vertices for interactions, each vertex contributing a factor of the coupling constant. In QED, the coupling $\alpha = e^2/(4\pi\epsilon_0\hbar c)\approx1/137$ is small, so diagrams with few vertices dominate (perturbation theory). The range of a force carried by a massive particle is about its Compton wavelength $\hbar/(mc)$ (Yukawa, 1935): the heavy W and Z make the weak force short-range.
+
+\section{Conservation laws}
+
+Interactions conserve energy, momentum, angular momentum, electric charge, and also:
+\begin{itemize}
+  \item \emph{baryon number} (quarks $\frac13$, antiquarks $-\frac13$): the proton, the lightest baryon, is stable (lifetime $>10^{34}$ years);
+  \item \emph{lepton number} (approximately, flavour by flavour, violated by neutrino oscillations);
+  \item \emph{colour} (exact, from QCD's gauge symmetry).
+\end{itemize}
+Some symmetries hold for some forces but not others: \emph{parity} (mirror symmetry) is violated by the weak force (Lee and Yang's proposal, Wu's cobalt-60 experiment, 1956--57): only left-handed neutrinos interact. \emph{CP} (charge conjugation times parity) is violated slightly in kaon (1964) and B-meson decays, a necessary ingredient for the universe's matter--antimatter asymmetry.
+
+\section{Quarks and hadrons}
+
+Hadrons are made of quarks: \emph{baryons} of three quarks (proton $uud$, neutron $udd$, $\Delta^{++}$ $uuu$, $\Omega^-$ $sss$), \emph{mesons} of quark and antiquark (pions $u\bar d$ etc., kaons containing $s$). Six flavours: up, down, strange, charm (1974), bottom (1977), top (1995). Quarks carry one of three \emph{colours}; hadrons are colour-neutral. Colour explained how the $\Delta^{++}$, three identical $u$ quarks with aligned spins, can satisfy Pauli exclusion.
+
+\emph{Quantum chromodynamics} (QCD) has gluons that themselves carry colour and interact with each other. Its coupling decreases at short distances (\emph{asymptotic freedom}: Gross, Wilczek, Politzer, 1973; Nobel Prize 2004), so quarks inside protons behave nearly freely at high energies, while at large distances the force grows, confining quarks: pulling quarks apart creates new quark--antiquark pairs (``hadronization'' into jets) rather than isolated quarks. Most of the proton's mass (about 99\%) comes from the energy of confined quarks and gluons, not from the quarks' Higgs-generated masses. QCD is computed numerically on spacetime lattices (lattice QCD), which reproduces hadron masses to about 1\%.
+
+\section{Electroweak theory and the Higgs}
+
+The Glashow--Weinberg--Salam theory unifies electromagnetism and the weak force in a gauge theory with symmetry $SU(2)\times U(1)$. Gauge symmetry requires massless force carriers, but the W and Z are heavy. The \emph{Higgs mechanism} resolves this: a scalar field with a ``Mexican hat'' potential settles into a nonzero value everywhere, spontaneously breaking the symmetry; the W and Z acquire mass by interacting with it, while the photon (the combination that remains unbroken) stays massless. Quarks and charged leptons get masses from their couplings to the Higgs field (Yukawa couplings), proportional to their masses. The theory predicted the W and Z masses before their 1983 discovery at CERN (Rubbia and van der Meer, Nobel Prize 1984), and the Higgs boson, found in 2012 at 125~GeV. Its measured couplings to other particles agree with Standard Model predictions so far.
+
+\section{Neutrinos}
+
+Three neutrino flavours ($\nu_e$, $\nu_\mu$, $\nu_\tau$) interact only weakly. Neutrinos \emph{oscillate} between flavours because flavour states are superpositions of mass states with slightly different masses; oscillation probability $\sin^22\theta\sin^2(1.27\,\Delta m^2L/E)$ (with $\Delta m^2$ in eV$^2$, $L$ in km, $E$ in GeV). Observed in solar (Davis's Homestake experiment from 1968 found a deficit; SNO 2001 showed total flux matches theory), atmospheric (Super-Kamiokande 1998) and reactor and accelerator neutrinos. Mass differences are tiny ($\Delta m^2\sim10^{-5}$ and $10^{-3}$~eV$^2$); absolute masses are below about 0.45~eV (KATRIN, 2025). Whether neutrinos are their own antiparticles (Majorana) is open.
+
+\section{Accelerators and detectors}
+
+Particles are accelerated by radio-frequency electric fields in linear accelerators or synchrotrons (rings with magnets, whose field ramps with energy). The LHC accelerates protons to 6.8~TeV each in a 27~km ring with 1232 superconducting dipoles at 8.3~T. Detectors surround collision points with layers: silicon trackers (charged particle paths in magnetic fields give momentum), calorimeters (energy), muon chambers. Events happen at 40~MHz; triggers select a few thousand per second for storage. Discovery requires statistical significance of five standard deviations above background.
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Natural units; mass scales from the electron to the top quark.
+    \item Antiparticles; particles as field excitations; pair creation and annihilation.
+    \item Four interactions; Feynman diagrams; force range from carrier mass.
+    \item Conservation of baryon number, lepton number, colour; violation of P and CP by the weak force.
+    \item Quarks, colour, confinement, asymptotic freedom; electroweak unification and the Higgs mechanism; neutrino oscillations; accelerators and detectors.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Estimate the range of the weak force from the W mass.
+  \item Which of these reactions are allowed? (a) $p\to e^+\gamma$; (b) $n\to p\,e^-\bar\nu_e$; (c) $\pi^+\to\mu^+\nu_\mu$; (d) $p+\bar p\to\pi^++\pi^-+\pi^0$.
+  \item Give the quark content of $\pi^+$, $K^-$, $\Lambda^0$ and $\Omega^-$.
+  \item Compute the oscillation length for $\Delta m^2 = 2.5\times10^{-3}$~eV$^2$ and $E = 1$~GeV.
+  \item What centre-of-mass energy does the LHC provide, and what fixed-target beam energy would give the same?
+  \item Why can a free neutron decay but a free proton (apparently) not?
+\end{exercises}

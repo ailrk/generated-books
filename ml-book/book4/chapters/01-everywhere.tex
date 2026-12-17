@@ -1,0 +1,31 @@
+\chapter{Machine Learning Everywhere}
+\label{ch:everywhere4}
+
+\epigraph{Software is eating the world.}{Marc Andreessen, 2011}
+
+This chapter surveys where classical machine learning is deployed, and why it so often beats both hand-written rules and more complex models in practice.
+
+\section{A tour}
+
+\begin{itemize}
+  \item \emph{Banking and payments}: credit scoring, fraud detection on every card transaction (scored in milliseconds), anti-money-laundering alerts, collections prioritization.
+  \item \emph{Insurance}: pricing (generalized linear models are standard in actuarial work, increasingly complemented by boosted trees), claims triage, fraud.
+  \item \emph{Retail and logistics}: demand forecasting for millions of products, inventory optimization, dynamic pricing, delivery time estimation, route planning.
+  \item \emph{Online platforms}: search ranking, recommendation, advertising click prediction, spam and abuse detection, content moderation triage.
+  \item \emph{Healthcare}: risk scores (sepsis, readmission, deterioration), imaging triage (often deep learning), hospital operations (bed and staffing forecasts).
+  \item \emph{Industry and energy}: predictive maintenance from sensor data, quality control, load forecasting for power grids, wind and solar output prediction.
+  \item \emph{Government}: tax audit selection, benefits fraud detection, child welfare risk assessment (controversial), census and statistics.
+  \item \emph{Science}: particle physics event selection (boosted decision trees were standard at the LHC and contributed to the Higgs discovery), astronomy (classifying galaxies and transients), genomics, materials discovery.
+\end{itemize}
+
+\section{Why classical methods}
+
+In these settings data are mostly tabular, labels are limited, decisions must be explained to regulators or customers, latency budgets are tight, and models must be maintained by small teams. Gradient boosted trees, logistic regression and their relatives fit these constraints. Deep learning dominates where inputs are images, audio or text, and the two increasingly combine: text and image embeddings become features for tabular models.
+
+\section{Scale}
+
+It is hard to measure the economic footprint of machine learning precisely. Surveys of large firms (McKinsey, 2024--25) report that a large majority use AI in at least one business function, much of it predictive analytics built on classical methods. The global market for data science and analytics platforms is tens of billions of dollars per year. Payment networks score billions of transactions per day.
+
+\begin{keyidea}
+Classical machine learning is embedded throughout the economy, mostly invisibly, in systems that score, rank, forecast and flag. Its success comes from fitting real constraints: tabular data, explainability, latency and maintainability.
+\end{keyidea}

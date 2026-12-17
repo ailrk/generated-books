@@ -1,0 +1,36 @@
+\chapter{Classical Machine Learning Today}
+\label{ch:today}
+
+\epigraph{The best tool is the one that solves your problem.}{Engineering wisdom}
+
+With deep learning and large language models in the headlines, is classical machine learning obsolete? This chapter argues that it is not, and describes where it stands in 2026.
+
+\section{Where classical methods dominate}
+
+\begin{itemize}
+  \item \emph{Tabular data}: comparative studies (Grinsztajn, Oyallon, Varoquaux, 2022; Shwartz-Ziv and Armon, 2022) found gradient-boosted trees generally match or beat deep networks on medium-sized tabular datasets, with far less tuning and compute.
+  \item \emph{Small data}: in science, medicine and engineering, datasets of hundreds or thousands of examples are common; linear models, Gaussian processes and tree ensembles are more reliable there.
+  \item \emph{Interpretability and regulation}: credit, insurance and healthcare often require explainable models; logistic regression and small trees remain standard.
+  \item \emph{Latency and cost}: a boosted tree model predicts in microseconds on a CPU.
+  \item \emph{Uncertainty and causality}: Bayesian models, Gaussian processes and causal inference methods are classical in spirit.
+\end{itemize}
+
+\section{Convergence with deep learning}
+
+The boundaries blur. Deep networks provide features (embeddings) for text, images and graphs that classical models then use. Kernel methods explain aspects of neural network behaviour. \emph{Tabular foundation models} pretrained on millions of synthetic datasets, such as TabPFN (Hollmann et al., 2023; a 2025 version in \emph{Nature}), make predictions on new small tables in a single forward pass and have matched or beaten tuned boosted trees on many small datasets. Large language models now write classical machine learning code, suggest features and automate parts of the workflow (AutoML had already automated model selection and tuning: Auto-sklearn, AutoGluon, H2O).
+
+\section{The toolkit}
+
+The standard toolkit in 2026: Python with pandas or Polars for data, scikit-learn for classical models and pipelines, XGBoost, LightGBM and CatBoost for boosting, statsmodels for statistical models, PyMC and Stan for Bayesian models, and SHAP for explanations. R remains strong in statistics. Cloud platforms offer managed training and deployment.
+
+\begin{keyidea}
+Classical machine learning remains the default for structured data, small data, and settings demanding interpretability, speed or uncertainty quantification. It increasingly works alongside deep learning rather than in competition.
+\end{keyidea}
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Boosted trees still lead on tabular data; classical methods suit small data, regulation and low latency.
+    \item Deep embeddings feed classical models; tabular foundation models are emerging challengers.
+    \item The Python toolkit (scikit-learn, boosting libraries, Bayesian tools) is mature.
+  \end{itemize}
+\end{summarybox}

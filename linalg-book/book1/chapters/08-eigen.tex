@@ -1,0 +1,102 @@
+\chapter{Eigenvalues and Eigenvectors}
+\label{ch:eigen}
+
+\epigraph{Eigenvalues are the DNA of a matrix.}{Attributed to many lecturers}
+
+Most vectors, when you apply a matrix to them, change direction. But some special directions are only stretched or shrunk, not turned. These are the \term{eigenvectors} (from German \emph{eigen}, ``own'' or ``characteristic''), and the stretching factors are the \term{eigenvalues}. They are the key to understanding anything that evolves step by step: populations, Markov chains, vibrating structures, quantum states, web page rankings. This chapter explains what they are and why they matter.
+
+\section{Directions that do not turn}
+
+A nonzero vector $\vect{v}$ is an eigenvector of $\mat{A}$, with eigenvalue $\lambda$, if
+\[
+  \mat{A}\vect{v} = \lambda\vect{v}.
+\]
+The matrix acts on $\vect{v}$ as simple multiplication by the number $\lambda$. If $\lambda = 2$, the vector doubles in length; if $\lambda = 1/2$, it halves; if $\lambda = -1$, it flips around; if $\lambda = 0$, it is crushed to zero (so it lies in the null space).
+
+\begin{worked}[A stretch along a diagonal]
+  Take $\mat{A} = \begin{pmatrix} 2 & 1 \\ 1 & 2 \end{pmatrix}$. Try $\vect{v} = (1,1)$: $\mat{A}\vect{v} = (3,3) = 3\vect{v}$. So $(1,1)$ is an eigenvector with eigenvalue 3. Try $\vect{w} = (1,-1)$: $\mat{A}\vect{w} = (1,-1) = 1\cdot\vect{w}$. Eigenvalue 1. So $\mat{A}$ stretches by a factor of 3 along the diagonal line $y = x$ and leaves the perpendicular line $y = -x$ alone. That is its entire geometric content: a stretch along one diagonal. The tilted entries made it look complicated; the eigenvectors reveal it is simple.
+\end{worked}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[scale=0.8]
+  \draw[gridline] (-2.5,0) -- (3.5,0); \draw[gridline] (0,-2) -- (0,3.5);
+  \draw[ink!25, dashed] (-2,-2) -- (3.4,3.4);
+  \draw[ink!25, dashed] (-2,2) -- (2,-2);
+  \draw[vec, accent!40] (0,0) -- (1,1); \draw[vec, accent] (0,0) -- (3,3) node[right] {$\mat{A}\vect{v} = 3\vect{v}$};
+  \draw[vec, accent2] (0,0) -- (1,-1) node[below right] {$\mat{A}\vect{w} = \vect{w}$};
+  \draw[vec, ink!30] (0,0) -- (1,0) node[below, font=\small] {$\vect{e}_1$};
+  \draw[vec, ink!70] (0,0) -- (2,1) node[right, font=\small] {$\mat{A}\vect{e}_1$};
+\end{tikzpicture}
+\caption{Eigenvectors of $\mat{A}$ keep their direction. The vector $\vect{e}_1$, which is not an eigenvector, is turned.}
+\end{figure}
+
+\section{Why eigenvectors simplify everything}
+
+Suppose $\mat{A}$ is a $2\times2$ matrix with two independent eigenvectors $\vect{v}_1, \vect{v}_2$ and eigenvalues $\lambda_1, \lambda_2$. Any vector can be written as $\vect{x} = c_1\vect{v}_1 + c_2\vect{v}_2$. Then
+\[
+  \mat{A}\vect{x} = c_1\lambda_1\vect{v}_1 + c_2\lambda_2\vect{v}_2,
+\]
+and applying $\mat{A}$ a hundred times gives
+\[
+  \mat{A}^{100}\vect{x} = c_1\lambda_1^{100}\vect{v}_1 + c_2\lambda_2^{100}\vect{v}_2.
+\]
+In the eigenvector basis, the matrix acts independently on each coordinate, just multiplying it. Repeated application, which would otherwise mean a hundred matrix multiplications, becomes raising numbers to powers.
+
+And the long-run behaviour is now visible: if $|\lambda_1| > |\lambda_2|$, then after many steps the $\lambda_1$ term dominates, and $\mat{A}^k\vect{x}$ points almost exactly along $\vect{v}_1$. The largest eigenvalue determines the fate of the system; its eigenvector is where the system ends up.
+
+\begin{keyidea}
+  In a basis of eigenvectors, a matrix acts by simply scaling each coordinate. Powers, long-run behaviour and stability all become easy: after many steps, the component along the eigenvector with the largest $|\lambda|$ dominates.
+\end{keyidea}
+
+Written in matrix form: if $\mat{V}$ has the eigenvectors as columns and $\mat{\Lambda}$ is the diagonal matrix of eigenvalues, then $\mat{A} = \mat{V}\mat{\Lambda}\mat{V}\inv$. This is called \term{diagonalization}. Read right to left: change to eigenvector coordinates ($\mat{V}\inv$), scale each coordinate ($\mat{\Lambda}$), change back ($\mat{V}$).
+
+\section{Rabbits, the golden ratio, and growth}
+
+Fibonacci's rabbits obey $F_{k+1} = F_k + F_{k-1}$: 1, 1, 2, 3, 5, 8, 13, \ldots\ Track the pair $(F_{k+1}, F_k)$:
+\[
+  \begin{pmatrix} F_{k+1} \\ F_{k} \end{pmatrix} = \begin{pmatrix} 1 & 1 \\ 1 & 0 \end{pmatrix} \begin{pmatrix} F_{k} \\ F_{k-1} \end{pmatrix}.
+\]
+The eigenvalues of this matrix are $\varphi = (1+\sqrt5)/2 \approx 1.618$ (the golden ratio) and $(1-\sqrt5)/2 \approx -0.618$. The second shrinks to nothing when raised to high powers, so $F_k$ grows like $\varphi^k$, and the ratio of successive Fibonacci numbers approaches $\varphi$. The eigenvalue \emph{is} the growth rate.
+
+Ecologists use the same idea with \emph{Leslie matrices}: track how many animals are in each age group, and a matrix maps this year's population to next year's. The largest eigenvalue says whether the population will grow ($\lambda > 1$) or die out ($\lambda < 1$); its eigenvector gives the stable age distribution the population settles into.
+
+\section{Finding eigenvalues}
+
+How do you find eigenvalues? $\mat{A}\vect{v} = \lambda\vect{v}$ means $(\mat{A} - \lambda\mat{I})\vect{v} = \vect{0}$ for a nonzero $\vect{v}$. So $\mat{A} - \lambda\mat{I}$ must be singular, which means
+\[
+  \det(\mat{A} - \lambda\mat{I}) = 0.
+\]
+This is a polynomial equation of degree $n$ in $\lambda$, the \term{characteristic equation}. For the $2\times2$ case it is a quadratic. An $n\times n$ matrix has $n$ eigenvalues, counted with multiplicity, though some may be complex numbers.
+
+\begin{pitfall}[Computers do not solve the characteristic polynomial]
+  For large matrices, finding eigenvalues by computing and solving the characteristic polynomial is hopeless: tiny errors in the polynomial's coefficients cause huge errors in its roots (Wilkinson's famous example has degree 20). Software uses the \emph{QR algorithm} instead, an iterative method that converges to the eigenvalues without ever forming the polynomial. It was one of the great algorithmic discoveries of the twentieth century.
+\end{pitfall}
+
+\section{Complex eigenvalues are rotations}
+
+The rotation matrix $\begin{pmatrix} 0 & -1 \\ 1 & 0 \end{pmatrix}$ (a quarter turn) turns every nonzero vector in the plane, so it has no real eigenvectors. Its characteristic equation is $\lambda^2 + 1 = 0$, with roots $\pm i$. Complex eigenvalues signal rotation: their \emph{angle} in the complex plane gives the rate of turning, and their \emph{size} gives the rate of growth or decay. A spiral that winds inward corresponds to complex eigenvalues of size less than 1. In engineering, the eigenvalues of a system's dynamics tell whether it oscillates, settles, or blows up; an aircraft's flight-control design is largely a matter of placing eigenvalues in safe regions of the complex plane.
+
+\section{PageRank: a billion-dollar eigenvector}
+
+In 1998 Larry Page and Sergey Brin proposed ranking web pages by importance, where a page is important if important pages link to it. That sounds circular, and it is: it is an eigenvector equation. Imagine a surfer who clicks random links forever (occasionally jumping to a random page, to avoid getting stuck). The fraction of time the surfer spends on each page is the page's rank. The transition matrix $\mat{M}$ (entry $(i,j)$ is the probability of going from page $j$ to page $i$) has eigenvalue 1, and its eigenvector, the stationary distribution, gives the ranks:
+\[
+  \mat{M}\vect{r} = \vect{r}.
+\]
+With billions of pages, the eigenvector was computed by the simplest method imaginable: start with any guess and multiply by $\mat{M}$ repeatedly (the \term{power method}). By the reasoning above, the result converges to the dominant eigenvector. Google's original ranking was, at heart, a very large eigenvector computation.
+
+\section{Symmetric matrices: the best case}
+
+Some matrices have every good property one could want. A matrix is \term{symmetric} if it equals its transpose, $a_{ij} = a_{ji}$. The \emph{spectral theorem} says that a real symmetric matrix has real eigenvalues and a full set of eigenvectors that are mutually perpendicular. So every symmetric matrix is a pure stretch along some set of perpendicular axes, with no shearing or rotating at all.
+
+Symmetric matrices are everywhere: covariance matrices in statistics, stiffness matrices in engineering, Hessians in optimisation, the Hamiltonians of quantum mechanics (where the complex version, \emph{Hermitian}, is used and the eigenvalues are the possible energies). The vibration modes of a bridge or a guitar string are eigenvectors of a symmetric matrix, and the eigenvalues give the squares of the frequencies. The 1940 collapse of the Tacoma Narrows bridge is often blamed on wind exciting one such mode (the full story involves aerodynamic flutter, a more complicated effect).
+
+\begin{summarybox}
+  \begin{itemize}
+    \item An eigenvector keeps its direction under $\mat{A}$: $\mat{A}\vect{v} = \lambda\vect{v}$. The eigenvalue $\lambda$ is the stretch factor.
+    \item In an eigenvector basis a matrix just scales coordinates: $\mat{A} = \mat{V}\mat{\Lambda}\mat{V}\inv$.
+    \item Repeated application is dominated by the largest eigenvalue; this governs growth, decay, and long-run behaviour.
+    \item Complex eigenvalues mean rotation. Symmetric matrices have real eigenvalues and perpendicular eigenvectors.
+    \item Eigenvectors rank web pages, predict populations and describe vibrations and quantum energies.
+  \end{itemize}
+\end{summarybox}

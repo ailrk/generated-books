@@ -1,0 +1,46 @@
+\chapter{Glossary}
+\label{app:glossary2}
+
+\begin{description}[leftmargin=1em, style=nextline, itemsep=3pt]
+  \item[Affine type] A type whose values may be used at most once.
+  \item[Algebraic data type] A type built from sums and products, possibly recursive.
+  \item[Algebraic effect] An effect described by operations; given meaning by handlers.
+  \item[Bidirectional typing] Type checking split into checking and synthesis modes.
+  \item[Blame] Assignment of responsibility for a failed run-time cast to one side of a boundary.
+  \item[Bounded quantification] $\forall\alpha<:T.\,\tau$: polymorphism over subtypes of $T$.
+  \item[Canonical forms] Lemma describing the shape of values of each type.
+  \item[Coherence] The meaning of a program does not depend on which derivation or instance resolution is chosen.
+  \item[Consistency] In gradual typing, compatibility of types up to unknown parts.
+  \item[Contravariant] Varying in the opposite direction to subtyping, like function arguments.
+  \item[Curry--Howard correspondence] Propositions as types, proofs as programs.
+  \item[Definitional equality] Equality by computation, used by the type checker.
+  \item[Dependent type] A type that depends on a value, e.g.\ $\ty{Vec}\ A\ n$.
+  \item[Effect system] Type system annotating computations with the effects they may perform.
+  \item[Erasure] Removing type information before execution.
+  \item[Existential type] $\exists\alpha.\tau$: a package with a hidden type; models abstract types.
+  \item[GADT] Algebraic data type whose constructors refine the type index.
+  \item[Gradual typing] Mixing static and dynamic checking with a dynamic type.
+  \item[Hindley--Milner] Polymorphic type system with decidable inference of principal types.
+  \item[Identity type] The type $a = b$ of proofs of equality.
+  \item[Impredicative] Quantification ranging over a collection that includes the type being defined.
+  \item[Inductive family] Indexed inductive type, e.g.\ vectors indexed by length.
+  \item[Kind] The type of a type, e.g.\ $\star\Rightarrow\star$.
+  \item[Linear type] A type whose values must be used exactly once.
+  \item[Logical relation] Type-indexed relation used to prove normalization, parametricity and equivalence.
+  \item[Monad] Type constructor with return and bind obeying three laws; models effects.
+  \item[Normalization] Every well-typed term terminates.
+  \item[Occurrence typing] Refining types based on run-time type tests.
+  \item[Parametricity] Polymorphic functions behave uniformly across types; yields free theorems.
+  \item[Preservation] Evaluation preserves types.
+  \item[Principal type] A most general type of which all others are instances.
+  \item[Progress] A well-typed term is a value or can take a step.
+  \item[Refinement type] A base type with a logical predicate.
+  \item[Soundness] Well-typed programs do not get stuck.
+  \item[Subtyping] A preorder $S<:T$ allowing values of $S$ where $T$ is expected.
+  \item[System F] The polymorphic lambda calculus.
+  \item[Type class] Interface of overloaded operations with per-type instances.
+  \item[Unification] Solving equations between type expressions.
+  \item[Universe] A type of types.
+  \item[Value restriction] Generalize let-bound types only for syntactic values.
+  \item[Variance] How a type constructor's subtyping relates to its arguments'.
+\end{description}

@@ -1,0 +1,103 @@
+\chapter{Topology of the Real Line}
+\label{ch:topology2}
+
+\epigraph{Compactness is the next best thing to finiteness.}{A common saying among analysts}
+
+Open, closed and compact sets organize the theory of continuous functions. This chapter introduces them on the real line, proves the Heine--Borel theorem, and studies the Cantor set and connectedness.
+
+\section{Open and closed sets}
+
+\begin{definition}
+A set $U\subseteq\R$ is \emph{open} if for every $x\in U$ there is $\epsilon>0$ with $(x-\epsilon,x+\epsilon)\subseteq U$. A set $F$ is \emph{closed} if its complement is open.
+\end{definition}
+
+Open intervals are open; closed intervals are closed; $\R$ and $\emptyset$ are both. $[0,1)$ is neither. Arbitrary unions and finite intersections of open sets are open; $\bigcap_n(-1/n,1/n) = \{0\}$ shows infinite intersections can fail.
+
+\begin{definition}
+$x$ is a \emph{limit point} of $A$ if every neighbourhood of $x$ contains a point of $A$ other than $x$. The \emph{closure} $\bar A$ is $A$ together with its limit points.
+\end{definition}
+
+\begin{proposition}
+$F$ is closed iff it contains all its limit points iff whenever $x_n\in F$ and $x_n\to x$, then $x\in F$.
+\end{proposition}
+
+$\bar\Q = \R$: $\Q$ is \emph{dense}. Every open subset of $\R$ is a countable disjoint union of open intervals (each point lies in a maximal open interval inside $U$, and each contains a rational).
+
+\section{Compactness}
+
+\begin{definition}
+$K\subseteq\R$ is \emph{(sequentially) compact} if every sequence in $K$ has a subsequence converging to a point of $K$. $K$ is \emph{(cover) compact} if every open cover of $K$ has a finite subcover.
+\end{definition}
+
+\begin{theorem}[Heine--Borel]
+For $K\subseteq\R$ the following are equivalent: (a) $K$ is closed and bounded; (b) $K$ is sequentially compact; (c) every open cover of $K$ has a finite subcover.
+\end{theorem}
+\begin{proof}
+(a)$\Rightarrow$(b): a sequence in $K$ is bounded, so has a convergent subsequence (Bolzano--Weierstrass), whose limit is in $K$ since $K$ is closed.
+
+(b)$\Rightarrow$(a): if $K$ is unbounded, pick $x_n\in K$ with $|x_n|>n$; no subsequence converges. If $x_n\in K$, $x_n\to x$, then every subsequence converges to $x$, so $x\in K$.
+
+(a)$\Rightarrow$(c): suppose an open cover $\{U_\alpha\}$ of $K\subseteq[a,b]$ has no finite subcover. Bisect $[a,b]$; one half meets $K$ in a set with no finite subcover. Repeating gives nested closed intervals $I_n$ of length $(b-a)2^{-n}$, each with $K\cap I_n$ not finitely covered. Their intersection is a point $x$, which lies in $K$ (closed). Some $U_\alpha\ni x$, and since $U_\alpha$ is open it contains $I_n$ for large $n$, a contradiction.
+
+(c)$\Rightarrow$(a): the cover by $(-n,n)$ has a finite subcover, so $K$ is bounded. If $x\notin K$, the sets $U_n = \{y: |y-x|>1/n\}$ cover $K$; a finite subcover shows some neighbourhood of $x$ misses $K$, so the complement of $K$ is open.
+\end{proof}
+
+\begin{keyidea}
+Compactness turns local information into global information: if each point has a neighbourhood with some property, finitely many neighbourhoods cover the set, and finite collections can be handled. Almost every existence theorem in analysis uses compactness somewhere.
+\end{keyidea}
+
+\section{The Cantor set}
+
+Let $C_0 = [0,1]$, and $C_{n+1}$ remove the open middle third from each interval of $C_n$. The Cantor set $C = \bigcap_nC_n$ is:
+\begin{itemize}
+  \item compact (an intersection of closed sets, bounded) and nonempty (contains $0$, $1$, $\frac13$, \ldots);
+  \item of total ``length'' zero: $C_n$ has length $(2/3)^n\to0$;
+  \item uncountable: $C$ consists of the numbers in $[0,1]$ with a ternary expansion using only digits 0 and 2, which correspond bijectively (with care about dual expansions) to binary sequences;
+  \item \emph{perfect} (closed with no isolated points) and \emph{nowhere dense} (its closure contains no interval).
+\end{itemize}
+
+\section{Connectedness}
+
+\begin{definition}
+$A\subseteq\R$ is \emph{connected} if it cannot be written as $A = (A\cap U)\cup(A\cap V)$ with $U,V$ disjoint open sets both meeting $A$.
+\end{definition}
+
+\begin{theorem}
+A subset of $\R$ is connected iff it is an interval (that is, $x<z<y$ with $x,y\in A$ implies $z\in A$).
+\end{theorem}
+\begin{proof}[Sketch]
+If $A$ is not an interval, some $z\notin A$ lies between points of $A$; $U = (-\infty,z)$ and $V = (z,\infty)$ disconnect it. Conversely, suppose an interval $I = (I\cap U)\cup(I\cap V)$ as above, with $a\in U$, $b\in V$, $a<b$. Let $s = \sup\{x\in[a,b]: [a,x]\subseteq U\}$; $s\in[a,b]\subseteq I$. If $s\in U$, then $s<b$ (as $b\in V$), and since $U$ is open, $[a,s+\delta]\subseteq U$ for small $\delta>0$, contradicting the definition of $s$. If $s\in V$, then $s>a$ and, $V$ being open, $(s-\delta,s]\subseteq V$ for small $\delta$; but some $x>s-\delta$ has $[a,x]\subseteq U$, so a point lies in both $U$ and $V$, a contradiction.
+\end{proof}
+This is the topological heart of the intermediate value theorem.
+
+\section{Baire category}
+
+\begin{theorem}[Baire category theorem]
+If $\R = \bigcup_nF_n$ with each $F_n$ closed, then some $F_n$ contains an open interval. Equivalently, a countable intersection of dense open sets is dense.
+\end{theorem}
+\begin{proof}[Sketch]
+If no $F_n$ contains an interval, choose nested closed intervals $I_n$ with $I_n\cap F_n = \emptyset$ (possible since each $F_n$ is closed and contains no interval); the nested intersection gives a point in no $F_n$.
+\end{proof}
+Consequences: $\R$ is uncountable (singletons are closed and contain no interval); $\Q$ is not a countable intersection of open sets; and in function spaces, ``most'' continuous functions are nowhere differentiable (Chapter~\ref{ch:metric2}).
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Open sets contain a neighbourhood of each point; closed sets contain their limit points.
+    \item Heine--Borel: closed and bounded $\iff$ sequentially compact $\iff$ open covers have finite subcovers.
+    \item The Cantor set is compact, uncountable, of length zero, perfect and nowhere dense.
+    \item Connected subsets of $\R$ are intervals.
+    \item Baire: $\R$ is not a countable union of nowhere dense closed sets.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Show that a finite intersection of open sets is open, and give an infinite intersection of open sets that is not open.
+  \item Prove that the closure of $A$ is the smallest closed set containing $A$.
+  \item Show that $\{1/n: n\in\N\}\cup\{0\}$ is compact directly from the open cover definition.
+  \item Give an open cover of $(0,1)$ with no finite subcover.
+  \item Show that $\frac14\in C$ (the Cantor set), though it is not an endpoint of any removed interval.
+  \item Prove that the Cantor set is perfect and nowhere dense.
+  \item Prove that if $K$ is compact and $F$ is closed, then $K\cap F$ is compact.
+  \item Show that the irrationals are not a countable union of closed sets.
+  \item Prove that if $K_1\supseteq K_2\supseteq\cdots$ are nonempty compact sets, $\bigcap K_n\neq\emptyset$.
+\end{exercises}

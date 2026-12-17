@@ -1,0 +1,64 @@
+\chapter{Types for Security}
+\label{ch:security3}
+
+\epigraph{Security is a property of systems, but types can enforce many of its building blocks.}{After Andrew Myers}
+
+Types can enforce security properties: that secret data does not leak, that code runs in constant time, that untrusted code accesses only granted resources, that a protocol is followed. This chapter surveys information-flow types and noninterference, the dependency core calculus, declassification, constant-time and side-channel types, capability safety, and type-based cryptographic verification.
+
+\section{Information flow and noninterference}
+
+Assign each value a security label from a lattice (e.g.\ $\mathit{Low}\sqsubseteq\mathit{High}$). \emph{Noninterference} (Goguen and Meseguer, 1982): varying high inputs does not change low outputs. Formally, for all pairs of inputs that agree on low parts, the program's low outputs agree. Volpano, Smith and Irvine (1996) gave a type system ensuring it for a simple imperative language: expressions get the join of their variables' labels; an assignment $x := e$ requires $\mathit{label}(e)\sqsubseteq\mathit{label}(x)$; and a \emph{program counter} label tracks \emph{implicit flows}: inside $\kw{if}\ h\ \kw{then}\ l := 1\ \kw{else}\ l := 0$ with $h$ high, the assignment to low $l$ leaks $h$, so assignments under a high guard must target high variables.
+
+Noninterference is a 2-safety hyperproperty (it relates two runs), naturally proved by a binary logical relation interpreting labels as observers: at level $\ell$, values of label $\sqsubseteq\ell$ must be equal and others are unconstrained. Variants handle termination channels (termination-insensitive versus termination-sensitive noninterference), timing, and concurrency (where scheduling can leak).
+
+\section{The dependency core calculus}
+
+Abadi, Banerjee, Heintze and Riecke's \emph{Dependency Core Calculus} (DCC, 1999) unified information flow, binding-time analysis, program slicing and call tracking as instances of one calculus: a monadic metalanguage with a family of monads $T_\ell$ indexed by a lattice, where $T_\ell A$ is ``an $A$ protected at level $\ell$'', and the rule that a computation can only bind (unwrap) $T_\ell$ in a result protected at a level $\geq\ell$. Noninterference becomes a parametricity-like theorem. Algehed and Bernardy (2019) showed DCC's noninterference follows directly from parametricity of polymorphic encodings. Haskell libraries (LIO, Stefan, Russo, Mitchell and Mazières 2011; MAC) implement information flow as a monad, exploiting Haskell's purity and type abstraction; LIO tracks labels dynamically with a floating current label, and was used in the Hails web framework.
+
+\section{Practical information-flow languages}
+
+\begin{itemize}
+  \item \emph{Jif} (Java + information flow; Myers, 1999): decentralized labels (owners and readers), principals, and declassification with authority checks; used in research systems like Civitas voting.
+  \item \emph{FlowCaml} (Simonet and Pottier, 2003): ML with polymorphic information-flow inference.
+  \item \emph{Paragon}, \emph{JSFlow} (dynamic for JavaScript), \emph{Jeeves} (faceted values).
+  \item \emph{Liquid Haskell} with label-indexed types (LWeb, Parker, Vazou and Hicks, 2019) verifies noninterference for web applications.
+\end{itemize}
+Adoption in industry is limited; pure noninterference is too strict for real systems, which must release some information (a login system reveals whether a password was correct).
+
+\section{Declassification}
+
+Sabelfeld and Sands's survey (2009) organizes declassification along four dimensions: \emph{what} information is released (e.g.\ only the parity of a secret; delimited release, Sabelfeld and Myers 2004), \emph{who} may release it (robust declassification: an attacker cannot influence what is declassified; Zdancewic and Myers 2001), \emph{where} in the code, and \emph{when}. Type systems enforce each with different mechanisms (authority annotations, endorsement for integrity, nonmalleable information flow; Cecchetti, Myers and Arden, 2017).
+
+\section{Constant time and side channels}
+
+Cryptographic code must not leak secrets through timing: branches and memory accesses must not depend on secrets. A type system for the \emph{constant-time} discipline labels data public or secret and forbids secret-dependent control flow and array indexing. Examples: the Jasmin language (Almeida, Barbosa, Barthe et al., 2017) with a verified compiler preserving constant-time (Barthe et al.'s ``secure compilation'' results); FaCT (Cauligi et al., 2019), a DSL for constant-time C; CT-Wasm (Watt et al., 2019); and checkers in HACL* (F*'s secret integer types that provide no comparison or division). Speculative execution attacks (Spectre, 2018) broke the model: code that is constant time sequentially may leak speculatively. \emph{Speculative constant-time} type systems and analyses (Cauligi et al.\ 2020; Shivakumar et al.'s Jasmin extensions, 2023) account for misspeculation, and selective speculative load hardening is inserted by compilers guided by types.
+
+\section{Capability safety}
+
+An object-capability language ensures that code can only access resources (files, network, objects) through references it was explicitly given: no ambient authority, no forging of references. Types help enforce and reason about this: Wyvern's capability-safe modules (Melicher, Shi, Potanin and Aldrich, 2017), Scala's capture checking (\cref{ch:effects3}), WebAssembly's component model with typed imports, and Pony's reference capabilities (Clebsch, Drossopoulou et al., 2015), which combine capability-based security with data-race freedom through six reference capability modes (iso, val, ref, box, trn, tag). Robust safety (no untrusted code can break an invariant) is proved by logical relations (Swasey, Garg and Dreyer, 2017; Devriese, Birkedal and Piessens, 2016).
+
+\section{Types for protocols and cryptography}
+
+Session types (\cref{ch:session3}) ensure protocol conformance. Type systems for cryptographic protocols (Gordon and Jeffrey's types for authenticity, 2003; F7 and RCF, Bengtson, Bhargavan, Fournet, Gordon and Maffeis, 2008) verify authentication and secrecy by refinement types over symbolic cryptography. Project Everest (Bhargavan, Fournet, Swamy and colleagues) built verified TLS components (miTLS, EverCrypt, EverParse) in F*, with properties ranging from memory safety and functional correctness to secret independence; some of this code is deployed in Firefox, Windows, Linux and cloud services.
+
+\begin{keyidea}
+Information-flow types enforce noninterference, a relational property proved with logical relations; DCC unifies dependency analyses as indexed monads. Practical systems need declassification and endorsement. Constant-time types defend against timing side channels (with speculative extensions after Spectre); capability types restrict authority; refinement and session types verify cryptographic protocols and their implementations.
+\end{keyidea}
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Noninterference: high inputs don't affect low outputs; enforced by labels and a program-counter label for implicit flows.
+    \item DCC unifies information flow and other dependency analyses; LIO/MAC implement it in Haskell.
+    \item Declassification is classified by what, who, where and when; robust declassification resists attacker influence.
+    \item Constant-time type systems prevent timing leaks; speculative constant-time handles Spectre.
+    \item Capability-safe languages and types (Pony, Wyvern, capture checking) limit authority; F*-based Everest verified deployed cryptographic code.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Show that $\kw{if}\ h\ \kw{then}\ l := 1\ \kw{else}\ l := 0$ violates noninterference and is rejected by the Volpano--Smith--Irvine system.
+  \item Write the binary logical relation for noninterference at observer level $\mathit{Low}$ for a language with booleans and labelled booleans.
+  \item Explain why termination-insensitive noninterference allows leaking a secret one bit at a time via divergence, and how much it can leak.
+  \item Give a constant-time implementation of selecting between two secret values based on a secret bit.
+  \item Explain how Pony's \texttt{iso} reference capability enables safe transfer of mutable data between actors.
+\end{exercises}

@@ -1,0 +1,76 @@
+\chapter{Objects, Classes and Generics}
+\label{ch:objects2}
+
+\epigraph{Object-oriented programming is an exceptionally bad idea which could only have originated in California.}{Attributed (probably apocryphally) to Edsger Dijkstra}
+
+Object-oriented languages dominate industry, and typing them soundly took two decades of research. This chapter presents Featherweight Java, the standard core calculus; explains how generics were added to Java and C\#; and discusses the type-theoretic issues that make objects hard: self types, binary methods, variance and null.
+
+\section{Featherweight Java}
+
+Igarashi, Pierce and Wadler (1999) distilled Java into a calculus small enough to prove sound in a few pages. Its syntax:
+\[
+\begin{array}{rcl}
+CL &::=& \kw{class}\ C\ \kw{extends}\ D\ \{\bar{C}\,\bar{f};\ K\ \bar{M}\}\\
+K &::=& C(\bar{D}\,\bar{g},\bar{C}\,\bar{f})\ \{\kw{super}(\bar{g});\ \kw{this}.\bar{f} = \bar{f};\}\\
+M &::=& C\ m(\bar{C}\,\bar{x})\ \{\kw{return}\ e;\}\\
+e &::=& x\mid e.f\mid e.m(\bar{e})\mid\kw{new}\ C(\bar{e})\mid(C)\,e
+\end{array}
+\]
+No assignment, no interfaces, no overloading: just classes with fields and methods, inheritance, field access, method call, object creation and casts. A program is a class table plus an expression. Subtyping is the reflexive--transitive closure of \kw{extends}: \emph{nominal} subtyping.
+
+Typing rules check method bodies against declared types, with \kw{this} bound to the enclosing class, and require that overriding methods have the same signature as the methods they override. Evaluation is by method lookup in the class table (dynamic dispatch on the run-time class of the receiver):
+\[
+  \inferrule{\mathit{mbody}(m,C) = (\bar{x},e_0)}{(\kw{new}\ C(\bar{v})).m(\bar{u})\step[\bar{u}/\bar{x},\kw{new}\ C(\bar{v})/\kw{this}]e_0}
+\]
+
+\paragraph{Safety with casts.} Downcasts $(C)\,e$ can fail at run time. FJ's progress theorem says a well-typed term is a value, can step, or is stuck at a failed downcast. Moreover, FJ distinguishes upcasts (always safe), downcasts (checked) and ``stupid casts'' between unrelated classes, which the checker warns about but must allow for preservation to hold (a downcast can become a stupid cast after reduction refines the static type).
+
+\section{Featherweight Generic Java and erasure}
+
+FGJ adds type parameters to classes and methods, with bounds: \texttt{class Pair<X extends Object, Y extends Object>}. Igarashi, Pierce and Wadler proved FGJ sound and, crucially, showed that \emph{erasure}, removing type arguments and inserting casts, preserves behaviour: an FGJ program and its erased FJ translation evaluate in lockstep, and the inserted casts never fail. This justified Java 5's design (2004, from Bracha, Odersky, Stoutamire and Wadler's GJ): generics are checked at compile time and erased in bytecode, so the JVM did not need to change and old libraries interoperated with new code.
+
+Erasure has costs. At run time, a \texttt{List<String>} and a \texttt{List<Integer>} are the same class, so one cannot test \texttt{x instanceof List<String>}, create a generic array \texttt{new T[n]}, or overload methods differing only in type arguments. C\# (2.0, 2005; Kennedy and Syme) chose \emph{reification}: the CLR knows type arguments at run time and specializes code for value types, avoiding boxing. Kotlin offers \texttt{reified} type parameters for inline functions as a middle ground.
+
+\section{Wildcards and variance}
+
+Java generic classes are invariant: \texttt{List<Integer>} is not a subtype of \texttt{List<Number>}. Use-site variance through \emph{wildcards} (Torgersen, Hansen, Ernst, von der Ahé, Bracha and Gafter, 2004) recovers flexibility: \texttt{List<? extends Number>} is a list of some unknown subtype of \texttt{Number} (read-only, effectively), and \texttt{List<? super Integer>} a list of some supertype of \texttt{Integer} (write-only). Wildcards are existential types: \texttt{List<? extends Number>} is $\exists X<:\ty{Number}.\,\ty{List}\langle X\rangle$, and the compiler performs \emph{wildcard capture}, implicitly unpacking the existential. The PECS mnemonic: ``producer extends, consumer super''.
+
+Wildcards proved hard to understand and to implement correctly. Their subtyping is undecidable (Kennedy and Pierce 2007 showed undecidability for a related system; Grigore 2017 for Java's), and Amin and Tate (2016) found that the combination of wildcards, bounds and \texttt{null} made Java's and Scala's type systems unsound: they constructed a program that type-checks yet casts an \texttt{Integer} to a \texttt{String} without an explicit cast. Declaration-site variance (C\#'s \texttt{out}/\texttt{in}, Scala's \texttt{+}/\texttt{-}, Kotlin's \texttt{out}/\texttt{in}) is simpler: the class author declares variance once and the compiler checks the class body uses the parameter only in compatible positions.
+
+\section{Self types and binary methods}
+
+Consider a class \texttt{Point} with a method \texttt{equals(Point other)}, and a subclass \texttt{ColorPoint} that overrides it as \texttt{equals(ColorPoint other)} to also compare colours. Covariant parameter refinement violates contravariance: code holding a \texttt{Point} reference to a \texttt{ColorPoint} could call \texttt{equals} with a plain \texttt{Point}. This is the \emph{binary method problem} (Bruce, Cardelli, Castagna, the Hopkins Objects Group, Leavens and Pierce, 1995). Solutions:
+\begin{itemize}
+  \item accept a supertype and test at run time (Java's \texttt{equals(Object)});
+  \item \emph{self types} (\texttt{MyType}, \texttt{this.type}, \texttt{Self}), which refer to the class of the receiver; sound if subclasses do not use the self type in contravariant positions in a way that breaks subtyping, which in turn means ``subclass'' and ``subtype'' diverge (Bruce's \emph{matching}, 1997);
+  \item F-bounded polymorphism: \texttt{<T extends Comparable<T>>};
+  \item type classes, which avoid the problem by dispatching on both arguments' static types.
+\end{itemize}
+Rust and Swift use \texttt{Self} in traits/protocols, but a trait whose methods take \texttt{Self} by value cannot be made into a trait object (``object safety''), precisely because of the binary method problem.
+
+\section{Null and initialization}
+
+In Java, every reference type includes \texttt{null}, and dereferencing \texttt{null} raises an exception: safe but a constant source of errors. Typing null-safety soundly is subtle because of \emph{initialization}: a constructor may call methods (or leak \texttt{this}) before all non-null fields are assigned. Kotlin, Swift and C\# distinguish nullable and non-null types and check initialization with flow analysis and restrictions; Kotlin's guarantees are deliberately unsound at Java interop boundaries (``platform types''). Research systems (Fähndrich and Leino's raw types 2003; Summers and Müller's freedom before commitment 2011; Scala 3's safe initialization 2020) give sound initialization checking.
+
+\section{Traits and mixins}
+
+Multiple inheritance of implementation causes the ``diamond problem''. \emph{Mixins} (Bracha and Cook, 1990) and \emph{traits} (Schärli, Ducasse, Nierstrasz and Black, 2003) offer composable units of behaviour; Scala's traits use \emph{linearization} to order them. Java 8 default methods in interfaces and Rust's traits with default methods are related. DOT (dependent object types; Amin, Rompf, Odersky and others, 2012--16) is a core calculus for Scala's path-dependent types and type members, whose soundness proof was a long-standing challenge, finally achieved in 2016 and mechanized.
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Featherweight Java models classes, inheritance, dispatch and casts; it is sound up to failed downcasts.
+    \item FGJ justified Java's erased generics; C\# chose reified generics.
+    \item Wildcards are use-site existential variance; they are hard to use, undecidable, and contributed to an unsoundness bug.
+    \item Binary methods conflict with contravariance; self types, F-bounds and type classes are responses.
+    \item Null safety needs sound initialization checking; traits, mixins and DOT address composition and Scala's type members.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Write an FJ program with classes \texttt{A}, \texttt{B extends A} and a method overridden in \texttt{B}; show its evaluation.
+  \item Give an FJ term that is well typed, contains a downcast, and gets stuck.
+  \item Show that the term \texttt{(B)(Object) new A()} type-checks only with a stupid-cast warning after reduction, and explain why FJ needs stupid casts for preservation.
+  \item Translate a small FGJ program to FJ by erasure and identify the inserted casts.
+  \item Explain why \texttt{List<? extends Number>} cannot accept \texttt{add(Integer)} but \texttt{List<? super Integer>} can.
+  \item Give an example of the binary method problem in a language of your choice and show how its type system handles it.
+\end{exercises}

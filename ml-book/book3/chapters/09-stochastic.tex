@@ -1,0 +1,50 @@
+\chapter{Stochastic Optimization}
+\label{ch:stochastic3}
+
+\epigraph{The stochastic approximation method is a remarkably robust and effective tool.}{Herbert Robbins and Sutton Monro, 1951 (paraphrased)}
+
+Most learning objectives are expectations or large sums, optimized with noisy gradients. This chapter covers SGD theory, variance reduction, adaptive methods, non-convex optimization, and the implicit regularization of optimization algorithms.
+
+\section{Stochastic approximation}
+
+To minimize $F(w) = \E_\xi f(w,\xi)$, SGD uses $w_{t+1} = w_t-\eta_tg_t$ with $\E[g_t\mid w_t] = \nabla F(w_t)$ and $\E\|g_t\|^2\leq G^2$. Classical rates:
+\begin{itemize}
+  \item convex: $\E F(\bar w_T)-F^*\leq\frac{DG}{\sqrt T}$ with $\eta_t\propto1/\sqrt t$ and averaging (Polyak--Ruppert averaging, 1990--92);
+  \item $\mu$-strongly convex: $O(\frac{G^2}{\mu T})$ with $\eta_t = \frac1{\mu t}$ (with suffix averaging to remove a log factor; Rakhlin, Shamir, Sridharan 2012).
+\end{itemize}
+These match information-theoretic lower bounds for stochastic first-order oracles: SGD is statistically optimal for one pass over the data. With constant step size, SGD converges to a neighbourhood of the optimum of size $O(\eta)$; Bach and Moulines (2013) showed constant-step averaged SGD achieves $O(1/T)$ for least squares and logistic regression without strong convexity.
+
+\section{Variance reduction}
+
+For finite sums $F = \frac1n\sum f_i$, SAG (Le Roux, Schmidt, Bach, 2012), SVRG (Johnson and Zhang, 2013) and SAGA (Defazio, Bach, Lacoste-Julien, 2014) use stored or periodically recomputed full gradients to reduce variance, achieving linear convergence $O((n+\kappa)\log\frac1\epsilon)$ gradient evaluations for strongly convex problems, versus $O(n\kappa\log\frac1\epsilon)$ for full gradient descent. Katyusha (Allen-Zhu, 2017) adds acceleration: $O((n+\sqrt{n\kappa})\log\frac1\epsilon)$, optimal.
+
+\section{Adaptive methods}
+
+AdaGrad (Duchi, Hazan, Singer, 2011) scales steps by accumulated squared gradients per coordinate, with regret guarantees adapting to sparse gradients. RMSProp and Adam (Kingma and Ba, 2014) use exponential moving averages; Adam's original convergence proof was flawed (Reddi, Kale, Kumar, 2018 gave counterexamples and AMSGrad). AdamW (Loshchilov and Hutter, 2019) decouples weight decay. Adaptive methods dominate deep learning practice; their theory remains partial.
+
+\section{Non-convex optimization}
+
+For smooth non-convex $F$, SGD finds $\epsilon$-stationary points ($\|\nabla F\|\leq\epsilon$) in $O(\epsilon^{-4})$ stochastic gradients (Ghadimi and Lan, 2013), optimal for general smooth problems (Arjevani et al., 2019); variance reduction (SPIDER, STORM) gives $O(\epsilon^{-3})$ under mean-squared smoothness. Escaping saddle points: perturbed gradient descent finds approximate second-order stationary points in nearly the same time (Ge et al., 2015; Jin et al., 2017). For many statistical problems (matrix completion, phase retrieval, dictionary learning, low-rank sensing), all local minima are global and saddles are strict (benign landscapes: Ge, Lee, Ma 2016; Sun, Qu, Wright 2018), so local methods succeed. The \emph{Polyak--Łojasiewicz condition} $\|\nabla F\|^2\geq2\mu(F-F^*)$ gives linear convergence without convexity and holds approximately for wide networks.
+
+\section{Implicit regularization}
+
+When many minimizers exist (overparameterized models), the optimizer selects one:
+\begin{itemize}
+  \item gradient descent on least squares from zero converges to the minimum-$\ell^2$-norm solution;
+  \item on separable logistic regression, gradient descent converges in direction to the max-margin (hard SVM) solution at rate $1/\log t$ (Soudry, Hoffer, Nacson, Gunasekar, Srebro, 2018);
+  \item mirror descent converges to the minimum Bregman divergence solution;
+  \item for matrix factorization $UV^\top$ with small initialization, gradient descent biases toward low rank (Gunasekar et al., 2017; Arora et al., 2019), though not exactly nuclear-norm minimization;
+  \item SGD noise and large step sizes bias toward flat minima and edge-of-stability dynamics (Cohen et al., 2021), an active topic.
+\end{itemize}
+
+\begin{frontier}[Stochastic optimization]
+Theory of adaptive methods and their generalization; edge-of-stability dynamics; heavy-tailed gradient noise; optimal methods for non-convex problems with structure; scaling laws for optimizers; and the interaction of optimization with generalization in overparameterized models.
+\end{frontier}
+
+\begin{exercises}
+  \item Prove the $O(1/\sqrt T)$ rate for averaged SGD on convex Lipschitz functions.
+  \item Prove that SVRG's gradient estimator is unbiased and that its variance vanishes at the optimum.
+  \item Show that gradient descent on $\|Xw-y\|^2$ initialized at zero converges to $X^+y$.
+  \item Show that the PL condition implies linear convergence of gradient descent for $L$-smooth functions.
+  \item (Computational) Train logistic regression on separable data with gradient descent and plot the direction of $w_t$ versus the SVM direction.
+\end{exercises}

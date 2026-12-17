@@ -1,0 +1,46 @@
+\chapter{Preface}
+
+Linear algebra is the mathematics of things that add and scale. That sounds like a small subject. It is not. When a phone sharpens a photo, when a search engine ranks pages, when an engineer checks that a bridge will stand, when a weather service runs tomorrow's forecast, when a language model chooses its next word, the computer is mostly multiplying matrices. If you counted the arithmetic operations done by all the world's computers in a day and sorted them by the kind of mathematics they belong to, linear algebra would win by a wide margin.
+
+This series is a guided tour of the subject in four books.
+
+\begin{description}[leftmargin=1.2em, style=nextline]
+  \item[Book I: First Encounters] (this book) explains the main ideas with pictures and small examples. It asks for no more than school algebra and a willingness to think about arrows in the plane.
+  \item[Book II: The Working Picture] is a full course: vector spaces, linear maps, eigenvalues, the spectral theorem and the singular value decomposition, with proofs, exercises, and the algorithms that computers actually run.
+  \item[Book III: Foundations for Research] goes to the state of the art: matrix perturbation theory, randomized algorithms, the race to multiply matrices faster, random matrix theory, tensors, Laplacian solvers, quantum linear algebra and the open problems.
+  \item[Book IV: Linear Algebra in the World] looks at the people, software, machines and industries built on the subject.
+\end{description}
+
+The books are written in a spiral. Each returns to the same ideas at greater depth. You can stop after any one of them and still have a complete picture at that level.
+
+\section*{How to read this book}
+
+Read it front to back the first time. Chapters~\ref{ch:vectors}--\ref{ch:svd} build on each other; the last part, on computing, applications and the frontier, can be read in any order. Throughout you will find boxes:
+
+\begin{intuition}
+  Intuition boxes give a picture or a way of thinking that makes an idea feel obvious.
+\end{intuition}
+
+\begin{keyidea}
+  Key ideas are the few sentences in each chapter worth remembering if you remember nothing else.
+\end{keyidea}
+
+\begin{history}
+  History boxes tell where an idea came from, and who had it.
+\end{history}
+
+\begin{industry}
+  ``In the real world'' boxes show where an idea is used today.
+\end{industry}
+
+\begin{pitfall}
+  These flag mistakes that almost everyone makes once.
+\end{pitfall}
+
+A word on notation. Vectors are written in bold lowercase, $\vect{v}$; matrices in bold capitals, $\mat{A}$; ordinary numbers (\emph{scalars}) in italics, $c$. We write vectors as columns. The transpose of $\vect{v}$, written $\vect{v}\T$, is the same numbers laid out as a row.
+
+\section*{Why another book on linear algebra?}
+
+There are excellent textbooks, some of them listed at the end. Most of them, though, are written for a course: they start with definitions and build up, and the reader only learns at the end why any of it mattered. This series reverses the order. We start with the reasons and the pictures, and the definitions arrive when they are needed. We also spend more time than usual on two things textbooks often skip: the history of how the ideas were found, and what actually happens when a computer does linear algebra on numbers that are not exact.
+
+Linear algebra has a reputation for being dry: rows of numbers, rules for shuffling them, determinants to compute by hand. That reputation comes from teaching the mechanics before the meaning. The meaning is geometric, and it is beautiful. A matrix is a way to stretch, rotate and squash space. Almost every result in the subject is a statement about what such transformations can and cannot do. Keep that picture in mind and the subject becomes a story rather than a set of rules.

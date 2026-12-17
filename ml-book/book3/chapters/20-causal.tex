@@ -1,0 +1,51 @@
+\chapter{Causal Inference and Machine Learning}
+\label{ch:causal3}
+
+\epigraph{No causation without manipulation.}{Paul Holland, 1986}
+
+Prediction answers ``what will happen''; causal inference answers ``what would happen if''. This chapter covers potential outcomes and structural causal models, identification, estimation with machine learning (double ML, doubly robust methods, causal forests), heterogeneous effects, instruments and quasi-experiments, and causal discovery.
+
+\section{Frameworks}
+
+\emph{Potential outcomes} (Neyman 1923; Rubin 1974): each unit has outcomes $Y(1)$, $Y(0)$ under treatment and control; only one is observed. The average treatment effect is $\tau = \E[Y(1)-Y(0)]$. \emph{Structural causal models} (Pearl): variables determined by structural equations $X_j = f_j(\mathrm{pa}_j,U_j)$ on a DAG; interventions $\mathrm{do}(X = x)$ replace equations. The frameworks are largely equivalent for standard problems; DAGs make assumptions transparent, potential outcomes make estimands precise.
+
+\section{Identification}
+
+Under \emph{unconfoundedness} $(Y(1),Y(0))\perp T\mid X$ and \emph{overlap} $0<e(x) = P(T = 1\mid X = x)<1$, the ATE is identified:
+\[
+  \tau = \E[\mu_1(X)-\mu_0(X)] = \E\left[\frac{TY}{e(X)}-\frac{(1-T)Y}{1-e(X)}\right],
+\]
+with $\mu_t(x) = \E[Y\mid X = x,T = t]$. Pearl's back-door criterion characterizes valid adjustment sets; the front-door criterion and do-calculus (complete for identification in semi-Markovian models: Shpitser and Pearl, 2006; Huang and Valtorta) handle other cases. Pitfalls: adjusting for colliders or mediators introduces bias.
+
+\section{Estimation with machine learning}
+
+Plug-in estimates with flexible ML models of $\mu_t$ or $e$ inherit regularization bias and converge slowly. The \emph{augmented inverse propensity weighted} (AIPW) estimator
+\[
+  \hat\tau = \frac1n\sum_i\left[\hat\mu_1(X_i)-\hat\mu_0(X_i)+\frac{T_i(Y_i-\hat\mu_1(X_i))}{\hat e(X_i)}-\frac{(1-T_i)(Y_i-\hat\mu_0(X_i))}{1-\hat e(X_i)}\right]
+\]
+is \emph{doubly robust} (consistent if either the outcome or propensity model is correct) and \emph{Neyman orthogonal}: first-order insensitive to nuisance errors, so if $\|\hat\mu-\mu\|\cdot\|\hat e-e\| = o(n^{-1/2})$, $\hat\tau$ is $\sqrt n$-consistent and asymptotically normal at the semiparametric efficiency bound (Robins, Rotnitzky, Zhao 1994; Hahn 1998). \emph{Double/debiased machine learning} (Chernozhukov, Chetverikov, Demirer, Duflo, Hansen, Newey, Robins, 2018) formalizes this with \emph{cross-fitting}: estimate nuisances on one fold, evaluate the score on another, and swap, allowing arbitrary ML nuisance estimators (lasso, forests, boosting, neural networks). Targeted maximum likelihood (van der Laan) is an alternative with the same properties.
+
+\section{Heterogeneous effects}
+
+The conditional average treatment effect $\tau(x) = \E[Y(1)-Y(0)\mid X = x]$ guides personalization. Meta-learners: S-learner (one model with $T$ as a feature), T-learner (separate models), X-learner (Künzel et al., 2019), R-learner (Nie and Wager, 2021, minimizing a Robinson-residualized loss), DR-learner (Kennedy, 2023, with oracle rates). Causal forests and BART (Hill, 2011; Hahn, Murray, Carvalho's Bayesian causal forests, 2020) are popular. Evaluation is hard since $\tau(x)$ is never observed; use uplift/Qini curves, policy value, and calibration tests (Chernozhukov et al.'s best linear predictor test).
+
+\section{Instruments and quasi-experiments}
+
+When unconfoundedness fails: \emph{instrumental variables} (affect treatment but not the outcome directly), with local average treatment effect interpretation under monotonicity (Imbens and Angrist, 1994; Nobel 2021 with Card); \emph{regression discontinuity}; \emph{difference-in-differences} (with recent corrections for staggered adoption: Callaway and Sant'Anna 2021; Goodman-Bacon 2021; de Chaisemartin and D'Haultfœuille 2020); \emph{synthetic control} (Abadie, Diamond, Hainmueller, 2010). ML enters via deep IV, kernel IV, and generalized method of moments with flexible function classes. Sensitivity analysis bounds bias from unmeasured confounding (Rosenbaum; Cinelli and Hazlett, 2020).
+
+\section{Causal discovery}
+
+Learning causal graphs from data: constraint-based (PC, FCI with latent variables), score-based (GES), functional causal models exploiting asymmetries (LiNGAM for linear non-Gaussian models, Shimizu et al., 2006; additive noise models, Hoyer et al., 2009), and continuous optimization (NOTEARS). Without interventions, observational data identify graphs only up to Markov equivalence under faithfulness; interventional data and invariance (invariant causal prediction, Peters, Bühlmann, Meinshausen, 2016) help. Reliability on real data remains limited.
+
+\begin{frontier}[Causal ML]
+Causal inference with high-dimensional and unstructured data (text, images as confounders); policy learning with guarantees (Athey and Wager, 2021); experimentation at scale (interference, network effects, adaptive experiments); combining experimental and observational data; and causal representation learning (identifying latent causal variables).
+\end{frontier}
+
+\begin{exercises}
+  \item Show that under unconfoundedness and overlap, the IPW formula identifies the ATE.
+  \item Show that AIPW is doubly robust.
+  \item Show that the AIPW score is Neyman orthogonal with respect to $\mu_t$ and $e$.
+  \item Give a DAG in which adjusting for a variable introduces bias (collider), and one where it removes bias.
+  \item Derive the Wald estimator for a binary instrument and interpret it as a LATE.
+  \item (Computational) Simulate a confounded dataset and compare naive difference in means, outcome regression, IPW and DML estimates.
+\end{exercises}

@@ -1,0 +1,61 @@
+\chapter{Mechanized Metatheory and Binding}
+\label{ch:binders3}
+
+\epigraph{The devil is in the binders.}{Common wisdom in mechanized metatheory}
+
+Type safety proofs on paper routinely gloss over variable binding, alpha-equivalence and substitution. In a proof assistant, these become the bulk of the work. This chapter surveys how binding is represented in mechanized metatheory, what tools exist, and what the POPLmark challenge and its successors taught.
+
+\section{The problem}
+
+A paper proof says ``by the substitution lemma'' and ``we identify terms up to alpha-equivalence''. Mechanizing requires choosing a concrete representation and proving:
+\begin{itemize}
+  \item substitution is capture-avoiding and well defined on equivalence classes;
+  \item weakening, exchange and substitution lemmas for each judgement;
+  \item freshness facts (a variable not free in a term remains so after operations).
+\end{itemize}
+For a language with several binding forms (term and type variables, patterns, recursive bindings), the infrastructure can be thousands of lines before the interesting theorem is reached.
+
+\section{Representations}
+
+\paragraph{Named terms with explicit alpha-equivalence.} Closest to paper but requires constantly reasoning modulo alpha; rarely used in large mechanizations.
+
+\paragraph{De Bruijn indices.} Canonical (alpha-equivalent terms are equal), but substitution requires shifting, and lemmas about shifts and substitutions (``de Bruijn arithmetic'') are tedious. \emph{Autosubst} (Schäfer, Tebbi and Smolka, 2015; Autosubst 2, Stark, Schäfer and Kaiser, 2019) generates the infrastructure for Rocq from a specification of the syntax, using the \emph{$\sigma$-calculus} of explicit substitutions (Abadi, Cardelli, Curien and Lévy, 1991), whose equational theory decides substitution equalities automatically.
+
+\paragraph{Locally nameless.} Bound variables as indices, free variables as names (Aydemir, Charguéraud, Pierce, Pollack and Weirich, ``Engineering formal metatheory'', 2008). Opening a binder replaces its index with a fresh name; closing does the reverse. \emph{Cofinite quantification} (``for all names except finitely many'') in rules makes induction principles strong enough without explicit freshness bookkeeping. Widely used in Rocq and Lean developments.
+
+\paragraph{Nominal techniques.} Gabbay and Pitts's nominal sets (1999--2002) give a mathematical theory of names with swapping and freshness, supporting alpha-equivalence classes directly with good induction principles. Nominal Isabelle (Urban, 2005--) implements it.
+
+\paragraph{Higher-order abstract syntax.} Represent object-language binders with meta-language binders: $\lam{x}{e}$ as $\mathit{lam}\,(\lambda x.\,e)$ where the inner $\lambda$ is the meta-language's. Substitution is meta-level application, and alpha-equivalence is inherited. Works beautifully in \emph{logical frameworks} (LF and Twelf, Abella, Beluga) where the function space is weak (no case analysis on functions, preventing ``exotic terms''). Beluga (Pientka) adds contextual types to reason about open terms and their contexts as first-class objects. In general-purpose type theories (Rocq, Lean, Agda), strong function spaces make HOAS unsound or inadequate without restrictions; \emph{parametric} HOAS (Chlipala, 2008) is a workable compromise for some tasks.
+
+\paragraph{Intrinsically typed syntax.} Define only well-typed terms, indexed by context and type: $\ty{Tm}\ \Gamma\ \tau$ with variables as typed de Bruijn indices (proofs of membership $\tau\in\Gamma$). Substitution and renaming are type-preserving by construction (Altenkirch and Reus, 1999; Benton, Hur, Kennedy and McBride, 2012; Allais et al.'s generic traversals, 2017). Preservation becomes trivial (the evaluator's type guarantees it) and progress is a total function. Good for STLC-like languages; harder for dependent types themselves (``type theory in type theory'' needs quotient inductive--inductive types, Altenkirch and Kaposi, 2016).
+
+\section{POPLmark and its legacy}
+
+The POPLmark challenge (2005) proposed benchmark problems: mechanize the metatheory of System F$_{<:}$ (transitivity of subtyping, type safety) with records and pattern matching, plus animation and testing. Over a dozen solutions in different systems and representations appeared, establishing locally nameless and nominal approaches as practical and stimulating tool development. POPLmark Reloaded (Abel et al., 2019) proposed a second benchmark centred on logical relations (strong normalization of STLC via Kripke logical relations), testing support for more sophisticated proofs.
+
+Today mechanization is expected for major type system papers at POPL and ICFP, and large mechanized metatheories exist: CompCert and CakeML (compilers), Iris (separation logic and semantic typing), MetaCoq (Coq's own metatheory), the Lean 4 kernel formalization effort, Isabelle's Archive of Formal Proofs entries on language semantics, and \emph{Jinja}/\emph{Featherweight Java} formalizations.
+
+\section{Testing metatheory}
+
+Before proving, test. \emph{PLT Redex} (Felleisen, Findler and Flatt, 2009) lets one write operational semantics and type systems executably and test properties like preservation by random generation. \emph{QuickChick} (Rocq) and Isabelle's Nitpick and Quickcheck find counterexamples to false lemmas. Klein et al.'s ``Run your research'' (2012) found errors in nine of nine ICFP papers' semantics by testing with Redex. The lesson: lightweight executable specifications catch many errors cheaply; proofs then certify the rest.
+
+\begin{keyidea}
+Binding is the main practical obstacle in mechanized metatheory. De Bruijn (with generated infrastructure like Autosubst), locally nameless with cofinite quantification, nominal techniques, HOAS in logical frameworks, and intrinsically typed syntax each make different trade-offs between canonicity, convenience and expressiveness. Testing tools catch errors before proof.
+\end{keyidea}
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Mechanization exposes binding, alpha-equivalence and substitution as major work.
+    \item Representations: named, de Bruijn (Autosubst), locally nameless, nominal, HOAS (Twelf, Beluga, Abella), intrinsically typed.
+    \item POPLmark and POPLmark Reloaded drove tooling; mechanization is now standard.
+    \item Executable semantics and property-based testing (Redex, QuickChick) find errors cheaply.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Define substitution for de Bruijn terms with shifting and prove that substituting into a term after shifting it is the identity.
+  \item In locally nameless style, define opening and closing and state the typing rule for $\lambda$ with cofinite quantification.
+  \item Define intrinsically typed STLC terms in Agda or Lean and write a type-preserving evaluator.
+  \item Explain why HOAS with a full function space admits exotic terms, giving an example using case analysis.
+  \item Write a small Redex (or QuickCheck) model of STLC with a deliberately wrong typing rule and find the preservation counterexample by testing.
+\end{exercises}

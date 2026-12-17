@@ -1,0 +1,58 @@
+\documentclass[11pt,twoside,openright]{book}
+\input{../preamble}
+
+\title{Well-Typed, Book I: First Encounters}
+\begin{document}
+
+\frontmatter
+\begin{titlepage}
+  \centering
+  \vspace*{2.2cm}
+  {\sffamily\color{accent}\large\scshape A Reader's Guide to Type Systems\par}
+  \vspace{0.8cm}
+  {\sffamily\bfseries\fontsize{38}{44}\selectfont Well-Typed\par}
+  \vspace{0.8cm}
+  {\color{accent}\rule{0.35\textwidth}{1.2pt}\par}
+  \vspace{0.8cm}
+  {\large\itshape What types are, what they prevent, and how they became\\ one of the most successful ideas in computing\par}
+  \vfill
+  \begin{tikzpicture}
+    \node[font=\Large] at (0,0) {$\inferrule{\Gamma\vdash e_1 : \tau_1\to\tau_2 \\ \Gamma\vdash e_2 : \tau_1}{\Gamma\vdash e_1\,e_2 : \tau_2}$};
+  \end{tikzpicture}
+  \vfill
+  {\sffamily\large\color{accent}Book I \quad\textbullet\quad First Encounters\par}\vspace{4pt}
+  {\sffamily\small December 2026\par}
+\end{titlepage}
+
+\cleardoublepage
+\tableofcontents
+
+\input{chapters/00-preface}
+
+\mainmatter
+
+\part{Foundations}
+\input{chapters/01-what}
+\input{chapters/02-history}
+
+\part{The Core Ideas}
+\input{chapters/03-safety}
+\input{chapters/04-static-dynamic}
+\input{chapters/05-inference}
+\input{chapters/06-polymorphism}
+\input{chapters/07-data}
+
+\part{Richer Types}
+\input{chapters/08-subtyping}
+\input{chapters/09-resources}
+\input{chapters/10-effects}
+\input{chapters/11-proofs}
+
+\part{Types in Practice}
+\input{chapters/12-practice}
+\input{chapters/13-frontiers}
+
+\backmatter
+\input{chapters/99-reading}
+
+\end{document}

@@ -1,0 +1,68 @@
+\chapter{Additive Combinatorics and Higher-Order Fourier Analysis}
+\label{ch:additive3}
+
+\epigraph{The primes contain arbitrarily long arithmetic progressions.}{Ben Green and Terence Tao, 2004}
+
+Fourier analysis counts additive patterns in sets of integers. This chapter covers Roth's theorem, Szemerédi's theorem, Gowers norms, the inverse theorems, the Green--Tao theorem, and recent advances including Kelley--Meka's bounds for three-term progressions.
+
+\section{Roth's theorem}
+
+\begin{theorem}[Roth, 1953]
+If $A\subseteq\{1,\ldots,N\}$ contains no non-trivial three-term arithmetic progression, then $|A| = o(N)$.
+\end{theorem}
+\begin{proof}[Idea: density increment]
+Let $\alpha = |A|/N$. The number of 3-APs is $\sum_\xi\hat{\one}_A(\xi)^2\hat{\one}_A(-2\xi)$ (on $\Z/N$, roughly). The $\xi = 0$ term gives the expected count $\alpha^3N^2$. If $A$ has few 3-APs, some nonzero $\xi$ has $|\hat{\one}_A(\xi)|\geq c\alpha^2N$: $A$ correlates with a character. Then $A$ has density $\geq\alpha+c\alpha^2$ on a long subprogression. Iterate: the density cannot exceed 1, so the process terminates within $O(1/\alpha)$ steps, while the progression length remains large if $N$ is large in terms of $\alpha$.
+\end{proof}
+Roth's argument gives $|A|\lesssim N/\log\log N$. Improvements: Heath-Brown and Szemerédi ($N/(\log N)^c$), Bourgain (1999, 2008, Bohr sets), Sanders (2011, $N(\log\log N)^6/\log N$), Bloom--Sisask (2020, beyond the logarithmic barrier). \emph{Kelley and Meka} (2023) proved $|A|\leq N\exp(-c(\log N)^{1/12})$, close to Behrend's construction (1946) of 3-AP-free sets of size $N\exp(-c\sqrt{\log N})$; Bloom and Sisask refined the exponent to $1/9$. Their method uses almost-periodicity and a ``sifting'' argument with spectral positivity, bypassing the density increment over long progressions.
+
+In $\F_3^n$ (cap sets), Croot--Lev--Pach and Ellenberg--Gijswijt (2016) used the polynomial method to show 3-AP-free sets have size $\leq2.756^n$, exponentially smaller than $3^n$ (Fourier methods had given $3^n/n^{1+c}$).
+
+\section{Szemerédi's theorem}
+
+\begin{theorem}[Szemerédi, 1975]
+For every $k$ and $\delta>0$, every subset of $\{1,\ldots,N\}$ of size $\delta N$ contains a $k$-term AP if $N$ is large enough.
+\end{theorem}
+Szemerédi's combinatorial proof introduced the regularity lemma. Furstenberg (1977) gave an ergodic proof via multiple recurrence (Chapter~\ref{ch:ergodic3}). Gowers (2001) gave the first reasonable bounds via higher-order Fourier analysis. For $k = 4$ ordinary Fourier analysis fails: the set $\{n: \{n^2\alpha\}<\epsilon\}$ has random-looking Fourier coefficients yet a biased count of 4-APs.
+
+\section{Gowers norms}
+
+For $f:\Z/N\to\C$, define
+\[
+  \|f\|_{U^k}^{2^k} = \mathbb E_{x,h_1,\ldots,h_k}\prod_{\omega\in\{0,1\}^k}\mathcal C^{|\omega|}f(x+\omega\cdot h),
+\]
+where $\mathcal C$ is complex conjugation. $\|f\|_{U^2} = \|\hat f\|_{\ell^4}$. \emph{Generalized von Neumann}: the count of $(k+1)$-term APs in functions $f_0,\ldots,f_k$ is bounded by $\min_i\|f_i\|_{U^k}$. So a set whose balanced function $\one_A-\delta$ has small $U^k$ norm has the expected number of $(k+1)$-APs.
+
+\begin{theorem}[Inverse theorem for Gowers norms; Green, Tao, Ziegler, 2012]
+If $\|f\|_{U^{s+1}[N]}\geq\delta$ and $|f|\leq1$, then $f$ correlates with an $s$-step nilsequence $F(g(n)\Gamma)$ of bounded complexity.
+\end{theorem}
+Nilsequences (e.g.\ $e(\alpha n^2)$, $e(\lfloor\alpha n\rfloor\beta n)$) are the ``higher-order characters''. Quantitative versions with reasonable bounds were obtained by Manners (2018) and by Leng, Sah and Sawhney (2024), who deduced the bound $|A|\leq N\exp(-(\log\log N)^{c_k})$ for $k$-AP-free sets, the first improvement on Gowers's bounds for all $k\geq5$.
+
+\section{Primes}
+
+\begin{theorem}[Green--Tao, 2004]
+The primes contain arbitrarily long arithmetic progressions.
+\end{theorem}
+The primes have density zero, so Szemerédi does not apply directly. The proof: (1) a \emph{transference principle}: a set of positive relative density inside a pseudorandom majorant satisfies Szemerédi (relative Szemerédi theorem); (2) construction of a pseudorandom majorant for the primes using Goldston--Yıldırım sieve weights. Green, Tao and Ziegler later counted linear patterns in primes asymptotically (e.g.\ the number of 4-APs of primes up to $N$), conditional on the inverse theorem and Möbius--nilsequence orthogonality, both since proved.
+
+\paragraph{Bounded gaps.} Zhang (2013) proved $\liminf(p_{n+1}-p_n)<7\times10^7$; Maynard and Tao (2013) introduced multidimensional sieves giving bounded gaps between $m$ consecutive primes; the Polymath project reduced the gap to 246. These use analysis (sieve weights, exponential sums, distribution of primes in progressions beyond Bombieri--Vinogradov).
+
+\section{Sum--product and expansion}
+
+Erdős--Szemerédi conjecture: for finite $A\subseteq\R$, $\max(|A+A|,|AA|)\geq|A|^{2-\epsilon}$. Elekes (1997) used Szemerédi--Trotter to get exponent $5/4$; Solymosi (2009) $4/3$; Rudnev and Stevens (2020) $4/3+2/1167$. Finite-field sum--product (Bourgain--Katz--Tao, 2004) drives expansion in linear groups (Bourgain--Gamburd, 2008), Kakeya (Chapter~\ref{ch:kakeya3}), and the discretized projection theorems underlying the Furstenberg set results.
+
+\section{Polynomial Freiman--Ruzsa}
+
+\emph{Freiman's theorem}: sets with small doubling $|A+A|\leq K|A|$ are dense in generalized arithmetic progressions. The \emph{polynomial Freiman--Ruzsa conjecture} in $\F_2^n$, that such $A$ is covered by $K^{O(1)}$ cosets of a subgroup of size $\leq|A|$, was proved by Gowers, Green, Manners and Tao (2023) using an entropy-based argument, and formalized in Lean within weeks. The same authors extended it to abelian groups of bounded torsion (2024); the version over the integers, with generalized arithmetic progressions, remains open.
+
+\begin{frontier}[Higher-order Fourier analysis]
+Open problems: closing the gap between Kelley--Meka and Behrend for 3-APs; polynomial bounds for the inverse $U^k$ theorem over the integers; Erdős's conjecture on arithmetic progressions ($\sum_{a\in A}1/a = \infty$ implies arbitrarily long APs); the twin prime conjecture; polynomial patterns (polynomial Szemerédi with good bounds, building on Peluse's degree-lowering method, 2019--20).
+\end{frontier}
+
+\begin{exercises}
+  \item Show that the number of 3-APs in $A\subseteq\Z/N$ ($N$ odd) is $N^2\sum_\xi\hat{\one}_A(\xi)^2\hat{\one}_A(-2\xi)$ with normalized Fourier coefficients.
+  \item Construct Behrend's 3-AP-free set using points on a sphere in $\{0,\ldots,d\}^k$.
+  \item Prove $\|f\|_{U^2} = \|\hat f\|_{\ell^4}$ on a finite abelian group.
+  \item Prove the generalized von Neumann inequality for 3-APs: the count is bounded by $\|f_0\|_{U^2}$ times sup norms.
+  \item Show that $e(\alpha n^2)$ has small $U^2$ norm for badly approximable $\alpha$ but $U^3$ norm 1.
+  \item Show $|A+A|\geq2|A|-1$ for finite $A\subseteq\Z$, with equality iff $A$ is an AP.
+\end{exercises}

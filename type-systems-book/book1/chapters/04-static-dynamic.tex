@@ -1,0 +1,82 @@
+\chapter{Static and Dynamic Typing}
+\label{ch:staticdynamic}
+
+\epigraph{Static types give me the same feeling of safety as the idea that I can trust my compiler to be correct.}{Paraphrase of a common dynamic-typing argument}
+
+Few debates in programming have lasted as long, or generated as much heat, as static versus dynamic typing. This chapter lays out what each offers, what the evidence says, and why the debate has largely given way to hybrids.
+
+\section{Two ways to be safe}
+
+A dynamically typed language attaches a \emph{tag} to every value at run time: this is an integer, this is a string, this is a list. Every primitive operation checks the tags of its arguments and raises an error on mismatch. Python, JavaScript, Ruby, Lisp, Erlang and Clojure work this way. They are \emph{safe}: a program never silently misinterprets bits. Errors are caught, but late, only when the offending line runs.
+
+A statically typed language checks before running. Errors are caught early, for all inputs, at the cost of having to satisfy the checker. Java, C\#, Go, Rust, Haskell, OCaml, Swift, Kotlin and TypeScript work this way.
+
+\begin{center}
+\begin{tabular}{@{}lll@{}}
+\toprule
+& Static & Dynamic \\ \midrule
+When errors are found & before running & when the line executes \\
+Coverage & all paths & paths actually run \\
+Flexibility & must satisfy checker & any program runs until it fails \\
+Performance & types known to compiler & tags and checks at run time (JITs mitigate) \\
+Tooling & completion, refactoring, navigation & harder (but improving with inference) \\
+Prototyping & slower start & fast start \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{The case for dynamic typing}
+
+Advocates of dynamic typing argue:
+\begin{itemize}
+  \item \emph{Expressiveness.} Some correct programs are hard or impossible to type in a given static system: heterogeneous collections, code that inspects types at run time, generic serialization, metaprogramming, highly polymorphic library interfaces.
+  \item \emph{Speed of development.} No time spent on annotations or fighting the checker; programs can be run incrementally while incomplete.
+  \item \emph{Tests catch type errors anyway.} A good test suite exercises the code paths where type errors would occur, and catches logic errors too.
+  \item \emph{Interactive development.} Lisp and Smalltalk environments let programmers modify a running system, something static checking makes harder.
+\end{itemize}
+
+\section{The case for static typing}
+
+Advocates of static typing reply:
+\begin{itemize}
+  \item \emph{Exhaustiveness.} Types check all paths, including rarely executed error handlers, where bugs hide.
+  \item \emph{Documentation and tooling.} Types make large codebases navigable; IDEs can autocomplete and refactor reliably.
+  \item \emph{Refactoring confidence.} Change a function's type and the compiler lists every call site that must change.
+  \item \emph{Performance.} Compilers generate faster code when types are known.
+  \item \emph{Design.} Types encourage thinking about data and interfaces up front.
+\end{itemize}
+
+\section{What the evidence says}
+
+Empirical studies have been surprisingly inconclusive. Controlled experiments (Hanenberg and colleagues, 2010--14) found modest benefits of static types for maintenance tasks and using unfamiliar APIs, and mixed results for writing new code. A 2014 study of GitHub projects (Ray et al.) reported a small association between static typing and fewer bug-fixing commits; a 2019 reproduction (Berger et al.) found most of the effect disappeared after correcting methodological issues. Gao, Bird and Barr (2017) took bugs that had been fixed in public JavaScript projects and checked whether adding TypeScript or Flow annotations would have caught them: about 15\% would have been detected. That figure, a meaningful but not dominant fraction, is often quoted.
+
+The strongest evidence is revealed preference by organizations with very large codebases. Facebook built Hack (typed PHP) and Flow; Google adopted TypeScript widely and built pytype; Dropbox, Instagram and others annotated millions of lines of Python; Microsoft created TypeScript; Airbnb reported that 38\% of their bugs could have been prevented by TypeScript after a postmortem analysis (2019). The pattern: at small scale dynamic typing's convenience wins; as codebases and teams grow, the value of static guarantees and tooling rises.
+
+\begin{keyidea}
+Static and dynamic typing are both safe, differing in when errors are caught and what flexibility is traded for that. The evidence for static typing's effect on bug rates is modest, but its benefits for large codebases, tooling and refactoring are widely valued, which is why so many dynamic ecosystems have added optional types.
+\end{keyidea}
+
+\section{Strong, weak and other confusing words}
+
+``Strongly typed'' and ``weakly typed'' are used inconsistently. Sometimes ``strong'' means ``safe'' (no silent misinterpretation of bits), sometimes ``few implicit conversions''. JavaScript is dynamically typed and safe, but performs many implicit conversions (\texttt{"5" * 2} is \texttt{10}; \texttt{[] + \{\}} is \texttt{"[object Object]"}), which people call weak. C is statically typed but unsafe (casts and pointer arithmetic can reinterpret memory). Python is dynamically typed, safe and has few implicit conversions. It is clearer to ask three separate questions: when are types checked (static, dynamic, both)? Is the language safe (can programs misinterpret memory)? How many implicit conversions does it make?
+
+\section{Hybrids}
+
+Since about 2010 the debate has been dissolving into hybrids:
+\begin{itemize}
+  \item \emph{Optional and gradual typing}: TypeScript, Python's type hints with mypy or Pyright, Hack, Typed Racket, Ruby's Sorbet and RBS, PHP's type declarations. Programmers add types where they help and leave code untyped elsewhere (\cref{ch:practice}).
+  \item \emph{Type inference}: statically typed languages that rarely need annotations (Haskell, OCaml, and local inference in Rust, Kotlin, Swift, C\#, Java's \texttt{var}) remove much of the cost of static typing (\cref{ch:inference}).
+  \item \emph{Dynamic escape hatches in static languages}: C\#'s \texttt{dynamic}, Java's reflection, Haskell's \texttt{Dynamic}, TypeScript's \texttt{any}.
+  \item \emph{Contracts}: run-time checks of richer properties, attached to interfaces (Racket, Eiffel), complementing static types.
+\end{itemize}
+The modern consensus is less ``which side are you on'' than ``where on the spectrum, and for which parts of the code''.
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Dynamic typing checks tags at run time; static typing checks before running. Both can be safe.
+    \item Dynamic typing offers flexibility and fast starts; static typing offers exhaustive checking, tooling and refactoring support.
+    \item Empirical evidence on bug rates is modest; large organizations have overwhelmingly added static types to dynamic codebases.
+    \item ``Strong'' and ``weak'' are ambiguous; ask about checking time, safety and implicit conversions separately.
+    \item Gradual typing, inference and escape hatches have blurred the divide.
+  \end{itemize}
+\end{summarybox}

@@ -1,0 +1,36 @@
+\chapter{Frontiers}
+\label{ch:frontiers}
+
+\epigraph{The question is not whether intelligent machines can have any emotions, but whether machines can be intelligent without any emotions.}{Marvin Minsky}
+
+Classical machine learning is a living field. This chapter previews active research directions, developed in Book~III.
+
+\section{Reliable uncertainty}
+
+\emph{Conformal prediction} (Vovk, Gammerman, Shafer, 2005) wraps any model to produce prediction sets that contain the true answer with a guaranteed probability (say 90\%), assuming only that data are exchangeable. It has spread rapidly since 2020 in medicine, drug discovery and even large language models. Calibration and uncertainty under distribution shift remain open challenges.
+
+\section{Causality}
+
+Prediction is not intervention: a model predicting hospital readmission does not tell us which treatment reduces it. Causal inference (Rubin's potential outcomes; Pearl's causal graphs) combined with machine learning gives tools for estimating treatment effects from observational data (double machine learning, causal forests; Athey and Imbens). Discovering causal structure from data remains hard.
+
+\section{Distribution shift and robustness}
+
+Models trained on one population often fail on another (hospital A versus hospital B; summer versus winter). Domain adaptation, invariant learning and robust optimization address this, with limited success; detecting and adapting to shift is an active area.
+
+\section{Fairness, privacy and interpretability}
+
+Ensuring models do not discriminate (and defining what that means; several fairness criteria are mathematically incompatible), protecting individuals' data (differential privacy, used by the US Census in 2020; federated learning), and explaining models faithfully are major research and policy topics.
+
+\section{Theory}
+
+Why do overparameterized models generalize? When do tree ensembles work, and why are they so strong on tabular data? How should we choose among models with honest uncertainty? Learning theory is being revised to account for modern practice.
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Conformal prediction gives guaranteed prediction sets.
+    \item Causal machine learning estimates effects of interventions.
+    \item Robustness to distribution shift is unsolved.
+    \item Fairness, privacy and interpretability are active research and policy areas.
+    \item Learning theory is catching up with practice.
+  \end{itemize}
+\end{summarybox}

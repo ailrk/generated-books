@@ -1,0 +1,60 @@
+\chapter{A Research History, 1990--2026}
+\label{ch:history3}
+
+\epigraph{Research is to see what everybody else has seen, and to think what nobody else has thought.}{Albert Szent-Györgyi}
+
+Book~II's history ended around 2000. This chapter continues with the research developments behind the rest of this book.
+
+\section{1990s: foundations consolidated}
+
+The decade established syntactic soundness (Wright and Felleisen, 1994) and gave the canonical treatments of System F, subtyping and objects. Logical frameworks (LF, Harper, Honsell and Plotkin, 1993; Twelf, Pfenning and Schürmann, 1999) offered a methodology for representing and reasoning about languages using higher-order abstract syntax. Hofmann and Streicher's groupoid model (1994) showed that uniqueness of identity proofs is independent of Martin-Löf type theory, a seed of homotopy type theory. Linear logic's influence spread through Abramsky, Wadler and others; session types appeared (Honda, 1993). Kripke logical relations (Pitts and Stark, 1998) and operational techniques (Pitts, 2000) gave tools for reasoning about state and parametricity. Coq matured, and NuPRL, Lego and Alf explored alternatives.
+
+\section{2000--2010: scaling up}
+
+\begin{itemize}
+  \item \emph{Step-indexing.} Appel and McAllester (2001) indexed logical relations by a step count, enabling relations for recursive types; Ahmed (2004, 2006) extended this to mutable references and impredicative polymorphism. Step-indexed models became the standard semantic approach for realistic languages.
+  \item \emph{Mechanized metatheory.} The POPLmark challenge (Aydemir et al., 2005) asked researchers to mechanize the metatheory of System F$_{<:}$; responses compared binder representations (locally nameless, nominal Isabelle, HOAS). CompCert (Leroy, 2006) showed that full compilers could be verified.
+  \item \emph{Practical dependent types.} Agda 2 (Norell, 2007), Epigram (McBride and McKinna, 2004), Idris (Brady, 2011) and Coq's Program and Equations made dependently typed programming practical. Ssreflect and the Mathematical Components library enabled the four colour theorem (2005) and Feit--Thompson (2012) formalizations.
+  \item \emph{Haskell's type system} grew GADTs, type families, kind polymorphism; OutsideIn(X) (2011) provided a unifying inference framework.
+  \item \emph{Gradual typing} (2006) and \emph{liquid types} (2008) appeared.
+  \item \emph{Separation logic} (Reynolds, O'Hearn, Ishtiaq, Yang; 2001--02) and concurrent separation logic (O'Hearn, Brookes, 2004--07) transformed program verification and later semantic typing.
+  \item \emph{Algebraic effects and handlers} (Plotkin and Power 2003; Plotkin and Pretnar 2009).
+\end{itemize}
+
+\section{2010--2020: new foundations and Rust}
+
+\paragraph{Homotopy type theory.} Voevodsky's univalent foundations programme (2009 onward), Awodey and Warren's homotopy interpretation (2009), and the Institute for Advanced Study special year (2012--13) produced \emph{Homotopy Type Theory: Univalent Foundations of Mathematics} (2013). Higher inductive types allowed synthetic homotopy theory (computing homotopy groups of spheres inside type theory). The problem that univalence was an axiom without computational content motivated cubical type theory: Bezem, Coquand and Huber's cubical sets model (2013), Cohen, Coquand, Huber and Mörtberg's CCHM type theory (2015), cartesian cubical type theory (Angiuli, Brunerie, Coquand, Favonia, Harper and Licata, 2017--19), and Cubical Agda (Vezzosi, Mörtberg and Abel, 2019).
+
+\paragraph{Iris and RustBelt.} Iris (Jung, Swasey, Sieczkowski, Svendsen, Turon, Birkedal and Dreyer, 2015; Jung et al., 2018) unified higher-order concurrent separation logic around a small core of resource algebras and invariants. RustBelt (Jung, Jourdan, Krebbers and Dreyer, 2018) used Iris to prove the soundness of Rust's type system and core unsafe libraries. Stacked Borrows (Jung, Dang, Kang and Dreyer, 2020) proposed an aliasing model for Rust's unsafe code; Tree Borrows (Villani, Hostert, Dreyer and Jung, 2023--25) refined it.
+
+\paragraph{Quantitative types.} McBride's ``I got plenty o' nuttin''' (2016) and Atkey's quantitative type theory (2018) combined dependent types with usage tracking; Idris 2 adopted QTT. Linear Haskell (2018), Granule's graded types (Orchard, Liepelt and Eades, 2019), and coeffect systems (Petricek, Orchard and Mycroft, 2014) developed graded modalities.
+
+\paragraph{Session types} found their logical foundation (Caires and Pfenning 2010; Wadler 2012) and multiparty versions were implemented in many languages.
+
+\paragraph{Lean and mathlib.} Lean 3 (2017) and the mathlib community grew rapidly; Lean 4 (2021) reimplemented the system in itself with a powerful metaprogramming framework. The Liquid Tensor Experiment (2020--22) showed formalization of cutting-edge mathematics was feasible.
+
+\section{2020--2026: consolidation and AI}
+
+\begin{itemize}
+  \item \emph{Multimodal type theory} (Gratzer, Kavvos, Nuyts and Birkedal, 2020) provided a framework for type theories with modalities; \emph{normalization for cubical type theory} (Sterling and Angiuli, 2021) via synthetic Tait computability resolved a key open problem.
+  \item \emph{Higher observational type theory} (Altenkirch, Kaposi, Shulman and others) developed as an alternative route to univalence.
+  \item \emph{Typed effects} reached mainstream languages: OCaml 5's handlers (2022), Scala 3's capture checking (experimental), Koka and Effekt matured.
+  \item \emph{Rust verification} matured: Prusti, Creusot, Verus, Aeneas, RefinedRust, Flux.
+  \item \emph{Set-theoretic types} entered Elixir (Castagna, Duboc and Valim, 2023--).
+  \item \emph{AI and proofs}: neural theorem provers for Lean (2020 onward), LLM-based proof assistants, AlphaProof's IMO silver-medal performance (2024) and gold-level results by several systems in 2025, and AI-assisted formalization projects.
+  \item \emph{Formalized mathematics}: Fermat's Last Theorem project (Buzzard, 2024--), the Equational Theories Project (Tao and collaborators, 2024), and rapid formalization of new results such as the polynomial Freiman--Ruzsa conjecture.
+\end{itemize}
+
+\begin{summarybox}
+  \begin{itemize}
+    \item 1990s: syntactic soundness, logical frameworks, groupoid model, Kripke relations.
+    \item 2000s: step-indexing, mechanized metatheory, practical dependent types, OutsideIn(X), gradual and liquid types, separation logic, effect handlers.
+    \item 2010s: HoTT and cubical type theory, Iris and RustBelt, QTT and graded types, logical session types, Lean and mathlib.
+    \item 2020s: multimodal type theory, cubical normalization, typed effects in practice, Rust verification, set-theoretic types, AI-assisted proving.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Read Wadler's ``Propositions as Sessions'' (2012) introduction and summarize the correspondence it establishes.
+  \item Trace the development from Hofmann--Streicher's groupoid model to the univalence axiom: what does each step add?
+\end{exercises}

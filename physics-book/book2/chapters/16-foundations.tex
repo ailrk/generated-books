@@ -1,0 +1,75 @@
+\chapter{Foundations of Quantum Mechanics}
+\label{ch:foundations2}
+
+\epigraph{Anyone who is not shocked by quantum theory has not understood it.}{Attributed to Niels Bohr}
+
+This chapter develops quantum mechanics quantitatively: the experimental evidence, the wavefunction and the Schrödinger equation, operators and measurement, the uncertainty principle, and the general formalism of states and observables.
+
+\section{Evidence for quanta}
+
+\begin{itemize}
+  \item \emph{Black-body radiation}: Planck's law with $E = hf$ quanta (\cref{ch:statmech2}).
+  \item \emph{Photoelectric effect}: emitted electron energy $K_{\max} = hf-\phi$, independent of intensity (Einstein 1905, Millikan 1916).
+  \item \emph{Compton scattering}: X-rays scattered by electrons shift in wavelength by $\Delta\lambda = (h/m_ec)(1-\cos\theta)$, as for billiard-ball collisions of photons with momentum $h/\lambda$ (1923).
+  \item \emph{Atomic spectra}: discrete lines; hydrogen's follow $1/\lambda = R(1/n_1^2-1/n_2^2)$ (Rydberg).
+  \item \emph{Electron diffraction}: electrons have wavelength $\lambda = h/p$ (de Broglie, Davisson--Germer 1927). A 100~eV electron has $\lambda\approx0.12$~nm, comparable to atomic spacings, which is why electron microscopes resolve atoms.
+\end{itemize}
+
+\section{The Schrödinger equation}
+
+A particle is described by a complex wavefunction $\psi(\vb{r},t)$ satisfying
+\[
+  i\hbar\frac{\partial\psi}{\partial t} = \hat H\psi = -\frac{\hbar^2}{2m}\nabla^2\psi+V(\vb{r})\psi.
+\]
+\emph{Born's rule}: $|\psi(\vb{r},t)|^2$ is the probability density for finding the particle at $\vb{r}$, so $\int|\psi|^2\dd^3r = 1$. For a time-independent potential, separable solutions $\psi = \phi(\vb{r})e^{-iEt/\hbar}$ satisfy the time-independent equation $\hat H\phi = E\phi$: an eigenvalue problem whose solutions are the allowed energies. Bound states have discrete energies (quantization); unbound states form a continuum.
+
+\begin{worked}[Particle in a box]
+A particle confined to $0<x<L$ by infinite walls: $\phi$ must vanish at the walls, giving $\phi_n = \sqrt{2/L}\sin(n\pi x/L)$ and $E_n = n^2\pi^2\hbar^2/(2mL^2)$, $n = 1,2,\ldots$. The lowest energy is not zero: confinement costs kinetic energy (zero-point energy). For an electron in a 1~nm box, $E_1\approx0.4$~eV; this sets the colours of quantum dots, whose emission wavelength is tuned by their size (Nobel Prize in Chemistry 2023).
+\end{worked}
+
+\section{Operators and observables}
+
+Observables are represented by \emph{Hermitian operators}: position $\hat x$ (multiply by $x$), momentum $\hat p = -i\hbar\,\partial/\partial x$, energy $\hat H$. Measurement of observable $\hat A$ yields one of its eigenvalues $a_n$; the probability is $|\langle a_n|\psi\rangle|^2$ (the squared overlap of the state with the eigenstate); afterwards the state is $|a_n\rangle$. The expectation value is $\langle A\rangle = \int\psi^*\hat A\psi\,\dd x$. Hermitian operators have real eigenvalues and orthogonal eigenfunctions, so this makes sense.
+
+\section{Uncertainty}
+
+Position and momentum operators do not commute: $[\hat x,\hat p] = \hat x\hat p-\hat p\hat x = i\hbar$. For any two observables, the standard deviations satisfy
+\[
+  \Delta A\,\Delta B\geq\tfrac12|\langle[\hat A,\hat B]\rangle|,
+\]
+so $\Delta x\,\Delta p\geq\hbar/2$. Gaussian wave packets achieve the minimum. A related (but differently derived) energy--time relation, $\Delta E\,\Delta t\gtrsim\hbar$, links the lifetime of an unstable state to the width of its energy: short-lived particles have broad mass distributions.
+
+\begin{worked}[Why atoms have a size]
+An electron confined within radius $r$ of a proton has $p\sim\hbar/r$, kinetic energy $\sim\hbar^2/(2mr^2)$, and potential energy $-ke^2/r$. Minimizing the total gives $r\sim\hbar^2/(mke^2) = a_0\approx0.053$~nm (the Bohr radius) and energy $\sim-13.6$~eV, the correct hydrogen ground state. The uncertainty principle prevents collapse.
+\end{worked}
+
+\section{States and Dirac notation}
+
+States are vectors $|\psi\rangle$ in a complex vector space (Hilbert space), with inner product $\langle\phi|\psi\rangle$. The wavefunction is $\psi(x) = \langle x|\psi\rangle$. Superpositions $\alpha|a\rangle+\beta|b\rangle$ are states. Time evolution is unitary: $|\psi(t)\rangle = e^{-i\hat Ht/\hbar}|\psi(0)\rangle$, preserving total probability. Energy eigenstates are stationary: their probability distributions do not change; superpositions of different energies evolve, producing motion (the expectation values obey Newton's laws on average, Ehrenfest's theorem).
+
+\section{Tunnelling and scattering}
+
+A particle meeting a barrier higher than its energy has an exponentially decaying wavefunction inside, and a nonzero probability of emerging on the other side: transmission probability $\sim e^{-2\kappa a}$ with $\kappa = \sqrt{2m(V-E)}/\hbar$ for barrier width $a$. Tunnelling explains alpha decay (Gamow, 1928: the enormous range of alpha-decay half-lives, from microseconds to billions of years, follows from the exponential sensitivity), fusion in stars, the scanning tunnelling microscope (Binnig and Rohrer, 1981; current changes tenfold per 0.1~nm), tunnel diodes and flash memory.
+
+\section{The measurement problem}
+
+The formalism has two kinds of evolution: smooth unitary evolution by the Schrödinger equation, and abrupt ``collapse'' on measurement. When does collapse happen, and why? Schrödinger's cat (1935) dramatized the problem: a cat coupled to a quantum event would seem to be in a superposition of alive and dead until observed. Decoherence explains why such superpositions are unobservable in practice (the environment rapidly records which-state information), but interpretations differ on whether collapse is real (Copenhagen, objective collapse) or only apparent (many worlds, pilot wave). Book~III discusses this further.
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Evidence: black-body radiation, photoelectric and Compton effects, spectra, electron diffraction.
+    \item Schrödinger equation; Born's rule; stationary states and quantized energies (particle in a box).
+    \item Observables are Hermitian operators; measurement yields eigenvalues with probabilities.
+    \item Uncertainty from non-commuting operators; it sets atomic sizes.
+    \item Dirac notation, unitary evolution, tunnelling; the measurement problem.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Light of 250~nm falls on a metal with work function 4.5~eV. Find the maximum kinetic energy of emitted electrons.
+  \item Find the de Broglie wavelength of a 1~eV electron, a thermal neutron at 300~K, and a 0.15~kg baseball at 40~m/s.
+  \item Normalize $\psi(x) = Ae^{-x^2/2a^2}$ and compute $\Delta x$ and $\Delta p$; verify the uncertainty relation.
+  \item Show that $[\hat x,\hat p] = i\hbar$ by acting on a test function.
+  \item Estimate the tunnelling probability of a 1~eV electron through a 2~eV, 0.5~nm barrier.
+  \item A particle in a box is in the superposition $(\phi_1+\phi_2)/\sqrt2$. Show that $\langle x\rangle$ oscillates and find its frequency.
+\end{exercises}

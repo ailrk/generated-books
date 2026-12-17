@@ -1,0 +1,83 @@
+\chapter{Special Relativity}
+\label{ch:special2}
+
+\epigraph{The introduction of a ``luminiferous ether'' will prove to be superfluous.}{Albert Einstein, 1905}
+
+This chapter develops special relativity quantitatively: the Lorentz transformation, time dilation and length contraction, spacetime diagrams and invariants, relativistic momentum and energy, and the four-vector formalism that makes Maxwell's equations manifestly relativistic.
+
+\section{The postulates and the Lorentz transformation}
+
+Einstein's postulates: the laws of physics are the same in all inertial frames, and the speed of light is $c$ in all inertial frames. For frame $S'$ moving at velocity $v$ along $x$ relative to $S$, the coordinates are related by the \emph{Lorentz transformation}
+\[
+  t' = \gamma\left(t-\frac{vx}{c^2}\right),\quad x' = \gamma(x-vt),\quad y' = y,\quad z' = z,\qquad\gamma = \frac{1}{\sqrt{1-v^2/c^2}}.
+\]
+At low speeds $\gamma\approx1$ and this reduces to the Galilean transformation. $\gamma$ grows without bound as $v\to c$: $\gamma = 2$ at $0.866c$, $\gamma = 7$ at $0.99c$, $\gamma\approx7000$ for LHC protons.
+
+\section{Consequences}
+
+\paragraph{Time dilation.} A clock at rest in $S'$ ticks with interval $\Delta\tau$ (its \emph{proper time}); in $S$ the interval is $\Delta t = \gamma\Delta\tau$. Moving clocks run slow. Confirmed by muon lifetimes, by atomic clocks flown around the world (Hafele and Keating, 1971), and in particle accelerators.
+
+\paragraph{Length contraction.} An object of proper length $L_0$ moving along its length has length $L = L_0/\gamma$.
+
+\paragraph{Relativity of simultaneity.} Events simultaneous in $S$ at different $x$ are not simultaneous in $S'$: $\Delta t' = -\gamma v\Delta x/c^2$. This resolves apparent paradoxes like the ``pole in the barn'': whether the pole is ever entirely inside depends on the frame, and no contradiction arises because the doors' closings are simultaneous in only one frame.
+
+\paragraph{Velocity addition.} $u' = (u-v)/(1-uv/c^2)$. Adding speeds less than $c$ never exceeds $c$; adding $c$ to anything gives $c$.
+
+\paragraph{The twin paradox.} A twin who travels to a star and back ages less than the one who stays home. There is no paradox: the travelling twin changes inertial frames (accelerates), so the situation is not symmetric. On a spacetime diagram, the stay-at-home twin's straight worldline has the \emph{longest} proper time between two events.
+
+\section{Spacetime and invariants}
+
+The \emph{spacetime interval} between two events,
+\[
+  \Delta s^2 = c^2\Delta t^2-\Delta x^2-\Delta y^2-\Delta z^2,
+\]
+is the same in all inertial frames, as the Euclidean distance is the same in rotated coordinate systems. Intervals are \emph{timelike} ($\Delta s^2>0$: a signal slower than light can connect the events, and their time order is absolute), \emph{lightlike} ($=0$) or \emph{spacelike} ($<0$: no causal connection; time order is frame-dependent). The \emph{light cone} of an event separates its causal future and past from its ``elsewhere''. Proper time along a worldline is $\tau = \int\dd s/c$.
+
+\section{Four-vectors}
+
+Combine time and space into a four-vector $x^\mu = (ct,x,y,z)$, which transforms by the Lorentz transformation. The interval is $x^\mu x_\mu = \eta_{\mu\nu}x^\mu x^\nu$ with the Minkowski metric $\eta = \diag(1,-1,-1,-1)$. Other four-vectors:
+\begin{itemize}
+  \item four-velocity $u^\mu = \dd x^\mu/\dd\tau = \gamma(c,\vb{v})$, with $u^\mu u_\mu = c^2$;
+  \item four-momentum $p^\mu = mu^\mu = (E/c,\vb{p})$ with $E = \gamma mc^2$ and $\vb{p} = \gamma m\vb{v}$;
+  \item the four-current $J^\mu = (c\rho,\vb{J})$ and four-potential $A^\mu = (\phi/c,\vb{A})$.
+\end{itemize}
+Laws written as relations among four-vectors (and tensors) automatically hold in all frames.
+
+\section{Energy and momentum}
+
+The invariant length of the four-momentum gives the central relation
+\[
+  E^2 = (pc)^2+(mc^2)^2.
+\]
+At rest, $E = mc^2$: rest energy. For a massless particle (photon), $E = pc$. Kinetic energy is $(\gamma-1)mc^2$, which reduces to $\frac12mv^2$ at low speed. In collisions and decays, total four-momentum is conserved. Mass is not separately conserved: the invariant mass of a system includes the kinetic and binding energies of its parts.
+
+\begin{worked}[Threshold energy]
+To create a particle--antiparticle pair of mass $m$ each by colliding a proton with a stationary proton, the invariant $s = (p_1+p_2)^\mu(p_1+p_2)_\mu$ must exceed $(2m_p+2m)^2c^2$. For antiproton production ($m = m_p$), the beam energy must be $E = 7m_pc^2\approx\SI{6.6}{GeV}$, which is why the Bevatron at Berkeley was built to reach 6.2 GeV kinetic energy; it discovered the antiproton in 1955. Colliding beams head-on is far more efficient, which is why modern accelerators are colliders.
+\end{worked}
+
+\section{Electromagnetism and relativity}
+
+Electric and magnetic fields are not separate: they form the electromagnetic field tensor $F^{\mu\nu}$, and what one observer sees as a pure electric field another sees as electric plus magnetic. The magnetic force between parallel currents can be understood as an electrostatic force in a frame where length contraction makes the moving charges' densities differ. Maxwell's equations become $\partial_\mu F^{\mu\nu} = \mu_0J^\nu$ (plus an identity for the homogeneous pair), manifestly invariant. Historically, it was the Lorentz invariance of Maxwell's equations, conflicting with Galilean invariance of Newton's, that led Einstein to special relativity.
+
+\section{The Doppler effect for light}
+
+For a source receding at speed $v$, observed frequency is $f' = f\sqrt{(1-\beta)/(1+\beta)}$, $\beta = v/c$. There is also a \emph{transverse} Doppler effect (pure time dilation) absent classically. Astronomers express recession by \emph{redshift} $z = \lambda_{\mathrm{obs}}/\lambda_{\mathrm{emit}}-1$; for cosmological distances the redshift reflects the expansion of space (\cref{ch:cosmology2}).
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Lorentz transformation with $\gamma = 1/\sqrt{1-v^2/c^2}$.
+    \item Time dilation, length contraction, relativity of simultaneity, relativistic velocity addition, twin ``paradox''.
+    \item Invariant interval; light cones; proper time.
+    \item Four-vectors; $E^2 = (pc)^2+(mc^2)^2$; conservation of four-momentum; threshold energies.
+    \item Electric and magnetic fields unify in $F^{\mu\nu}$; relativistic Doppler effect.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item A spaceship travels at $0.8c$ to a star 8 light-years away and returns. How much time passes on Earth and on the ship?
+  \item Show that the interval is invariant under the Lorentz transformation.
+  \item Find the speed of a proton with kinetic energy 1~GeV.
+  \item A $\pi^0$ at rest decays into two photons. Find each photon's energy ($m_{\pi^0}c^2 = 135$~MeV).
+  \item Show that a free electron cannot absorb a photon (energy and momentum cannot both be conserved).
+  \item Derive the threshold kinetic energy for $p+p\to p+p+p+\bar p$ with a stationary target.
+\end{exercises}

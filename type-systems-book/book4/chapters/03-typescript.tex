@@ -1,0 +1,52 @@
+\chapter{TypeScript: Gradual Types Conquer the Web}
+\label{ch:typescript4}
+
+\epigraph{TypeScript is a typed superset of JavaScript that compiles to plain JavaScript.}{TypeScript's original description}
+
+TypeScript is probably the most widely adopted new type system in history. This chapter tells its story and analyses why it succeeded where earlier attempts did not.
+
+\section{Origins}
+
+By 2010, large JavaScript applications at Microsoft (the Office web apps, Bing Maps) were hard to maintain. Anders Hejlsberg, creator of Turbo Pascal, Delphi and C\#, led a small team that announced TypeScript in October 2012. Its principles: be a strict superset of JavaScript (every JavaScript program is a TypeScript program); erase types at compile time, producing idiomatic JavaScript; model JavaScript's actual idioms rather than impose a new style; and prioritize tooling. Soundness was explicitly a non-goal.
+
+Competitors existed. Google's Closure Compiler used JSDoc type annotations; Dart (Google, 2011) proposed a new language with optional types and its own VM; CoffeeScript changed syntax but added no types; Facebook's Flow (2014) offered a type checker with more emphasis on soundness and inference. TypeScript won through compatibility, tooling and community.
+
+\section{Design for JavaScript}
+
+TypeScript's type system was shaped by the need to describe existing JavaScript:
+\begin{itemize}
+  \item \emph{Structural typing}: JavaScript objects are ad hoc, so compatibility is by shape.
+  \item \emph{Union types and narrowing} (TypeScript 1.4--2.0): \texttt{string | number}, discriminated unions, \texttt{typeof} and \texttt{instanceof} guards, control-flow analysis.
+  \item \emph{Strict null checks} (2.0, 2016): \texttt{null} and \texttt{undefined} are separate types, opt-in.
+  \item \emph{Literal types and keyof} (2.1): \texttt{"GET" | "POST"}, property name types.
+  \item \emph{Mapped and conditional types} (2.1, 2.8): \texttt{Partial<T>}, \texttt{Readonly<T>}, \texttt{T extends U ? X : Y} with \texttt{infer}.
+  \item \emph{Template literal types} (4.1): string patterns at the type level.
+  \item \emph{Variadic tuple types} (4.0), \emph{satisfies} (4.9), \emph{const type parameters} (5.0).
+\end{itemize}
+The type system became Turing-complete (people have implemented interpreters and SQL parsers in TypeScript types), allowing library authors to type extremely dynamic APIs precisely.
+
+\section{Ecosystem}
+
+\emph{DefinitelyTyped}, a community repository of type declarations for untyped JavaScript libraries, grew to cover thousands of packages; types for a library could be installed separately (\texttt{@types/react}). Libraries increasingly shipped their own types. Angular (Google) adopted TypeScript in 2015, a turning point; Vue 3 and many React projects followed; Deno (2018) and Bun run TypeScript natively; Node.js added type stripping (running TypeScript by erasing types) in 2024--25. TC39 (JavaScript's standards committee) considered a ``types as comments'' proposal to let JavaScript engines ignore type annotations natively.
+
+\section{Unsoundness in practice}
+
+TypeScript's deliberate unsoundness (covariant arrays, bivariant method parameters, \texttt{any}, unchecked type assertions, unchecked index access by default) is a frequent subject of criticism by type theorists. In practice, studies of TypeScript codebases find that \texttt{any} and assertions are used regularly but concentrated at boundaries (parsing JSON, interop), and that the unsoundness rarely causes real bugs relative to those caught. Libraries like Zod and io-ts validate data at run time against schemas that also produce static types, closing the gap at input boundaries.
+
+\section{Performance and the Go port}
+
+The TypeScript compiler, written in TypeScript, became a bottleneck for very large codebases (type checking millions of lines could take minutes). In March 2025 the team announced a native port to Go (``Project Corsa'', TypeScript 7), reporting roughly 10$\times$ faster compilation and lower memory use, a striking example of type system performance becoming an industrial concern.
+
+\begin{keyidea}
+TypeScript succeeded by meeting JavaScript where it was: a superset with erased types, a structural and union-based type system modelling real idioms, pragmatic unsoundness, gradual adoption, and excellent tooling. It showed that a type system's adoption depends as much on compatibility and ergonomics as on guarantees.
+\end{keyidea}
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Created at Microsoft (2012) by Hejlsberg's team to tame large JavaScript codebases.
+    \item Design: superset, erasure, structural and union types, narrowing, type-level programming, unsoundness by choice.
+    \item Ecosystem: DefinitelyTyped, Angular, Deno, native type stripping in Node.
+    \item Unsoundness rarely bites in practice; runtime validators guard boundaries.
+    \item The 2025 Go port addressed type-checking performance at scale.
+  \end{itemize}
+\end{summarybox}

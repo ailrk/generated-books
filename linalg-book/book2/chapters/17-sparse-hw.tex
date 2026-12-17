@@ -1,0 +1,109 @@
+\chapter{Sparse Matrices and Hardware}
+\label{ch:sparse2}
+
+\epigraph{Premature optimization is the root of all evil. Yet we should not pass up our opportunities in that critical 3\%.}{Donald Knuth}
+
+The previous chapters counted flops. On real hardware, flops are cheap and data movement is expensive. This chapter covers the data structures for sparse matrices, sparse direct solvers and the graph theory behind them, the roofline model of performance, and how GPUs and other accelerators changed the field.
+
+\section{Storing sparse matrices}
+
+A matrix is sparse when it pays to store only its nonzeros. Standard formats:
+\begin{itemize}
+  \item \emph{Coordinate (COO)}: three arrays of row index, column index and value. Easy to build, slow to compute with.
+  \item \emph{Compressed sparse row (CSR)}: values and column indices stored row by row, plus a pointer array giving where each row starts. Matrix--vector products stream through the arrays. The default in most libraries; its transpose twin, CSC, is used by sparse direct solvers.
+  \item \emph{Blocked and structured formats}: BSR (small dense blocks), ELLPACK and sliced variants (pad rows to equal length, for SIMD and GPUs), diagonal formats for banded matrices.
+\end{itemize}
+A sparse matrix--vector product with $\mathrm{nnz}$ nonzeros does $2\,\mathrm{nnz}$ flops but reads at least $12\,\mathrm{nnz}$ bytes (an 8-byte value and a 4-byte index each), plus irregular accesses to $\vect{x}$. Its arithmetic intensity, flops per byte, is below $1/6$: it is always memory bound.
+
+\section{The roofline model}
+
+A processor has a peak arithmetic rate $P$ (flops/s) and a memory bandwidth $B$ (bytes/s). A kernel with arithmetic intensity $I$ (flops per byte moved from memory) can run at most at
+\[
+  \min(P,\ I\cdot B).
+\]
+Plot attainable performance against $I$ on log axes and you get a ``roofline'': a slanted line (bandwidth bound) meeting a flat roof (compute bound) at the \emph{ridge point} $I^* = P/B$. On a modern GPU, $P\approx$ tens of teraflops in double precision and far more in low precision, $B\approx$ a few TB/s, so $I^*$ is around 10--20 flops/byte in double and hundreds in low precision. Dense matrix multiplication has intensity $\Oh(n)$ (blocked to fit cache) and sits under the roof; sparse matrix--vector products, vector updates and level-2 BLAS sit far down the slope.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}
+  \begin{axis}[width=8.5cm, height=5.2cm, xmode=log, ymode=log, xmin=0.05, xmax=200, ymin=0.5, ymax=200,
+    xlabel={arithmetic intensity (flops/byte)}, ylabel={attainable Gflop/s (scaled)},
+    tick label style={font=\scriptsize}, label style={font=\small}, axis lines=left]
+    \addplot[accent, very thick, domain=0.05:10, samples=2] {10*x};
+    \addplot[accent, very thick, domain=10:200, samples=2] {100};
+    \node[font=\scriptsize, rotate=34] at (axis cs:0.6,9) {bandwidth bound};
+    \node[font=\scriptsize] at (axis cs:50,130) {compute bound};
+    \draw[ink!60, dashed] (axis cs:0.16,0.5) -- (axis cs:0.16,1.6);
+    \node[font=\scriptsize, anchor=west] at (axis cs:0.18,0.8) {SpMV};
+    \draw[ink!60, dashed] (axis cs:60,0.5) -- (axis cs:60,100);
+    \node[font=\scriptsize] at (axis cs:60,0.8) {GEMM};
+  \end{axis}
+\end{tikzpicture}
+\caption{The roofline model. Sparse matrix--vector multiplication (SpMV) is limited by memory bandwidth; dense matrix multiplication (GEMM) can approach peak.}
+\end{figure}
+
+\section{Sparse direct methods}
+
+Elimination on a sparse matrix creates fill-in: eliminating unknown $k$ couples all its remaining neighbours to each other. In graph terms, eliminating a vertex turns its neighbourhood into a clique. The total fill depends dramatically on the elimination order.
+
+\begin{worked}[Arrow matrices]
+A matrix with a dense first row and column and a diagonal otherwise (an ``arrow'' pointing up-left) fills in completely if eliminated in the natural order: the first step couples everything to everything. Reverse the order (eliminate the diagonal part first, the dense row last) and there is no fill at all.
+\end{worked}
+
+Ordering heuristics:
+\begin{itemize}
+  \item \emph{Minimum degree} (and its fast approximate version AMD): eliminate next the vertex with fewest neighbours.
+  \item \emph{Nested dissection} (Alan George, 1973): find a small set of vertices (a separator) whose removal splits the graph into two halves; order the halves first (recursively) and the separator last. For a 2D grid with $N$ unknowns this gives fill $\Oh(N\log N)$ and work $\Oh(N^{3/2})$, which is optimal; in 3D, work $\Oh(N^2)$. Graph partitioners like METIS compute good separators.
+  \item \emph{Bandwidth reduction} (reverse Cuthill--McKee): renumber to keep nonzeros near the diagonal.
+\end{itemize}
+Modern solvers (SuiteSparse's CHOLMOD and UMFPACK, MUMPS, PARDISO, SuperLU, STRUMPACK) proceed in phases: symbolic analysis (ordering, and computing the structure of the factors via the \emph{elimination tree}), numerical factorization using \emph{supernodes} or \emph{multifrontal} methods (which gather nonzeros into dense blocks so that level-3 BLAS can be used), and triangular solves. The elimination tree also exposes parallelism: independent subtrees can be factored concurrently.
+
+\section{Direct or iterative?}
+
+\begin{center}
+\begin{tabular}{@{}lp{0.37\textwidth}p{0.37\textwidth}@{}}
+\toprule
+& Sparse direct & Iterative (Krylov) \\ \midrule
+Robustness & Very high; works on hard, indefinite problems & Depends on preconditioner \\
+Memory & Fill-in can be large, esp.\ in 3D & Near $\mathrm{nnz}$ \\
+Many right-hand sides & Cheap after factoring & Each solve repeats the work \\
+Scalability to huge 3D & Limited & Excellent with multigrid \\
+Accuracy & Near machine precision & Controlled by tolerance \\
+\bottomrule
+\end{tabular}
+\end{center}
+In practice the boundary is blurred: direct solvers are used as preconditioners on subdomains or coarse grids, and low-rank compression (\emph{hierarchical matrices}, Book~III) makes direct methods scale further.
+
+\section{GPUs and accelerators}
+
+GPUs offer thousands of arithmetic units and high memory bandwidth but require massive, regular parallelism. Dense linear algebra maps well: cuBLAS and rocBLAS run matrix multiplication near peak; libraries like MAGMA and cuSOLVER implement LAPACK, often with hybrid CPU--GPU scheduling. Sparse computations are harder: irregular access patterns waste bandwidth, and sparse triangular solves have limited parallelism. Formats and algorithms have been redesigned for GPUs (merge-based SpMV, level-scheduled or iterative triangular solves, communication-reduced Krylov variants).
+
+Low-precision \emph{tensor cores} perform small matrix multiply--accumulates (e.g.\ $16\times16$ blocks in FP16 or BF16 with FP32 accumulation, or FP8 and FP4 on newer chips) at many times the double-precision rate. Numerical analysts now exploit them for scientific work by:
+\begin{itemize}
+  \item mixed-precision iterative refinement (factor in low precision, refine in high);
+  \item emulating higher precision by splitting each number into several low-precision pieces (Ozaki's scheme), which on some recent GPUs is faster than native double precision;
+  \item low-precision preconditioners inside high-precision Krylov solvers.
+\end{itemize}
+
+\begin{industry}[The shift of the ecosystem]
+For forty years the main customers of fast linear algebra were scientists and engineers, and the libraries were tuned for double precision. Since about 2016 the dominant customer has been machine learning, which wants enormous throughput in low precision and has little use for double. Hardware vendors followed the money: some recent AI accelerators have weak or no double-precision support. This has created both a problem for traditional scientific computing and a burst of research on doing accurate science with inaccurate arithmetic.
+\end{industry}
+
+\begin{summarybox}
+  \begin{itemize}
+    \item CSR/CSC are the standard sparse formats; SpMV is memory bound.
+    \item The roofline model bounds performance by $\min(P, I\cdot B)$.
+    \item Fill-in in sparse elimination depends on ordering; nested dissection is optimal on grids; supernodal and multifrontal methods use dense kernels.
+    \item Direct and iterative methods have complementary strengths and are often combined.
+    \item GPUs and tensor cores favour dense, low-precision work; mixed precision and emulation adapt numerical algorithms to them.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Write the CSR arrays for $\begin{pmatrix}4&0&1&0\\0&3&0&0\\1&0&5&2\\0&0&2&6\end{pmatrix}$ and pseudocode for $\vect{y} = \mat{A}\vect{x}$.
+  \item Compute the arithmetic intensity of $\vect{y}\gets a\vect{x}+\vect{y}$ in double precision.
+  \item For the arrow matrix, count the fill-in under natural and reversed orderings.
+  \item For the 2D Laplacian on a $k\times k$ grid, the natural ordering gives a banded matrix with bandwidth $k$. What is the cost of banded Cholesky? Compare with nested dissection's $\Oh(N^{3/2})$, $N = k^2$.
+  \item Draw the elimination tree for a tridiagonal matrix with the natural ordering, and with an odd--even ordering. Which exposes more parallelism?
+  \item (Computer) Measure the time of SpMV and of a dense GEMM on your machine; place both on a roofline using your processor's specifications.
+\end{exercises}

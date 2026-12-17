@@ -1,0 +1,118 @@
+\chapter{The Lebesgue Integral}
+\label{ch:lebesgue2}
+
+\epigraph{It seems to me that we must abandon the Riemann integral for something more general.}{After Henri Lebesgue, 1902}
+
+This chapter introduces Lebesgue measure on $\R$ and the Lebesgue integral, proves the monotone and dominated convergence theorems and Fatou's lemma, establishes completeness of $L^1$ and $L^2$, and proves Lebesgue's criterion for Riemann integrability. Book~III develops the general theory.
+
+\section{Outer measure}
+
+For $A\subseteq\R$, define the \emph{Lebesgue outer measure}
+\[
+  m^*(A) = \inf\left\{\sum_k(b_k-a_k): A\subseteq\bigcup_k(a_k,b_k)\right\},
+\]
+the infimum over countable covers by open intervals. Properties: $m^*$ is monotone, countably subadditive ($m^*(\bigcup A_k)\leq\sum m^*(A_k)$), translation invariant, and $m^*([a,b]) = b-a$ (the inequality $\geq$ uses compactness of $[a,b]$). Countable sets have outer measure zero.
+
+\section{Measurable sets}
+
+Outer measure is not countably additive on all sets (Vitali). Carathéodory's criterion picks out the good sets:
+
+\begin{definition}
+$E$ is \emph{Lebesgue measurable} if $m^*(A) = m^*(A\cap E)+m^*(A\setminus E)$ for every $A\subseteq\R$.
+\end{definition}
+
+\begin{theorem}
+The measurable sets form a $\sigma$-algebra (closed under complements and countable unions) containing all intervals, hence all open and closed sets and all Borel sets. On it, $m = m^*$ is countably additive: $m(\bigsqcup E_k) = \sum m(E_k)$ for disjoint measurable $E_k$.
+\end{theorem}
+
+Continuity of measure: if $E_1\subseteq E_2\subseteq\cdots$, $m(\bigcup E_k) = \lim m(E_k)$; if $E_1\supseteq E_2\supseteq\cdots$ and $m(E_1)<\infty$, $m(\bigcap E_k) = \lim m(E_k)$. Every measurable set is approximated from outside by open sets and from inside by closed sets: $m(E) = \inf\{m(U): U\supseteq E\text{ open}\}$.
+
+\section{Measurable functions and the integral}
+
+$f: \R\to\Rbar$ is \emph{measurable} if $\{f>t\}$ is measurable for every $t$. Continuous functions, monotone functions, sums, products, and pointwise limits (and $\sup$, $\liminf$) of measurable functions are measurable. A property holds \emph{almost everywhere} (a.e.) if it fails only on a null set.
+
+The integral is built in three steps.
+\begin{enumerate}
+  \item \emph{Simple functions} $s = \sum_{i=1}^kc_i\one_{E_i}$ with $c_i\geq0$: $\int s = \sum c_im(E_i)$.
+  \item \emph{Nonnegative measurable} $f$: $\int f = \sup\{\int s: 0\leq s\leq f,\ s\text{ simple}\}\in[0,\infty]$.
+  \item \emph{Integrable} $f$ (with $\int|f|<\infty$): $\int f = \int f^+-\int f^-$, where $f^\pm = \max(\pm f,0)$.
+\end{enumerate}
+Every nonnegative measurable $f$ is the increasing limit of simple functions $s_n = \min(n,2^{-n}\lfloor2^nf\rfloor)$: this is Lebesgue's ``partition the range''.
+
+\section{Convergence theorems}
+
+\begin{theorem}[Monotone convergence]
+If $0\leq f_1\leq f_2\leq\cdots$ are measurable and $f_n\to f$ pointwise, then $\int f_n\to\int f$.
+\end{theorem}
+\begin{proof}
+$\int f_n$ increases to some $L\leq\int f$. Fix a simple $0\leq s\leq f$ and $c\in(0,1)$; let $E_n = \{f_n\geq cs\}$, increasing to $\R$. Then $\int f_n\geq\int_{E_n}f_n\geq c\int_{E_n}s\to c\int s$ by continuity of measure. Hence $L\geq c\int s$; let $c\to1$ and take the sup over $s$.
+\end{proof}
+
+\begin{lemma}[Fatou]
+For nonnegative measurable $f_n$, $\int\liminf f_n\leq\liminf\int f_n$.
+\end{lemma}
+\begin{proof}
+Apply monotone convergence to $g_n = \inf_{k\geq n}f_k$, which increases to $\liminf f_n$, with $\int g_n\leq\int f_k$ for $k\geq n$.
+\end{proof}
+
+\begin{theorem}[Dominated convergence]
+If $f_n\to f$ a.e., and $|f_n|\leq g$ with $g$ integrable, then $f$ is integrable and $\int|f_n-f|\to0$; in particular $\int f_n\to\int f$.
+\end{theorem}
+\begin{proof}
+Apply Fatou to $2g-|f_n-f|\geq0$: $\int2g\leq\liminf\int(2g-|f_n-f|) = \int2g-\limsup\int|f_n-f|$.
+\end{proof}
+
+These theorems are the reason the Lebesgue integral replaced Riemann's. Corollaries: series of nonnegative functions can be integrated term by term; differentiation under the integral sign is justified when the derivative of the integrand is dominated.
+
+\section{Riemann versus Lebesgue}
+
+\begin{theorem}
+If $f$ is Riemann integrable on $[a,b]$, it is Lebesgue integrable with the same integral. A bounded $f$ is Riemann integrable iff the set of its discontinuities has measure zero.
+\end{theorem}
+\begin{proof}[Sketch]
+Upper and lower step functions $u_n\geq f\geq\ell_n$ from refining partitions converge to functions $U\geq f\geq L$ with $\int(U-L) = 0$ by monotone convergence, so $U = L = f$ a.e. Hence $f$ is measurable with $\int f$ equal to the Riemann integral. For the criterion: away from partition points, $U(x) = L(x)$ iff $f$ is continuous at $x$.
+\end{proof}
+
+\section{$L^p$ spaces}
+
+For $1\leq p<\infty$, $L^p$ is the space of measurable $f$ with $\|f\|_p = \left(\int|f|^p\right)^{1/p}<\infty$, where functions equal a.e.\ are identified. $L^\infty$ uses the essential supremum. Hölder's and Minkowski's inequalities hold, so $\|\cdot\|_p$ is a norm.
+
+\begin{theorem}[Riesz--Fischer]
+$L^p$ is complete for $1\leq p\leq\infty$.
+\end{theorem}
+\begin{proof}[Proof for $p = 1$]
+Given a Cauchy sequence, choose a subsequence with $\|f_{n_{k+1}}-f_{n_k}\|_1<2^{-k}$. Let $g = |f_{n_1}|+\sum_k|f_{n_{k+1}}-f_{n_k}|$; by monotone convergence $\int g<\infty$, so $g<\infty$ a.e. Hence $f_{n_k}$ converges a.e.\ (absolute convergence of the telescoping series) to some $f$, dominated by $g$. Dominated convergence gives $f_{n_k}\to f$ in $L^1$, and a Cauchy sequence with a convergent subsequence converges.
+\end{proof}
+
+\begin{corollary}
+$L^2[-\pi,\pi]$ is a complete inner product space (a Hilbert space), and $f\mapsto(\hat f(n))_{n\in\Z}$ is an isometric isomorphism onto $\ell^2(\Z)$: every square-summable sequence is the Fourier coefficient sequence of a unique $f\in L^2$.
+\end{corollary}
+
+Continuous functions with compact support (and step functions) are dense in $L^p$ for $p<\infty$.
+
+\section{Fubini--Tonelli}
+
+On $\R^n$, Lebesgue measure is built from boxes in the same way. \emph{Tonelli}: for nonnegative measurable $f$ on $\R^2$, the iterated integrals in either order equal the double integral (possibly infinite). \emph{Fubini}: the same holds for integrable $f$. To exchange order, check $\iint|f|<\infty$ first, via Tonelli.
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Outer measure from interval covers; Carathéodory measurability gives a countably additive measure on a $\sigma$-algebra including Borel sets.
+    \item Integral via simple functions; nonnegative functions are increasing limits of simple ones.
+    \item Monotone convergence, Fatou's lemma, dominated convergence.
+    \item Riemann integrable implies Lebesgue integrable; Lebesgue's criterion.
+    \item $L^p$ spaces are complete; $L^2$ is a Hilbert space isomorphic to $\ell^2$ via Fourier coefficients.
+    \item Fubini--Tonelli for exchanging integration order.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Prove that $m^*$ of a countable set is 0, and that $m^*([0,1]) = 1$.
+  \item Show that the Cantor set has measure 0 and that a ``fat Cantor set'' can have measure $\frac12$.
+  \item Construct a Vitali set and show it is not measurable.
+  \item Compute $\lim_n\int_0^n\left(1-\frac xn\right)^ne^{x/2}\dd x$ using dominated or monotone convergence.
+  \item Show that $\int_0^\infty\frac{\sin x}{x}\dd x$ exists as an improper Riemann integral but $\frac{\sin x}{x}$ is not Lebesgue integrable on $(0,\infty)$.
+  \item Prove that if $f_n\to f$ in $L^1$, a subsequence converges a.e. Show that the full sequence need not (the ``typewriter'' sequence).
+  \item Justify $\frac{\dd}{\dd t}\int_0^\infty e^{-tx}\frac{\sin x}{x}\dd x = -\int_0^\infty e^{-tx}\sin x\,\dd x$ for $t>0$, and use it to compute $\int_0^\infty\frac{\sin x}{x}\dd x = \frac\pi2$.
+  \item Show that $L^2[0,1]\subseteq L^1[0,1]$ but $L^1(\R)\not\subseteq L^2(\R)$ and $L^2(\R)\not\subseteq L^1(\R)$.
+  \item Prove Lebesgue's criterion for Riemann integrability in detail.
+\end{exercises}

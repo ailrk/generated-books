@@ -1,0 +1,98 @@
+\chapter{Matrix Functions, Dynamics and Positive Matrices}
+\label{ch:functions2}
+
+\epigraph{The matrix exponential is the most important matrix function.}{Nicholas Higham}
+
+What does $e^{\mat{A}}$ mean? Or $\sqrt{\mat{A}}$, or $\log\mat{A}$? This chapter defines functions of matrices, uses the exponential to solve linear differential equations, studies stability, and proves the Perron--Frobenius theorem for positive matrices, the mathematics behind Markov chains, PageRank and population models.
+
+\section{Defining \texorpdfstring{$f(\mat{A})$}{f(A)}}
+
+For a polynomial $p(z) = \sum c_kz^k$, $p(\mat{A}) = \sum c_k\mat{A}^k$ is unambiguous. For a power series with radius of convergence greater than the spectral radius $\rho(\mat{A}) = \max|\lambda_i|$, the series $\sum c_k\mat{A}^k$ converges. In particular
+\[
+  e^{\mat{A}} = \sum_{k=0}^\infty\frac{\mat{A}^k}{k!}
+\]
+converges for every $\mat{A}$. Equivalent definitions:
+\begin{itemize}
+  \item \emph{Diagonalizable}: $f(\mat{V}\mat{\Lambda}\mat{V}\inv) = \mat{V}f(\mat{\Lambda})\mat{V}\inv$.
+  \item \emph{Jordan}: on a block $\mat{J}_k(\lambda) = \lambda\mat{I} + \mat{N}$, $f(\mat{J}_k(\lambda)) = \sum_{j<k}\frac{f^{(j)}(\lambda)}{j!}\mat{N}^j$, an upper triangular Toeplitz matrix of derivatives.
+  \item \emph{Cauchy integral}: $f(\mat{A}) = \frac{1}{2\pi i}\oint_\Gamma f(z)(z\mat{I}-\mat{A})\inv\,\dd z$ for a contour enclosing the spectrum.
+  \item \emph{Interpolation}: $f(\mat{A}) = p(\mat{A})$ where $p$ is the polynomial interpolating $f$ (and derivatives, for repeated eigenvalues) on the spectrum.
+\end{itemize}
+The last shows that $f(\mat{A})$ is always a polynomial in $\mat{A}$ and so commutes with $\mat{A}$.
+
+\begin{pitfall}[$e^{\mat{A}+\mat{B}}\neq e^{\mat{A}}e^{\mat{B}}$ in general]
+The identity holds when $\mat{A}$ and $\mat{B}$ commute, but not otherwise. The correction is given by the Baker--Campbell--Hausdorff formula, $\log(e^{\mat{A}}e^{\mat{B}}) = \mat{A}+\mat{B}+\tfrac12[\mat{A},\mat{B}]+\cdots$, where $[\mat{A},\mat{B}] = \mat{A}\mat{B}-\mat{B}\mat{A}$. This non-commutativity is the mathematical heart of quantum mechanics and of the theory of Lie groups.
+\end{pitfall}
+
+\section{Linear differential equations}
+
+\begin{theorem}
+The unique solution of $\vect{x}'(t) = \mat{A}\vect{x}(t)$, $\vect{x}(0) = \vect{x}_0$, is $\vect{x}(t) = e^{\mat{A}t}\vect{x}_0$.
+\end{theorem}
+\begin{proof}
+Differentiate the series term by term: $\frac{\dd}{\dd t}e^{\mat{A}t} = \mat{A}e^{\mat{A}t}$. Uniqueness: if $\vect{y}$ is another solution, $\frac{\dd}{\dd t}(e^{-\mat{A}t}\vect{y}) = e^{-\mat{A}t}(-\mat{A}\vect{y}+\vect{y}') = \vect{0}$.
+\end{proof}
+
+If $\mat{A}$ is diagonalizable, $\vect{x}(t) = \sum c_ie^{\lambda_it}\vect{v}_i$: each eigenvector evolves independently, growing or decaying at rate $\Real\lambda_i$ and rotating at frequency $\Imag\lambda_i$. A Jordan block contributes terms $t^je^{\lambda t}$. Higher-order equations reduce to first-order systems: $y'' + by' + cy = 0$ becomes $\vect{x} = (y,y')$ with $\mat{A} = \begin{pmatrix}0&1\\-c&-b\end{pmatrix}$, whose eigenvalues are the roots of $\lambda^2+b\lambda+c$.
+
+\section{Stability}
+
+\begin{theorem}
+\begin{enumerate}
+  \item $e^{\mat{A}t}\to\mat{0}$ as $t\to\infty$ iff every eigenvalue has $\Real\lambda<0$.
+  \item $\mat{A}^k\to\mat{0}$ as $k\to\infty$ iff $\rho(\mat{A})<1$.
+\end{enumerate}
+\end{theorem}
+Matrices satisfying (1) are \term{stable} (Hurwitz); those satisfying (2) are \term{convergent} (Schur stable). Both are proved from the Jordan form: $t^je^{\lambda t}\to0$ iff $\Real\lambda<0$, and $\binom{k}{j}\lambda^{k-j}\to0$ iff $|\lambda|<1$. Gelfand's formula $\rho(\mat{A}) = \lim_{k\to\infty}\norm{\mat{A}^k}^{1/k}$, valid in any norm, makes the second precise.
+
+A stable matrix is characterized by a quadratic energy: $\mat{A}$ is stable iff there is an SPD $\mat{P}$ with $\mat{A}\T\mat{P}+\mat{P}\mat{A}\prec0$ (\emph{Lyapunov's theorem}, 1892). Then $V(\vect{x}) = \vect{x}\T\mat{P}\vect{x}$ decreases along every trajectory. Lyapunov's equation $\mat{A}\T\mat{P}+\mat{P}\mat{A} = -\mat{Q}$ is a linear system in the entries of $\mat{P}$, and this idea, of certifying stability by finding a positive definite matrix, grew into the large field of linear matrix inequalities in control.
+
+\section{Nonnegative matrices: Perron--Frobenius}
+
+A matrix is \term{positive} ($\mat{A}>0$) if all entries are positive, \term{nonnegative} ($\mat{A}\geq0$) if all are nonnegative. Such matrices model quantities that cannot be negative: populations, probabilities, economic flows, link counts.
+
+\begin{theorem}[Perron, 1907]
+If $\mat{A}>0$ then $\rho(\mat{A})$ is an eigenvalue, it is simple, it has an eigenvector with all entries positive, and every other eigenvalue satisfies $|\lambda|<\rho(\mat{A})$.
+\end{theorem}
+\begin{proof}[Sketch]
+Consider $r = \max\{t : \mat{A}\vect{x}\geq t\vect{x}\text{ for some }\vect{x}\geq\vect{0},\ \vect{x}\ne\vect{0}\}$ (the Collatz--Wielandt value). Compactness gives a maximiser $\vect{x}$; if $\mat{A}\vect{x}\neq r\vect{x}$ then $\mat{A}(\mat{A}\vect{x}) > r\mat{A}\vect{x}$ strictly (since $\mat{A}>0$), contradicting maximality. So $\mat{A}\vect{x} = r\vect{x}$, and $\vect{x} = \mat{A}\vect{x}/r>\vect{0}$. For any eigenpair $(\lambda,\vect{y})$, $|\lambda||\vect{y}|\leq\mat{A}|\vect{y}|$ entrywise, so $|\lambda|\leq r$; equality forces $\vect{y}$ to be a phase times a positive vector, giving $\lambda = r$. Simplicity follows similarly.
+\end{proof}
+
+Frobenius (1912) extended this to nonnegative \term{irreducible} matrices, those whose directed graph (edge $j\to i$ when $a_{ij}>0$) is strongly connected. Then $\rho$ is still a simple eigenvalue with a positive eigenvector, but there may be other eigenvalues of the same modulus, equally spaced on the circle $|\lambda| = \rho$ (their number is the \emph{period} of the graph). If some power $\mat{A}^k>0$ (\emph{primitive}), $\rho$ strictly dominates.
+
+\section{Markov chains}
+
+For a column-stochastic $\mat{P}$ (nonnegative, columns summing to 1), $\rho(\mat{P}) = 1$. If $\mat{P}$ is primitive, Perron--Frobenius gives a unique positive stationary distribution $\vect{\pi}$ with $\mat{P}\vect{\pi} = \vect{\pi}$, and $\mat{P}^k\vect{x}_0\to\vect{\pi}$ for every probability vector $\vect{x}_0$, geometrically at rate $|\lambda_2|$. The \term{spectral gap} $1-|\lambda_2|$ governs mixing.
+
+\begin{worked}[PageRank]
+Let $\mat{S}$ be the column-stochastic link matrix of the web (column $j$ spreads page $j$'s weight evenly over its out-links, with dangling pages linking everywhere). It is far from primitive. Google's matrix is
+\[
+  \mat{G} = \alpha\mat{S} + (1-\alpha)\tfrac{1}{n}\vect{1}\vect{1}\T,\qquad\alpha\approx0.85,
+\]
+which is positive, so Perron applies. Moreover $|\lambda_2(\mat{G})|\leq\alpha$, so the power method $\vect{x}_{k+1} = \mat{G}\vect{x}_k$ converges at rate $0.85^k$: about 50 iterations for 3--4 digits, independent of the size of the web. Each iteration is a sparse matrix--vector product plus a rank-one correction that need never be formed.
+\end{worked}
+
+\section{Population and economic models}
+
+A Leslie matrix models an age-structured population: first row fertilities, subdiagonal survival rates. It is nonnegative and typically primitive, so the population eventually grows at rate $\rho$ with a stable age distribution given by the Perron vector. In Leontief's input--output model $\vect{x} = \mat{A}\vect{x}+\vect{d}$, the economy is viable (every demand $\vect{d}\geq\vect{0}$ can be met with $\vect{x}\geq\vect{0}$) iff $\rho(\mat{A})<1$, in which case $(\mat{I}-\mat{A})\inv = \sum_k\mat{A}^k\geq\mat{0}$. The terms of this Neumann series have a nice interpretation: $\mat{A}^k\vect{d}$ is the production needed at the $k$-th round of the supply chain.
+
+\begin{summarybox}
+  \begin{itemize}
+    \item $f(\mat{A})$ can be defined by series, diagonalization, Jordan form, Cauchy integrals or interpolation; all agree.
+    \item $\vect{x}' = \mat{A}\vect{x}$ is solved by $e^{\mat{A}t}\vect{x}_0$; stability means $\Real\lambda<0$ (continuous) or $|\lambda|<1$ (discrete).
+    \item Lyapunov: stability is certified by a positive definite energy matrix.
+    \item Perron--Frobenius: positive (or primitive) matrices have a simple dominant eigenvalue with a positive eigenvector.
+    \item Markov chains, PageRank, Leslie and Leontief models are applications.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Compute $e^{\mat{A}t}$ for $\mat{A} = \begin{pmatrix}0&1\\-1&0\end{pmatrix}$ and interpret.
+  \item Compute $e^{\mat{N}t}$ for $\mat{N} = \begin{pmatrix}0&1\\0&0\end{pmatrix}$ and solve $y'' = 0$ with it.
+  \item Find $\mat{A},\mat{B}$ with $e^{\mat{A}+\mat{B}}\neq e^{\mat{A}}e^{\mat{B}}$.
+  \item Show $\det e^{\mat{A}} = e^{\tr\mat{A}}$.
+  \item For the damped oscillator $y''+by'+y = 0$, find for which $b$ the system is stable, and for which it oscillates.
+  \item Find the stationary distribution of the chain with $\mat{P} = \begin{pmatrix}0.9&0.2\\0.1&0.8\end{pmatrix}$ and the rate of convergence.
+  \item Show that the eigenvalues of an irreducible nonnegative $\mat{A}$ with period 2 come in pairs $\pm\lambda$. Give an example.
+  \item (Computer) Compute PageRank for a small graph of your choice by the power method, with $\alpha = 0.85$ and $\alpha = 0.99$. Compare convergence.
+\end{exercises}

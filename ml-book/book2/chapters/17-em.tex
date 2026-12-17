@@ -1,0 +1,58 @@
+\chapter{Mixture Models and the EM Algorithm}
+\label{ch:em2}
+
+\epigraph{The EM algorithm is one of the most cited statistical papers ever written.}{A common observation about Dempster, Laird and Rubin, 1977}
+
+Latent variable models explain observed data through hidden variables. This chapter introduces Gaussian mixture models, the EM algorithm and its justification, and applications to hidden Markov models and missing data.
+
+\section{Gaussian mixture models}
+
+$p(x) = \sum_{k=1}^K\pi_k\N(x\mid\mu_k,\Sigma_k)$, with mixing weights $\pi_k\geq0$, $\sum\pi_k = 1$. Equivalently, a latent label $z\sim\mathrm{Cat}(\pi)$ and $x\mid z = k\sim\N(\mu_k,\Sigma_k)$. Mixtures can approximate any smooth density with enough components. The log-likelihood $\sum_i\log\sum_k\pi_k\N(x_i\mid\mu_k,\Sigma_k)$ has no closed-form maximizer and is unbounded if a component collapses onto a single point ($\Sigma_k\to0$), so regularization or careful initialization is needed.
+
+\section{The EM algorithm}
+
+Alternate:
+\begin{itemize}
+  \item \emph{E-step}: compute responsibilities $r_{ik} = p(z_i = k\mid x_i,\theta) = \frac{\pi_k\N(x_i\mid\mu_k,\Sigma_k)}{\sum_j\pi_j\N(x_i\mid\mu_j,\Sigma_j)}$.
+  \item \emph{M-step}: with $N_k = \sum_ir_{ik}$: $\pi_k = N_k/n$, $\mu_k = \frac1{N_k}\sum_ir_{ik}x_i$, $\Sigma_k = \frac1{N_k}\sum_ir_{ik}(x_i-\mu_k)(x_i-\mu_k)^\top$.
+\end{itemize}
+$k$-means is the limit of EM for spherical Gaussians with variance $\to0$ (hard assignments).
+
+\section{Why EM works}
+
+For any distribution $q(z)$ over latent variables,
+\[
+  \log p(x\mid\theta) = \underbrace{\E_q[\log p(x,z\mid\theta)]+H(q)}_{\mathcal L(q,\theta)\ (\text{ELBO})}+\mathrm{KL}(q\|p(z\mid x,\theta)).
+\]
+Since KL $\geq0$, $\mathcal L$ is a lower bound. The E-step sets $q = p(z\mid x,\theta^{\text{old}})$, making the bound tight; the M-step maximizes $\mathcal L$ over $\theta$. Hence the likelihood never decreases. EM converges to a stationary point (Wu, 1983), possibly a local maximum or saddle; convergence can be slow when components overlap. Use multiple restarts or $k$-means++ initialization. Generalized EM, ECM, online/stochastic EM, and variational EM (replacing the exact posterior with an approximation) extend it. Balakrishnan, Wainwright and Yu (2017) gave conditions for convergence to near-optimal estimates from good initializations.
+
+\section{Choosing $K$}
+
+BIC is commonly used for mixture order; cross-validated likelihood; Bayesian nonparametric mixtures (Dirichlet process, Book~III) infer $K$.
+
+\section{Hidden Markov models}
+
+An HMM has hidden states $z_t$ forming a Markov chain with transition matrix $A$, and emissions $x_t\mid z_t$. The \emph{forward--backward algorithm} computes posterior state marginals in $O(TK^2)$; the \emph{Viterbi algorithm} finds the most likely state sequence by dynamic programming; \emph{Baum--Welch} is EM for HMMs. HMMs dominated speech recognition (1980s--2010s), and remain used in bioinformatics (gene finding, profile HMMs for protein families), part-of-speech tagging and finance (regime switching).
+
+\section{Missing data}
+
+EM was originally formulated for incomplete data: treat missing values as latent variables. Under \emph{missing at random} (Rubin, 1976), likelihood-based inference ignoring the missingness mechanism is valid. Multiple imputation (Rubin, 1987) and MICE are practical alternatives.
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Mixtures model multimodal data with latent labels; likelihood is non-convex and unbounded.
+    \item EM alternates computing responsibilities and weighted MLE updates.
+    \item EM maximizes the ELBO; likelihood never decreases; converges to stationary points.
+    \item HMMs: forward--backward, Viterbi, Baum--Welch.
+    \item EM handles missing data under MAR.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Derive the M-step updates for a Gaussian mixture.
+  \item Show the decomposition $\log p(x) = \mathcal L(q,\theta)+\mathrm{KL}(q\|p(z\mid x))$.
+  \item Show that the GMM likelihood is unbounded as a component's variance tends to zero on a data point.
+  \item Derive EM for a mixture of two Bernoulli distributions (coin flipping with two coins).
+  \item Implement the forward algorithm for an HMM and verify it against brute-force summation on a short sequence.
+  \item Show that $k$-means corresponds to the hard-assignment limit of EM for spherical Gaussians with equal weights.
+\end{exercises}

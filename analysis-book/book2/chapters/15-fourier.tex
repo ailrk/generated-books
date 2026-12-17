@@ -1,0 +1,119 @@
+\chapter{Fourier Series}
+\label{ch:fourier2}
+
+\epigraph{Fourier's theorem is not only one of the most beautiful results of modern analysis, but it may be said to furnish an indispensable instrument in the treatment of nearly every recondite question in modern physics.}{Lord Kelvin and P.\ G.\ Tait}
+
+This chapter develops Fourier series on the circle: coefficients, convolution and kernels, pointwise convergence (Dirichlet), Cesàro summability (Fejér), mean-square convergence and Parseval, and applications to the heat equation and the isoperimetric inequality.
+
+\section{Fourier coefficients}
+
+Identify functions on $[-\pi,\pi]$ with $2\pi$-periodic functions on $\R$. For integrable $f$, define
+\[
+  \hat f(n) = \frac{1}{2\pi}\int_{-\pi}^\pi f(x)e^{-inx}\dd x,\qquad S_Nf(x) = \sum_{|n|\leq N}\hat f(n)e^{inx}.
+\]
+In real form, $S_Nf = \frac{a_0}{2}+\sum_{n\leq N}(a_n\cos nx+b_n\sin nx)$. The functions $e_n(x) = e^{inx}$ are orthonormal for $\inner fg = \frac1{2\pi}\int f\bar g$, and $\hat f(n) = \inner f{e_n}$.
+
+\begin{example}
+For $f(x) = x$ on $(-\pi,\pi)$: $x = 2\sum_{n\geq1}\frac{(-1)^{n+1}}{n}\sin nx$. At $x = \pi/2$ this gives Leibniz's series $\frac\pi4 = 1-\frac13+\frac15-\cdots$.
+\end{example}
+
+\begin{theorem}[Riemann--Lebesgue lemma]
+If $f$ is integrable, $\hat f(n)\to0$ as $|n|\to\infty$.
+\end{theorem}
+\begin{proof}
+True for step functions by direct computation ($\hat{\one}_{[a,b]}(n) = O(1/n)$); approximate $f$ by step functions in the $\int|\cdot|$ norm, using $|\hat f(n)-\hat g(n)|\leq\frac1{2\pi}\int|f-g|$.
+\end{proof}
+
+Smoothness gives decay: if $f$ is $C^k$ (periodic), integration by parts gives $\widehat{f^{(k)}}(n) = (in)^k\hat f(n)$, so $\hat f(n) = o(|n|^{-k})$.
+
+\section{Convolution and kernels}
+
+The convolution $(f*g)(x) = \frac{1}{2\pi}\int_{-\pi}^\pi f(y)g(x-y)\,\dd y$ satisfies $\widehat{f*g} = \hat f\hat g$. Then $S_Nf = f*D_N$ with the \emph{Dirichlet kernel}
+\[
+  D_N(x) = \sum_{|n|\leq N}e^{inx} = \frac{\sin((N+\frac12)x)}{\sin(x/2)}.
+\]
+$D_N$ has integral 1 but is not positive and $\frac1{2\pi}\int|D_N|\sim\frac{4}{\pi^2}\ln N\to\infty$. This growth is the root of the difficulties with pointwise convergence.
+
+\section{Pointwise convergence}
+
+\begin{theorem}[Dirichlet--Dini]
+If $f$ is integrable and, at a point $x$, $\frac{f(x+t)-f(x)}{t}$ is integrable near $t = 0$ (for example, $f$ is differentiable or Lipschitz at $x$), then $S_Nf(x)\to f(x)$. If $f$ is piecewise $C^1$, $S_Nf(x)\to\frac{f(x^+)+f(x^-)}{2}$ at every $x$.
+\end{theorem}
+\begin{proof}[Sketch]
+$S_Nf(x)-f(x) = \frac1{2\pi}\int(f(x-t)-f(x))D_N(t)\,\dd t = \frac1{2\pi}\int g(t)\sin((N+\tfrac12)t)\,\dd t$ with $g(t) = \frac{f(x-t)-f(x)}{\sin(t/2)}$ integrable by hypothesis. Riemann--Lebesgue finishes.
+\end{proof}
+
+\begin{theorem}[du Bois-Reymond, 1873]
+There is a continuous function whose Fourier series diverges at a point.
+\end{theorem}
+A slick existence proof uses the uniform boundedness principle with $\|D_N\|_1\to\infty$. Kolmogorov (1923) found an integrable function whose Fourier series diverges almost everywhere; Carleson (1966) proved that for $f\in L^2$ (in particular continuous $f$) the series converges almost everywhere.
+
+Near a jump, partial sums overshoot by about 9\% of the jump size, however large $N$ (the \emph{Gibbs phenomenon}): the convergence is pointwise but not uniform.
+
+\section{Fejér's theorem}
+
+Cesàro means $\sigma_Nf = \frac{1}{N+1}\sum_{k=0}^NS_kf = f*F_N$ use the \emph{Fejér kernel}
+\[
+  F_N(x) = \frac{1}{N+1}\left(\frac{\sin((N+1)x/2)}{\sin(x/2)}\right)^2\geq0.
+\]
+$F_N$ is a \emph{good kernel}: nonnegative, integral 1, and concentrating at 0 ($\int_{\delta<|x|<\pi}F_N\to0$ for each $\delta>0$).
+
+\begin{theorem}[Fejér, 1900]
+If $f$ is continuous and periodic, $\sigma_Nf\to f$ uniformly.
+\end{theorem}
+\begin{proof}
+$\sigma_Nf(x)-f(x) = \frac1{2\pi}\int F_N(t)(f(x-t)-f(x))\,\dd t$. Split into $|t|<\delta$, where uniform continuity makes the integrand small, and $|t|\geq\delta$, where $F_N$ is small.
+\end{proof}
+Corollaries: trigonometric polynomials are uniformly dense in continuous periodic functions; a continuous function is determined by its Fourier coefficients; if $S_Nf(x)$ converges, it converges to $f(x)$.
+
+\section{Mean-square convergence}
+
+\begin{theorem}[Bessel and best approximation]
+For integrable $f$, $S_Nf$ is the trigonometric polynomial of degree $\leq N$ closest to $f$ in the norm $\|g\|_2 = \left(\frac1{2\pi}\int|g|^2\right)^{1/2}$, and $\sum_{|n|\leq N}|\hat f(n)|^2\leq\|f\|_2^2$.
+\end{theorem}
+\begin{proof}
+$f-S_Nf$ is orthogonal to every $e_n$ with $|n|\leq N$, so by Pythagoras $\|f-P\|^2 = \|f-S_Nf\|^2+\|S_Nf-P\|^2$ for any such polynomial $P$, and $\|f\|^2 = \|f-S_Nf\|^2+\sum_{|n|\leq N}|\hat f(n)|^2$.
+\end{proof}
+
+\begin{theorem}[Parseval]
+For Riemann integrable $f$, $\|S_Nf-f\|_2\to0$ and $\sum_{n\in\Z}|\hat f(n)|^2 = \frac1{2\pi}\int_{-\pi}^\pi|f|^2$.
+\end{theorem}
+\begin{proof}
+For continuous $f$, Fejér gives trigonometric polynomials $P$ with $\|f-P\|_\infty<\epsilon$, hence $\|f-P\|_2<\epsilon$; by best approximation, $\|f-S_Nf\|_2<\epsilon$ for $N\geq\deg P$. Integrable $f$ are approximated in $\|\cdot\|_2$ by continuous functions.
+\end{proof}
+
+\begin{example}
+Parseval for $f(x) = x$: $\sum_{n\geq1}\frac{4}{n^2}\cdot\frac12 = \frac{1}{2\pi}\int x^2 = \frac{\pi^2}{3}$, so $\sum\frac1{n^2} = \frac{\pi^2}{6}$.
+\end{example}
+
+The converse direction, that every square-summable sequence $(c_n)$ is the coefficient sequence of some function, requires the Lebesgue integral (Riesz--Fischer, Chapter~\ref{ch:lebesgue2}).
+
+\section{Applications}
+
+\paragraph{The heat equation.} $u_t = u_{xx}$ on the circle with $u(x,0) = f(x)$ is solved by $u(x,t) = \sum\hat f(n)e^{-n^2t}e^{inx}$: each mode decays at rate $n^2$, so solutions become smooth instantly. Equivalently $u = f*H_t$ with the heat kernel, another good kernel.
+
+\paragraph{The isoperimetric inequality.} Among closed curves of length $L$, the circle encloses the largest area: $A\leq L^2/4\pi$. Hurwitz's proof (1901): parametrize by arc length scaled to $[0,2\pi]$, write $x+iy = \sum c_ne^{int}$, and compare $L^2/(4\pi^2) = \sum n^2|c_n|^2$ with $A/\pi = \sum n|c_n|^2$ using $n\leq n^2$.
+
+\paragraph{Equidistribution.} Weyl's criterion (1916): $(n\alpha\bmod1)$ is equidistributed in $[0,1]$ for irrational $\alpha$, proved by checking exponential sums $\frac1N\sum e^{2\pi ikn\alpha}\to0$ and using density of trigonometric polynomials.
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Fourier coefficients are inner products with $e^{inx}$; they decay (Riemann--Lebesgue), faster for smoother $f$.
+    \item $S_Nf = f*D_N$; Dirichlet's kernel is not a good kernel; pointwise convergence holds under local regularity but fails for some continuous functions.
+    \item Fejér: Cesàro means of continuous functions converge uniformly.
+    \item $S_Nf$ is the best $L^2$ approximation; Parseval's identity.
+    \item Applications: heat equation, isoperimetric inequality, equidistribution.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Compute the Fourier series of $|x|$ on $[-\pi,\pi]$ and deduce $\sum_{n\text{ odd}}\frac1{n^2} = \frac{\pi^2}{8}$.
+  \item Verify the closed forms of $D_N$ and $F_N$.
+  \item Show that $\frac1{2\pi}\int_{-\pi}^\pi|D_N|\geq c\ln N$ for some $c>0$.
+  \item Use Parseval on the series of $x^2$ to compute $\sum1/n^4 = \pi^4/90$.
+  \item Show that if $f$ is $C^2$ and periodic, $S_Nf\to f$ uniformly.
+  \item Prove that the heat kernel $H_t(x) = \sum e^{-n^2t}e^{inx}$ is a good kernel as $t\to0^+$.
+  \item Prove Wirtinger's inequality: if $f$ is $C^1$, $2\pi$-periodic with $\int f = 0$, then $\int f^2\leq\int(f')^2$.
+  \item Prove Weyl's equidistribution theorem for $n\alpha$.
+  \item Compute the Gibbs overshoot: show $S_N(\mathrm{sgn})(\pi/N)\to\frac2\pi\int_0^\pi\frac{\sin t}{t}\dd t\approx1.179$.
+\end{exercises}

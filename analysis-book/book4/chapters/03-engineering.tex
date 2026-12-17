@@ -1,0 +1,35 @@
+\chapter{Engineering}
+\label{ch:engineering4}
+
+\epigraph{Engineering is the art of modelling materials we do not wholly understand, into shapes we cannot precisely analyse, so as to withstand forces we cannot properly assess.}{A. R. Dykes}
+
+Engineers turn analysis into structures, machines and systems. This chapter covers structural and mechanical engineering, control theory, aerodynamics, and electrical engineering.
+
+\section{Structures}
+
+Elasticity theory models how solids deform under load with partial differential equations. Euler's buckling formula (1744) gives the critical load of a column. Beam theory (Euler--Bernoulli) underlies bridge and building design. Modern structural engineering uses the \emph{finite element method}, developed by engineers in the 1950s (Turner, Clough, Argyris) and given mathematical foundations by analysts (Strang and Fix, 1973; Ciarlet, 1978): approximate the solution in a finite-dimensional space of piecewise polynomials, and prove error bounds using Sobolev spaces and the Lax--Milgram theorem. Every major building, bridge, car and aircraft is now designed with finite element software.
+
+\section{Control}
+
+Watt's centrifugal governor (1788) regulated steam engines; Maxwell's ``On Governors'' (1868) analysed its stability via differential equations, founding control theory. In the twentieth century, feedback amplifiers (Black, 1927) and Nyquist's stability criterion (1932, from complex analysis: the argument principle) made long-distance telephony possible. Bode plots, root locus methods, and the Laplace transform became engineering standards. State-space control (Kalman, 1960), optimal control (Pontryagin's maximum principle, Bellman's dynamic programming), and the Kalman filter (1960, used in the Apollo navigation computer) followed. Robust control ($H^\infty$ methods, Zames, 1981) uses Hardy space theory from complex analysis. Today control theory runs aircraft autopilots, industrial processes, power grids, robots and spacecraft.
+
+\section{Aerodynamics}
+
+Joukowski (1906) and Kutta used conformal mapping to compute lift on aerofoils. Prandtl's boundary layer theory (1904) explained drag and launched singular perturbation methods. Computational fluid dynamics (CFD), based on numerical schemes for the Navier--Stokes and Euler equations with shock-capturing methods (Godunov, 1959; Lax, Harten; total variation diminishing schemes), designs aircraft, cars, turbines and ships. Jameson's methods made CFD central to Boeing and Airbus design from the 1980s. Turbulence modelling, still lacking a complete theory, remains the main uncertainty.
+
+\section{Electrical engineering}
+
+Circuit analysis uses complex numbers (Steinmetz, 1890s, for alternating current) and Laplace transforms. Heaviside's operational calculus (1880s--90s), treating $\frac{\dd}{\dd t}$ as an algebraic symbol, worked brilliantly but lacked justification until the Laplace transform and distribution theory supplied it. Transmission line theory (Heaviside's telegrapher's equations) enabled long-distance telegraphy and telephony. Antenna design solves Maxwell's equations; integral equation methods (method of moments) and finite-difference time-domain simulations are standard tools.
+
+\begin{industry}[Simulation-driven design]
+Engineering design today is largely simulation-driven: structures, fluids, electromagnetics and heat transfer are simulated before anything is built. The global market for simulation software (Ansys, Dassault Systèmes, Siemens, COMSOL and others) is worth over \$10 billion a year. Each product embeds decades of numerical analysis.
+\end{industry}
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Elasticity and finite element methods underpin structural design.
+    \item Control theory uses differential equations, complex analysis and optimization.
+    \item Aerodynamics used conformal mapping, boundary layers and now CFD.
+    \item Electrical engineering uses complex numbers, transforms and Maxwell's equations.
+  \end{itemize}
+\end{summarybox}

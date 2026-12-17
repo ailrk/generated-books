@@ -1,0 +1,66 @@
+\chapter{A History of Modern Linear Algebra Research}
+\label{ch:history3}
+
+\epigraph{The whole of the developments and operations of analysis are now capable of being executed by machinery.}{Charles Babbage, 1864}
+
+Book~II traced the subject to about 1995. This chapter fills in the research history that leads to the topics of this book, decade by decade, with attention to how problems were posed and how they changed.
+
+\section{1945--1970: Founding numerical linear algebra}
+
+The first decade of electronic computing was preoccupied with whether matrix computations could be trusted. Von Neumann and Goldstine's ``Numerical inverting of matrices of high order'' (1947) was the first serious rounding-error analysis; it gave forward error bounds pessimistic enough to discourage large computations. Turing (1948) introduced condition numbers. Wilkinson, through the 1950s, discovered by experiment that elimination was far more accurate than these bounds suggested and found the explanation: backward error analysis. His \emph{Rounding Errors in Algebraic Processes} (1963) and \emph{The Algebraic Eigenvalue Problem} (1965) established the field.
+
+The same years gave the methods still in use: Householder reflections (1958), the QR algorithm (Francis and Kublanovskaya, 1961), conjugate gradients (1952) and Lanczos (1950), the SVD algorithm (Golub--Kahan 1965, Golub--Reinsch 1970), and the FFT (Cooley--Tukey 1965). Strassen's 1969 paper ``Gaussian elimination is not optimal'' opened algebraic complexity theory.
+
+\section{1970--1990: Software, sparsity and complexity}
+
+EISPACK (1974) and LINPACK (1979), with the original BLAS, were the first portable, carefully engineered numerical libraries. Sparse direct methods matured (George's nested dissection, 1973; minimum degree orderings; multifrontal methods, Duff and Reid 1983). Preconditioned CG became practical with incomplete Cholesky (Meijerink and van der Vorst, 1977). Multigrid was developed by Brandt (1977) and Hackbusch. The Lanczos method's behaviour in floating point was explained by Paige (1971--1980). GMRES appeared in 1986. The fast multipole method (Greengard and Rokhlin, 1987) reduced $N$-body interactions from $\Oh(N^2)$ to $\Oh(N)$, an early instance of hierarchical low-rank structure.
+
+In complexity, Pan (1978), Bini et al.\ (1979, introducing border rank), Schönhage (1981, the asymptotic sum inequality), Strassen (1986, the laser method) and Coppersmith and Winograd (1987/1990, $\omega<2.376$) drove the exponent down. Valiant (1979) defined algebraic complexity classes VP and VNP and proved the permanent VNP-complete, giving the determinant--permanent problem its modern form.
+
+In random matrices, the physics programme of Wigner, Dyson, Gaudin and Mehta (1950s--60s) was extended; Montgomery and Dyson's 1972 conversation over tea revealed that zeros of the Riemann zeta function have the pair correlation of random Hermitian eigenvalues. Edelman's 1989 thesis on condition numbers of random matrices brought RMT to numerical analysis.
+
+\section{1990--2005: Parallelism, LAPACK, and new problems}
+
+LAPACK (1992) reorganized everything around blocked level-3 BLAS; ScaLAPACK (1997) brought it to distributed memory. The ATLAS project (1998) and then GotoBLAS showed how to auto-tune or hand-tune the BLAS for each processor. Demmel and Kahan's work on relative accuracy for bidiagonal SVD (1990) and Dhillon and Parlett's MRRR (1997--2004) showed eigenvectors could be computed in $\Oh(n^2)$ with guaranteed orthogonality. Higham's \emph{Accuracy and Stability of Numerical Algorithms} (1996) codified rounding-error analysis.
+
+Tracy and Widom (1994) found the distribution of the largest eigenvalue of a random Hermitian matrix, which turned out to appear in random growth models, longest increasing subsequences (Baik, Deift and Johansson, 1999) and much else. Spielman and Teng's smoothed analysis (2001) explained the simplex method's practical efficiency and, with Sankar, the condition numbers in Gaussian elimination.
+
+In 2004, Spielman and Teng announced nearly linear time solvers for symmetric diagonally dominant systems. Candès, Romberg and Tao, and independently Donoho, founded compressed sensing (2004--2006). Drineas, Kannan, Mahoney and others developed randomized sampling for matrix approximation, and Sarlós (2006) introduced subspace embeddings for least squares.
+
+\section{2005--2015: Randomization, sparsification and interlacing}
+
+Randomized numerical linear algebra matured: Liberty, Woolfe, Martinsson, Rokhlin and Tygert (2007--2008) gave randomized SVD and interpolative decompositions; Halko, Martinsson and Tropp's 2011 survey made them mainstream; Clarkson and Woodruff (2013) gave least-squares and low-rank approximation in input-sparsity time. Spielman and Srivastava (2008) sparsified graphs by effective-resistance sampling; Batson, Spielman and Srivastava (2009) showed linear-sized sparsifiers exist using a deterministic ``barrier'' argument. Tropp's \emph{User-Friendly Tail Bounds for Sums of Random Matrices} (2012) made matrix concentration a standard tool.
+
+Candès and Recht (2009), Candès and Tao (2010), Gross (2011) and Recht (2011) proved that low-rank matrices can be completed from few entries by nuclear norm minimization. Erdős, Schlein, Yau and collaborators, and Tao and Vu, proved universality of local eigenvalue statistics for Wigner matrices (2009--2012).
+
+In 2013 Marcus, Spielman and Srivastava, building on the barrier method and the theory of real stable polynomials, proved the existence of bipartite Ramanujan graphs of every degree and then solved the Kadison--Singer problem, a 1959 question in operator algebras equivalent to many statements in frame theory and signal processing. Their \emph{method of interlacing families} was entirely new.
+
+On the exponent, Stothers (2010), Vassilevska Williams (2012) and Le Gall (2014) improved Coppersmith--Winograd slightly, by analysing higher tensor powers; Ambainis, Filmus and Le Gall (2015) showed this approach could not go below about 2.3725.
+
+\section{2015--today: Hardware, learning and new speeds}
+
+The deep learning boom shifted hardware toward low-precision matrix multiplication: Google's TPU (2015--16), NVIDIA tensor cores (2017), and successive generations of accelerators. Numerical analysts responded with mixed-precision algorithms (Carson and Higham, 2017--18; Haidar, Tomov, Dongarra and Higham, 2018) and probabilistic rounding-error analysis (Higham and Mary, 2019). The Ozaki scheme for emulating high precision on integer and low-precision units became practical in the 2020s.
+
+Banks, Garza-Vargas, Kulkarni and Srivastava (2020) gave the first algorithm proven to diagonalize every matrix (approximately, backward stably) in nearly matrix-multiplication time. Peng and Vempala (2021) solved sparse linear systems faster than matrix multiplication for certain sparsity regimes. Chen, Kyng, Liu, Peng, Probst Gutenberg and Sachdeva (2022) computed maximum flows in almost linear time, using interior point methods powered by dynamic data structures and linear-algebraic primitives. The exponent $\omega$ fell several times between 2020 and 2024 (Alman and Vassilevska Williams; Duan, Wu and Zhou; Vassilevska Williams, Xu, Xu and Zhou; and others), to about $2.3714$. DeepMind's AlphaTensor (2022) used reinforcement learning to find new small multiplication algorithms, and AlphaEvolve (2025) found a $4\times4$ complex scheme with 48 multiplications.
+
+Quantum linear algebra was transformed by the quantum singular value transformation (Gilyén, Su, Low and Wiebe, 2019), which unified most quantum algorithms, and by Tang's dequantization results (2018 onward), which showed that several claimed exponential quantum speedups for machine learning tasks had classical counterparts.
+
+\begin{keyidea}
+Research questions in linear algebra have shifted from ``can we compute it reliably?'' (1950s--60s) to ``can we compute it fast on real machines?'' (1970s--90s) to ``what are the true complexities, and how does randomness help?'' (2000s--today), while hardware has gone from scarce double-precision arithmetic to abundant low-precision matrix units.
+\end{keyidea}
+
+\begin{summarybox}
+  \begin{itemize}
+    \item 1945--70: backward error analysis, QR, CG, SVD, FFT, Strassen.
+    \item 1970--90: libraries, sparse direct methods, multigrid, FMM, $\omega<2.376$, VP vs VNP.
+    \item 1990--2005: LAPACK, MRRR, Tracy--Widom, smoothed analysis, Laplacian solvers, compressed sensing.
+    \item 2005--15: randomized NLA, sparsifiers, matrix concentration, completion, universality, Kadison--Singer.
+    \item 2015--: low precision, provably fast diagonalization, almost-linear max flow, $\omega\approx2.3714$, QSVT and dequantization.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Read Strassen's 1969 paper (two pages) and reconstruct the seven products.
+  \item Wilkinson famously showed the roots of $\prod_{k=1}^{20}(x-k)$ are extremely sensitive to the coefficient of $x^{19}$. Compute numerically the roots after perturbing it by $2^{-23}$.
+  \item Montgomery's pair correlation function is $1-(\sin\pi u/\pi u)^2$. Plot it and explain the ``repulsion'' it shows at small $u$.
+\end{exercises}

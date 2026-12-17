@@ -1,0 +1,79 @@
+\chapter{Oscillations and Waves}
+\label{ch:waves2}
+
+\epigraph{If you want to find the secrets of the universe, think in terms of energy, frequency and vibration.}{Attributed to Nikola Tesla}
+
+Oscillations and waves are everywhere: pendulums, springs, molecules, sound, light, ocean swells, earthquakes and quantum wavefunctions. This chapter covers simple harmonic motion, damping and resonance, coupled oscillators and normal modes, the wave equation, interference and diffraction, and sound.
+
+\section{Simple harmonic motion}
+
+A mass $m$ on a spring of stiffness $k$ obeys $m\ddot x = -kx$. The solution is
+\[
+  x(t) = A\cos(\omega t+\phi),\qquad\omega = \sqrt{k/m},
+\]
+with amplitude $A$ and phase $\phi$ set by initial conditions. The period $T = 2\pi/\omega$ is independent of amplitude. Energy oscillates between kinetic and potential with total $E = \frac12kA^2$. A simple pendulum for small angles has $\omega = \sqrt{g/\ell}$. Any system near a stable equilibrium oscillates harmonically for small displacements.
+
+Complex notation simplifies the algebra: write $x = \Real(\tilde Ae^{i\omega t})$, so differentiation becomes multiplication by $i\omega$.
+
+\section{Damping and resonance}
+
+With damping force $-b\dot x$: $m\ddot x+b\dot x+kx = 0$. Writing $\gamma = b/m$:
+\begin{itemize}
+  \item \emph{underdamped} ($\gamma<2\omega_0$): oscillation with decaying amplitude $e^{-\gamma t/2}$;
+  \item \emph{critically damped} ($\gamma = 2\omega_0$): fastest return without oscillation (car shock absorbers, door closers);
+  \item \emph{overdamped}: slow return without oscillation.
+\end{itemize}
+The \emph{quality factor} $Q = \omega_0/\gamma$ counts roughly how many oscillations occur before the energy decays by $e^{-2\pi}$; a tuning fork has $Q\sim10^3$, a quartz crystal $10^5$--$10^6$, superconducting cavities $10^{10}$.
+
+\paragraph{Driven oscillations.} With a driving force $F_0\cos\omega t$, the steady-state amplitude is
+\[
+  A(\omega) = \frac{F_0/m}{\sqrt{(\omega_0^2-\omega^2)^2+\gamma^2\omega^2}},
+\]
+peaking near $\omega_0$ (\emph{resonance}) with height $\propto Q$ and width $\sim\gamma$. Resonance tunes radios, makes musical instruments work, underlies MRI (nuclear spins resonating with radio waves) and lasers, and can destroy structures: soldiers break step crossing bridges for this reason.
+
+\section{Coupled oscillators and normal modes}
+
+Two pendulums connected by a spring have two \emph{normal modes}: both swinging together (frequency unchanged) and swinging oppositely (higher frequency, stretching the spring). Any motion is a superposition of normal modes; if you start one pendulum alone, energy sloshes back and forth between them at the beat frequency. With $N$ coupled oscillators there are $N$ modes, found as eigenvectors of a matrix. In a crystal, the normal modes of the lattice are sound waves (phonons); in a molecule, vibrational modes absorb infrared light at characteristic frequencies, which is how greenhouse gases trap heat.
+
+\section{Waves}
+
+A wave is a disturbance that propagates. For a string under tension $T$ with mass per length $\mu$, small transverse displacements $y(x,t)$ obey the \emph{wave equation}
+\[
+  \frac{\partial^2y}{\partial t^2} = v^2\frac{\partial^2y}{\partial x^2},\qquad v = \sqrt{T/\mu}.
+\]
+Any function $f(x-vt)+g(x+vt)$ solves it: shapes travelling right and left without change. Sinusoidal waves $y = A\sin(kx-\omega t)$ have wavelength $\lambda = 2\pi/k$, frequency $f = \omega/2\pi$, and speed $v = f\lambda = \omega/k$. Waves carry energy and momentum without carrying matter along.
+
+Examples: sound in air ($v\approx\SI{343}{m/s}$, from $v = \sqrt{\gamma P/\rho}$); waves on strings; seismic waves (P waves, compressional, and S waves, shear, which cannot pass through liquid, revealing Earth's liquid outer core); water waves (dispersive: speed depends on wavelength); light ($c$).
+
+\section{Superposition, interference and standing waves}
+
+Because the wave equation is linear, waves superpose. Two waves meeting add: in phase they reinforce (constructive interference); out of phase they cancel (destructive). Two waves of slightly different frequency produce \emph{beats} at the difference frequency, used by musicians to tune.
+
+A string fixed at both ends supports \emph{standing waves} with nodes at the ends: wavelengths $\lambda_n = 2L/n$, frequencies $f_n = nv/2L$, the harmonic series that gives musical instruments their pitch and timbre. Pipes, drums (with Bessel-function modes) and rooms have their own modes.
+
+\section{Diffraction and two-source interference}
+
+Light passing through two narrow slits separated by $d$ produces bright fringes at angles where the path difference is a whole number of wavelengths: $d\sin\theta = m\lambda$. Thomas Young's 1801 double-slit experiment established the wave nature of light. A single slit of width $a$ produces a central bright band with first minima at $a\sin\theta = \lambda$; this \emph{diffraction} limits the resolution of telescopes and microscopes to angles $\sim\lambda/D$ (the Rayleigh criterion, $1.22\lambda/D$ for a circular aperture). Diffraction gratings, with thousands of slits, separate wavelengths sharply and are the basis of spectroscopy. X-ray diffraction from crystals (Bragg's law $2d\sin\theta = n\lambda$) revealed the structures of salt, DNA and proteins.
+
+\section{Sound and the Doppler effect}
+
+Sound intensity is measured in decibels: $\beta = 10\log_{10}(I/I_0)$ with $I_0 = 10^{-12}$~W/m$^2$ (threshold of hearing); conversation is about 60~dB, a jet engine at close range 140~dB. The \emph{Doppler effect}: a source moving toward you is heard at higher frequency, $f' = f\,v/(v-v_s)$ for a source approaching at $v_s$. Radar guns, medical ultrasound of blood flow, and astronomical redshifts (for light, with the relativistic formula) all use it. A source moving faster than sound produces a shock wave cone, the sonic boom.
+
+\begin{summarybox}
+  \begin{itemize}
+    \item SHM: $x = A\cos(\omega t+\phi)$, $\omega = \sqrt{k/m}$, period independent of amplitude.
+    \item Damping (under, critical, over); quality factor; resonance with peak height $\propto Q$.
+    \item Coupled oscillators have normal modes; motion is their superposition.
+    \item The wave equation; travelling and standing waves; $v = f\lambda$.
+    \item Interference, diffraction ($d\sin\theta = m\lambda$, resolution $\sim\lambda/D$), decibels, Doppler effect.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item A 0.5~kg mass on a spring with $k = 200$~N/m is pulled 0.1~m and released. Find $\omega$, the period, the maximum speed and the total energy.
+  \item Show that the critically damped solution is $x = (A+Bt)e^{-\omega_0t}$.
+  \item Two identical pendulums of length 1~m are coupled so that the antisymmetric mode has frequency 1\% higher. How long does it take for energy to transfer fully from one to the other?
+  \item A guitar string 0.65~m long has fundamental 110~Hz. Find the wave speed and the frequencies of the first three harmonics.
+  \item Light of 550~nm passes through slits 0.1~mm apart onto a screen 2~m away. Find the fringe spacing.
+  \item What is the angular resolution of the human eye (pupil 3~mm) and of the James Webb telescope (6.5~m mirror) at 2~$\mu$m?
+\end{exercises}

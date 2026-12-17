@@ -1,0 +1,71 @@
+\chapter{Nuclear Physics}
+\label{ch:nuclear2}
+
+\epigraph{Anyone who expects a source of power from the transformation of these atoms is talking moonshine.}{Ernest Rutherford, 1933}
+
+Rutherford was wrong within a decade. This chapter covers the structure of nuclei, binding energy, radioactive decay, nuclear reactions, fission and fusion, and applications.
+
+\section{Nuclear structure}
+
+A nucleus with $Z$ protons and $N$ neutrons has mass number $A = Z+N$. Isotopes share $Z$ but differ in $N$. Nuclear radii follow $R\approx1.2A^{1/3}$~fm (1~fm $= 10^{-15}$~m): nuclear density is roughly constant at $2\times10^{17}$~kg/m$^3$, like an incompressible liquid. The \emph{strong nuclear force} between nucleons is attractive at about 1~fm, repulsive at shorter distances, and negligible beyond a few fm; it is a residual effect of the strong force between quarks (\cref{ch:particles2}), much as van der Waals forces are residual electric forces between neutral atoms.
+
+\section{Binding energy}
+
+The mass of a nucleus is less than the sum of its nucleons' masses; the difference, times $c^2$, is the \emph{binding energy}. Binding energy per nucleon rises from about 1~MeV for deuterium to a maximum near 8.8~MeV at iron-56 and nickel-62, then slowly falls to 7.6~MeV for uranium. The \emph{semi-empirical mass formula} (Weizsäcker, 1935) explains the curve with liquid-drop terms: volume (binding $\propto A$), surface (less binding at the surface, $\propto A^{2/3}$), Coulomb repulsion ($\propto Z^2/A^{1/3}$), asymmetry (preference for $N\approx Z$ from Pauli exclusion), and pairing. The \emph{shell model} (Goeppert Mayer and Jensen, 1949) explains extra stability at ``magic numbers'' (2, 8, 20, 28, 50, 82, 126) through nucleon shells with strong spin--orbit coupling.
+
+\section{Radioactive decay}
+
+Unstable nuclei decay randomly with a constant probability per unit time: $N(t) = N_0e^{-\lambda t}$, half-life $t_{1/2} = \ln2/\lambda$. Half-lives range from $10^{-22}$~s to beyond $10^{24}$ years. Decay modes:
+\begin{itemize}
+  \item \emph{Alpha decay}: emission of a helium-4 nucleus by heavy nuclei; explained by tunnelling (Gamow, 1928). The Geiger--Nuttall relation: small differences in decay energy produce enormous differences in half-life.
+  \item \emph{Beta decay}: a neutron becomes a proton plus electron plus antineutrino (or the reverse for $\beta^+$), mediated by the weak force. The continuous electron energy spectrum led Pauli to propose the neutrino.
+  \item \emph{Gamma decay}: an excited nucleus emits a photon.
+  \item \emph{Electron capture}, \emph{spontaneous fission}, cluster decay.
+\end{itemize}
+Activity is measured in becquerels (decays per second). Radiation dose to tissue is measured in grays (J/kg) and, weighted for biological effect, sieverts; average natural background is about 2.4~mSv per year, mostly from radon.
+
+\paragraph{Dating.} Carbon-14 ($t_{1/2} = 5730$ years), produced by cosmic rays, dates organic material up to about 50{,}000 years (Libby, 1949). Uranium--lead dating of zircon crystals gives the Earth's age (4.54 billion years) and the oldest minerals (4.4 billion years).
+
+\section{Nuclear reactions}
+
+Reactions conserve charge, nucleon number, energy and momentum. The \emph{Q value} is the energy released: positive for exothermic reactions. Rutherford achieved the first artificial transmutation (1919): $\alpha+{}^{14}\mathrm{N}\to{}^{17}\mathrm{O}+p$. Neutrons, uncharged, penetrate nuclei easily; Fermi found (1934) that slow neutrons are especially effective.
+
+\section{Fission}
+
+Uranium-235 absorbing a slow neutron splits into two medium-mass fragments plus 2--3 neutrons, releasing about 200~MeV, roughly $10^8$ times a typical chemical reaction per atom. A kilogram of U-235 releases the energy of about 3000 tonnes of coal. If on average more than one neutron from each fission causes another, a chain reaction grows.
+\begin{itemize}
+  \item \emph{Reactors} maintain exactly one (criticality) using moderators (water, graphite) to slow neutrons and control rods to absorb excess. A crucial safety feature is the small fraction (0.65\% for U-235) of \emph{delayed} neutrons emitted seconds after fission, which makes the reaction controllable on human timescales.
+  \item \emph{Weapons} assemble a supercritical mass rapidly so the chain reaction grows exponentially in microseconds.
+\end{itemize}
+Natural uranium is 0.7\% U-235; reactors use fuel enriched to 3--5\%, weapons over 90\%. Plutonium-239, bred from U-238 in reactors, is also fissile.
+
+\section{Fusion}
+
+Light nuclei fusing release energy: in the Sun, the proton--proton chain converts four protons to helium-4, releasing 26.7~MeV; heavier stars use the CNO cycle. Fusion requires overcoming the Coulomb barrier; even at the Sun's 15 million K, it proceeds only by tunnelling, slowly, which is why the Sun lasts billions of years. The most accessible terrestrial reaction is deuterium--tritium: $d+t\to{}^4\mathrm{He}+n+17.6$~MeV. Controlled fusion requires plasma hot enough (about 150 million K) and confined well enough (the \emph{Lawson criterion} on density $\times$ confinement time $\times$ temperature):
+\begin{itemize}
+  \item \emph{magnetic confinement} in tokamaks (JET, ITER under construction in France, many private ventures with high-temperature superconducting magnets);
+  \item \emph{inertial confinement}: lasers compress fuel pellets; the National Ignition Facility achieved target gain above 1 in December 2022 (3.15~MJ out for 2.05~MJ of laser light), with higher yields since, though the lasers' wall-plug energy is far larger.
+\end{itemize}
+
+\section{Applications}
+
+Nuclear medicine (PET scans using positron emitters like fluorine-18; technetium-99m imaging; radiotherapy and proton therapy), smoke detectors (americium-241), sterilization, radiography, radioisotope power for spacecraft (plutonium-238), neutron scattering for materials research, and nuclear forensics. Nuclear power supplies about 9\% of world electricity with very low carbon emissions; its challenges are cost, waste, accident risk (Chernobyl 1986, Fukushima 2011) and proliferation.
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Nuclei: constant density, strong force with short range; binding energy curve peaks at iron.
+    \item Liquid-drop formula and shell model explain binding and magic numbers.
+    \item Exponential decay; alpha (tunnelling), beta (weak force), gamma; dating methods; dose units.
+    \item Fission chain reactions in reactors and weapons; delayed neutrons enable control.
+    \item Fusion powers stars; controlled fusion via tokamaks and inertial confinement (NIF ignition 2022).
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Compute the binding energy of helium-4 from the masses $m_p = 1.007276$~u, $m_n = 1.008665$~u, $m_{\mathrm{He}} = 4.001506$~u (nuclear mass), with 1~u $= 931.5$~MeV/$c^2$.
+  \item A sample has activity 1000~Bq; 24 hours later 800~Bq. Find the half-life.
+  \item An artefact has 30\% of the C-14 activity of living wood. How old is it?
+  \item How many U-235 fissions per second produce 3~GW of thermal power?
+  \item Estimate the distance of closest approach of two deuterons at the Sun's core temperature (average thermal energy) and compare with the range of the strong force.
+  \item Compute the energy released per kilogram of D--T fuel and compare with petrol (46~MJ/kg).
+\end{exercises}

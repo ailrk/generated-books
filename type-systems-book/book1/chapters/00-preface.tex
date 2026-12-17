@@ -1,0 +1,24 @@
+\chapter{Preface}
+
+Every programmer has met a type error. You call a function with the wrong kind of argument, and before the program even runs, the compiler stops you: expected a number, found a string. Some programmers find this a nuisance; others cannot imagine working without it. Behind that small message lies one of the deepest and most successful ideas in computer science, with roots in the foundations of mathematics and branches reaching into security, concurrency, compilers and the mechanical checking of mathematical proofs.
+
+This series is about that idea: type systems. It is the companion to the series on programming languages (\emph{The Meaning of Programs}), which treats types as one topic among many. Here types are the whole subject.
+
+\begin{description}[leftmargin=1.2em, style=nextline]
+  \item[Book I: First Encounters] (this book) explains what types are, what they prevent, how they are checked and inferred, and how far the idea extends: from catching typos to proving theorems. It assumes some programming experience but no theory.
+  \item[Book II: The Working Picture] is a full course: typing rules and safety proofs, polymorphism and inference, subtyping, linear and effect types, refinement and gradual types, dependent types, and how to implement a type checker.
+  \item[Book III: Foundations for Research] goes to the state of the art: logical relations, bidirectional typing, Martin-Löf type theory, homotopy and cubical type theory, quantitative and modal types, ownership and separation logic, session types, effect systems, and the open problems.
+  \item[Book IV: Types in the World] tells the story of types in industry and mathematics: TypeScript, Rust, Haskell and OCaml in production, verified software, Lean and the formalization of mathematics, and the meeting of types with AI.
+\end{description}
+
+Like the other series, these books spiral: each returns to the same ideas at greater depth.
+
+\section*{How to read this book}
+
+Code examples use several languages, chosen for clarity: TypeScript, Rust, Haskell, OCaml, Python, Java and occasionally Lean. You do not need to know any of them well; each example is explained. A few chapters use a light mathematical notation for typing rules, introduced in \cref{ch:safety}.
+
+Boxes mark intuitions, key ideas, history, real-world uses and common misunderstandings, as in the rest of the series.
+
+\section*{Why types matter now}
+
+For decades, the debate between static and dynamic typing was a matter of taste. It has become something more. The world's most widely used programming language for the web gained a type system (TypeScript) that most professional JavaScript developers now use. Python, the language of data science, gained optional types used across large codebases. Rust, whose type system enforces memory safety without garbage collection, was adopted into the Linux kernel and recommended by governments as a response to security vulnerabilities. And in mathematics, type theory became the foundation for proof assistants in which researchers have formalized major theorems, with AI systems increasingly writing proofs that type checkers then verify. Understanding types is no longer optional for anyone who wants to understand how software is built.

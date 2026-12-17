@@ -1,0 +1,28 @@
+\chapter{Preface}
+
+This is the second book in a series of four on linear algebra. Book~I explained the main ideas with pictures. This book turns them into a working command of the subject: precise definitions, complete proofs of the central theorems, the algorithms computers actually use and why they work, and applications worked out in enough detail to use.
+
+\section*{Who this book is for}
+
+You should be comfortable with algebra and have seen a little calculus. Having read Book~I helps but is not required; the first chapters here restate what is needed. No prior experience with proofs is assumed, but you should be willing to read them. Every major theorem is proved, and the proofs are written to be read, not just checked.
+
+\section*{What is in it}
+
+\begin{description}[leftmargin=1.2em, style=nextline]
+  \item[Part I] recalls what linear algebra is for and how it developed.
+  \item[Part II] builds the theory of vector spaces and linear maps: subspaces, bases, dimension, rank--nullity, matrices of maps and change of basis, elimination and the LU factorization, determinants, inner products, orthogonality and least squares.
+  \item[Part III] is spectral theory: eigenvalues, diagonalization, the spectral theorem for symmetric matrices, positive definiteness, the singular value decomposition, the Jordan form, and functions of matrices such as the exponential.
+  \item[Part IV] is numerical linear algebra: floating point, conditioning and stability; direct methods (LU with pivoting, Cholesky, Householder QR); algorithms for eigenvalues; iterative methods for large sparse systems; and how hardware shapes all of it.
+  \item[Part V] works through applications: graphs and networks, data analysis, geometry and graphics, Fourier analysis and quantum mechanics.
+  \item[Part VI] looks ahead to the research topics of Book~III.
+\end{description}
+
+Each chapter ends with exercises. Some check understanding, some ask for proofs, some ask for small computations best done with a computer. Answers or hints to selected exercises are in Appendix~\ref{app:answers}.
+
+\section*{Conventions}
+
+Scalars are real unless we say otherwise; when complex numbers are needed (as they are for eigenvalues), we say so. Vectors are columns, written $\vect{v}$; matrices are $\mat{A}$. $\mat{A}\T$ is the transpose, $\mat{A}\Hm$ the conjugate transpose. $\R^n$ is the space of real column vectors of length $n$, $\R^{m\times n}$ the space of real $m\times n$ matrices. $\vect{e}_i$ is the $i$-th standard basis vector. A full list of notation is in Appendix~\ref{app:notation}.
+
+\section*{Two views throughout}
+
+Linear algebra can be taught abstractly (vector spaces and linear maps, coordinates avoided as long as possible) or concretely (matrices and their manipulation). Each view has its partisans. This book uses both, and moves between them deliberately. The abstract view tells you \emph{why}: why the rank of a matrix does not depend on whether you count rows or columns, why every symmetric matrix can be diagonalized by a rotation. The concrete view tells you \emph{how}: how to compute the rank of a $10{,}000\times10{,}000$ matrix with rounding errors, and how to know whether to believe the answer. Professionals need both.

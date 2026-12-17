@@ -1,0 +1,119 @@
+\chapter{Inner Products, Orthogonality and Least Squares}
+\label{ch:inner2}
+
+\epigraph{Geometry is the art of correct reasoning from incorrectly drawn figures.}{Henri Poincaré}
+
+Vector spaces have no built-in notion of length or angle. An inner product supplies one. This chapter develops inner product spaces, orthogonal complements, orthogonal projection, Gram--Schmidt and QR, and solves the least-squares problem completely.
+
+\section{Inner products}
+
+\begin{definition}
+An \term{inner product} on a real vector space $V$ is a function $\inner{\cdot}{\cdot}: V\times V\to\R$ that is symmetric, linear in each argument, and positive definite: $\inner{\vect{v}}{\vect{v}} > 0$ for $\vect{v}\neq\vect{0}$. On a complex space we require instead conjugate symmetry $\inner{\vect{u}}{\vect{v}} = \overline{\inner{\vect{v}}{\vect{u}}}$ and linearity in one argument (conventions differ on which; physicists use the second).
+\end{definition}
+The \term{norm} is $\norm{\vect{v}} = \sqrt{\inner{\vect{v}}{\vect{v}}}$. Examples: the dot product $\vect{x}\T\vect{y}$ on $\R^n$; $\vect{x}\Hm\vect{y}$ on $\C^n$; $\vect{x}\T\mat{M}\vect{y}$ for any symmetric positive definite $\mat{M}$; $\inner{f}{g} = \int_a^b f(t)g(t)\,\dd t$ on $C[a,b]$; $\inner{\mat{A}}{\mat{B}} = \tr(\mat{A}\T\mat{B})$ on matrices, giving the Frobenius norm.
+
+\begin{theorem}[Cauchy--Schwarz]
+$|\inner{\vect{u}}{\vect{v}}|\leq\norm{\vect{u}}\,\norm{\vect{v}}$, with equality iff $\vect{u}$, $\vect{v}$ are dependent.
+\end{theorem}
+\begin{proof}
+If $\vect{v} = \vect{0}$ it is trivial. Otherwise, for real $t$, $0\leq\norm{\vect{u} - t\vect{v}}^2 = \norm{\vect{u}}^2 - 2t\inner{\vect{u}}{\vect{v}} + t^2\norm{\vect{v}}^2$. A quadratic in $t$ that is never negative has discriminant $\leq 0$: $4\inner{\vect{u}}{\vect{v}}^2 - 4\norm{\vect{u}}^2\norm{\vect{v}}^2\leq0$. (In the complex case first rotate $\vect{v}$ by a unit complex number to make $\inner{\vect{u}}{\vect{v}}$ real.)
+\end{proof}
+Consequences: the triangle inequality $\norm{\vect{u}+\vect{v}}\leq\norm{\vect{u}}+\norm{\vect{v}}$; the definition of angle by $\cos\theta = \inner{\vect{u}}{\vect{v}}/(\norm{\vect{u}}\norm{\vect{v}})$; and, for orthogonal vectors, Pythagoras $\norm{\vect{u}+\vect{v}}^2 = \norm{\vect{u}}^2+\norm{\vect{v}}^2$.
+
+\section{Orthonormal bases and Gram--Schmidt}
+
+An orthonormal list is independent (take inner products of a relation with each vector). In an orthonormal basis $\vect{q}_1,\ldots,\vect{q}_n$,
+\[
+  \vect{v} = \sum_i\inner{\vect{q}_i}{\vect{v}}\,\vect{q}_i, \qquad \norm{\vect{v}}^2 = \sum_i|\inner{\vect{q}_i}{\vect{v}}|^2 \quad\text{(Parseval)}.
+\]
+
+\begin{theorem}[Gram--Schmidt]
+Given independent $\vect{a}_1,\ldots,\vect{a}_n$, define
+\[
+  \vect{w}_k = \vect{a}_k - \sum_{i<k}\inner{\vect{q}_i}{\vect{a}_k}\vect{q}_i, \qquad \vect{q}_k = \vect{w}_k/\norm{\vect{w}_k}.
+\]
+Then $\vect{q}_1,\ldots,\vect{q}_n$ is orthonormal and $\spn(\vect{q}_1,\ldots,\vect{q}_k) = \spn(\vect{a}_1,\ldots,\vect{a}_k)$ for each $k$.
+\end{theorem}
+\begin{proof}
+By induction. $\vect{w}_k$ is orthogonal to each $\vect{q}_i$, $i<k$, by construction, and nonzero because $\vect{a}_k\notin\spn(\vect{a}_1,\ldots,\vect{a}_{k-1}) = \spn(\vect{q}_1,\ldots,\vect{q}_{k-1})$.
+\end{proof}
+
+So every finite-dimensional inner product space has an orthonormal basis. In matrix form, with $\vect{a}_k = \sum_{i\leq k} r_{ik}\vect{q}_i$ where $r_{ik} = \inner{\vect{q}_i}{\vect{a}_k}$ for $i<k$ and $r_{kk} = \norm{\vect{w}_k}$:
+\[
+  \mat{A} = \mat{Q}\mat{R}, \qquad \mat{Q}\in\R^{m\times n}\text{ with }\mat{Q}\T\mat{Q} = \mat{I},\quad \mat{R}\text{ upper triangular with positive diagonal}.
+\]
+This is the (reduced) \term{QR factorization}. Extending $\mat{Q}$ to a square orthogonal matrix gives the full version $\mat{A} = \mat{Q}\begin{pmatrix}\mat{R}\\ \mat{0}\end{pmatrix}$.
+
+\section{Orthogonal matrices}
+
+$\mat{Q}\in\R^{n\times n}$ is \term{orthogonal} if $\mat{Q}\T\mat{Q} = \mat{I}$. Equivalent: its columns are orthonormal; it preserves inner products, $\inner{\mat{Q}\vect{x}}{\mat{Q}\vect{y}} = \inner{\vect{x}}{\vect{y}}$; it preserves lengths. $\det\mat{Q} = \pm1$. In 2D the orthogonal matrices are rotations ($\det = 1$) and reflections ($\det = -1$). Complex analogues, with $\mat{U}\Hm\mat{U} = \mat{I}$, are \term{unitary}.
+
+Two families are central to computation:
+\begin{itemize}
+  \item \term{Householder reflections} $\mat{H} = \mat{I} - 2\vect{v}\vect{v}\T/\vect{v}\T\vect{v}$ reflect across the hyperplane orthogonal to $\vect{v}$. Given $\vect{x}$, choosing $\vect{v} = \vect{x}\pm\norm{\vect{x}}\vect{e}_1$ makes $\mat{H}\vect{x} = \mp\norm{\vect{x}}\vect{e}_1$, zeroing all but one entry at once.
+  \item \term{Givens rotations} rotate in a single coordinate plane $(i,j)$, zeroing one entry at a time. Useful for sparse or structured matrices.
+\end{itemize}
+
+\section{Orthogonal complements and projections}
+
+\begin{definition}
+The \term{orthogonal complement} of a subspace $U$ is $U^\perp = \{\vect{v}: \inner{\vect{u}}{\vect{v}} = 0 \text{ for all } \vect{u}\in U\}$.
+\end{definition}
+
+\begin{theorem}
+If $U$ is a subspace of a finite-dimensional inner product space $V$, then $V = U\oplus U^\perp$, and $(U^\perp)^\perp = U$.
+\end{theorem}
+\begin{proof}
+Take an orthonormal basis $\vect{q}_1,\ldots,\vect{q}_k$ of $U$. For any $\vect{v}$, let $\vect{u} = \sum\inner{\vect{q}_i}{\vect{v}}\vect{q}_i\in U$. Then $\vect{v} - \vect{u}$ is orthogonal to each $\vect{q}_i$, so lies in $U^\perp$. And $U\cap U^\perp = \{\vect{0}\}$ since a vector orthogonal to itself is zero.
+\end{proof}
+
+The map $\vect{v}\mapsto\vect{u}$ is the \term{orthogonal projection} $P_U$. In matrix terms, if the columns of $\mat{Q}$ are an orthonormal basis of $U$, then $P_U = \mat{Q}\mat{Q}\T$; if the columns of a general $\mat{A}$ form a basis, $P_U = \mat{A}(\mat{A}\T\mat{A})\inv\mat{A}\T$. Projection matrices are exactly those with $\mat{P}^2 = \mat{P} = \mat{P}\T$.
+
+\begin{theorem}[Best approximation]
+$P_U\vect{v}$ is the unique closest point of $U$ to $\vect{v}$: $\norm{\vect{v} - P_U\vect{v}} < \norm{\vect{v} - \vect{u}}$ for every $\vect{u}\in U$, $\vect{u}\neq P_U\vect{v}$.
+\end{theorem}
+\begin{proof}
+$\vect{v} - \vect{u} = (\vect{v} - P_U\vect{v}) + (P_U\vect{v} - \vect{u})$, the first in $U^\perp$, the second in $U$. By Pythagoras $\norm{\vect{v}-\vect{u}}^2 = \norm{\vect{v}-P_U\vect{v}}^2 + \norm{P_U\vect{v}-\vect{u}}^2$.
+\end{proof}
+
+For a matrix, the fundamental subspaces pair up as complements: $\R^n = \col\mat{A}\T\oplus\nul\mat{A}$ and $\R^m = \col\mat{A}\oplus\nul\mat{A}\T$. This is the full ``fundamental theorem of linear algebra'' in Strang's phrase.
+
+\section{Least squares}
+
+Given $\mat{A}\in\R^{m\times n}$ and $\vect{b}\in\R^m$, minimise $\norm{\mat{A}\vect{x}-\vect{b}}$. By best approximation, $\mat{A}\hat{\vect{x}}$ must be $P_{\col\mat{A}}\vect{b}$, so the residual $\vect{b} - \mat{A}\hat{\vect{x}}$ lies in $(\col\mat{A})^\perp = \nul\mat{A}\T$:
+\[
+  \mat{A}\T\mat{A}\hat{\vect{x}} = \mat{A}\T\vect{b}.
+\]
+If $\mat{A}$ has independent columns, $\mat{A}\T\mat{A}$ is invertible (since $\mat{A}\T\mat{A}\vect{x} = \vect{0}\Rightarrow\norm{\mat{A}\vect{x}}^2 = 0\Rightarrow\vect{x} = \vect{0}$) and the solution is unique. If not, the solutions form an affine subspace, and the one of minimum norm is given by the pseudoinverse (\cref{ch:svd2}).
+
+Three ways to compute it:
+\begin{enumerate}
+  \item \emph{Normal equations} via Cholesky of $\mat{A}\T\mat{A}$: cheapest ($mn^2 + n^3/3$), but squares the condition number.
+  \item \emph{QR}: with $\mat{A} = \mat{Q}\mat{R}$, $\hat{\vect{x}} = \mat{R}\inv\mat{Q}\T\vect{b}$. Costs about $2mn^2$ with Householder; stable. The default.
+  \item \emph{SVD}: most expensive, most robust, handles rank deficiency gracefully.
+\end{enumerate}
+
+\begin{worked}[Fitting a parabola]
+Fit $y = c_0 + c_1 t + c_2 t^2$ to data $(t_i, y_i)$, $i = 1,\ldots,m$. The matrix $\mat{A}$ has rows $(1, t_i, t_i^2)$, a Vandermonde matrix. Least squares gives the coefficients. For high-degree polynomials on equally spaced points, Vandermonde matrices become catastrophically ill-conditioned (condition number growing exponentially with degree), and one should use an orthogonal polynomial basis (Legendre, Chebyshev) instead, which is Gram--Schmidt applied to $1, t, t^2, \ldots$ with the appropriate inner product.
+\end{worked}
+
+\begin{summarybox}
+  \begin{itemize}
+    \item An inner product gives lengths, angles and Cauchy--Schwarz.
+    \item Gram--Schmidt produces orthonormal bases; in matrix form $\mat{A} = \mat{Q}\mat{R}$.
+    \item Orthogonal matrices preserve geometry; Householder and Givens are the computational building blocks.
+    \item $V = U\oplus U^\perp$; projection gives the best approximation.
+    \item Least squares: $\mat{A}\T\mat{A}\hat{\vect{x}} = \mat{A}\T\vect{b}$, best solved by QR.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Prove the parallelogram law $\norm{\vect{u}+\vect{v}}^2 + \norm{\vect{u}-\vect{v}}^2 = 2\norm{\vect{u}}^2 + 2\norm{\vect{v}}^2$ in any inner product space. Show the norm $\norm{\vect{x}}_1 = \sum|x_i|$ on $\R^2$ violates it, so does not come from an inner product.
+  \item Apply Gram--Schmidt to $1, t, t^2$ in $C[-1,1]$ with $\inner{f}{g} = \int_{-1}^1 fg$. Compare with the Legendre polynomials.
+  \item Show that $\mat{P} = \mat{A}(\mat{A}\T\mat{A})\inv\mat{A}\T$ satisfies $\mat{P}^2 = \mat{P} = \mat{P}\T$.
+  \item Find the Householder reflection sending $(3,4)\T$ to a multiple of $\vect{e}_1$.
+  \item Find the least-squares line through $(0,6),(1,0),(2,0)$, and the projection of $\vect{b} = (6,0,0)$ onto the column space.
+  \item Prove that $\nul(\mat{A}\T\mat{A}) = \nul\mat{A}$ and hence $\rank\mat{A}\T\mat{A} = \rank\mat{A}$.
+  \item (Computer) Fit polynomials of degree 5, 10, 15, 20 to $\sin(\pi t)$ at 50 equally spaced points in $[0,1]$ using (a) the normal equations, (b) QR. Compare the errors.
+  \item Show that the orthogonal $2\times2$ matrices with determinant 1 are exactly the rotations.
+\end{exercises}

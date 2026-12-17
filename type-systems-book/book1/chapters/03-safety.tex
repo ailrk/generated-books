@@ -1,0 +1,89 @@
+\chapter{Well-Typed Programs Cannot Go Wrong}
+\label{ch:safety}
+
+\epigraph{Well-typed programs cannot ``go wrong''.}{Robin Milner, 1978}
+
+Milner's slogan is the central promise of type systems. This chapter explains what ``going wrong'' means, how typing rules are written, and the two-part argument, progress and preservation, by which designers prove the promise holds.
+
+\section{Going wrong}
+
+Imagine running a program step by step. At each step the machine looks at what to do next: add two numbers, call a function, look up a field. Usually it can proceed. But sometimes it reaches a state where it cannot: it is asked to add \texttt{true} to \texttt{5}, or to call the number \texttt{3} as if it were a function, or to read field \texttt{name} from a value that has no fields. In a formal description of the language, there is simply no rule saying what to do. The program is \term{stuck}. That is ``going wrong''.
+
+What happens in a real implementation when a program gets stuck depends on the language:
+\begin{itemize}
+  \item In a dynamically typed language, a run-time check notices and raises an exception (\texttt{TypeError} in Python or JavaScript).
+  \item In an unsafe language like C, there is no check; the machine does \emph{something}, perhaps reading arbitrary memory, perhaps corrupting data. The C standard calls this \emph{undefined behaviour}, and it is the source of most security vulnerabilities in systems software.
+\end{itemize}
+A sound static type system guarantees that well-typed programs never reach a stuck state at all.
+
+\begin{pitfall}[``Cannot go wrong'' does not mean ``correct'']
+A well-typed program can still compute the wrong answer, loop forever, or crash with an error the type system does not track, such as division by zero or an array index out of bounds (in most languages these are defined, checked errors rather than stuck states). Type safety rules out one class of failure: operations applied to the wrong kind of value. It is a floor, not a ceiling.
+\end{pitfall}
+
+\section{Typing rules}
+
+Type systems are usually written as \emph{inference rules}. Each rule says: if the things above the line hold, then the thing below the line holds. The statement $\Gamma\vdash e : \tau$ (read ``in context $\Gamma$, expression $e$ has type $\tau$'') is called a \term{typing judgement}. The context $\Gamma$ lists the types of variables in scope.
+
+Here are rules for a tiny language with numbers, booleans, addition and conditionals:
+\begin{mathpar}
+  \inferrule{ }{\Gamma\vdash n : \Int}\;\rulename{T-Num}
+  \and
+  \inferrule{ }{\Gamma\vdash \kw{true} : \Bool}\;\rulename{T-True}
+  \and
+  \inferrule{\Gamma\vdash e_1 : \Int \\ \Gamma\vdash e_2 : \Int}{\Gamma\vdash e_1+e_2 : \Int}\;\rulename{T-Add}
+  \and
+  \inferrule{\Gamma\vdash e_1 : \Bool \\ \Gamma\vdash e_2 : \tau \\ \Gamma\vdash e_3 : \tau}{\Gamma\vdash \kw{if}\ e_1\ \kw{then}\ e_2\ \kw{else}\ e_3 : \tau}\;\rulename{T-If}
+  \and
+  \inferrule{x : \tau\in\Gamma}{\Gamma\vdash x : \tau}\;\rulename{T-Var}
+\end{mathpar}
+The rule for $+$ says you may add two expressions only if both are integers, and the result is an integer. The rule for $\kw{if}$ demands a boolean condition and requires both branches to have the \emph{same} type, since the checker cannot know which branch will run.
+
+To check a whole program, you build a \emph{derivation}: a tree of rule applications ending in the judgement for the whole program. If no derivation exists, the program is ill-typed. For most practical type systems the rules are \emph{syntax-directed}, meaning each form of expression has exactly one applicable rule, so the checker is simply a recursive function over the program.
+
+\section{Functions}
+
+Functions are where types become interesting. A function that takes an argument of type $\tau_1$ and returns $\tau_2$ has type $\tau_1\to\tau_2$.
+\begin{mathpar}
+  \inferrule{\Gamma, x : \tau_1\vdash e : \tau_2}{\Gamma\vdash \lambda x{:}\tau_1.\,e : \tau_1\to\tau_2}\;\rulename{T-Abs}
+  \and
+  \inferrule{\Gamma\vdash e_1 : \tau_1\to\tau_2 \\ \Gamma\vdash e_2 : \tau_1}{\Gamma\vdash e_1\,e_2 : \tau_2}\;\rulename{T-App}
+\end{mathpar}
+\rn{T-Abs} says: to check a function, assume its parameter has the declared type and check the body. \rn{T-App} says: you can apply $e_1$ to $e_2$ only if $e_1$ is a function and $e_2$ has the type it expects. This rule alone rules out calling a number, or passing a string where an integer is wanted.
+
+\section{Proving safety: progress and preservation}
+
+How do we know the rules actually prevent stuck states? Since Wright and Felleisen (1994), the standard proof has two parts.
+
+\begin{theorem}[Progress]
+If $e$ is a closed, well-typed expression, then either $e$ is a value (finished), or $e$ can take a step.
+\end{theorem}
+\begin{theorem}[Preservation]
+If $e$ has type $\tau$ and $e$ takes a step to $e'$, then $e'$ also has type $\tau$.
+\end{theorem}
+
+Together they give safety: start with a well-typed program. By progress it is either done or can step. If it steps, by preservation the result is still well typed, so progress applies again. By induction, the program never gets stuck.
+
+\begin{intuition}[A ratchet]
+Preservation is a ratchet that keeps the program inside the safe set; progress guarantees there is always somewhere to go inside it. A program that starts safe stays safe forever, one step at a time.
+\end{intuition}
+
+Each part is proved by checking every rule: for progress, that each well-typed form of expression that is not a value can reduce (for example, if $e_1+e_2$ is well typed, then once $e_1$ and $e_2$ are values, they must be numbers, by the typing rule, so the addition can happen); for preservation, that each reduction step keeps the type. For real languages there are hundreds of cases, which is why such proofs are increasingly checked by machine.
+
+\section{When soundness fails}
+
+A type system is \term{sound} if it guarantees safety. Surprisingly many real type systems are not, either by design or by accident.
+\begin{itemize}
+  \item \emph{By design}: TypeScript deliberately allows some unsound patterns (for example, arrays are treated as covariant, and \texttt{any} disables checking) to stay compatible with JavaScript idioms. Its designers judged usability more important than a guarantee.
+  \item \emph{By accident}: Java's array covariance (a \texttt{String[]} can be used as an \texttt{Object[]}) required a run-time check on every array store to restore safety. In 2016 Nada Amin and Ross Tate showed that Java's and Scala's generic type systems were unsound through a subtle interaction of wildcards and null; the bug had existed for over a decade.
+  \item \emph{Escape hatches}: C's casts, Rust's \texttt{unsafe}, Haskell's \texttt{unsafeCoerce} let programmers bypass the checker, shifting responsibility to them.
+\end{itemize}
+Soundness proofs for full industrial languages are rare and difficult, but they exist: Standard ML's definition (1990, revised 1997) was accompanied by proofs, the WebAssembly specification (2017) was mechanically verified to be sound shortly after its release, and RustBelt (2018) proved the soundness of Rust's core type system together with key \texttt{unsafe} libraries.
+
+\begin{summarybox}
+  \begin{itemize}
+    \item A program ``goes wrong'' when it reaches a stuck state: an operation with no meaning for its arguments.
+    \item Typing rules derive judgements $\Gamma\vdash e : \tau$ compositionally; function types govern application.
+    \item Safety = progress (well-typed programs can step or are done) + preservation (stepping keeps the type).
+    \item Soundness is sometimes sacrificed by design (TypeScript) or lost by accident (Java wildcards); some industrial languages have machine-checked soundness proofs.
+  \end{itemize}
+\end{summarybox}

@@ -1,0 +1,48 @@
+\chapter{Engineering: Bridges, Aircraft and Chips}
+\label{ch:engineering4}
+
+\epigraph{Engineering is the art of modelling materials we do not wholly understand, into shapes we cannot precisely analyse, so as to withstand forces we cannot properly assess.}{A. R. Dykes}
+
+Structural engineering was one of the first fields transformed by matrix computation, and engineering simulation remains one of its largest consumers. This chapter covers the finite element method, its industrial history, vibration and control, circuit simulation and the verification of simulations.
+
+\section{The matrix method of structures}
+
+Before computers, engineers analysed frameworks by hand methods (moment distribution, Hardy Cross 1930) that iterated to solve what were, in effect, linear systems. In the early 1950s, aircraft engineers needed to analyse swept wings and fuselages too complex for hand methods. At Boeing, M.\ J.\ Turner, R.\ W.\ Clough, H.\ C.\ Martin and L.\ J.\ Topp developed what their 1956 paper called the ``direct stiffness method'': divide the structure into small triangular elements, write each element's stiffness as a small matrix relating nodal forces to nodal displacements, and assemble them into a global stiffness matrix $\mat{K}$. Solving $\mat{K}\vect{u} = \vect{f}$ gives the displacements. John Argyris in London developed matrix methods of structures in parallel. Clough coined the term ``finite element method'' in 1960.
+
+Mathematicians soon recognized the method as a Galerkin approximation to partial differential equations, with roots in Courant's 1943 paper, and put it on rigorous footing (Strang and Fix, \emph{An Analysis of the Finite Element Method}, 1973). The stiffness matrix is symmetric positive definite for stable structures, sparse (each node couples only to neighbours), and its size grew with computers: hundreds of unknowns in the 1950s, millions in the 1990s, billions today.
+
+\section{The industry}
+
+NASA commissioned NASTRAN (NASA Structural Analysis) in 1965; released in 1968, it became the industry standard and survives in commercial versions (MSC Nastran, Siemens Simcenter Nastran). John Swanson founded Swanson Analysis Systems (ANSYS) in 1970; ANSYS grew into a multibillion-dollar simulation company, agreed to be acquired by Synopsys in 2024 for about \$35 billion (completed in 2025). Hibbitt, Karlsson and Sorensen founded HKS in 1978 to sell ABAQUS, acquired by Dassault Systèmes in 2005. COMSOL (1986), Altair, LS-DYNA (from Lawrence Livermore's DYNA3D, for crash simulation) and others serve particular niches. The global simulation software market is on the order of \$10--20 billion a year. Every car, aircraft, building, turbine, implant and phone is analysed with finite elements, and the inner loop of all of them is sparse linear algebra.
+
+\begin{industry}[Crash testing in silicon]
+Car manufacturers run thousands of virtual crash simulations for each vehicle program, each with millions of elements, using explicit time integration (which avoids large linear solves but needs tiny time steps) or implicit methods (which need sparse solves at each step). Virtual testing has dramatically reduced the number of physical prototypes destroyed, and regulators increasingly accept simulation evidence for some certifications.
+\end{industry}
+
+\section{Vibration and resonance}
+
+Dynamic analysis solves $\mat{M}\ddot{\vect{u}}+\mat{C}\dot{\vect{u}}+\mat{K}\vect{u} = \vect{f}(t)$. Natural frequencies and mode shapes come from the generalized eigenproblem $\mat{K}\vect{\phi} = \omega^2\mat{M}\vect{\phi}$, usually solved for the lowest few dozen modes by Lanczos-type methods (block shift-and-invert Lanczos, developed for Nastran by Grimes, Lewis and Simon in 1994, was a landmark). Engineers ensure natural frequencies avoid excitation sources: footfall on floors, wind vortex shedding on towers, engine harmonics in aircraft.
+
+The London Millennium Bridge, opened in June 2000, swayed alarmingly on its first day: pedestrians walking in step with a lateral mode near 1~Hz fed energy into it, a \emph{synchronous lateral excitation} not anticipated in design. It closed after two days and reopened in 2002 with 91 dampers. The lesson: an eigenvalue analysis is only as good as the model of what excites the modes.
+
+\section{Control}
+
+Modern control theory (1960s onward) is linear algebra: state-space models $\dot{\vect{x}} = \mat{A}\vect{x}+\mat{B}\vect{u}$, controllability and observability as rank conditions, pole placement as eigenvalue assignment, the linear--quadratic regulator from the algebraic Riccati equation, and the Kalman filter (1960) as recursive least squares. The Apollo navigation computer ran a Kalman filter; so does every smartphone's sensor fusion, every GPS receiver and every drone. Model predictive control, which solves a quadratic program at each time step, runs in chemical plants, power grids and autonomous vehicles, with embedded solvers built on Cholesky and QR factorizations.
+
+\section{Chips and circuits}
+
+Integrated circuit design depends on circuit simulation. SPICE (Simulation Program with Integrated Circuit Emphasis), developed at Berkeley by Laurence Nagel and Donald Pederson around 1973, formulates Kirchhoff's laws by \emph{modified nodal analysis} into a sparse system $\mat{G}\vect{v} = \vect{i}$, solved by sparse LU at each Newton iteration and time step. SPICE was released into the public domain, and its descendants (HSPICE, Spectre and many others) are used for every chip. Power-grid analysis of a modern processor solves Laplacian-like systems with billions of unknowns to check voltage drops; parasitic extraction computes capacitances by boundary integral methods accelerated with fast multipole or hierarchical matrices. Model order reduction (projecting large circuit models onto Krylov subspaces, as in the PRIMA algorithm, 1998) makes simulation of interconnects tractable. The KLU sparse solver (Davis and Palamadai Natarajan, 2010) was designed for circuit matrices.
+
+\section{Can we trust the simulation?}
+
+When the Sleipner A offshore platform's concrete base sank in a Norwegian fjord during a test in 1991 (no one was hurt; the loss was about \$700 million), the investigation traced the failure to a finite element analysis that underestimated shear stresses by 47\% because of poorly shaped elements, combined with inadequate reinforcement design. The episode is a standard case study in \emph{verification} (are the equations solved correctly?) and \emph{validation} (are they the right equations?). Modern practice includes mesh refinement studies, a posteriori error estimators, independent checks and, increasingly, uncertainty quantification, which solves many related linear systems to propagate uncertainty in loads and materials.
+
+\begin{summarybox}
+  \begin{itemize}
+    \item The direct stiffness method (Boeing, 1956) and finite elements turned structural analysis into sparse SPD linear systems.
+    \item NASTRAN, ANSYS, ABAQUS and peers built a large simulation industry; sparse solvers are its core.
+    \item Vibration analysis uses generalized eigenproblems; resonance failures show the limits of models.
+    \item Control theory, Kalman filtering and circuit simulation (SPICE) are linear algebra at heart.
+    \item Verification and validation matter: Sleipner A shows the cost of a wrong analysis.
+  \end{itemize}
+\end{summarybox}

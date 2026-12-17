@@ -1,0 +1,144 @@
+\chapter{Complex Analysis}
+\label{ch:complex2}
+
+\epigraph{God used beautiful mathematics in creating the world.}{Paul Dirac}
+
+This chapter is a concise first course in complex analysis: holomorphic functions, power series, contour integrals, Cauchy's theorem and integral formula, Liouville's theorem, Laurent series, residues, and the argument principle.
+
+\section{Holomorphic functions}
+
+$\C$ is $\R^2$ with multiplication $(x+iy)(u+iv) = (xu-yv)+i(xv+yu)$; $|z|$ is the Euclidean norm, so $\C$ is a complete metric space.
+
+\begin{definition}
+$f: U\to\C$ ($U$ open) is \emph{holomorphic} if $f'(z) = \lim_{h\to0}\frac{f(z+h)-f(z)}{h}$ exists (with $h\in\C$) at every $z\in U$.
+\end{definition}
+
+\begin{proposition}
+$f = u+iv$ is holomorphic iff $u,v$ are (real) differentiable and satisfy the Cauchy--Riemann equations $u_x = v_y$, $u_y = -v_x$.
+\end{proposition}
+Then $f' = u_x+iv_x$, and $u,v$ are \emph{harmonic}: $\Delta u = u_{xx}+u_{yy} = 0$ (given $C^2$, which follows later). $\bar z$ is not holomorphic ($u_x = 1$, $v_y = -1$).
+
+Power series $\sum c_n(z-a)^n$ converge in discs $|z-a|<R$ with $R$ given by Cauchy--Hadamard, and are holomorphic there with termwise derivatives. In particular $e^z = \sum z^n/n!$ satisfies $e^{z+w} = e^ze^w$ and $e^{i\theta} = \cos\theta+i\sin\theta$. A logarithm $\log z = \ln|z|+i\arg z$ can be defined holomorphically on $\C$ minus a ray from 0.
+
+\section{Contour integrals}
+
+For a piecewise $C^1$ curve $\gamma:[a,b]\to\C$, $\int_\gamma f(z)\,\dd z = \int_a^bf(\gamma(t))\gamma'(t)\,\dd t$. Estimate: $\left|\int_\gamma f\right|\leq\sup_\gamma|f|\cdot\mathrm{length}(\gamma)$. If $f = F'$ on a neighbourhood of $\gamma$, then $\int_\gamma f = F(\gamma(b))-F(\gamma(a))$, and integrals over closed curves vanish.
+
+\begin{example}
+For the circle $\gamma(t) = a+re^{it}$, $\oint_\gamma(z-a)^n\dd z = 2\pi i$ if $n = -1$ and 0 otherwise. So $1/(z-a)$ has no primitive on $\C\setminus\{a\}$.
+\end{example}
+
+\section{Cauchy's theorem}
+
+\begin{theorem}[Goursat]
+If $f$ is holomorphic on an open set containing a closed triangle $T$, then $\oint_{\partial T}f = 0$.
+\end{theorem}
+\begin{proof}[Sketch]
+Subdivide $T$ into four triangles by midpoints; one, $T_1$, has $|\oint_{\partial T_1}f|\geq\frac14|\oint_{\partial T}f|$. Iterating gives nested triangles shrinking to a point $z_0$, with $|\oint_{\partial T_n}f|\geq4^{-n}|\oint_{\partial T}f|$. Near $z_0$, $f(z) = f(z_0)+f'(z_0)(z-z_0)+o(|z-z_0|)$; the linear part integrates to zero, and the error gives $|\oint_{\partial T_n}f| = o(\mathrm{diam}(T_n)\cdot\mathrm{perimeter}(T_n)) = o(4^{-n})$. Hence $\oint_{\partial T}f = 0$.
+\end{proof}
+
+\begin{corollary}[Cauchy's theorem for convex sets]
+A holomorphic function on an open convex (or star-shaped) set has a primitive, so its integral over any closed curve in the set is zero.
+\end{corollary}
+(Define $F(z) = \int_{[z_0,z]}f$; Goursat shows $F' = f$.) The general form: if $\gamma$ is a closed curve in $U$ with winding number zero around every point outside $U$ (e.g.\ $U$ simply connected), then $\oint_\gamma f = 0$.
+
+\section{Cauchy's integral formula and consequences}
+
+\begin{theorem}[Cauchy's integral formula]
+If $f$ is holomorphic on an open set containing the closed disc $\bar D(a,r)$, then for $|z-a|<r$,
+\[
+  f(z) = \frac{1}{2\pi i}\oint_{|w-a| = r}\frac{f(w)}{w-z}\dd w.
+\]
+\end{theorem}
+
+Expanding $\frac{1}{w-z} = \sum\frac{(z-a)^n}{(w-a)^{n+1}}$ (uniformly convergent on the circle) gives:
+
+\begin{theorem}
+A holomorphic function is analytic: on any disc $D(a,r)\subseteq U$ it equals its Taylor series, with $f^{(n)}(a) = \frac{n!}{2\pi i}\oint\frac{f(w)}{(w-a)^{n+1}}\dd w$. In particular holomorphic functions are infinitely differentiable.
+\end{theorem}
+
+\begin{corollary}[Cauchy estimates]
+$|f^{(n)}(a)|\leq n!M/r^n$ where $M = \sup_{|w-a| = r}|f|$.
+\end{corollary}
+
+\begin{theorem}[Liouville]
+A bounded entire function is constant.
+\end{theorem}
+\begin{proof}
+$|f'(a)|\leq M/r$ for all $r$; let $r\to\infty$.
+\end{proof}
+
+\begin{corollary}[Fundamental theorem of algebra]
+Every nonconstant polynomial has a complex root.
+\end{corollary}
+\begin{proof}
+If $p$ has no root, $1/p$ is entire and tends to 0 at infinity, hence bounded, hence constant.
+\end{proof}
+
+\begin{theorem}[Identity theorem]
+If $U$ is connected and $f$ holomorphic on $U$ vanishes on a set with a limit point in $U$, then $f\equiv0$.
+\end{theorem}
+
+\begin{theorem}[Maximum modulus]
+If $U$ is connected and $|f|$ attains a maximum in $U$, then $f$ is constant.
+\end{theorem}
+
+\begin{theorem}[Morera]
+If $f$ is continuous on $U$ and $\oint_{\partial T}f = 0$ for all triangles in $U$, then $f$ is holomorphic.
+\end{theorem}
+Hence uniform limits of holomorphic functions are holomorphic, in striking contrast with real differentiable functions.
+
+\section{Laurent series and singularities}
+
+A function holomorphic on an annulus $r<|z-a|<R$ has a \emph{Laurent expansion} $\sum_{n\in\Z}c_n(z-a)^n$. At an isolated singularity $a$ (holomorphic on $0<|z-a|<R$):
+\begin{itemize}
+  \item \emph{removable} if $c_n = 0$ for $n<0$ (e.g.\ $\sin z/z$ at 0);
+  \item a \emph{pole of order $m$} if $c_{-m}\neq0$ and $c_n = 0$ for $n<-m$;
+  \item \emph{essential} otherwise (e.g.\ $e^{1/z}$ at 0). Casorati--Weierstrass: near an essential singularity, $f$ comes arbitrarily close to every complex value. (Picard: it takes every value, with at most one exception, infinitely often.)
+\end{itemize}
+The \emph{residue} is $\mathrm{Res}(f,a) = c_{-1}$. At a simple pole, $\mathrm{Res}(f,a) = \lim_{z\to a}(z-a)f(z)$.
+
+\section{The residue theorem}
+
+\begin{theorem}
+If $f$ is holomorphic on a simply connected $U$ except at isolated singularities $a_1,\ldots,a_k$, and $\gamma$ is a positively oriented simple closed curve in $U$ enclosing them, then
+\[
+  \oint_\gamma f = 2\pi i\sum_j\mathrm{Res}(f,a_j).
+\]
+\end{theorem}
+
+\begin{example}
+$\int_{-\infty}^\infty\frac{\dd x}{1+x^2}$: integrate over the semicircle of radius $R$ in the upper half-plane. The only pole inside is $i$, with residue $\frac{1}{2i}$, so the integral is $2\pi i\cdot\frac1{2i} = \pi$; the arc contributes at most $\pi R/(R^2-1)\to0$.
+\end{example}
+
+\begin{theorem}[Argument principle]
+If $f$ is meromorphic inside and on $\gamma$, with no zeros or poles on $\gamma$, then $\frac{1}{2\pi i}\oint_\gamma\frac{f'}{f} = Z-P$, the number of zeros minus poles inside, with multiplicity.
+\end{theorem}
+
+\begin{theorem}[Rouché]
+If $|g|<|f|$ on $\gamma$, then $f$ and $f+g$ have the same number of zeros inside $\gamma$.
+\end{theorem}
+Example: $z^5+3z+1$ has all five zeros in $|z|<2$ (compare with $z^5$) and exactly one in $|z|<1$ (compare with $3z$).
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Holomorphic iff real differentiable with Cauchy--Riemann; real and imaginary parts harmonic.
+    \item Goursat and Cauchy's theorem; Cauchy's integral formula.
+    \item Holomorphic implies analytic; Cauchy estimates, Liouville, fundamental theorem of algebra.
+    \item Identity theorem, maximum modulus, Morera; uniform limits stay holomorphic.
+    \item Laurent series, classification of singularities, residues, argument principle, Rouché.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Show $f(z) = |z|^2$ is complex differentiable only at 0.
+  \item Find a harmonic conjugate of $u = x^3-3xy^2$.
+  \item Compute $\oint_{|z| = 2}\frac{e^z}{z(z-1)}\dd z$.
+  \item Prove that an entire function with $|f(z)|\leq C(1+|z|)^n$ is a polynomial of degree at most $n$.
+  \item Find the Laurent series of $\frac{1}{z(z-1)}$ on $0<|z|<1$ and on $|z|>1$.
+  \item Evaluate $\int_{-\infty}^\infty\frac{\dd x}{(1+x^2)^2}$ and $\int_{-\infty}^\infty\frac{\cos x}{1+x^2}\dd x$.
+  \item Evaluate $\int_0^{2\pi}\frac{\dd\theta}{2+\cos\theta}$ using $z = e^{i\theta}$.
+  \item Show that $z^4+6z+3$ has exactly three zeros in $1<|z|<2$.
+  \item Prove that if $f$ is entire and $\Real f$ is bounded above, then $f$ is constant.
+  \item Prove the maximum modulus principle from the Cauchy integral formula (mean value property).
+\end{exercises}

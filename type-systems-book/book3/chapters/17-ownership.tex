@@ -1,0 +1,86 @@
+\chapter{Ownership, Separation Logic and RustBelt}
+\label{ch:ownership3}
+
+\epigraph{Separation logic is the logic of ownership.}{Peter O'Hearn}
+
+Rust's type system enforces ownership syntactically; separation logic expresses ownership logically. This chapter connects them: separation logic and Iris, semantic typing for Rust (RustBelt), aliasing models for unsafe code (Stacked and Tree Borrows), and the tools that verify Rust programs.
+
+\section{Separation logic}
+
+Reynolds, O'Hearn, Ishtiaq and Yang (1999--2002) extended Hoare logic with assertions about \emph{parts} of the heap:
+\begin{itemize}
+  \item $\ell\mapsto v$: the heap consists of exactly one cell $\ell$ containing $v$ (and we own it);
+  \item $P\sepand Q$ (separating conjunction): the heap splits into disjoint parts satisfying $P$ and $Q$;
+  \item $P\wand Q$ (magic wand): if a disjoint heap satisfying $P$ is added, the result satisfies $Q$.
+\end{itemize}
+The \emph{frame rule} makes reasoning local:
+\[
+  \inferrule{\hoare{P}{C}{Q}}{\hoare{P\sepand R}{C}{Q\sepand R}}\quad(C\text{ does not modify variables in }R)
+\]
+A command verified using only the cells it touches is automatically safe in any larger heap. \emph{Concurrent separation logic} (O'Hearn and Brookes, 2004--07) adds: threads operating on disjoint resources can run in parallel (the parallel rule), and shared resources are protected by \emph{invariants} transferred through locks. Ownership transfer is then a logical, not syntactic, concept.
+
+\section{Iris}
+
+Iris (Jung et al., 2015--18) is a framework for higher-order concurrent separation logic, built in Rocq, with a small set of primitives from which sophisticated reasoning principles are derived:
+\begin{itemize}
+  \item \emph{resource algebras} (partial commutative monoids with validity), generalizing heaps to arbitrary notions of ownership: fractional permissions, authoritative views, monotone counters, ghost state;
+  \item \emph{invariants} $\boxed{P}^{\mathcal{N}}$: propositions that hold at all times, opened atomically;
+  \item the \emph{later modality} $\triangleright$, internalizing step-indexing so that impredicative invariants and recursive predicates are well defined;
+  \item \emph{update modalities} for ghost state changes and \emph{weakest preconditions} defined generically for any language with an operational semantics.
+\end{itemize}
+Iris has been used to verify fine-grained concurrent data structures, logical relations for languages with state and concurrency, program logics for weak memory, and the soundness of Rust's type system.
+
+\section{RustBelt: semantic soundness for Rust}
+
+Rust's standard library uses \texttt{unsafe} code internally (\texttt{Vec}, \texttt{Rc}, \texttt{RefCell}, \texttt{Mutex}, \texttt{Arc}, \texttt{Cell}). Syntactic type soundness says nothing about whether such code is correct. RustBelt (Jung, Jourdan, Krebbers and Dreyer, POPL 2018) takes the semantic approach (\cref{ch:logrel3}):
+\begin{enumerate}
+  \item Define $\lambda_{\mathrm{Rust}}$, a core language modelling Rust's MIR with a low-level semantics.
+  \item Interpret each Rust type $\tau$ as a separation-logic predicate in Iris: $\llbracket\tau\rrbracket.\mathrm{own}(t,\vec v)$, what it means for thread $t$ to own values $\vec v$ at type $\tau$, and $\llbracket\tau\rrbracket.\mathrm{shr}(\kappa,t,\ell)$, what it means to share location $\ell$ at type $\tau$ for lifetime $\kappa$. Shared references $\&^\kappa\tau$ are interpreted via $\mathrm{shr}$; mutable references $\&^\kappa\,\mathbf{mut}\,\tau$ via a \emph{borrow} of full ownership for $\kappa$.
+  \item Develop a \emph{lifetime logic} in Iris: borrows, lifetime tokens, fractured borrows, which model Rust's lifetimes semantically.
+  \item Prove the fundamental theorem: syntactically well-typed $\lambda_{\mathrm{Rust}}$ programs satisfy their semantic types.
+  \item Prove, manually, that each unsafe library (Arc, Rc, Cell, RefCell, Mutex, RwLock, thread spawning, \ldots) satisfies the semantic interpretation of its public type.
+\end{enumerate}
+Then any safe client composed with these libraries is safe. Each new unsafe library can be verified individually and added. The work found and fixed a soundness bug in \texttt{MutexGuard}'s \texttt{Sync} implementation. Follow-ups handled relaxed memory (RustBelt Relaxed, Dang, Jourdan, Kaiser and Dreyer, 2020) and refined the lifetime logic.
+
+\section{Aliasing models}
+
+Rust's compiler optimizes based on aliasing guarantees: a \texttt{\&mut T} is unique, a \texttt{\&T} is immutable (outside \texttt{UnsafeCell}). For unsafe code to be correct, it must respect these guarantees, so they must be specified as part of the operational semantics, making violations undefined behaviour.
+\begin{itemize}
+  \item \emph{Stacked Borrows} (Jung, Dang, Kang and Dreyer, POPL 2020): each memory location carries a stack of permissions (pointer tags); creating a reference pushes, using a pointer pops everything above its tag; using a popped pointer is UB. Proved that key optimizations are sound and implemented in Miri, an interpreter that detects UB in Rust programs, which found many bugs in real crates.
+  \item \emph{Tree Borrows} (Villani, Hostert, Dreyer and Jung, 2023--PLDI 2025): replaces stacks with trees of permissions with state machines per node, accepting more real-world unsafe code (fewer false positives) while still justifying important optimizations. It became the recommended model in Miri.
+\end{itemize}
+The official Rust specification effort (2023--) and the Unsafe Code Guidelines working group aim to settle on a model; MiniRust (Jung) is a reference semantics.
+
+\section{Verifying Rust programs}
+
+Ownership simplifies verification: aliasing is controlled, so many separation logic proof obligations are discharged by the type system. Tools:
+\begin{itemize}
+  \item \emph{Prusti} (Astrauskas, Müller, Poli and Summers, 2019): Viper-based verifier for safe Rust with specifications; exploits types to generate separation logic encodings automatically.
+  \item \emph{Creusot} (Denis, Jourdan and Marché, 2022): translates Rust to Why3 using \emph{prophecies} for mutable borrows (RustHorn's insight, Matsushita, Tsukada and Kobayashi, 2020: a mutable borrow is a pair of current and final values, the latter a prophecy resolved when the borrow ends), producing first-order verification conditions without separation logic.
+  \item \emph{Aeneas} (Ho and Protzenko, 2022): translates safe Rust to pure functional code in Lean (or F*, Rocq) via a borrow-centric semantics, then users prove properties in the proof assistant; used for verified cryptography at Microsoft.
+  \item \emph{Verus} (Lattuada et al., 2023): SMT-based verification for Rust with linear ghost state, used for verified systems code (memory allocators, storage, distributed systems), scaling to large codebases.
+  \item \emph{RefinedRust} (Gäher et al., 2024): refinement types for Rust including unsafe code, foundationally verified in Iris.
+  \item \emph{Kani} (AWS): bounded model checking of Rust, including unsafe code; used on the Rust standard library verification challenge (2024--).
+\end{itemize}
+
+\begin{keyidea}
+Separation logic makes ownership a logical concept; Iris generalizes it with resource algebras, invariants and step-indexing. RustBelt interprets Rust types as Iris predicates, proving that safe Rust plus verified unsafe libraries is sound. Aliasing models (Stacked/Tree Borrows) specify what unsafe code may do. Ownership dramatically simplifies verification, as Prusti, Creusot, Aeneas and Verus exploit.
+\end{keyidea}
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Separation logic: points-to, separating conjunction, magic wand, frame rule; concurrent separation logic for threads.
+    \item Iris: resource algebras, invariants, later modality, weakest preconditions; a general framework for semantic typing.
+    \item RustBelt: semantic interpretation of Rust types and lifetimes; proofs for unsafe libraries; found real bugs.
+    \item Stacked and Tree Borrows specify aliasing rules for unsafe Rust; Miri detects violations.
+    \item Verification tools exploit ownership: Prusti, Creusot (prophecies), Aeneas, Verus, RefinedRust, Kani.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Verify in separation logic: $\hoare{x\mapsto a\sepand y\mapsto b}{\mathit{swap}(x,y)}{x\mapsto b\sepand y\mapsto a}$.
+  \item Explain why the frame rule fails in classical Hoare logic with pointers (give an example with aliasing).
+  \item Describe informally the semantic interpretation of \texttt{Box<T>} and \texttt{\&mut T} in RustBelt.
+  \item Write a small unsafe Rust function that violates Stacked Borrows and run it under Miri.
+  \item Explain the prophecy encoding of \texttt{fn inc(x: \&mut i32) \{ *x += 1 \}}: what is the specification relating the current and final values?
+\end{exercises}

@@ -1,0 +1,68 @@
+\chapter{Type-Directed Synthesis and AI}
+\label{ch:synthesis3}
+
+\epigraph{The type is the specification; let the machine find the program.}{The program synthesis dream}
+
+Under Curry--Howard, finding a program of a type is proof search. This chapter covers type-directed program synthesis, from classical inhabitation algorithms to refinement-type synthesis, and the rapidly evolving role of types in AI-generated code and machine-assisted theorem proving.
+
+\section{Type inhabitation}
+
+Given a type, is there a term of it? For STLC this is provability in intuitionistic propositional logic, decidable and PSPACE-complete (Statman, 1979). For System F it is undecidable (provability in second-order propositional logic, Löb 1976). Algorithms for STLC inhabitation enumerate $\beta$-normal $\eta$-long terms by focusing on the target type, a goal-directed search mirroring sequent calculus proof search. Djinn (Augustsson, 2005) generates Haskell functions from types this way: given \texttt{(a -> b) -> (b -> c) -> a -> c} it produces composition. Parametricity often makes the inhabitant unique, so the type fully determines the program.
+
+\section{Synthesis from richer types}
+
+Simple types rarely determine programs, so synthesis needs richer specifications:
+\begin{itemize}
+  \item \emph{Refinement types}: Synquid (Polikarpova, Kuraj and Solar-Lezama, 2016) synthesizes recursive functions from liquid types, e.g.\ list functions specified by measures (length, elements, sortedness), combining top-down enumeration with refinement checking via liquid inference to prune ill-typed partial programs early (\emph{round-trip type checking}). It synthesized insertion sort, merge sort and data structure operations from their refinement types.
+  \item \emph{Examples plus types}: Myth (Osera and Zdancewic, 2015) and $\lambda^2$ (Feser, Chaudhuri and Dillig, 2015) synthesize from input--output examples, using types to restrict the search; Smyth (Lubin, Collins, Omar and Chugh, 2020) combines sketches, examples and live evaluation.
+  \item \emph{Component-based search}: Hoogle+ (Guo, James, Justo, Zhou, Wang, Jhala and Polikarpova, 2020) finds compositions of library functions matching a Haskell type, using \emph{type-transition nets} (a Petri net encoding of the API).
+  \item \emph{Dependent types and holes}: Agda, Idris and Lean support interactive, type-directed development: case splitting, refining holes, and automatic search for small terms (Agda's \emph{auto}/Mimer, Idris's proof search, Lean's \texttt{exact?} and \texttt{apply?}). Type-driven development (Brady) treats the type checker as a conversational partner.
+\end{itemize}
+\emph{Program sketching} (Solar-Lezama's Sketch, 2008) and syntax-guided synthesis (SyGuS) use SMT to fill holes in partial programs; types restrict the grammar of candidates.
+
+\section{Types and large language models}
+
+Large language models (LLMs) trained on code generate plausible programs from natural language and context, but make errors: calling nonexistent functions, passing wrong arguments, violating invariants. Types interact with them in several ways:
+\begin{itemize}
+  \item \emph{Types as context}: type signatures, definitions and error messages in the prompt improve generation; repository-level type information (via language servers) helps models use APIs correctly.
+  \item \emph{Types as filters and repair}: generate candidates, type-check, and feed errors back for repair; type errors are cheap, precise feedback.
+  \item \emph{Constrained decoding}: restrict token generation so that only well-typed (or at least type-consistent prefix) programs are produced, using incremental type checking or type-directed grammars (Mündler, He, Wang, Sen, Song and Vechev, ``Type-constrained code generation'', 2025, showed large reductions in compilation errors for TypeScript).
+  \item \emph{Type inference by learning}: predicting annotations for Python and TypeScript (DeepTyper, LambdaNet, Type4Py, TypeT5), validated by type checkers.
+  \item \emph{Verified code generation}: generating code together with specifications and proofs in Dafny, F*, Verus or Lean, so that the output is checked rather than trusted (e.g.\ benchmarks like DafnyBench, VerusBench, Clover; and ``vericoding'' efforts, 2024--25).
+\end{itemize}
+
+\section{AI for theorem proving}
+
+Proof assistants are an ideal environment for AI: the kernel is an infallible verifier, so generated proofs can be checked, and failed attempts give feedback. Progress:
+\begin{itemize}
+  \item \emph{Premise selection and tactic prediction}: early neural methods (DeepMath 2016; HOList 2019; GPT-f for Metamath and Lean, Polu and Sutskever 2020) learned to choose lemmas and tactics.
+  \item \emph{Expert iteration} on formal competition problems (Polu et al., 2022, miniF2F benchmark).
+  \item \emph{LLM provers}: Draft-Sketch-Prove (Jiang et al., 2022) translates informal proofs into formal sketches; LeanDojo (2023), Lean Copilot, DeepSeek-Prover (2024--25), and Kimina-Prover and Goedel-Prover (2025) trained on large synthetic corpora of Lean proofs, reaching high success rates on competition benchmarks.
+  \item \emph{AlphaProof} (Google DeepMind, 2024): reinforcement learning with Lean, autoformalizing a million competition problems and solving four of six IMO 2024 problems at silver-medal level (with AlphaGeometry for geometry); in 2025 several systems reported gold-medal-level IMO performance, some producing Lean-checked proofs.
+  \item \emph{Autoformalization}: translating informal mathematics into formal statements and proofs (Wu et al., 2022; and later systems), the bottleneck for scaling formal mathematics; errors in statements remain the main risk (a correct proof of a mistranslated statement).
+\end{itemize}
+
+\begin{keyidea}
+Type inhabitation is proof search; with refinement types, examples or holes, type-directed synthesis produces nontrivial programs. In the era of LLMs, types play a new role: as context, as filters, as constraints on generation, and, via proof assistant kernels, as the trustworthy check on AI-generated code and mathematics.
+\end{keyidea}
+
+\begin{frontier}[Trustworthy AI-generated software]
+Open questions: how to obtain correct \emph{specifications} (the formal statement must mean what humans intend), how to make verification scale to AI-generated volumes of code, how to design languages and type systems that make LLM output easier to check, and whether AI can write the proofs that make verification economically viable for everyday software. The combination of fallible generators and infallible checkers is one of the most promising directions in both programming languages and AI.
+\end{frontier}
+
+\begin{summarybox}
+  \begin{itemize}
+    \item STLC inhabitation is decidable (PSPACE-complete); System F's is undecidable; Djinn generates programs from types.
+    \item Synquid, Myth, Hoogle+ and interactive holes synthesize programs from refinement types, examples and libraries.
+    \item With LLMs, types serve as context, feedback, decoding constraints and verification targets.
+    \item AI provers in Lean reached IMO medal level by 2024--25; autoformalization is the key bottleneck.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Describe all $\beta$-normal, $\eta$-long inhabitants of $(a\to a)\to a\to a$. (There are infinitely many.)
+  \item Use a Djinn-like search to find an inhabitant of $((a\to b)\to a)\to(a\to b)\to b$.
+  \item Write a refinement type for list \texttt{append} that determines it uniquely (up to equivalence), as Synquid would require.
+  \item Design an experiment measuring how type-checker feedback improves LLM code repair on a set of programming problems.
+  \item Prove a small competition-style lemma in Lean, then try an AI assistant on it and assess its output.
+\end{exercises}

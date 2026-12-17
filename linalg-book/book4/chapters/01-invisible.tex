@@ -1,0 +1,50 @@
+\chapter{The Invisible Infrastructure}
+\label{ch:invisible4}
+
+\epigraph{Civilization advances by extending the number of important operations which we can perform without thinking about them.}{Alfred North Whitehead}
+
+Most people who use linear algebra every day do not know they are doing it. This chapter tries to make the invisible visible: a day in the life of an ordinary person, traced through the matrix computations that serve them.
+
+\section{A day of matrices}
+
+\paragraph{Morning.} An alarm rings on a phone. The weather forecast on the lock screen came from a numerical weather prediction model run overnight on a supercomputer: the atmosphere divided into hundreds of millions of grid cells, the equations of fluid dynamics advanced in time by methods that solve large sparse linear systems at every step, and the initial state estimated by \emph{data assimilation}, a gigantic least-squares problem combining yesterday's forecast with millions of satellite, balloon and ground observations. The European Centre for Medium-Range Weather Forecasts' 4D-Var system solves an optimization problem with around $10^8$--$10^9$ variables twice a day.
+
+\paragraph{Commute.} The phone's GPS receiver computes position by least squares from the signals of four or more satellites, correcting for clock errors, at least once a second. The navigation app's traffic predictions come from models fitted to the speeds of millions of other phones. The car's electronic stability control uses a Kalman filter, a recursive least-squares estimator built from matrix operations, to estimate the vehicle's state from noisy sensors hundreds of times a second.
+
+\paragraph{Work.} Every video call compresses frames with transforms (the discrete cosine transform and its successors) that are changes of basis, and the radio link to the cell tower uses OFDM, built on the FFT, and MIMO antenna processing, which solves small linear systems and computes SVDs of channel matrices thousands of times per second. A spreadsheet's regression trendline is least squares. A search engine ranks results using, among hundreds of signals, descendants of PageRank's eigenvector and learned embeddings compared by dot products.
+
+\paragraph{Evening.} A streaming service recommends a film, using matrix factorization and neural networks trained by matrix multiplication on GPUs. A video game renders a scene by transforming millions of vertices with $4\times4$ matrices. A voice assistant answers a question using a language model whose every word requires billions of multiply--add operations organized as matrix products.
+
+None of these systems advertises its linear algebra, but none would work without it.
+
+\section{How much computing is linear algebra?}
+
+It is hard to measure precisely, but some indications:
+\begin{itemize}
+  \item Training and running neural networks, now the largest single category of new data-centre investment, is dominated by matrix multiplication: typically 70--95\% of the arithmetic in a transformer model.
+  \item In traditional high-performance computing, the share of time in linear solvers and eigensolvers varies by field, from perhaps a third in climate codes to most of the run time in structural mechanics, electronic structure and computational electromagnetics.
+  \item The world's supercomputer ranking, the TOP500, has measured machines since 1993 by a single linear algebra benchmark.
+  \item NVIDIA, whose chips are essentially matrix multiplication engines, became one of the most valuable companies in the world in 2023--25.
+\end{itemize}
+
+\begin{keyidea}
+Linear algebra is to computation roughly what roads are to transport: almost every journey uses it, almost no one thinks about it, and its quality determines how fast everything else can go.
+\end{keyidea}
+
+\section{Why invisibility is a risk}
+
+Infrastructure that nobody sees is infrastructure nobody funds. A large fraction of the world's scientific and engineering software calls a handful of libraries (BLAS, LAPACK, and their vendor versions; sparse solvers like SuiteSparse, MUMPS and PARDISO; eigensolvers like ARPACK). Several of these have been maintained for decades by a few academics, often on short-term research grants. When SuiteSparse's author, Timothy Davis, wrote code that ended up inside MATLAB, Julia, R, SciPy and Google's products, he did so largely as an academic project. LAPACK's maintenance has relied on volunteer effort and occasional grants.
+
+Chapter~\ref{ch:software4} tells this story in more detail. It is one instance of a general problem in open-source software: the components most depended upon are not necessarily the best resourced.
+
+\section{The rest of this book}
+
+The next chapter traces how linear algebra moved from a topic in mathematics courses to the core of computing. Part~II covers software and hardware. Part~III goes through applications. Part~IV is about people and the future.
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Weather forecasting, GPS, communications, search, recommendation, graphics and AI all run on matrix computations.
+    \item Matrix multiplication dominates AI computing; linear solvers dominate much of scientific computing.
+    \item Critical linear algebra libraries are maintained by small groups, a hidden fragility.
+  \end{itemize}
+\end{summarybox}

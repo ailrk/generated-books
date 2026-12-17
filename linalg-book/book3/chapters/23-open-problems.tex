@@ -1,0 +1,69 @@
+\chapter{Open Problems}
+\label{ch:open3}
+
+\epigraph{The mathematician's patterns, like the painter's or the poet's, must be beautiful.}{G.\ H.\ Hardy}
+
+This chapter collects open problems from across the book, with pointers to where they were discussed. Some are famous and probably very hard; others are concrete and possibly within reach. Statements are as of late 2026.
+
+\section{Complexity of basic operations}
+
+\paragraph{1. The exponent $\omega$.} Is $\omega = 2$? Current bounds: $2\leq\omega<2.3714$ (\cref{ch:matmul3}). Known barriers rule out reaching 2 with the laser method on Coppersmith--Winograd-type tensors. A weaker goal: show $\omega<2.3$, or find a new starting tensor.
+
+\paragraph{2. Rectangular multiplication.} Determine $\alpha$, the largest $a$ such that $n\times n^a$ by $n^a\times n$ multiplication takes $n^{2+o(1)}$ time. Known $\alpha>0.32$; $\omega = 2$ iff $\alpha = 1$.
+
+\paragraph{3. Small cases.} Determine the rank of $\langle3,3,3\rangle$ (known: $19\leq R\leq23$) and its border rank ($17\leq\underline R\leq20$). Is $R(\langle4,4,4\rangle)<48$ over $\C$?
+
+\paragraph{4. Solving linear systems.} Can a general $n\times n$ system over $\Q$ be solved exactly in $\tilde\Oh(n^\omega)$ bit operations (currently known, roughly, with logarithmic factors depending on representation)? Can sparse systems with $\Oh(n)$ nonzeros be solved in $n^{2+o(1)}$ time over the reals, or even over finite fields, without depending on $\omega$? (Peng and Vempala's algorithm beats $n^\omega$ for the current value of $\omega$ but would not if $\omega$ were close to 2; over finite fields Wiedemann's method gives $\Oh(n^2)$ field operations.)
+
+\paragraph{5. Eigenvalues.} Is there a deterministic algorithm that computes the eigenvalues of any $n\times n$ matrix to accuracy $\delta$ in $\tilde\Oh(n^\omega\log(1/\delta))$ operations with $\Oh(\log(n/\delta))$ bits of precision? The 2020 randomized algorithm needs $\Oh(\log^4(n/\delta)\log n)$ bits (\cref{ch:eigensolvers3}).
+
+\paragraph{6. Determinant versus permanent.} Prove $\operatorname{dc}(\operatorname{perm}_n)$ is superpolynomial, or even $\geq n^3$. Current: $n^2/2$ (\cref{ch:gct3}).
+
+\paragraph{7. Explicit rigid matrices.} Construct an explicit (polynomial-time computable) $n\times n$ matrix that is $(\eps n,n^\delta)$-rigid.
+
+\section{Numerical analysis}
+
+\paragraph{8. Growth in GEPP.} Explain why Gaussian elimination with partial pivoting has small growth on matrices arising in practice. Determine the expected growth factor of GEPP on Gaussian matrices up to constants, and the worst-case growth of complete pivoting (\cref{ch:stability3}).
+
+\paragraph{9. Global convergence of practical QR.} Prove global convergence of the shifting strategies actually used in LAPACK (with exceptional shifts and aggressive early deflation) for all matrices, or exhibit a matrix on which they fail.
+
+\paragraph{10. Stable sketching.} Characterize when sketch-and-precondition least-squares algorithms are backward stable in floating point, and design the fastest stable variant (\cref{ch:randomized3}).
+
+\paragraph{11. Crouzeix's conjecture.} For any square matrix $\mat{A}$ and polynomial $p$, is $\norm{p(\mat{A})}\leq2\max_{z\in W(\mat{A})}|p(z)|$? Known with $1+\sqrt2$ (\cref{ch:krylov3}).
+
+\paragraph{12. Low precision.} Develop a rounding-error theory for training with FP8 and lower formats, including stochastic rounding and block scaling, that predicts when training succeeds.
+
+\section{Matrix analysis and combinatorics}
+
+\paragraph{13. Hadamard's conjecture.} A Hadamard matrix is an $n\times n$ $\pm1$ matrix with $\mat{H}\mat{H}\T = n\mat{I}$; such matrices maximize $|\det|$ among $\pm1$ matrices and exist only for $n = 1,2$ or $n\equiv0\pmod4$. Do they exist for every multiple of 4? The smallest open order is 668.
+
+\paragraph{14. Algorithmic Kadison--Singer.} Find a polynomial-time algorithm producing the partitions guaranteed by Weaver's $KS_2$ (\cref{ch:interlacing3}). Prove the Bilu--Linial conjecture on the smallest eigenvalue of some signing.
+
+\paragraph{15. Matrix Spencer.} For symmetric $\mat{A}_1,\ldots,\mat{A}_n$ with $\norm{\mat{A}_i}\leq1$ of size $n$, is there a signing with $\norm{\sum\pm\mat{A}_i}\leq\Oh(\sqrt n)$? Known up to logarithmic factors and for low-rank cases (Bansal, Jiang and Meka, 2023).
+
+\paragraph{16. Tensor rank.} Find explicit tensors in $\C^n\otimes\C^n\otimes\C^n$ with rank provably $\geq(3+\eps)n$, or superlinear. (Superpolynomial lower bounds on explicit tensor rank of higher order would imply formula lower bounds, by Raz, 2010.)
+
+\section{Random matrices}
+
+\paragraph{17. Smallest singular value and invertibility over $\F_p$ and discrete ensembles.} Many sharp results are known (Rudelson--Vershynin; Tikhomirov's 2020 proof that random $\pm1$ matrices are singular with probability $(1/2+o(1))^n$, resolving a long-standing conjecture), but questions remain for sparse and structured random matrices.
+
+\paragraph{18. Universality for structured matrices.} Determine when band matrices with bandwidth $W$ have GUE local statistics (delocalized) versus Poisson statistics (localized). The conjectured transition is at $W\approx\sqrt n$; delocalization above it has been proved in recent years in increasing generality (Yau, Yin and collaborators, 2021--25), but the full picture, related to Anderson localization in physics, remains open.
+
+\section{Quantum and learning}
+
+\paragraph{19. Quantum advantage for linear algebra.} Identify a natural, practically relevant linear-algebra problem with a provable superpolynomial quantum speedup that survives dequantization (\cref{ch:quantum3}).
+
+\paragraph{20. Implicit regularization.} Characterize the solutions found by gradient descent on deep factorizations and nonlinear networks in linear-algebraic terms (\cref{ch:laml3}).
+
+\paragraph{21. Attention complexity.} Is there a sub-quadratic approximation to softmax attention with provable accuracy for the parameter regimes used in practice?
+
+\begin{keyidea}
+Many of these problems have short statements involving only matrices and vectors. That is part of the charm of the field: a student who has worked through this series can understand the open problems at its frontier, and some of them may yield to a new idea rather than to heavy machinery.
+\end{keyidea}
+
+\begin{exercises}
+  \item Construct Hadamard matrices of orders 2, 4 and 8 by Sylvester's construction $\mat{H}_{2n} = \begin{pmatrix}\mat{H}_n&\mat{H}_n\\ \mat{H}_n&-\mat{H}_n\end{pmatrix}$, and verify Hadamard's bound $|\det\mat{H}| = n^{n/2}$.
+  \item Show that a Hadamard matrix of order $n>2$ requires $4\mid n$.
+  \item (Computer) Search for the largest growth factor of GEPP you can find on random $10\times10$ matrices by local optimization, and compare with $2^9$.
+  \item Pick one problem from this chapter, find the most recent paper on it, and summarize the state of the art.
+\end{exercises}

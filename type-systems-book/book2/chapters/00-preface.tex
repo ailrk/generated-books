@@ -1,0 +1,25 @@
+\chapter{Preface}
+
+This is the second book of four on type systems. Book~I explained the ideas informally. This book makes them precise: we write typing rules, prove type safety, develop inference algorithms, and study each major family of type system features well enough to implement and reason about it.
+
+\section*{Prerequisites}
+
+Programming experience in at least one language, preferably including a little functional programming (closures, recursion, pattern matching). Comfort with mathematical induction. No prior knowledge of programming language theory is assumed: \cref{ch:judgements2,ch:untyped2} introduce inference rules, structural induction and operational semantics from scratch. Readers who have worked through the first half of Pierce's \emph{Types and Programming Languages} will find Part~II familiar and can skim it.
+
+\section*{Plan}
+
+\begin{description}[leftmargin=1.2em, style=nextline]
+  \item[Part I] restates the purpose of type systems and their history, this time from a technical point of view.
+  \item[Part II] lays foundations: judgements and induction, the untyped lambda calculus, the simply typed lambda calculus and its safety proof, standard extensions (products, sums, records, recursion, references), and normalization.
+  \item[Part III] covers polymorphism: System F, Hindley--Milner inference, type classes, existential types and modules, and higher-kinded types.
+  \item[Part IV] covers subtyping: the core theory, objects and generics, and recursive types.
+  \item[Part V] treats resources and effects: linear and affine types and Rust's ownership, monads and effect systems, refinement types, and gradual typing.
+  \item[Part VI] introduces dependent types and proof assistants.
+  \item[Part VII] shows how to implement a type checker and surveys research directions.
+\end{description}
+
+Appendix~\ref{app:checker} gives a complete, small type checker for a language with polymorphism; Appendix~\ref{app:answers2} has hints and answers.
+
+\section*{Notation}
+
+We follow the conventions of Pierce and Harper where possible: $\Gamma\vdash e:\tau$ for typing, $e\step e'$ for one step of evaluation, $[v/x]e$ (or $\subst{e}{v}{x}$) for substitution, $\tau_1\to\tau_2$ for functions, $\forall\alpha.\tau$ for polymorphism, $S<:T$ for subtyping. Code examples use OCaml, Haskell, Rust, TypeScript, Lean and pseudocode.

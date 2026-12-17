@@ -1,0 +1,64 @@
+\chapter{Optimal Transport}
+\label{ch:transport3}
+
+\epigraph{The theory of optimal transport has become a meeting point for analysis, geometry, probability and PDE.}{Cédric Villani}
+
+How can one distribution of mass be moved to another at least cost? This question, posed by Monge (1781) and reformulated by Kantorovich (1942), has become a central theory linking analysis, geometry, probability, PDE and machine learning. This chapter covers the Monge and Kantorovich problems, duality, Brenier's theorem, Wasserstein spaces, displacement convexity, Ricci curvature bounds, and computation.
+
+\section{Monge and Kantorovich}
+
+Given probability measures $\mu$ on $X$, $\nu$ on $Y$, and a cost $c(x,y)$:
+\begin{itemize}
+  \item \emph{Monge}: minimize $\int c(x,T(x))\,\dd\mu(x)$ over maps $T$ with $T_\#\mu = \nu$. Maps may not exist (a Dirac mass cannot be split), and the constraint is nonlinear.
+  \item \emph{Kantorovich}: minimize $\int c\,\dd\pi$ over \emph{couplings} $\pi\in\Pi(\mu,\nu)$ (measures on $X\times Y$ with marginals $\mu,\nu$). This is a linear program; minimizers exist for lower semicontinuous costs by Prokhorov compactness.
+\end{itemize}
+
+\begin{theorem}[Kantorovich duality]
+$\min_{\pi\in\Pi(\mu,\nu)}\int c\,\dd\pi = \sup\left\{\int\phi\,\dd\mu+\int\psi\,\dd\nu: \phi(x)+\psi(y)\leq c(x,y)\right\}$.
+\end{theorem}
+Optimal $\pi$ are supported on \emph{$c$-cyclically monotone} sets, and the dual potentials can be taken $c$-concave. For $c = d(x,y)$, duality becomes Kantorovich--Rubinstein: $W_1(\mu,\nu) = \sup_{\mathrm{Lip}(\phi)\leq1}\int\phi\,\dd(\mu-\nu)$.
+
+\section{Brenier's theorem}
+
+\begin{theorem}[Brenier, 1987/1991]
+On $\R^n$ with $c = |x-y|^2/2$, if $\mu$ is absolutely continuous and both measures have finite second moments, there is a unique optimal coupling, induced by a map $T = \nabla\phi$ with $\phi$ convex.
+\end{theorem}
+If $\mu = f\,\dd x$, $\nu = g\,\dd y$, then $\phi$ solves the \emph{Monge--Ampère equation} $\det D^2\phi = f/g(\nabla\phi)$ in a weak (Brenier) sense. Caffarelli's regularity theory (1990s): if $f,g$ are bounded above and below on convex domains, $\phi$ is strictly convex and $C^{1,\alpha}$; smooth data give smooth maps. For general costs on manifolds, the Ma--Trudinger--Wang condition (2005) characterizes regularity; Loeper (2009) showed it is necessary, and on the round sphere with squared distance it holds.
+
+For $c = |x-y|$ (Monge's original cost), optimal maps exist (Sudakov's claim, completed by Evans--Gangbo 1999, Trudinger--Wang, Caffarelli--Feldman--McCann, Ambrosio).
+
+\section{Wasserstein space}
+
+$W_p(\mu,\nu) = \left(\min_\pi\int|x-y|^p\dd\pi\right)^{1/p}$ metrizes weak convergence plus convergence of $p$-th moments on $\mathcal P_p(\R^n)$. $(\mathcal P_2,W_2)$ is a geodesic space: \emph{displacement interpolation} $\mu_t = ((1-t)\mathrm{id}+tT)_\#\mu$ (McCann, 1997). Otto (2001) introduced a formal Riemannian structure: the tangent space at $\mu$ consists of gradient vector fields with metric $\int|\nabla\phi|^2\dd\mu$. Many PDEs are gradient flows in this geometry:
+\begin{itemize}
+  \item the heat equation is the gradient flow of entropy $\int\rho\ln\rho$ (Jordan--Kinderlehrer--Otto, 1998);
+  \item Fokker--Planck: entropy plus potential energy;
+  \item porous medium equation: Rényi entropy;
+  \item aggregation and McKean--Vlasov equations: interaction energies.
+\end{itemize}
+The theory of gradient flows in metric spaces (Ambrosio, Gigli, Savaré, 2005) makes this rigorous, and JKO time-stepping gives numerical schemes.
+
+\section{Displacement convexity and functional inequalities}
+
+A functional is \emph{displacement convex} if convex along Wasserstein geodesics. On $\R^n$, $\int\rho^m$ is displacement convex for $m\geq1-\frac1n$ (McCann). Consequences: the Brunn--Minkowski inequality, sharp Sobolev and Gagliardo--Nirenberg inequalities by transport (Cordero-Erausquin, Nazaret, Villani, 2004), the isoperimetric inequality, logarithmic Sobolev and Talagrand transport inequalities ($W_2^2\leq2H(\nu|\gamma)$ for the Gaussian), and HWI inequalities (Otto--Villani). Figalli, Maggi and Pratelli (2010) used transport to prove sharp quantitative stability of the Wulff (anisotropic isoperimetric) inequality.
+
+\section{Ricci curvature via transport}
+
+On a Riemannian manifold, $\mathrm{Ric}\geq K$ iff entropy is $K$-convex along $W_2$ geodesics (von Renesse--Sturm, 2005). Sturm and Lott--Villani (2006--09) used this to define Ricci curvature lower bounds $CD(K,N)$ for metric measure spaces, stable under measured Gromov--Hausdorff convergence. The refined $RCD$ condition (Ambrosio, Gigli, Savaré, 2014) rules out Finsler structures; $RCD$ spaces now have a rich structure theory (Mondino--Naber rectifiability, Brué--Semola constancy of dimension), generalizing Cheeger--Colding's theory of Ricci limit spaces.
+
+\section{Computation and applications}
+
+Discrete OT is a linear program ($O(n^3)$ by Hungarian or network simplex). \emph{Entropic regularization} (Cuturi, 2013) adds $\epsilon\,\mathrm{KL}(\pi|\mu\otimes\nu)$ and is solved by Sinkhorn's matrix scaling iterations, fast and GPU-friendly; as $\epsilon\to0$ it converges to OT, connecting with the Schrödinger bridge problem (1931). Semi-discrete OT uses Laguerre cells and Newton methods (Kitagawa, Mérigot, Thibert, 2019). Applications: Wasserstein GANs (2017), domain adaptation, colour transfer, shape matching, economics (matching markets, hedonic pricing), meteorology (semi-geostrophic equations, Cullen), cosmology (reconstruction of initial conditions), single-cell biology (trajectory inference, Schiebinger et al., 2019), and the statistical theory of empirical OT, whose convergence rate $n^{-1/d}$ suffers from the curse of dimensionality.
+
+\begin{frontier}[Optimal transport]
+Active problems: regularity of OT maps for non-convex targets and costs; sharp rates for statistical estimation of maps; multimarginal transport (density functional theory with strong interactions, Buttazzo--De Pascale--Gori-Giorgi, Cotar--Friesecke--Klüppelberg); martingale optimal transport in finance; the structure theory of $RCD(K,N)$ spaces; and Wasserstein gradient flow interpretations of training dynamics in neural networks (mean-field limits of two-layer networks, Mei--Montanari--Nguyen and Chizat--Bach, 2018).
+\end{frontier}
+
+\begin{exercises}
+  \item Show that in one dimension the optimal map for any strictly convex cost $c(x-y)$ is the monotone rearrangement $T = G^{-1}\circ F$ where $F, G$ are distribution functions.
+  \item Prove that $W_1(\delta_x,\delta_y) = |x-y|$ and compute $W_2$ between two Gaussians on $\R$.
+  \item Show that Monge's problem has no solution for $\mu = \delta_0$, $\nu = \frac12(\delta_{-1}+\delta_1)$, while Kantorovich's does.
+  \item Verify that the heat equation $\partial_t\rho = \Delta\rho$ decreases the entropy $\int\rho\ln\rho$ at rate $\int|\nabla\ln\rho|^2\rho$ (Fisher information).
+  \item Derive the Brunn--Minkowski inequality $|A+B|^{1/n}\geq|A|^{1/n}+|B|^{1/n}$ from the transport map between normalized indicators (sketch).
+  \item Implement Sinkhorn iteration for two discrete distributions and observe convergence as $\epsilon$ decreases.
+\end{exercises}

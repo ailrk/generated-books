@@ -1,0 +1,80 @@
+\chapter{Thermodynamics}
+\label{ch:thermo2}
+
+\epigraph{A theory is the more impressive the greater the simplicity of its premises, the more different kinds of things it relates, and the more extended its area of applicability. Therefore the deep impression that classical thermodynamics made upon me.}{Albert Einstein}
+
+Thermodynamics describes heat, work and energy at the macroscopic level, without reference to atoms. Its laws are among the most general in physics. This chapter covers temperature and equations of state, the first law and processes, heat engines and the second law, entropy, free energies and phase transitions.
+
+\section{Temperature and the ideal gas}
+
+Temperature is defined operationally by thermal equilibrium (zeroth law) and absolutely by the second law. An \emph{ideal gas} obeys
+\[
+  PV = n RT = N\kB T,
+\]
+with $R = \SI{8.314}{\joule\per\mole\per\kelvin}$ and $\kB = \SI{1.381e-23}{J/K}$. Real gases approximate this at low density and high temperature; the van der Waals equation $(P+a n^2/V^2)(V-nb) = nRT$ adds attraction and finite molecular size, and predicts liquid--gas transitions.
+
+\section{The first law}
+
+$\Delta U = Q-W$: internal energy changes by heat added minus work done by the system. For a gas, $W = \int P\,\dd V$. Standard processes for an ideal gas:
+\begin{itemize}
+  \item \emph{isothermal} (constant $T$): $\Delta U = 0$, $Q = W = nRT\ln(V_2/V_1)$;
+  \item \emph{isobaric} (constant $P$): $W = P\Delta V$;
+  \item \emph{isochoric} (constant $V$): $W = 0$, $Q = \Delta U$;
+  \item \emph{adiabatic} (no heat): $PV^\gamma = $ constant, with $\gamma = C_P/C_V$ ($5/3$ monatomic, $7/5$ diatomic). Rapid compression heats air (diesel engines ignite fuel this way; bicycle pumps get warm); rising air cools adiabatically, which is why mountains are cold and clouds form.
+\end{itemize}
+\emph{Heat capacity} $C = \dd Q/\dd T$; for an ideal monatomic gas $C_V = \frac32nR$ (each translational degree of freedom contributes $\frac12\kB T$ per molecule, by equipartition), and $C_P = C_V+nR$.
+
+\section{Heat engines and the second law}
+
+A heat engine operates in a cycle, absorbing heat $Q_h$ from a hot reservoir, doing work $W$, and rejecting $Q_c$ to a cold one. Efficiency $\eta = W/Q_h = 1-Q_c/Q_h$. The second law, in two classic equivalent forms:
+\begin{itemize}
+  \item \emph{Kelvin--Planck}: no cyclic process can convert heat entirely into work.
+  \item \emph{Clausius}: no cyclic process can transfer heat from cold to hot with no other effect.
+\end{itemize}
+The \emph{Carnot cycle} (two isotherms and two adiabats, all reversible) achieves the maximum efficiency
+\[
+  \eta_{\mathrm{Carnot}} = 1-\frac{T_c}{T_h}.
+\]
+No engine between the same reservoirs can do better, and all reversible engines do equally well. Refrigerators and heat pumps run cycles in reverse; a heat pump's coefficient of performance $Q_h/W$ can exceed 1 (typically 3--4), delivering more heat than the electricity it uses, by moving heat from outdoors.
+
+\section{Entropy}
+
+Clausius defined entropy by $\dd S = \dd Q_{\mathrm{rev}}/T$. For any cycle, $\oint\dd Q/T\leq0$ (Clausius inequality), with equality for reversible cycles. Consequence: the entropy of an isolated system never decreases, $\Delta S\geq0$; it increases in irreversible processes (heat flow across a temperature difference, free expansion, mixing, friction). Entropy changes:
+\begin{itemize}
+  \item reversible isothermal expansion of ideal gas: $\Delta S = nR\ln(V_2/V_1)$;
+  \item heating at constant pressure: $\Delta S = C_P\ln(T_2/T_1)$;
+  \item melting: $\Delta S = L/T_m$ for latent heat $L$.
+\end{itemize}
+The \emph{third law}: entropy approaches a constant (zero for a perfect crystal) as $T\to0$; absolute zero cannot be reached in finitely many steps. Laboratories reach nanokelvin temperatures with laser and evaporative cooling, but not zero.
+
+\section{Free energies and equilibrium}
+
+For systems in contact with a reservoir, other potentials are useful:
+\begin{itemize}
+  \item \emph{Helmholtz free energy} $F = U-TS$: at constant $T$ and $V$, systems evolve to minimize $F$; the maximum work extractable is $-\Delta F$.
+  \item \emph{Gibbs free energy} $G = U-TS+PV$: at constant $T$ and $P$ (most chemistry and biology), equilibrium minimizes $G$. A reaction proceeds spontaneously if $\Delta G<0$. ATP hydrolysis in cells releases about 50~kJ/mol of Gibbs energy under cellular conditions.
+\end{itemize}
+Minimizing free energy balances energy (favouring order) against entropy (favouring disorder), weighted by temperature: at low $T$ energy wins (crystals, magnets), at high $T$ entropy wins (gases, paramagnets). \emph{Maxwell relations}, from equality of mixed partial derivatives of the potentials, connect measurable quantities (e.g.\ $(\partial S/\partial V)_T = (\partial P/\partial T)_V$).
+
+\section{Phase transitions}
+
+Substances change phase (solid, liquid, gas) at definite conditions, shown in a \emph{phase diagram}. Along coexistence lines, the Gibbs energies of the phases are equal, and the slope is given by the \emph{Clausius--Clapeyron equation} $\dd P/\dd T = L/(T\Delta V)$. Water is unusual: ice is less dense than liquid water, so the melting line slopes backward (pressure lowers the melting point slightly) and lakes freeze from the top, insulating the life below. At the \emph{critical point} (for water, 647~K and 22~MPa), the distinction between liquid and gas disappears. Near critical points, fluctuations occur at all scales (critical opalescence) and \emph{universal} exponents describe the behaviour (\cref{ch:statmech2}).
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Ideal gas law; van der Waals corrections.
+    \item First law $\Delta U = Q-W$; isothermal, isobaric, isochoric, adiabatic processes; equipartition.
+    \item Second law (Kelvin--Planck, Clausius); Carnot efficiency $1-T_c/T_h$; heat pumps.
+    \item Entropy $\dd S = \dd Q_{\mathrm{rev}}/T$ never decreases in isolated systems; third law.
+    \item Free energies $F$, $G$ determine equilibrium; phase diagrams, Clausius--Clapeyron, critical points.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item One mole of ideal gas expands isothermally at 300~K from 10~L to 20~L. Find $W$, $Q$ and $\Delta S$.
+  \item Air at 300~K is compressed adiabatically to 1/20 of its volume in a diesel engine. Find the final temperature.
+  \item A power plant operates between 800~K and 300~K. What is its maximum efficiency? If it produces 1~GW of electricity at 40\% efficiency, how much heat does it reject?
+  \item Compute the entropy change when 1~kg of ice at 0°C melts and the resulting water warms to 20°C ($L = 334$~kJ/kg).
+  \item A heat pump keeps a house at 20°C when it is 0°C outside. What is its maximum coefficient of performance?
+  \item Use Clausius--Clapeyron to estimate the boiling point of water at the top of Everest (pressure about 0.33 atm; $L = 2.26$~MJ/kg).
+\end{exercises}

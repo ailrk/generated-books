@@ -1,0 +1,58 @@
+\chapter{Typed Functional Programming in Industry}
+\label{ch:functional4}
+
+\epigraph{Make illegal states unrepresentable.}{Yaron Minsky}
+
+Typed functional languages (Haskell, OCaml, F\#, Scala, Elm, PureScript) were long seen as academic. Several companies have bet heavily on them, and their ideas have spread into every mainstream language. This chapter tells some of these stories.
+
+\section{Jane Street and OCaml}
+
+Jane Street, a quantitative trading firm, adopted OCaml in the mid-2000s at the urging of Yaron Minsky, and now has tens of millions of lines of OCaml and hundreds of developers. Their reasons, explained in Minsky's talks and ``OCaml for the masses'' (2011): types catch errors in a domain where bugs can lose millions in seconds; algebraic data types and exhaustive pattern matching make code readable and changes safe; the language is fast and predictable. Jane Street contributes heavily to the OCaml compiler (the Flambda optimizer, and since 2023 major extensions: modes for locality, uniqueness and data-race freedom, unboxed types, and an OxCaml fork incubating features), to tooling (Dune, the build system now standard in OCaml), and to the community.
+
+\section{Haskell in production}
+
+Haskell is used at Meta (Sigma, the anti-abuse rule engine, rewritten in Haskell around 2015, processing millions of requests per second; the Haxl library for concurrent data fetching), at Standard Chartered (Mu, a Haskell dialect for financial analytics with millions of lines), at IOHK/Input Output for the Cardano blockchain, at GitHub (Semantic, code analysis), Mercury (banking), and in many smaller companies. Haskell's influence exceeds its usage: type classes, monads, lazy evaluation, property-based testing (QuickCheck, Claessen and Hughes 2000, now ported to every language) and purity have shaped language design widely. The Haskell Foundation (2020) supports the ecosystem.
+
+\section{Scala and the JVM}
+
+Scala (Martin Odersky, EPFL, 2004) fused object-oriented and functional programming on the JVM. It powered Twitter's backend migration from Ruby (2009--), LinkedIn, and above all big data: Apache Spark (2009--) and Kafka are written in Scala, and Spark's typed Dataset API made Scala a data engineering staple. Scala 3 (2021) rebuilt the language on the DOT calculus with cleaner implicits (\texttt{given}/\texttt{using}), union and intersection types, and experimental capture checking. Scala's complexity and compile times limited wider adoption; Kotlin took much of the ``better Java'' market.
+
+\section{F\#, Elm and others}
+
+\emph{F\#} (Don Syme, Microsoft Research, 2005) brought ML to .NET and is used in finance and data science; its innovations (async workflows, type providers, units of measure) influenced C\#. \emph{Elm} (Evan Czaplicki, 2012) demonstrated that a pure functional language for web front ends could offer ``no runtime exceptions'' in practice and pioneered friendly compiler errors; its architecture inspired Redux. \emph{PureScript}, \emph{ReScript} (OCaml syntax for JavaScript developers), \emph{Gleam} (typed language on the Erlang VM, 1.0 in 2024) and \emph{Roc} continue the tradition. \emph{Elixir} is adding a gradual set-theoretic type system (2023--).
+
+\section{Ideas that went mainstream}
+
+Features once exclusive to typed functional languages are now standard:
+\begin{center}
+\begin{tabular}{@{}ll@{}}
+\toprule
+Idea & Mainstream adoption \\ \midrule
+generics (parametric polymorphism) & Java 5, C\# 2, Go 1.18, TypeScript \\
+type inference & C\#, C++, Java, Kotlin, Swift, Rust, Go \\
+lambdas and closures & Java 8, C++11, C\# 3, every modern language \\
+algebraic data types & Rust, Swift, Kotlin sealed classes, Java records + sealed, TypeScript unions \\
+pattern matching & Rust, Swift, Scala, Java 21, C\# 8+, Python 3.10 \\
+option types instead of null & Rust, Swift, Kotlin, TypeScript strict, C\# nullable \\
+immutability by default & Rust, Kotlin \texttt{val}, Swift \texttt{let}, JavaScript \texttt{const} \\
+monadic error handling & Rust \texttt{Result} and \texttt{?}, Swift \texttt{throws} typed errors \\
+async/await (monadic) & C\#, JavaScript, Python, Rust, Kotlin, Swift \\
+traits/type classes & Rust, Swift protocols, Scala, C++20 concepts \\
+property-based testing & Hypothesis (Python), jqwik, fast-check \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{keyidea}
+Typed functional languages succeeded commercially in domains where correctness pays (finance, compilers, infrastructure), and their ideas, from generics to pattern matching to option types, became the common vocabulary of modern languages.
+\end{keyidea}
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Jane Street bet on OCaml and now drives its development.
+    \item Haskell runs at Meta, Standard Chartered and elsewhere; its ideas spread widely.
+    \item Scala powered big data (Spark, Kafka); Scala 3 is built on DOT.
+    \item F\#, Elm, Gleam and others extend the tradition; Elixir is adding types.
+    \item Generics, inference, ADTs, pattern matching and option types went mainstream.
+  \end{itemize}
+\end{summarybox}

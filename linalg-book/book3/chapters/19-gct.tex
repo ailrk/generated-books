@@ -1,0 +1,72 @@
+\chapter{Algebraic Complexity: Determinant versus Permanent}
+\label{ch:gct3}
+
+\epigraph{The permanent is the determinant's evil twin.}{Folklore in algebraic complexity}
+
+The determinant of an $n\times n$ matrix can be computed with $\Oh(n^3)$ operations. The permanent, defined by the same formula without signs,
+\[
+  \operatorname{perm}\mat{X} = \sum_{\sigma\in S_n}\prod_{i=1}^nx_{i,\sigma(i)},
+\]
+seems to require exponential time. Proving it does is an algebraic analogue of P $\neq$ NP. This chapter covers Valiant's theory, determinantal complexity, rigidity, geometric complexity theory and what has been learned about lower bounds.
+
+\section{Why the permanent is hard}
+
+Valiant (1979) showed that computing the permanent of 0-1 matrices is \#P-complete: as hard as counting the solutions of any NP problem. The permanent of the biadjacency matrix of a bipartite graph counts its perfect matchings. The best exact algorithm is Ryser's formula (1963), $\Oh(2^nn)$ operations:
+\[
+  \operatorname{perm}\mat{X} = (-1)^n\sum_{S\subseteq[n]}(-1)^{|S|}\prod_{i=1}^n\sum_{j\in S}x_{ij}.
+\]
+For nonnegative matrices, Jerrum, Sinclair and Vigoda (2004) gave a fully polynomial randomized approximation scheme via Markov chain Monte Carlo, a celebrated result. For general real or complex matrices, approximation is also \#P-hard, which is the basis of the \emph{boson sampling} proposal for quantum advantage (Aaronson and Arkhipov, 2011): the output probabilities of linear optical networks are permanents.
+
+\begin{history}[Van der Waerden's conjecture]
+In 1926 van der Waerden conjectured that the permanent of an $n\times n$ doubly stochastic matrix is at least $n!/n^n$, attained only at the matrix with all entries $1/n$. It was proved in 1980--81 independently by Egorychev and Falikman, using the Alexandrov--Fenchel inequality for mixed volumes. Gurvits (2006--08) gave a short proof via \emph{capacity} of real stable polynomials, an argument that also yields deterministic approximation of the permanent of nonnegative matrices within $e^n$ and anticipated the real stability methods of \cref{ch:interlacing3}.
+\end{history}
+
+\section{Valiant's classes}
+
+Algebraic complexity works with polynomials computed by \emph{arithmetic circuits}: directed acyclic graphs with inputs (variables and constants), addition and multiplication gates. A family $(f_n)$ is in \textbf{VP} if $f_n$ has polynomially bounded degree and is computed by circuits of polynomial size. It is in \textbf{VNP} if $f_n(\vect{x}) = \sum_{\vect{e}\in\{0,1\}^{m}}g_n(\vect{x},\vect{e})$ for some $(g_n)\in$ VP, an algebraic analogue of nondeterminism. The determinant is in VP (and in fact complete for the class VBP of polynomials with small algebraic branching programs). The permanent is VNP-complete (Valiant, 1979). Valiant's hypothesis: VP $\neq$ VNP. It is implied by (in characteristic zero, under the generalized Riemann hypothesis, essentially equivalent to a nonuniform version of) P$^{\#P}\neq$ NC, and is widely seen as a more tractable target than P $\neq$ NP because algebraic geometry and representation theory can be brought to bear.
+
+\section{Determinantal complexity}
+
+Since the determinant is ``universal'' for small formulas, a clean measure is the \term{determinantal complexity} $\operatorname{dc}(f)$: the smallest $m$ such that $f = \det(\mat{M})$ for an $m\times m$ matrix $\mat{M}$ whose entries are affine linear functions of the variables. Valiant showed $\operatorname{dc}(\operatorname{perm}_n)\leq\Oh(2^nn)$ (the best known upper bound is $2^n-1$, Grenet 2011). Valiant's hypothesis is equivalent (up to quasi-polynomial factors) to $\operatorname{dc}(\operatorname{perm}_n)$ growing superpolynomially.
+
+Known lower bounds are weak. Mignon and Ressayre (2004) proved $\operatorname{dc}(\operatorname{perm}_n)\geq n^2/2$ by comparing Hessians: at a point where $\operatorname{perm}_n$ vanishes, its Hessian has rank $n^2$, while the Hessian of $\det_m$ restricted to its zero set has rank at most $2m$. Cai, Chen and Li (2010) extended this to all characteristics. For the smallest nontrivial case, $\operatorname{dc}(\operatorname{perm}_3) = 7$: Grenet's construction gives the upper bound and Alper, Bogart and Velasco (2017) proved the matching lower bound.
+
+\section{Geometric complexity theory}
+
+Mulmuley and Sohoni (2001--08) proposed to separate the permanent from the determinant using algebraic geometry and representation theory. Pad the permanent: $\ell^{m-n}\operatorname{perm}_n$ with a new variable $\ell$ is homogeneous of degree $m$. The orbit closures
+\[
+  \Omega_{\det} = \overline{GL_{m^2}\cdot\det_m},\qquad\Omega_{\operatorname{perm}} = \overline{GL_{m^2}\cdot\ell^{m-n}\operatorname{perm}_n}
+\]
+are varieties in the space of degree-$m$ polynomials in $m^2$ variables. If $\operatorname{dc}(\operatorname{perm}_n)\leq m$ then $\Omega_{\operatorname{perm}}\subseteq\Omega_{\det}$ (in fact the \emph{border} determinantal complexity is what is captured). To prove non-containment, find an \emph{obstruction}: an irreducible representation $S_\lambda$ of $GL_{m^2}$ occurring in the coordinate ring of $\Omega_{\operatorname{perm}}$ more often than in that of $\Omega_{\det}$. The multiplicities involve plethysm and Kronecker coefficients from the representation theory of symmetric groups (Schur--Weyl duality, \cref{ch:multilinear3}).
+
+The original hope was for \emph{occurrence obstructions}: representations appearing in one coordinate ring but not the other. Ikenmeyer and Panova (2017) and Bürgisser, Ikenmeyer and Panova (2019) proved that occurrence obstructions cannot separate $\Omega_{\operatorname{perm}}$ from $\Omega_{\det}$ for $m$ polynomial in $n$; any proof must compare multiplicities. GCT has nonetheless produced new lower bounds for border rank of matrix multiplication (Bürgisser and Ikenmeyer, 2011; Landsberg and Ottaviani) and deep connections between complexity and invariant theory, including polynomial-time algorithms for orbit closure problems such as \emph{operator scaling} (Garg, Gurvits, Oliveira and Wigderson, 2016), which solved the noncommutative rational identity testing problem.
+
+\section{Matrix rigidity}
+
+A different route to circuit lower bounds. A matrix $\mat{A}$ is $(r,s)$-\term{rigid} if changing at most $s$ entries per row cannot bring its rank below $r$. Valiant (1977) showed that an explicit $n\times n$ matrix that is $(\eps n,n^\delta)$-rigid would give a superlinear lower bound for linear circuits of logarithmic depth computing $\vect{x}\mapsto\mat{A}\vect{x}$. Random matrices are highly rigid, but explicit constructions have resisted: the best is rigidity $s = \Omega(\frac{n^2}{r}\log\frac nr)$ total changes (Friedman; Shokrollahi, Spielman and Stemann). Surprisingly, Alman and Williams (2017) showed Walsh--Hadamard matrices, long conjectured rigid, are \emph{not} rigid enough for Valiant's purpose, and Dvir and Liu (2019) extended non-rigidity to all Fourier and circulant matrices. Explicit rigid matrices are now known to be constructible in $P^{NP}$ (Alman and Chen, 2019), a ``semi-explicit'' construction.
+
+\section{Polynomial identity testing}
+
+Given a circuit, is the polynomial it computes identically zero? Schwartz--Zippel gives a simple randomized algorithm: evaluate at a random point. A deterministic polynomial-time algorithm would imply circuit lower bounds (Kabanets and Impagliazzo, 2004). Special cases relate directly to linear algebra: \emph{Edmonds' problem} asks whether a matrix $\sum_ix_i\mat{A}_i$ of linear forms is singular (i.e.\ $\det = 0$ as a polynomial); deterministically this is open, and it captures bipartite perfect matching (whose deterministic parallel complexity was nearly resolved by Fenner, Gurjar and Thierauf, 2016, via isolation). The noncommutative version is in deterministic polynomial time via operator scaling, as mentioned above.
+
+\begin{frontier}[Lower bounds in restricted models]
+Superpolynomial lower bounds are known for restricted circuit classes: monotone circuits, multilinear formulas (Raz, 2004), and, in a 2021 breakthrough, \emph{constant-depth} arithmetic circuits over fields of characteristic zero (Limaye, Srinivasan and Tavenas, 2021), using low-depth set-multilinearization and rank-based measures (partial derivatives matrices). Extending these to general circuits, or proving $\operatorname{dc}(\operatorname{perm}_n)\geq n^{3}$, would be major advances.
+\end{frontier}
+
+\begin{summarybox}
+  \begin{itemize}
+    \item The permanent is \#P-complete; Ryser's formula is $\Oh(2^nn)$; nonnegative permanents can be approximated (JSV).
+    \item VP vs VNP is the algebraic P vs NP; the determinant is in VP, the permanent VNP-complete.
+    \item Determinantal complexity of the permanent is between $n^2/2$ and $2^n-1$.
+    \item GCT seeks representation-theoretic obstructions; occurrence obstructions provably do not suffice.
+    \item Rigidity and polynomial identity testing are other linear-algebraic routes to lower bounds; constant-depth lower bounds were proved in 2021.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Show that the permanent of the biadjacency matrix of a bipartite graph counts perfect matchings.
+  \item Verify Ryser's formula for $n = 2$.
+  \item Show that $\operatorname{perm}\begin{pmatrix}a&b\\c&d\end{pmatrix} = \det\begin{pmatrix}a&-b\\c&d\end{pmatrix}$. Why does this trick fail for $n = 3$ (Pólya, 1913; Szegő)?
+  \item Show that random $n\times n$ matrices over $\F_2$ are $(n/4,n/100)$-rigid with high probability, by counting.
+  \item Explain the Schwartz--Zippel lemma and use it to test whether $\det(\mat{A}\mat{B}) = \det(\mat{A})\det(\mat{B})$ as polynomials in the entries.
+\end{exercises}

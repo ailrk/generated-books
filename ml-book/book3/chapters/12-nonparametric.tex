@@ -1,0 +1,64 @@
+\chapter{Nonparametric Statistics and Minimax Theory}
+\label{ch:nonparametric3}
+
+\epigraph{How well can we possibly do?}{The minimax question}
+
+This chapter develops the theory of nonparametric estimation: smoothness classes, minimax rates and lower bound techniques, adaptivity, and the curse of dimensionality with structural escapes.
+
+\section{Smoothness classes and rates}
+
+For regression $y = f(x)+\epsilon$ on $[0,1]^d$ with $f$ in a Hölder class of smoothness $\beta$ (derivatives up to order $\lfloor\beta\rfloor$, the last Hölder continuous), the minimax rate for squared $L^2$ risk is
+\[
+  \inf_{\hat f}\sup_{f}\E\|\hat f-f\|_2^2\asymp n^{-2\beta/(2\beta+d)}
+\]
+(Stone, 1982), achieved by local polynomial regression, splines, wavelets and kernel ridge regression with suitable tuning. Density estimation has the same rates. The exponent $\frac{2\beta}{2\beta+d}$ quantifies the curse of dimensionality: for fixed smoothness, rates degrade as $d$ grows.
+
+\section{Lower bound techniques}
+
+\begin{itemize}
+  \item \emph{Le Cam's two-point method}: if two hypotheses $f_0,f_1$ are $2\delta$ apart but their data distributions have small total variation (or KL), no estimator does better than $\delta$ on both.
+  \item \emph{Fano's inequality}: with $M$ hypotheses pairwise $2\delta$-separated and average KL to a centre $\leq\alpha\log M$, the minimax risk is $\gtrsim\delta(1-\alpha-\log2/\log M)$. Constructions use packing (Varshamov--Gilbert) of perturbations of bumps.
+  \item \emph{Assouad's lemma}: hypercube constructions give lower bounds summing over coordinates.
+\end{itemize}
+These tools (Yu, 1997; Tsybakov's \emph{Introduction to Nonparametric Estimation}, 2009) give lower bounds throughout statistics and learning theory.
+
+\section{Adaptivity}
+
+Optimal tuning depends on unknown smoothness. \emph{Adaptive} estimators achieve near-minimax rates simultaneously over a range of classes: Lepski's method (comparing estimators across bandwidths), wavelet thresholding (Donoho and Johnstone, 1994--95, adaptive over Besov classes including spatially inhomogeneous functions), model selection with penalties (Barron, Birgé, Massart, 1999), cross-validation (often near-adaptive), and aggregation. Adaptive confidence sets are more limited: honest adaptive confidence bands exist only under extra conditions (Low, 1997; Giné and Nickl, 2010).
+
+\section{Escaping the curse}
+
+Rates improve under structural assumptions:
+\begin{itemize}
+  \item \emph{Additive models} $f = \sum_jf_j(x_j)$: rate $n^{-2\beta/(2\beta+1)}$ regardless of $d$ (Stone, 1985).
+  \item \emph{Single and multi-index models} $f(x) = g(Ax)$ with $A\in\R^{k\times d}$.
+  \item \emph{Low intrinsic dimension}: data on a $k$-dimensional manifold; $k$-NN, trees and kernel methods adapt to $k$ (Kpotufe, 2011; Bickel and Li, 2007).
+  \item \emph{Compositional structure}: deep networks achieve rates depending on the effective dimensions of compositional components (Schmidt-Hieber, 2020), giving a statistical rationale for depth.
+  \item \emph{Sparsity}: in high-dimensional linear models, $s\log(d/s)/n$ (Chapter~\ref{ch:highdim3}).
+\end{itemize}
+
+\section{Classification rates}
+
+For classification, rates depend on the margin (noise) condition: Tsybakov's condition $\Prob(0<|\eta(x)-\frac12|\leq t)\leq Ct^\alpha$ interpolates between slow and fast rates; plug-in classifiers achieve $n^{-\beta(1+\alpha)/(2\beta+d)}$ (Audibert and Tsybakov, 2007), which can be faster than $1/\sqrt n$, even faster than $1/n$.
+
+\section{Semiparametric efficiency}
+
+Often we want a low-dimensional parameter (an average treatment effect, a regression coefficient) in the presence of a high-dimensional nuisance. Semiparametric theory (Bickel, Klaassen, Ritov, Wellner, 1993) gives the efficient influence function and efficiency bounds; one-step estimators, targeted maximum likelihood (van der Laan and Rubin, 2006) and double/debiased machine learning (Chernozhukov et al., 2018) achieve them using flexible ML nuisance estimators with cross-fitting (Chapter~\ref{ch:causal3}).
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Hölder-$\beta$ regression in $d$ dimensions: minimax rate $n^{-2\beta/(2\beta+d)}$.
+    \item Lower bounds via Le Cam, Fano and Assouad.
+    \item Adaptive estimators (Lepski, wavelets, penalties) achieve near-optimal rates without knowing smoothness.
+    \item Structure (additivity, index models, manifolds, composition, sparsity) escapes the curse.
+    \item Margin conditions give fast classification rates; semiparametric efficiency for target parameters.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Derive the bias and variance of the Nadaraya--Watson estimator for Lipschitz $f$ in one dimension, and the optimal bandwidth.
+  \item Use Le Cam's method to prove an $\Omega(1/n)$ lower bound for estimating a Gaussian mean in squared error.
+  \item Use Fano's method to prove the $n^{-2\beta/(2\beta+1)}$ lower bound for Lipschitz ($\beta = 1$) regression in one dimension.
+  \item Explain how wavelet thresholding adapts to a function that is smooth except at a few jumps.
+  \item Compute the rate for additive models and compare with the full $d$-dimensional rate for $d = 10$, $\beta = 2$.
+\end{exercises}

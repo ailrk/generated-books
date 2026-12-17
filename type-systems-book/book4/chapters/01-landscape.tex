@@ -1,0 +1,47 @@
+\chapter{The Typed World Today}
+\label{ch:landscape4}
+
+\epigraph{Software is eating the world.}{Marc Andreessen, 2011}
+
+How much of the world's software is statically typed, and what do the types do? This chapter takes stock.
+
+\section{The languages}
+
+Surveys of developers (Stack Overflow's annual survey, GitHub's Octoverse, JetBrains' State of Developer Ecosystem) and of code repositories give a consistent picture for the mid-2020s:
+\begin{itemize}
+  \item \emph{JavaScript and TypeScript} dominate web development; TypeScript overtook JavaScript as the most used language on GitHub by some measures in 2025, and most new professional front-end and Node.js projects use it.
+  \item \emph{Python} is the most popular language for data science, machine learning and scripting; type hints are used in most large Python codebases, checked by mypy, Pyright and newer tools.
+  \item \emph{Java, C\#, Kotlin, Go, Swift} power enterprise systems, Android, cloud infrastructure and Apple platforms; all statically typed, with generics and increasingly algebraic data types and null safety.
+  \item \emph{C and C++} remain central to operating systems, browsers, games and embedded systems; statically but weakly typed and memory-unsafe.
+  \item \emph{Rust} is growing fast in systems programming, infrastructure and security-sensitive code.
+  \item \emph{Haskell, OCaml, F\#, Scala, Elixir, Erlang, Clojure} occupy important niches (finance, compilers, distributed systems, verification).
+  \item \emph{Lean, Rocq, Agda, Isabelle} are used for formal mathematics and verified software.
+\end{itemize}
+
+\section{What types do in industry}
+
+\paragraph{Catch errors.} The most cited benefit. Studies of public bug fixes suggested static types would have caught around 15\% of JavaScript bugs (Gao, Bird and Barr, 2017); Airbnb's internal analysis estimated 38\%. Null safety (Kotlin, Swift, TypeScript strict mode) removes a whole class of crashes.
+
+\paragraph{Enable tooling.} Autocompletion, go-to-definition, rename refactoring and inline documentation depend on types. The Language Server Protocol (Microsoft, 2016) spread type-aware editing to every editor.
+
+\paragraph{Scale codebases.} Large monorepos (Google, Meta, Microsoft, Stripe) rely on types to let thousands of engineers change code safely.
+
+\paragraph{Guarantee safety properties.} Memory safety (Rust, managed languages), thread safety (Rust's \texttt{Send}/\texttt{Sync}, Swift's strict concurrency checking since Swift 6), resource safety.
+
+\paragraph{Prove correctness.} In verified software (CompCert, seL4, AWS's authorization engine, cryptographic libraries) and formal mathematics, types are full specifications.
+
+\section{The economics of types}
+
+Types cost annotation effort, learning time, compile time and sometimes flexibility. They save debugging time, outages, security incidents and onboarding effort. The trade-off favours types as codebases, teams and lifetimes grow, and as the cost of failure rises. Security has shifted the balance decisively in systems programming: memory-safety vulnerabilities, which types can eliminate, account for roughly 70\% of serious vulnerabilities in large C and C++ codebases (Microsoft, 2019; Google Chrome, 2020), and fixing them after the fact costs far more than preventing them.
+
+\begin{keyidea}
+By the mid-2020s static types had become the default for professional software development, including in ecosystems that began dynamically typed. Their roles range from catching typos and powering editors, through enforcing memory and thread safety, to proving full correctness.
+\end{keyidea}
+
+\begin{summarybox}
+  \begin{itemize}
+    \item TypeScript, typed Python, Java/C\#/Kotlin/Go/Swift and Rust make static typing mainstream.
+    \item Types catch errors, enable tooling, scale codebases, guarantee safety properties and prove correctness.
+    \item The balance favours types for large, long-lived and security-critical software.
+  \end{itemize}
+\end{summarybox}

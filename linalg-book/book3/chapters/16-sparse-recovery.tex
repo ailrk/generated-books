@@ -1,0 +1,90 @@
+\chapter{Compressed Sensing and Low-Rank Recovery}
+\label{ch:sparse3}
+
+\epigraph{Everything should be made as simple as possible, but not simpler.}{Attributed to Albert Einstein}
+
+An underdetermined system $\mat{A}\vect{x} = \vect{b}$ with $\mat{A}\in\R^{m\times n}$, $m<n$, has infinitely many solutions. If we know the true $\vect{x}$ is \emph{sparse}, or that an unknown matrix is \emph{low rank}, the solution can often be found uniquely, efficiently and stably, from far fewer measurements than unknowns. This chapter covers sparse recovery, the restricted isometry property, $\ell_1$ minimization, phase transitions, matrix completion, phase retrieval and nonconvex methods.
+
+\section{Sparse recovery}
+
+A vector is \term{$s$-sparse} if it has at most $s$ nonzeros. If every $2s$ columns of $\mat{A}$ are linearly independent (spark $>2s$), an $s$-sparse solution is unique: two would differ by a $2s$-sparse null vector. Finding it by searching all supports ($\ell_0$ minimization) is NP-hard in general. The convex relaxation is \term{basis pursuit}:
+\[
+  \min\norm{\vect{x}}_1\quad\text{s.t.}\quad\mat{A}\vect{x} = \vect{b},
+\]
+a linear program. The $\ell_1$ ball is a cross-polytope whose vertices lie on the axes; the affine solution space typically first touches it at a low-dimensional face, i.e.\ at a sparse point.
+
+\begin{theorem}[Null space property]
+Basis pursuit recovers every $s$-sparse $\vect{x}$ iff for every nonzero $\vect{h}\in\nul\mat{A}$ and every $S$ with $|S|\leq s$, $\norm{\vect{h}_S}_1<\norm{\vect{h}_{S^c}}_1$.
+\end{theorem}
+
+\section{The restricted isometry property}
+
+\begin{definition}[Candès and Tao, 2005]
+$\mat{A}$ satisfies the RIP of order $s$ with constant $\delta_s$ if $(1-\delta_s)\norm{\vect{x}}^2\leq\norm{\mat{A}\vect{x}}^2\leq(1+\delta_s)\norm{\vect{x}}^2$ for all $s$-sparse $\vect{x}$.
+\end{definition}
+RIP says every $s$-column submatrix is nearly orthonormal.
+
+\begin{theorem}
+If $\delta_{2s}<\sqrt2-1$ (improved to $\delta_{2s}<1/\sqrt2$ by Cai and Zhang, 2014), then for any $\vect{x}$ and noisy measurements $\vect{b} = \mat{A}\vect{x}+\vect{e}$ with $\norm{\vect{e}}\leq\eta$, the solution $\hat{\vect{x}}$ of $\min\norm{\vect{z}}_1$ s.t.\ $\norm{\mat{A}\vect{z}-\vect{b}}\leq\eta$ satisfies
+\[
+  \norm{\hat{\vect{x}}-\vect{x}}_2\leq C_0\frac{\sigma_s(\vect{x})_1}{\sqrt s}+C_1\eta,
+\]
+where $\sigma_s(\vect{x})_1$ is the $\ell_1$ error of the best $s$-sparse approximation.
+\end{theorem}
+So recovery is exact for sparse signals, stable under noise and robust for nearly sparse ones.
+
+\begin{theorem}
+A Gaussian (or sub-Gaussian) $m\times n$ matrix with $m\geq C\delta^{-2}s\log(en/s)$ rows, scaled by $1/\sqrt m$, satisfies RIP with constant $\delta$ with high probability. Partial Fourier matrices (random rows of the DFT) need $m\gtrsim s\log^2s\log n$ (Rudelson--Vershynin; Haviv--Regev; Bourgain).
+\end{theorem}
+The Gaussian proof: JL concentration for a fixed sparse vector, a net over each $s$-dimensional coordinate subspace, and a union bound over $\binom ns$ supports, which costs $s\log(n/s)$. The bound $m\approx s\log(n/s)$ is optimal (Gelfand widths). Verifying RIP for a given matrix is NP-hard (Bandeira, Dobriban, Mixon and Sawin, 2013), and deterministic constructions are stuck near $m\approx s^{2-\eps}$ (Bourgain et al., 2011): the ``square-root bottleneck''.
+
+\section{Phase transitions}
+
+For Gaussian $\mat{A}$, Donoho and Tanner (2005--09) found that $\ell_1$ recovery of $s$-sparse vectors undergoes a sharp phase transition in the $(\delta,\rho) = (m/n,s/m)$ plane, computed from face counts of random projections of the cross-polytope. Amelunxen, Lotz, McCoy and Tropp (2014) explained all such transitions uniformly via conic geometry: a convex program $\min f(\vect{x})$ s.t.\ $\mat{A}\vect{x} = \vect{b}$ succeeds iff the null space of $\mat{A}$ misses the descent cone $D$ of $f$ at the truth, and for random $\mat{A}$ this happens with high probability iff $m>\delta(D)$, the \emph{statistical dimension} of the cone, with a transition window of width $\Oh(\sqrt n)$. The statistical dimension is computable for $\ell_1$, the nuclear norm and many other regularizers, and Gordon's comparison inequality and approximate message passing (AMP; Donoho, Maleki and Montanari, 2009) give matching predictions for noisy problems.
+
+\section{Matrix completion}
+
+Recover a rank-$r$ matrix $\mat{M}\in\R^{n_1\times n_2}$ from a random subset $\Omega$ of $m$ entries. Some matrices cannot be recovered: if $\mat{M} = \vect{e}_1\vect{e}_1\T$, missing the one nonzero leaves no information. The fix is \term{incoherence}: the singular vectors are spread out, $\max_i\norm{\mat{U}\T\vect{e}_i}^2\leq\mu r/n_1$, and similarly for $\mat{V}$.
+
+\begin{theorem}[Candès--Recht 2009; Candès--Tao 2010; Gross 2011; Recht 2011]
+If $\mat{M}$ is $\mu$-incoherent and $m\geq C\mu r(n_1+n_2)\log^2(n_1+n_2)$, then with high probability $\mat{M}$ is the unique solution of
+\[
+  \min\norm{\mat{X}}_*\quad\text{s.t.}\quad X_{ij} = M_{ij},\ (i,j)\in\Omega.
+\]
+\end{theorem}
+The proof constructs a \emph{dual certificate}, a matrix $\mat{Y}$ supported on $\Omega$ lying in the subdifferential of $\norm{\cdot}_*$ at $\mat{M}$, via Gross's \emph{golfing scheme}, an iterative construction analysed with matrix Bernstein. The number of samples is within logarithmic factors of the $r(n_1+n_2-r)$ degrees of freedom.
+
+\section{Nonconvex methods}
+
+Nuclear norm minimization requires SVDs of full-size matrices at each iteration. In practice one uses the factorization $\mat{X} = \mat{U}\mat{V}\T$ with $\mat{U}\in\R^{n_1\times r}$ and minimizes $\sum_{\Omega}(\vect{u}_i\T\vect{v}_j-M_{ij})^2$ (plus balancing regularization) by gradient descent or alternating minimization. This problem is nonconvex, but a wave of results since 2015 showed it is benign:
+\begin{itemize}
+  \item \emph{Local convergence}: from a spectral initialization (top-$r$ SVD of the rescaled observed matrix), gradient descent converges linearly to the truth (Keshavan, Montanari and Oh, 2010; Jain, Netrapalli and Sanghavi, 2013; Sun and Luo, 2016; Ma, Wang, Chi and Chen, 2018, showed ``implicit regularization'': vanilla gradient descent stays incoherent without explicit constraints, via leave-one-out analysis).
+  \item \emph{No spurious local minima}: for matrix completion and sensing with enough samples, every local minimum is global and every saddle has a direction of negative curvature (Ge, Lee and Ma, 2016; Bhojanapalli, Neyshabur and Srebro, 2016), so gradient methods with random initialization succeed.
+\end{itemize}
+
+\section{Phase retrieval}
+
+In X-ray crystallography, astronomy and microscopy one measures only magnitudes: $b_i = |\langle\vect{a}_i,\vect{x}\rangle|^2$. Lifting $\mat{X} = \vect{x}\vect{x}\Hm$ makes the measurements linear, $b_i = \vect{a}_i\Hm\mat{X}\vect{a}_i$, with $\mat{X}$ rank one and PSD. \emph{PhaseLift} (Candès, Strohmer and Voroninski, 2013) solves the SDP $\min\tr\mat{X}$ s.t.\ the measurements and $\mat{X}\succeq0$, provably recovering $\vect{x}$ (up to a global phase) from $\Oh(n)$ Gaussian measurements. Nonconvex alternatives (Wirtinger flow; Candès, Li and Soltanolkotabi, 2015) work directly on $\vect{x}$ with spectral initialization and are far faster. Practical Fourier-based phase retrieval remains harder, relying on algorithms like Gerchberg--Saxton and Fienup's hybrid input--output.
+
+\begin{industry}[Compressed sensing MRI]
+MRI measures Fourier coefficients of the image; scan time is proportional to the number measured. Medical images are approximately sparse in wavelet bases. Lustig, Donoho and Pauly (2007) showed random undersampling of $k$-space plus $\ell_1$-wavelet reconstruction gives diagnostic images several times faster. The FDA cleared commercial compressed-sensing MRI in 2017 (Siemens, GE, Philips), making scans of children and moving organs practical. Since then deep-learning reconstruction (often ``unrolled'' iterative algorithms with learned components) has built on this foundation.
+\end{industry}
+
+\begin{summarybox}
+  \begin{itemize}
+    \item $\ell_1$ minimization recovers sparse vectors when the null space property or RIP holds; random matrices satisfy RIP with $m\approx s\log(n/s)$.
+    \item Recovery is stable to noise and robust to approximate sparsity; phase transitions are sharp and predicted by statistical dimension.
+    \item Nuclear norm minimization completes incoherent low-rank matrices from $\tilde\Oh(nr)$ entries.
+    \item Nonconvex factorized methods provably succeed, via spectral initialization, implicit regularization or benign landscapes.
+    \item Phase retrieval is low-rank PSD recovery; compressed sensing MRI is a major application.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Show that if $\mat{A}$ has spark greater than $2s$, $s$-sparse solutions are unique.
+  \item Show that basis pursuit can be written as a linear program with $2n$ variables.
+  \item Prove that the null space property is necessary and sufficient for $\ell_1$ recovery of all $s$-sparse vectors.
+  \item Show that $\vect{e}_1\vect{e}_1\T$ has coherence $\mu = n$, the maximum, and a matrix with all entries $1/n$ has $\mu = 1$.
+  \item (Computer) Draw a Donoho--Tanner phase diagram empirically for Gaussian $\mat{A}$ with $n = 200$, solving basis pursuit by linear programming.
+  \item (Computer) Complete a $500\times500$ rank-5 matrix from 10\% of its entries using alternating least squares with spectral initialization.
+\end{exercises}

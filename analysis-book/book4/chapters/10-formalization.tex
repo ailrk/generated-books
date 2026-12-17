@@ -1,0 +1,41 @@
+\chapter{Formalization and the Future of Proof}
+\label{ch:formalization4}
+
+\epigraph{I think the time will come when mathematicians will routinely check their proofs with computers.}{A widely shared view in the 2020s}
+
+Analysis is being formalized in proof assistants, and AI is entering mathematical research. This chapter explains what is happening and why it matters.
+
+\section{What formalization is}
+
+A proof assistant (Lean, Coq/Rocq, Isabelle, HOL Light, Mizar) checks proofs written in a formal language against a small trusted kernel. Formalizing requires stating every definition precisely (the real numbers, limits, measures) and justifying every step. Large libraries collect formalized mathematics; Lean's \emph{mathlib}, built by hundreds of contributors since 2017, contains well over a million lines, including much of undergraduate analysis and substantial measure theory, functional analysis and complex analysis.
+
+\section{Landmarks}
+
+The four colour theorem (Gonthier, Coq, 2005); the Feit--Thompson odd order theorem (Gonthier et al., 2012); the Kepler conjecture (Flyspeck, 2014); the Liquid Tensor Experiment (2022); the polynomial Freiman--Ruzsa conjecture (2023, within weeks of the preprint); the formalization of the sphere packing proof in dimension 8 (started 2024); Carleson's theorem (2025); and the ongoing formalization of Fermat's Last Theorem. In analysis, formalization exposed small gaps in published proofs and prompted cleaner, more general formulations.
+
+\section{Why it matters}
+
+\begin{itemize}
+  \item \emph{Certainty}: complex proofs (hundreds of pages, computer-assisted steps) can be checked.
+  \item \emph{Collaboration}: blueprints let many people, including non-experts, contribute verified pieces.
+  \item \emph{Libraries}: searchable, reusable formal knowledge.
+  \item \emph{AI}: formal proofs give a reliable training and verification signal for AI systems.
+\end{itemize}
+Costs: formalization is still slow (often weeks for a paper's worth of material, much longer for deep results), and libraries require maintenance.
+
+\section{AI and mathematics}
+
+In 2024 DeepMind's AlphaProof and AlphaGeometry~2 together solved four of six International Mathematical Olympiad problems, AlphaProof producing formal Lean proofs; in 2025, systems from several labs reached gold-medal performance, some in natural language. AI systems now help with literature search, routine lemmas and computations, and have found new constructions (FunSearch, AlphaEvolve). Their role in deep research is evolving: Tao and others have described them as useful assistants whose output must be checked. Formal verification provides that check.
+
+\begin{keyidea}
+Formal proof and AI are changing how analysis is done: proofs can be machine-checked, collaborations can scale, and computers can propose as well as verify. Human insight still sets the questions and finds the concepts.
+\end{keyidea}
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Proof assistants check formal proofs against small kernels; mathlib covers much analysis.
+    \item Landmarks include four colour, Kepler, Liquid Tensor, PFR and Carleson.
+    \item Formalization brings certainty, collaboration and AI training signals, at a cost in effort.
+    \item AI reached Olympiad gold level in 2025 and increasingly assists research.
+  \end{itemize}
+\end{summarybox}

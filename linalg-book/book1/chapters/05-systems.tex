@@ -1,0 +1,118 @@
+\chapter{Solving Linear Systems}
+\label{ch:systems}
+
+\epigraph{Gaussian elimination is the algorithm most used in scientific computing.}{Nick Higham}
+
+Solving $\mat{A}\vect{x} = \vect{b}$ is the most common computational task in science and engineering. Simulating airflow over a wing, computing stresses in a building, fitting a statistical model, rendering lighting in a film, all come down, at their core, to solving systems of linear equations, often millions at a time with millions of unknowns. This chapter explains the method that does it, two thousand years old and still the default: elimination.
+
+\section{Two pictures of one problem}
+
+Consider
+\[
+  \begin{aligned}
+    x + 2y &= 5, \\
+    3x - y &= 1.
+  \end{aligned}
+\]
+\emph{Row picture.} Each equation describes a line in the plane. A solution is a point on both lines: their intersection. Here it is $(1, 2)$.
+
+\emph{Column picture.} Write the system as
+\[
+  x \begin{pmatrix} 1 \\ 3 \end{pmatrix} + y \begin{pmatrix} 2 \\ -1 \end{pmatrix} = \begin{pmatrix} 5 \\ 1 \end{pmatrix}.
+\]
+Now the question is how to combine the two column vectors to reach the target $(5,1)$. The answer: one of the first and two of the second.
+
+In three unknowns, the row picture has three planes meeting at a point; in $n$ unknowns, $n$ ``hyperplanes'' that are impossible to visualise. The column picture scales better: the question is always whether $\vect{b}$ is a combination of the columns, and if so, which one.
+
+\section{Three possible outcomes}
+
+Two lines in the plane can meet in exactly one point, be parallel and never meet, or be the same line and meet everywhere. The same three outcomes hold for any linear system:
+\begin{enumerate}
+  \item \emph{Exactly one solution.} The typical case when there are as many independent equations as unknowns.
+  \item \emph{No solution.} The equations contradict each other. In the column picture, $\vect{b}$ cannot be reached by combining the columns.
+  \item \emph{Infinitely many solutions.} Some equations are redundant, leaving freedom. The solutions form a line, a plane, or a higher-dimensional flat.
+\end{enumerate}
+Notice what cannot happen: a linear system cannot have exactly two solutions, or exactly seventeen. If $\vect{x}_1$ and $\vect{x}_2$ both solve it, so does every point on the line through them, because $\mat{A}(t\vect{x}_1 + (1-t)\vect{x}_2) = t\vect{b} + (1-t)\vect{b} = \vect{b}$. This is linearity at work.
+
+\section{Elimination}
+
+The idea of elimination is to replace the system by a simpler one with the same solutions, using operations that do not change the solution set:
+\begin{itemize}
+  \item subtract a multiple of one equation from another;
+  \item swap two equations;
+  \item multiply an equation by a nonzero number.
+\end{itemize}
+The goal is a \term{triangular} system, where the last equation has one unknown, the one before has two, and so on. Then \term{back substitution} solves from the bottom up.
+
+\begin{worked}[Elimination on three equations]
+\[
+  \begin{aligned}
+    2x + y + z &= 5 \\
+    4x - 6y \phantom{{}+z} &= -2 \\
+    -2x + 7y + 2z &= 9
+  \end{aligned}
+\]
+Use the first equation to eliminate $x$ from the others. Subtract $2\times$ row~1 from row~2, and add row~1 to row~3:
+\[
+  \begin{aligned}
+    2x + y + z &= 5 \\
+    -8y - 2z &= -12 \\
+    8y + 3z &= 14
+  \end{aligned}
+\]
+The number $2$ that we divided by (the coefficient of $x$ in row~1) is the first \term{pivot}. Now use row~2 to eliminate $y$ from row~3 (add row~2 to row~3):
+\[
+  \begin{aligned}
+    2x + y + z &= 5 \\
+    -8y - 2z &= -12 \\
+    z &= 2
+  \end{aligned}
+\]
+The pivots are $2, -8, 1$. Back substitution: $z = 2$; then $-8y - 4 = -12$ gives $y = 1$; then $2x + 1 + 2 = 5$ gives $x = 1$.
+\end{worked}
+
+If at some step the pivot position holds a zero, swap in a lower row with a nonzero entry there. If no such row exists, the system is singular: it has either no solution or infinitely many, and elimination will reveal which (you end with an equation like $0 = 3$, contradiction, or $0 = 0$, redundancy).
+
+\section{Elimination as factorization}
+
+Here is the modern way of looking at elimination, due largely to Turing. Each elimination step is itself a matrix multiplication. Recording the multipliers we used (2 and $-1$ in the first step, $-1$ in the second) in a lower-triangular matrix $\mat{L}$, and the final triangular system in an upper-triangular matrix $\mat{U}$, we find
+\[
+  \mat{A} = \mat{L}\mat{U}.
+\]
+This \term{LU factorization} is what software computes. Its value is that once $\mat{A}$ is factored, solving $\mat{A}\vect{x} = \vect{b}$ for any new right-hand side $\vect{b}$ is cheap: solve $\mat{L}\vect{c} = \vect{b}$ by forward substitution, then $\mat{U}\vect{x} = \vect{c}$ by back substitution. An engineer testing a bridge design under a hundred different load patterns factors once and solves a hundred times.
+
+\begin{keyidea}
+  Elimination turns a system into triangular form, which is easy to solve. Recorded as matrices, elimination factors $\mat{A}$ into a lower-triangular times an upper-triangular matrix, $\mat{A} = \mat{L}\mat{U}$. The factorization is the expensive part; reusing it is cheap.
+\end{keyidea}
+
+\section{How much work?}
+
+For $n$ equations in $n$ unknowns, elimination takes about $\tfrac23 n^3$ arithmetic operations. Doubling the size multiplies the work by eight.
+\begin{center}
+\begin{tabular}{@{}rrl@{}}
+\toprule
+$n$ & operations & time at $10^{12}$ ops/s \\ \midrule
+1{,}000 & $\approx 7\times10^{8}$ & under a millisecond \\
+100{,}000 & $\approx 7\times10^{14}$ & about 11 minutes \\
+10{,}000{,}000 & $\approx 7\times10^{20}$ & about 20 years \\
+\bottomrule
+\end{tabular}
+\end{center}
+Real engineering problems often have tens of millions of unknowns, yet they are solved in minutes. How? Because their matrices are \term{sparse}: almost all entries are zero. In a simulation of heat flow on a mesh, each point interacts only with its neighbours, so each row has perhaps seven nonzeros out of ten million. Specialised methods exploit this, either by doing elimination cleverly to avoid filling in zeros, or by abandoning elimination for \term{iterative methods} that improve a guess step by step using only matrix--vector products. \Cref{ch:computing} returns to this.
+
+\begin{history}[Turing and the fear of rounding]
+  When electronic computers appeared, the great worry was rounding error. Each arithmetic operation rounds its result to a fixed number of digits; elimination on a $100\times100$ system does hundreds of thousands of operations. Would the errors pile up and swamp the answer? Von Neumann and Goldstine's 1947 analysis was gloomy. Turing's 1948 paper was more hopeful, and James Wilkinson's work in the 1960s showed that elimination with a simple safeguard (choosing the largest available pivot, called \emph{partial pivoting}) is almost always perfectly reliable. The ``almost'' is still being studied.
+\end{history}
+
+\begin{pitfall}[Never compute the inverse to solve a system]
+  It is tempting to solve $\mat{A}\vect{x} = \vect{b}$ by computing $\mat{A}\inv$ and then $\vect{x} = \mat{A}\inv\vect{b}$. Don't. Computing the inverse costs about three times as much as an LU factorization and is usually less accurate. Numerical analysts have a saying: if you think you need the inverse, you probably need a factorization.
+\end{pitfall}
+
+\begin{summarybox}
+  \begin{itemize}
+    \item A linear system has exactly one solution, none, or infinitely many; never a finite number greater than one.
+    \item The column picture asks how to combine the columns of $\mat{A}$ to reach $\vect{b}$.
+    \item Elimination reduces a system to triangular form; recorded as matrices it is the factorization $\mat{A} = \mat{L}\mat{U}$.
+    \item Dense elimination costs about $\tfrac23 n^3$ operations. Large practical systems are sparse and are solved by methods that exploit the zeros.
+  \end{itemize}
+\end{summarybox}

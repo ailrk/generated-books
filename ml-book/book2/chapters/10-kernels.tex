@@ -1,0 +1,70 @@
+\chapter{Kernel Methods}
+\label{ch:kernels2}
+
+\epigraph{The kernel trick is one of the most beautiful ideas in machine learning.}{A common sentiment}
+
+Kernels let linear algorithms work in rich feature spaces without computing features explicitly. This chapter covers feature maps and kernels, positive definite kernels, the representer theorem, kernel ridge regression, kernel PCA, and scaling kernels to large data.
+
+\section{Feature maps and kernels}
+
+A feature map $\phi:\X\to\mathcal F$ embeds inputs in a (possibly infinite-dimensional) inner product space. If an algorithm uses data only through inner products $\inner{\phi(x)}{\phi(x')}$, we can replace them by a \emph{kernel} $k(x,x') = \inner{\phi(x)}{\phi(x')}$.
+
+\begin{example}
+For $x\in\R^2$, $k(x,x') = (x^\top x')^2 = x_1^2x_1'^2+2x_1x_2x_1'x_2'+x_2^2x_2'^2$ corresponds to $\phi(x) = (x_1^2,\sqrt2x_1x_2,x_2^2)$. The polynomial kernel $(1+x^\top x')^p$ on $\R^d$ corresponds to all monomials of degree $\leq p$, of which there are $\binom{d+p}{p}$, computed in $O(d)$.
+\end{example}
+
+\section{Positive definite kernels}
+
+$k$ is \emph{positive definite} if every Gram matrix $K_{ij} = k(x_i,x_j)$ is positive semidefinite. Every such kernel is an inner product in some feature space, its \emph{reproducing kernel Hilbert space} (RKHS) $\mathcal H_k$, in which $f(x) = \inner f{k(\cdot,x)}$ (Moore--Aronszajn). Kernels can be combined: sums, products, positive scalings, limits, and $f(x)k(x,x')f(x')$ are kernels. Common kernels:
+\begin{itemize}
+  \item linear $x^\top x'$; polynomial $(c+x^\top x')^p$;
+  \item Gaussian (RBF) $\exp(-\|x-x'\|^2/2\ell^2)$, universal (its RKHS is dense in continuous functions on compacts);
+  \item Laplacian $\exp(-\|x-x'\|/\ell)$; Matérn family (controls smoothness);
+  \item string, tree and graph kernels; Fisher kernels from generative models.
+\end{itemize}
+
+\section{The representer theorem}
+
+\begin{theorem}[Kimeldorf--Wahba 1971; Schölkopf, Herbrich, Smola 2001]
+For any loss $\ell$ and increasing $\Omega$, a minimizer of $\sum_i\ell(f(x_i),y_i)+\Omega(\|f\|_{\mathcal H})$ over $f\in\mathcal H_k$ has the form $f = \sum_i\alpha_ik(\cdot,x_i)$.
+\end{theorem}
+\begin{proof}
+Decompose $f = f_\parallel+f_\perp$ with $f_\parallel$ in the span of $\{k(\cdot,x_i)\}$. Then $f(x_i) = \inner f{k(\cdot,x_i)} = f_\parallel(x_i)$, so the loss depends only on $f_\parallel$, while $\|f\|\geq\|f_\parallel\|$.
+\end{proof}
+An infinite-dimensional problem reduces to $n$ coefficients.
+
+\section{Kernel ridge regression}
+
+Minimize $\sum(y_i-f(x_i))^2+\lambda\|f\|_{\mathcal H}^2$. By the representer theorem, $\alpha = (K+\lambda I)^{-1}y$ and $\hat f(x) = k(x)^\top\alpha$ with $k(x)_i = k(x,x_i)$. This coincides with the posterior mean of a Gaussian process with covariance $k$ and noise variance $\lambda$ (Chapter~\ref{ch:bayesian2}). Cost: $O(n^3)$ time and $O(n^2)$ memory.
+
+\section{Kernel PCA and other kernelized methods}
+
+Kernel PCA (Schölkopf, Smola, Müller, 1998) performs PCA in feature space by eigendecomposing the centred Gram matrix. Kernel $k$-means, kernel Fisher discriminant, and kernel two-sample tests (maximum mean discrepancy, Gretton et al., 2012) follow the same pattern. Kernel mean embeddings represent distributions as RKHS elements; MMD is the distance between embeddings.
+
+\section{Scaling up}
+
+\begin{itemize}
+  \item \emph{Random Fourier features} (Rahimi and Recht, 2007; NIPS test of time award 2017): for shift-invariant kernels, Bochner's theorem writes $k(x-x') = \E_\omega[\cos(\omega^\top(x-x'))]$ with $\omega$ from the kernel's spectral density; sample $D$ frequencies to get explicit features $z(x)\in\R^{2D}$ with $z(x)^\top z(x')\approx k(x,x')$.
+  \item \emph{Nyström approximation}: low-rank approximation from $m\ll n$ landmark points.
+  \item Iterative solvers (conjugate gradient with preconditioning) on GPUs (FALKON, Rudi et al., 2017; GPyTorch).
+\end{itemize}
+With these, kernel methods scale to millions of points.
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Kernels compute inner products in feature spaces implicitly.
+    \item Positive definite kernels define RKHSs; kernels can be combined.
+    \item Representer theorem: solutions are kernel expansions on training points.
+    \item Kernel ridge regression: $(K+\lambda I)^{-1}y$; equals the GP posterior mean.
+    \item Kernel PCA, MMD; random features and Nyström scale kernels up.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Show that $(x^\top x'+c)^2$ is a kernel by exhibiting a feature map.
+  \item Prove that the sum and product of two positive definite kernels are positive definite.
+  \item Show that the Gaussian kernel is positive definite using its Fourier representation.
+  \item Derive the kernel ridge regression solution.
+  \item Show that kernel ridge regression with the linear kernel equals ridge regression.
+  \item (Computational) Approximate a Gaussian kernel with random Fourier features and plot the approximation error versus $D$.
+\end{exercises}

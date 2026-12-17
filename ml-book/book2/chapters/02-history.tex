@@ -1,0 +1,50 @@
+\chapter{Ideas and Their Origins}
+\label{ch:history2}
+
+\epigraph{Statistics is the grammar of science.}{Karl Pearson}
+
+This chapter traces the technical lineage of the methods in this book, as a map of how ideas connect.
+
+\section{From least squares to generalized linear models}
+
+Legendre (1805) and Gauss (1809) introduced least squares; Gauss justified it with normal errors and proved its optimality among linear unbiased estimators (Gauss--Markov). Galton's regression to the mean (1886), Pearson's correlation, and Fisher's maximum likelihood (1922) and discriminant analysis (1936) built classical statistics. Logistic regression (Berkson, 1944; Cox, 1958) and generalized linear models (Nelder and Wedderburn, 1972) unified regression for different response types. Ridge regression (Hoerl and Kennard, 1970) addressed multicollinearity; Tikhonov's regularization of ill-posed problems (1943, 1963) is the same idea.
+
+\section{Nonparametrics and resampling}
+
+Nearest-neighbour rules (Fix and Hodges, 1951), kernel density estimation (Rosenblatt 1956, Parzen 1962), and nonparametric regression (Nadaraya, Watson, 1964) estimate functions without fixed forms. The jackknife (Quenouille, Tukey) and the bootstrap (Efron, 1979) made uncertainty estimation computational. Cross-validation (Stone, 1974; Geisser) gave honest error estimates.
+
+\section{Learning theory and margins}
+
+Vapnik and Chervonenkis (1968--71) proved uniform convergence results with VC dimension; Valiant's PAC learning (1984) brought computational complexity. Vapnik's structural risk minimization led to SVMs (1992--95). Schapire's proof that weak learnability implies strong learnability (1990) led to boosting; margin theory explained AdaBoost's resistance to overfitting (Schapire, Freund, Bartlett, Lee, 1998).
+
+\section{Trees and ensembles}
+
+AID (Morgan and Sonquist, 1963) was an early regression tree; CART (Breiman et al., 1984) and C4.5 (Quinlan, 1993) became standards. Bagging (1996), random forests (2001), and gradient boosting machines (Friedman, 2001) followed, then efficient implementations: XGBoost (Chen and Guestrin, 2016 paper, released 2014), LightGBM (Ke et al., 2017), CatBoost (Prokhorenkova et al., 2018).
+
+\section{Probabilistic and Bayesian methods}
+
+The EM algorithm (Dempster, Laird and Rubin, 1977) unified estimation with missing data. Hidden Markov models (Baum, 1960s--70s) powered speech recognition. Pearl's Bayesian networks (1988) and Lauritzen and Spiegelhalter's junction tree algorithm (1988) made probabilistic reasoning tractable. MCMC (Metropolis et al., 1953; Hastings, 1970; Gelfand and Smith's 1990 Gibbs sampling paper) revolutionized Bayesian computation. Variational methods (Jordan, Ghahramani, Jaakkola, Saul, 1999), Gaussian processes for ML (Williams and Rasmussen, 1996), and LDA topic models (2003) followed.
+
+\section{Unsupervised learning}
+
+PCA (Pearson 1901, Hotelling 1933), factor analysis (Spearman, 1904), $k$-means (Lloyd 1957, MacQueen 1967), hierarchical clustering (1950s--60s), multidimensional scaling (Torgerson, 1952; Kruskal, 1964), spectral clustering (Shi and Malik, 2000; Ng, Jordan, Weiss, 2002), manifold learning (Isomap, LLE, 2000), t-SNE (2008), UMAP (2018).
+
+\section{Sparsity and high dimensions}
+
+The lasso (Tibshirani, 1996), basis pursuit (Chen, Donoho, Saunders, 1998), LARS (Efron et al., 2004), and compressed sensing (2006) made sparse modelling central. High-dimensional statistics theory (Bickel, Ritov, Tsybakov; Bühlmann and van de Geer; Wainwright) explained when sparse recovery works.
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Least squares, maximum likelihood and GLMs form the statistical core.
+    \item Nonparametrics, bootstrap and cross-validation made inference computational.
+    \item VC theory, PAC learning, SVMs and boosting arose from learning theory.
+    \item Trees and ensembles evolved from CART to XGBoost.
+    \item EM, graphical models, MCMC and variational methods built probabilistic ML.
+    \item Sparsity and high-dimensional theory matured from the 1990s.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Read Breiman's ``Statistical modeling: the two cultures'' (2001) and summarize its argument and two responses.
+  \item Trace the lineage from Rosenblatt's perceptron to the SVM in a short essay.
+\end{exercises}

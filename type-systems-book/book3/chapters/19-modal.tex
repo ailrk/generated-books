@@ -1,0 +1,60 @@
+\chapter{Modal Type Theories}
+\label{ch:modal3}
+
+\epigraph{Necessity is a modality; so are later, always, and at compile time.}{The idea behind modal type theory}
+
+Modal logics qualify propositions: necessarily, possibly, later, known by an agent. Modal \emph{type} theories qualify types: a value available at compile time, a computation guarded by a time step, a type that is discrete or codiscrete in a geometric sense. This chapter covers the main modal type systems and the general framework of multimodal type theory.
+
+\section{Necessity and staging}
+
+Davies and Pfenning (1996, 2001) connected the modal logic S4 to staged computation. The type $\Box A$ is ``code of type $A$'', a value available at an earlier stage that can be evaluated at a later one. The rules restrict which variables a $\Box$ introduction may use: only variables that are themselves necessary (\emph{dual-context} or \emph{Fitch-style} presentations). $\Box$ is a comonad: $\Box A\to A$ (run code) and $\Box A\to\Box\Box A$ (quote code). The temporal variant $\bigcirc A$ (code for the next stage, linear-time logic) corresponds to MetaML-style quasi-quotation (Davies, 1996). This is the logical basis of typed multi-stage programming (\cref{ch:staging3}). Distributed computing uses similar modalities for ``mobile'' values that can be sent between locations (Murphy, Crary and Harper's ML5).
+
+\section{Guarded recursion}
+
+General recursion breaks logical consistency; total languages restrict recursion to structural or productive forms checked syntactically. Nakano (2000) proposed a \emph{later} modality $\triangleright A$ (``an $A$ available one step from now'') with a guarded fixed-point combinator
+\[
+  \mathsf{fix}:(\triangleright A\to A)\to A,\qquad\mathsf{fix}\,f\equiv f\,(\mathsf{next}\,(\mathsf{fix}\,f)),
+\]
+which is consistent because the recursive call is only available later. Guarded recursion gives a type-based (rather than syntactic) productivity check for coinductive definitions: streams $\mathit{Str}\,A\cong A\times\triangleright\mathit{Str}\,A$. Models are presheaves on $\omega$, the topos of trees (Birkedal, Møgelberg, Schwinghammer and Støvring, 2011). \emph{Guarded dependent type theory} (Bizjak, Grathwohl, Clouston, Møgelberg and Birkedal, 2016) and \emph{clocked} type theory (multiple clocks, with clock quantification to recover genuine coinductive types; Atkey and McBride, 2013; Bahr, Grathwohl and Møgelberg, 2017) make this practical. Guarded recursion also internalizes step-indexing: Iris's $\triangleright$ is the same modality, letting program logics define recursive predicates without explicit indices. \emph{Guarded cubical type theory} combines it with univalence.
+
+\section{Parametricity as a modality}
+
+Parametricity can be internalized in type theory with modalities distinguishing \emph{parametric} (irrelevant to computation) from \emph{pointwise} variables (Nuyts, Vezzosi and Devriese, ParamDTT, 2017; Bernardy and Moulin's internal parametricity, 2012; Cavallo and Harper's parametric cubical type theory, 2020), so that free theorems can be proved inside the theory. Erasure and irrelevance modalities (Pfenning, 2001; Abel and Scherer; Agda's \texttt{.} and \texttt{@0} annotations) are related: variables marked irrelevant may appear in types but not in computationally relevant positions.
+
+\section{Spatial and cohesive modalities}
+
+Shulman's \emph{real-cohesive homotopy type theory} (2018) adds modalities $\flat$ (discrete), $\sharp$ (codiscrete) and $\int$ (shape) inspired by Lawvere's cohesion, to reconcile the topological and homotopical notions of space in type theory; it proved Brouwer's fixed point theorem synthetically. Modalities for differential geometry (Schreiber's differential cohesion) and for synthetic algebraic geometry (Cherubini, Coquand and Hutzler, 2023) are further examples. Here modal type theory serves as an internal language for richer mathematical universes.
+
+\section{Fitch-style modalities and dependent right adjoints}
+
+How should modalities interact with dependent types? Two styles:
+\begin{itemize}
+  \item \emph{Dual-context}: contexts split into modal and ordinary zones ($\Delta;\Gamma$), with rules moving variables between them (Pfenning and Davies; Shulman's spatial type theory).
+  \item \emph{Fitch-style}: contexts contain \emph{locks}, written $\mathbin{\text{\textbf{|}}}$, and $\Box$-introduction adds a lock: $\Gamma,\mathbin{\text{\textbf{|}}}\vdash a:A$ gives $\Gamma\vdash\mathsf{box}\,a:\Box A$; elimination (``unbox'') removes variables behind locks. Birkedal et al.'s \emph{dependent right adjoints} (2018) show that Fitch-style $\Box$ corresponds semantically to a right adjoint on the category of contexts, giving a uniform account for many modalities.
+\end{itemize}
+
+\section{Multimodal type theory}
+
+Gratzer, Kavvos, Nuyts and Birkedal's \emph{multimodal type theory} (MTT, 2020) is a framework parameterized by a \emph{mode theory}: a 2-category whose objects are modes (separate type theories), morphisms are modalities, and 2-cells are natural transformations between modalities. Any mode theory yields a dependent type theory with those modalities, with uniform metatheory: canonicity and normalization (Gratzer, 2022, via synthetic Tait computability), and decidable type checking for suitable mode theories. Instances recover guarded recursion, parametricity, staging, cohesion, and more. MTT is to modal type theory what CwFs are to ordinary type theory: a common language. Implementations exist as prototypes (mitten) and in Agda's modal features.
+
+\begin{keyidea}
+Modal type theories qualify types with modalities: necessity for staging and mobility, later for guarded recursion, irrelevance for erasure and parametricity, discreteness and shape for geometry. Fitch-style presentations and dependent right adjoints give modal dependent type theories a uniform semantics, and multimodal type theory parameterizes them by a mode theory with general metatheory.
+\end{keyidea}
+
+\begin{summarybox}
+  \begin{itemize}
+    \item S4 necessity $\Box$ models staged code; $\bigcirc$ models next-stage code; modalities also model mobility.
+    \item The later modality $\triangleright$ gives guarded recursion, type-based productivity and internal step-indexing.
+    \item Irrelevance and parametricity modalities internalize erasure and free theorems.
+    \item Cohesive modalities serve as internal languages for topology and geometry.
+    \item Fitch-style presentations and multimodal type theory unify modal dependent types.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Show that $\Box(A\to B)\to\Box A\to\Box B$ and $\Box A\to\Box\Box A$ are derivable in an S4 modal type system.
+  \item Define the guarded stream of natural numbers $0,1,2,\ldots$ using $\mathsf{fix}$ and $\triangleright$.
+  \item Explain why $\triangleright A\to A$ cannot be allowed as a general function (what would $\mathsf{fix}$ then produce at type $\bot$?).
+  \item Explain how a $\Box$ type could guarantee that a staged power function generates code without run-time references to stage-0 variables.
+  \item Describe the mode theory for a type theory with a single idempotent comonad.
+\end{exercises}

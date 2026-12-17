@@ -1,0 +1,79 @@
+\chapter{Linear Algebra for Data}
+\label{ch:data2}
+
+\epigraph{All models are wrong, but some are useful.}{George Box}
+
+Data analysis is linear algebra on matrices whose rows are observations and whose columns are features. This chapter develops regression in full (its geometry, its statistics, its regularization), then low-rank models for data: PCA in practice, matrix completion, nonnegative factorization, and kernels.
+
+\section{Regression in matrix form}
+
+The linear model says $\vect{y} = \mat{X}\vect{\beta}+\vect{\eps}$, with $\mat{X}\in\R^{N\times d}$ the design matrix (first column usually all ones, for an intercept), $\vect{\beta}$ unknown coefficients, and $\vect{\eps}$ noise with mean $\vect{0}$ and covariance $\sigma^2\mat{I}$. The least-squares estimate is
+\[
+  \hat{\vect{\beta}} = (\mat{X}\T\mat{X})\inv\mat{X}\T\vect{y},
+\]
+and the fitted values $\hat{\vect{y}} = \mat{H}\vect{y}$ with the \term{hat matrix} $\mat{H} = \mat{X}(\mat{X}\T\mat{X})\inv\mat{X}\T$, the orthogonal projection onto $\col\mat{X}$.
+
+Statistical properties follow from linear algebra:
+\begin{itemize}
+  \item $\E\hat{\vect{\beta}} = \vect{\beta}$ (unbiased) and $\Cov\hat{\vect{\beta}} = \sigma^2(\mat{X}\T\mat{X})\inv$.
+  \item \emph{Gauss--Markov}: among linear unbiased estimators, $\hat{\vect{\beta}}$ has the smallest covariance (in the Loewner order).
+  \item The residual $\vect{y}-\hat{\vect{y}} = (\mat{I}-\mat{H})\vect{\eps}$ lies in a space of dimension $N-d$, so $\E\norm{\vect{y}-\hat{\vect{y}}}^2 = (N-d)\sigma^2$, and the unbiased variance estimate divides by $N-d$ (``degrees of freedom'').
+  \item The diagonal entries $h_{ii}$ (\emph{leverages}) lie in $[0,1]$ and sum to $d = \tr\mat{H}$. High-leverage points have outsized influence on the fit.
+\end{itemize}
+
+\paragraph{Collinearity.} When columns of $\mat{X}$ are nearly dependent, $\mat{X}\T\mat{X}$ is ill-conditioned and $\Cov\hat{\vect{\beta}}$ has huge entries: individual coefficients are poorly determined even if predictions are fine. The SVD diagnoses this: small $\sigma_i$ correspond to directions $\vect{v}_i$ in coefficient space that the data barely constrains.
+
+\section{Regularization}
+
+\term{Ridge regression} minimises $\norm{\vect{y}-\mat{X}\vect{\beta}}^2+\alpha\norm{\vect{\beta}}^2$:
+\[
+  \hat{\vect{\beta}}_{\text{ridge}} = (\mat{X}\T\mat{X}+\alpha\mat{I})\inv\mat{X}\T\vect{y} = \sum_i\frac{\sigma_i}{\sigma_i^2+\alpha}(\vect{u}_i\T\vect{y})\vect{v}_i .
+\]
+It shrinks the poorly determined directions (small $\sigma_i$) much more than the well-determined ones, trading a little bias for a large reduction in variance. Its \emph{effective degrees of freedom} are $\sum\sigma_i^2/(\sigma_i^2+\alpha)$.
+
+The \term{lasso} uses $\alpha\norm{\vect{\beta}}_1$ instead, which is not differentiable at zero and drives many coefficients exactly to zero, selecting variables. There is no closed form; it is solved by coordinate descent or proximal methods. The geometry explains the difference: the $\ell_1$ ball has corners on the axes, and the least-squares level sets typically first touch it at a corner.
+
+\section{PCA in practice}
+
+Recall that PCA is the SVD of the centred data matrix (\cref{ch:svd2}). Practical questions:
+\begin{itemize}
+  \item \emph{How many components?} Look for an ``elbow'' in the plot of $\sigma_i^2$ (scree plot), keep enough for a target fraction of variance, or compare with what pure noise would give. Random matrix theory supplies the last: for an $N\times d$ matrix of i.i.d.\ noise with variance $\sigma^2$, the eigenvalues of the sample covariance spread over $[\sigma^2(1-\sqrt{\gamma})^2,\sigma^2(1+\sqrt{\gamma})^2]$ with $\gamma = d/N$ (Marchenko--Pastur). Eigenvalues well above the upper edge are signal.
+  \item \emph{Interpretation}: the loadings $\vect{v}_i$ say how each original variable contributes. Rotations (varimax) or sparse PCA can make them easier to interpret.
+  \item \emph{Scale}: for data too big for an exact SVD, randomized SVD (Book~III) computes the top components in a few passes.
+\end{itemize}
+
+\section{Matrix completion and recommender systems}
+
+Observe a subset $\Omega$ of entries of a matrix $\mat{M}$ (ratings, sensor readings) and predict the rest, assuming $\mat{M}$ is approximately low rank. Two approaches:
+\begin{itemize}
+  \item \emph{Factorization}: find $\mat{U}\in\R^{m\times k}$, $\mat{V}\in\R^{n\times k}$ minimizing $\sum_{(i,j)\in\Omega}(m_{ij}-\vect{u}_i\T\vect{v}_j)^2+\lambda(\norm{\mat{U}}_F^2+\norm{\mat{V}}_F^2)$. Nonconvex, but solved well by alternating least squares (fix $\mat{V}$, solve for each row of $\mat{U}$ by ridge regression, then swap) or stochastic gradient descent.
+  \item \emph{Convex relaxation}: minimize the nuclear norm $\norm{\mat{X}}_*$ subject to agreeing with the observations. Candès and Recht (2009) proved this recovers an $n\times n$ rank-$r$ matrix exactly from about $nr\log^2n$ random entries, under incoherence conditions (Book~III).
+\end{itemize}
+
+\section{Nonnegative matrix factorization}
+
+When data is nonnegative (pixel intensities, word counts, spectra), one may want $\mat{M}\approx\mat{W}\mat{H}$ with $\mat{W},\mat{H}\geq0$. Nonnegativity means each data point is an additive mixture of nonnegative ``parts'', which tends to give interpretable factors: Lee and Seung's 1999 paper showed NMF on faces finds noses, eyes and mouths, while PCA finds ghostly global patterns with positive and negative parts. NMF is NP-hard in general (Vavasis, 2009) and is computed by local methods such as multiplicative updates or alternating nonnegative least squares; under a ``separability'' assumption it can be solved provably (Arora, Ge, Kannan and Moitra, 2012). Topic models for text are closely related.
+
+\section{Kernels}
+
+Many methods depend on the data only through inner products $\vect{x}_i\T\vect{x}_j$, i.e.\ through the Gram matrix $\mat{X}\mat{X}\T$. Replacing it by a matrix $\mat{K}$ with $K_{ij} = k(\vect{x}_i,\vect{x}_j)$ for a positive definite kernel $k$ (e.g.\ Gaussian $e^{-\norm{\vect{x}-\vect{y}}^2/2\ell^2}$) amounts to working in a high- or infinite-dimensional feature space without ever computing features (the \emph{kernel trick}). Kernel ridge regression predicts $f(\vect{x}) = \vect{k}(\vect{x})\T(\mat{K}+\alpha\mat{I})\inv\vect{y}$. The cost is dominated by an $N\times N$ linear system; for large $N$, low-rank approximations of $\mat{K}$ (Nyström, random features) are essential. Gaussian process regression is the same computation with a Bayesian interpretation. Kernel PCA is PCA on $\mat{K}$ (centred).
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Regression is projection: $\hat{\vect{y}} = \mat{H}\vect{y}$; its statistics follow from $\Cov\hat{\vect{\beta}} = \sigma^2(\mat{X}\T\mat{X})\inv$.
+    \item Ridge shrinks along singular directions; lasso selects variables.
+    \item PCA practice: choose rank by scree plots or random-matrix edges; scale with randomized methods.
+    \item Low-rank completion (ALS, nuclear norm) powers recommender systems; NMF gives parts-based factors.
+    \item Kernels replace Gram matrices to get nonlinear methods via linear algebra.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Show that $\mat{H}$ is symmetric idempotent with trace $d$, and that $0\leq h_{ii}\leq1$.
+  \item Derive $\Cov\hat{\vect{\beta}} = \sigma^2(\mat{X}\T\mat{X})\inv$.
+  \item Show that the ridge estimate is the ordinary least-squares estimate for an augmented system $\begin{pmatrix}\mat{X}\\ \sqrt\alpha\mat{I}\end{pmatrix}\vect{\beta}\approx\begin{pmatrix}\vect{y}\\ \vect{0}\end{pmatrix}$.
+  \item For orthonormal columns ($\mat{X}\T\mat{X} = \mat{I}$), find the lasso solution in closed form (soft thresholding).
+  \item Show that one step of ALS for matrix factorization (updating a row of $\mat{U}$) is a ridge regression.
+  \item (Computer) Generate a $200\times100$ rank-5 matrix plus noise, observe 30\% of entries, and complete it by ALS. Plot the error as a function of the chosen rank $k$.
+  \item Show that the Gaussian kernel matrix is positive semidefinite for any set of points. (Hint: Bochner's theorem, or expand $e^{\vect{x}\T\vect{y}/\ell^2}$ as a series.)
+\end{exercises}

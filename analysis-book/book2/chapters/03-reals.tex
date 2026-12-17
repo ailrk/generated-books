@@ -1,0 +1,103 @@
+\chapter{The Real Numbers}
+\label{ch:reals2}
+
+\epigraph{Numbers are the free creation of the human mind.}{Richard Dedekind}
+
+This chapter sets out the axioms of the real numbers, centred on completeness, and derives their basic consequences: the Archimedean property, density of the rationals, existence of roots, and uncountability.
+
+\section{Ordered fields}
+
+The real numbers $\R$ form an \emph{ordered field}: they satisfy the usual laws of addition and multiplication (associative, commutative, distributive, with $0$, $1$, negatives and reciprocals of nonzero elements), and have an order $<$ such that for all $a,b,c$: exactly one of $a<b$, $a = b$, $b<a$ holds; $a<b$ and $b<c$ imply $a<c$; $a<b$ implies $a+c<b+c$; and $a<b$, $c>0$ imply $ac<bc$. The rationals $\Q$ are also an ordered field. What distinguishes $\R$ is completeness.
+
+\section{Suprema and completeness}
+
+\begin{definition}
+Let $A\subseteq\R$. A number $u$ is an \emph{upper bound} of $A$ if $a\leq u$ for all $a\in A$. A number $s$ is the \emph{supremum} (least upper bound) of $A$, written $\sup A$, if $s$ is an upper bound and $s\leq u$ for every upper bound $u$. Lower bounds and the infimum $\inf A$ are defined dually.
+\end{definition}
+
+\begin{definition}[Completeness axiom]
+Every nonempty subset of $\R$ that is bounded above has a supremum in $\R$.
+\end{definition}
+
+A useful characterization: $s = \sup A$ iff $s$ is an upper bound and for every $\epsilon>0$ there is $a\in A$ with $a>s-\epsilon$. The infimum version follows by applying the axiom to $-A$.
+
+\begin{proposition}
+$\Q$ is not complete: $A = \{q\in\Q: q^2<2\}$ has no supremum in $\Q$.
+\end{proposition}
+\begin{proof}
+Suppose $s = \sup A\in\Q$, $s>0$. Since $\sqrt2\notin\Q$, either $s^2<2$ or $s^2>2$. If $s^2<2$, let $h = \min\left(1,\frac{2-s^2}{2s+1}\right)$, rational and positive. Then $(s+h)^2 = s^2+h(2s+h)\leq s^2+h(2s+1)\leq2$, and $(s+h)^2\neq2$ because $s+h$ is rational, so $(s+h)^2<2$ and $s+h\in A$, contradicting that $s$ is an upper bound. If $s^2>2$, let $h = \frac{s^2-2}{2s}>0$. Then $(s-h)^2 = s^2-2sh+h^2>s^2-2sh = 2$, so $s-h$ is an upper bound of $A$ (any $q\in A$ with $q>s-h>0$ would have $q^2>(s-h)^2>2$), smaller than $s$, a contradiction.
+\end{proof}
+
+\section{The Archimedean property}
+
+\begin{theorem}[Archimedean property]
+For every $x\in\R$ there is $n\in\N$ with $n>x$. Equivalently, for every $\epsilon>0$ there is $n$ with $1/n<\epsilon$.
+\end{theorem}
+\begin{proof}
+If not, $\N$ is bounded above by $x$, so $s = \sup\N$ exists. Then $s-1$ is not an upper bound, so some $n>s-1$; but then $n+1>s$ and $n+1\in\N$, a contradiction.
+\end{proof}
+
+\begin{theorem}[Density of $\Q$]
+Between any two real numbers $a<b$ there is a rational number.
+\end{theorem}
+\begin{proof}
+Choose $n$ with $1/n<b-a$. Let $m$ be the least integer with $m>na$ (it exists by the Archimedean property and well-ordering). Then $m-1\leq na$, so $m\leq na+1<nb$. Hence $a<m/n<b$.
+\end{proof}
+The irrationals are dense too: apply the theorem to $a/\sqrt2<b/\sqrt2$ and multiply by $\sqrt2$.
+
+\section{Roots}
+
+\begin{theorem}
+For every $x>0$ and $n\in\N$ there is a unique $y>0$ with $y^n = x$.
+\end{theorem}
+\begin{proof}[Sketch]
+Let $A = \{t>0: t^n<x\}$, nonempty and bounded above; set $y = \sup A$. As for $\sqrt2$, $y^n<x$ would allow a slightly larger element of $A$, and $y^n>x$ would give a smaller upper bound, using $b^n-a^n = (b-a)(b^{n-1}+\cdots+a^{n-1})\leq(b-a)nb^{n-1}$ for $0<a<b$. Uniqueness follows from strict monotonicity of $t\mapsto t^n$.
+\end{proof}
+
+\section{Absolute value and intervals}
+
+$|x| = \max(x,-x)$. Properties: $|xy| = |x||y|$, $|x+y|\leq|x|+|y|$, and $|x-a|<\epsilon$ iff $a-\epsilon<x<a+\epsilon$. Intervals $(a,b)$, $[a,b]$, $[a,\infty)$, etc. The extended reals $\Rbar = \R\cup\{\pm\infty\}$ are convenient: $\sup A = +\infty$ if $A$ is unbounded above, and $\sup\emptyset = -\infty$.
+
+\section{Nested intervals}
+
+\begin{theorem}[Nested interval property]
+If $I_1\supseteq I_2\supseteq\cdots$ are closed bounded intervals $I_n = [a_n,b_n]$, then $\bigcap_nI_n\neq\emptyset$. If moreover $b_n-a_n\to0$, the intersection is a single point.
+\end{theorem}
+\begin{proof}
+$(a_n)$ is increasing and bounded above by every $b_m$. Let $x = \sup_na_n$. Then $a_n\leq x$ for all $n$, and $x\leq b_m$ for all $m$ since each $b_m$ is an upper bound. So $x\in I_n$ for all $n$. If $y$ is also in every $I_n$, then $|x-y|\leq b_n-a_n\to0$.
+\end{proof}
+
+\section{Uncountability}
+
+\begin{theorem}[Cantor]
+$\R$ is uncountable.
+\end{theorem}
+\begin{proof}
+Suppose $\R = \{x_1,x_2,\ldots\}$. Choose a closed interval $I_1$ of positive length not containing $x_1$; inside it a closed interval $I_2$ of positive length not containing $x_2$; and so on. By the nested interval property some $x$ lies in all $I_n$, so $x\neq x_n$ for every $n$, a contradiction.
+\end{proof}
+This proof (Cantor's original of 1874 was similar) uses only completeness. The decimal diagonal argument is Cantor's 1891 version.
+
+\begin{remark}
+Up to isomorphism, $\R$ is the unique complete ordered field. Its existence is shown by construction from $\Q$ (Dedekind cuts or Cauchy sequences); in this book we take the axioms as given.
+\end{remark}
+
+\begin{summarybox}
+  \begin{itemize}
+    \item $\R$ is a complete ordered field: bounded nonempty sets have suprema.
+    \item $\Q$ is not complete.
+    \item Archimedean property; $\Q$ and the irrationals are dense.
+    \item Positive reals have unique $n$-th roots.
+    \item Nested closed intervals have nonempty intersection; $\R$ is uncountable.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Find $\sup$ and $\inf$ of $\{1/n: n\in\N\}$, $\{(-1)^n(1-1/n)\}$ and $\{x\in\Q: x^3<5\}$, with proofs.
+  \item Prove that $s = \sup A$ iff $s$ is an upper bound and for every $\epsilon>0$ some $a\in A$ exceeds $s-\epsilon$.
+  \item Show $\sup(A+B) = \sup A+\sup B$ for nonempty bounded-above $A,B$, where $A+B = \{a+b\}$.
+  \item Prove that if $A\subseteq B$ are nonempty and bounded, then $\inf B\leq\inf A\leq\sup A\leq\sup B$.
+  \item Show that the nested interval property fails for open intervals: $\bigcap(0,1/n) = \emptyset$.
+  \item Prove that $\sqrt3$ is irrational, and that $\sqrt2+\sqrt3$ is irrational.
+  \item Prove the least upper bound property implies the nested interval property and the Archimedean property; conversely, show the nested interval property plus the Archimedean property implies the least upper bound property.
+  \item Show that the set of real algebraic numbers is countable.
+\end{exercises}

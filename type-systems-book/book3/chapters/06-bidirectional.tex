@@ -1,0 +1,68 @@
+\chapter{Bidirectional Typing and Elaboration}
+\label{ch:bidirectional3}
+
+\epigraph{Annotations should go where the information is missing, and nowhere else.}{The bidirectional design principle}
+
+Bidirectional typing has become the standard way to specify and implement type checkers for expressive type systems. This chapter covers its theory, its use for higher-rank polymorphism, and its role in elaborating surface languages into core calculi.
+
+\section{The two judgements}
+
+Bidirectional systems split typing into checking ($\Gamma\vdash e\Leftarrow A$) and synthesis ($\Gamma\vdash e\Rightarrow A$). Following the \emph{Pfenning recipe}: introduction forms are checked, elimination forms synthesize, and their principal (eliminated) argument synthesizes while other arguments are checked. An \emph{annotation rule} lets a checked term appear where synthesis is needed, and a \emph{subsumption} (mode switch) rule lets a synthesizing term be checked by comparing types.
+
+Benefits (Dunfield and Krishnaswami's survey, 2021):
+\begin{itemize}
+  \item \emph{Decidability by design}: rules are syntax-directed by mode, so the algorithm is read off the rules.
+  \item \emph{Predictable annotations}: annotations are needed exactly at redexes (an introduction form directly eliminated, like $(\lam{x}{e})\,v$) and at top-level definitions. Programmers can predict when an annotation is required.
+  \item \emph{Good errors}: checking knows the expected type.
+  \item \emph{Scalability}: the approach extends to subtyping, intersection and union types, refinement types, dependent types, effects and more.
+\end{itemize}
+
+\section{Soundness and completeness}
+
+A bidirectional system relates to a declarative (unidirectional) one by two theorems:
+\begin{itemize}
+  \item \emph{Soundness}: if $\Gamma\vdash e\Leftarrow A$ or $\Gamma\vdash e\Rightarrow A$ then $\Gamma\vdash|e|:A$ declaratively, where $|e|$ erases annotations.
+  \item \emph{Annotatability} (completeness): if $\Gamma\vdash e:A$ declaratively, then there is an annotated $e'$ with $|e'| = e$ and $\Gamma\vdash e'\Leftarrow A$.
+\end{itemize}
+Annotatability is weaker than the completeness of inference; it says annotations can always fix things. Stronger completeness results characterize exactly which annotations are needed.
+
+\section{Higher-rank polymorphism}
+
+Hindley--Milner cannot handle functions that take polymorphic arguments, like $\mathit{runST}:(\forall s.\,\ty{ST}\ s\ \alpha)\to\alpha$. Full System F inference is undecidable, but bidirectional typing handles higher-rank types with annotations on polymorphic binders.
+
+\paragraph{Complete and easy.} Dunfield and Krishnaswami's ``Complete and easy bidirectional typechecking for higher-rank polymorphism'' (2013) gives an algorithm with \emph{ordered algorithmic contexts}: contexts contain term variables, type variables, existential (unification) variables $\hat\alpha$, solved existentials $\hat\alpha = \tau$, and \emph{markers} that delimit scopes. Subtyping between polymorphic types ($\forall\alpha.\,\alpha\to\alpha<:\Int\to\Int$, by instantiation) is computed by inserting existentials and solving them, with the context's order tracking which variables are in scope for which solutions, avoiding the escape of type variables. The algorithm is sound and complete with respect to a declarative system with predicative higher-rank polymorphism, and fits in a few pages. It became a template for many type system implementations.
+
+\paragraph{Practical higher-rank inference in GHC.} Peyton Jones, Vytiniotis, Weirich and Shields's ``Practical type inference for arbitrary-rank types'' (2007) is GHC's approach, with deep skolemization (later simplified to shallow, GHC 9.0, ``simplify subsumption''). Impredicative instantiation (instantiating a type variable with a polymorphic type, $\ty{List}\ (\forall\alpha.\,\alpha\to\alpha)$) had a troubled history in GHC until \emph{Quick Look} (Serrano, Hage, Peyton Jones and Vytiniotis, 2020), which looks ahead at the arguments of an application to guess impredicative instantiations and is simple, predictable and implemented since GHC 9.2.
+
+\section{Elaboration}
+
+Real languages do not check terms of their core calculus; they \emph{elaborate} a rich surface syntax into a core. Elaboration is type-directed: it inserts what the user left implicit.
+\begin{itemize}
+  \item \emph{Implicit arguments}: in $\mathit{id}\,3$ with $\mathit{id}:\{A:\Type\}\to A\to A$, the elaborator inserts a meta variable for $A$ and solves it by unification ($A := \Nat$).
+  \item \emph{Type class instances}: insert dictionary arguments found by instance search.
+  \item \emph{Coercions}: insert conversion functions when types mismatch in known ways (e.g.\ $\Nat\to\Int$, structures to their carriers).
+  \item \emph{Pattern matching}: compile nested patterns to eliminators or case trees, checking coverage.
+  \item \emph{Notation and overloading}: resolve which operation is meant.
+\end{itemize}
+Elaboration is naturally bidirectional: the expected type guides which implicit arguments, instances and coercions to insert. In dependent type theories, elaboration also requires \emph{higher-order unification} for meta variables that may appear applied to bound variables; Miller's \emph{pattern fragment} (a meta variable applied to distinct bound variables) has most general unifiers and is decidable, and elaborators postpone non-pattern problems until more information is available (Abel and Pientka, 2011; Gundry and McBride's dynamic pattern unification). Lean 4's elaborator interleaves elaboration, unification, instance resolution and tactic execution with postponement and default instances; Agda's uses constraint postponement with careful ordering. Kovács's \emph{elaboration zoo} gives minimal, efficient implementations that have influenced several systems.
+
+\begin{frontier}[Bidirectional typing for everything]
+Active directions: bidirectional typing for effects and coeffects; contextual typing (Xue and Oliveira, 2024) generalizing modes to partial type information; principled treatment of implicit arguments and unification in the presence of dependent pattern matching; and bidirectional elaboration of gradual and refinement types. A recurring question is how to give users a declarative specification of what the elaborator will accept, so that its behaviour is predictable.
+\end{frontier}
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Checking and synthesis modes, organized by the Pfenning recipe, yield syntax-directed, predictable algorithms.
+    \item Soundness and annotatability relate bidirectional and declarative systems.
+    \item Higher-rank polymorphism: Dunfield--Krishnaswami's ordered contexts; GHC's practical inference and Quick Look impredicativity.
+    \item Elaboration inserts implicit arguments, instances and coercions, using higher-order (pattern) unification with postponement.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Give bidirectional rules for products, sums and $\forall$ (checked type abstraction, synthesized type application with explicit argument).
+  \item Show that $(\lam{x}{x})\,()$ requires an annotation in the basic bidirectional system, and where it should go.
+  \item Work through the Dunfield--Krishnaswami algorithm on checking $\lam{f}{f\,1}$ against $(\forall\alpha.\,\alpha\to\alpha)\to\Int$.
+  \item Show that the unification problem $?M\,x = x$ (with $x$ bound) has a unique solution in the pattern fragment, while $?M\,0 = 0$ has two.
+  \item In Lean or Agda, find an example where elaboration order affects whether an implicit argument can be inferred.
+\end{exercises}

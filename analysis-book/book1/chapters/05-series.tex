@@ -1,0 +1,73 @@
+\chapter{Infinite Series}
+\label{ch:series}
+
+\epigraph{The series is divergent; therefore we may be able to do something with it.}{Oliver Heaviside}
+
+What does it mean to add infinitely many numbers? This chapter explains convergent and divergent series, the surprising behaviour of the harmonic series, tests for convergence, the shocking rearrangement theorem, and power series.
+
+\section{Partial sums}
+
+An infinite series $a_1+a_2+a_3+\cdots$ is defined by its \emph{partial sums} $s_n = a_1+\cdots+a_n$. The series converges to $S$ if $s_n\to S$. Infinite addition is thus a limit, not an operation.
+
+\paragraph{Geometric series.} For $|r|<1$,
+\[
+  1+r+r^2+r^3+\cdots = \frac{1}{1-r}.
+\]
+Because $s_n = (1-r^{n+1})/(1-r)$ and $r^{n+1}\to0$. With $r = \frac12$, $1+\frac12+\frac14+\cdots = 2$, Zeno's paradox resolved: infinitely many steps of shrinking length add to a finite distance, and if each takes proportionally less time, they finish in finite time. For $|r|\geq1$ the series diverges.
+
+\section{The harmonic series}
+
+Does $1+\frac12+\frac13+\frac14+\cdots$ converge? The terms go to zero, yet the sum is infinite. Nicole Oresme's proof (c.\ 1350):
+\[
+  1+\tfrac12+\underbrace{\tfrac13+\tfrac14}_{>\frac12}+\underbrace{\tfrac15+\cdots+\tfrac18}_{>\frac12}+\underbrace{\tfrac19+\cdots+\tfrac1{16}}_{>\frac12}+\cdots
+\]
+Each group exceeds $\frac12$, and there are infinitely many groups. The divergence is extremely slow: the partial sums grow like $\ln n$; summing a million terms gives only about 14.4.
+
+\begin{pitfall}[Terms going to zero is not enough]
+If a series converges, its terms must tend to zero. But the converse is false: the harmonic series has terms tending to zero and diverges. The rate at which terms shrink matters.
+\end{pitfall}
+
+By contrast, $1+\frac14+\frac19+\frac1{16}+\cdots$ converges, to $\pi^2/6$ (Euler, 1734). In general $\sum1/n^p$ converges iff $p>1$. The function $\zeta(s) = \sum n^{-s}$, extended to complex $s$, is the Riemann zeta function, whose zeros encode the distribution of primes (Chapter~\ref{ch:frontiers}).
+
+\section{Tests for convergence}
+
+Often we can tell a series converges without finding its sum:
+\begin{itemize}
+  \item \emph{Comparison}: if $0\leq a_n\leq b_n$ and $\sum b_n$ converges, so does $\sum a_n$.
+  \item \emph{Ratio test}: if $|a_{n+1}/a_n|\to r<1$, the series converges (it behaves like a geometric series); if $r>1$, it diverges.
+  \item \emph{Integral test}: compare with $\int f(x)\,\dd x$.
+  \item \emph{Alternating series test}: if terms alternate in sign and decrease to zero in size, the series converges. So $1-\frac12+\frac13-\frac14+\cdots$ converges (to $\ln2$), though the harmonic series diverges.
+\end{itemize}
+
+\section{The rearrangement scandal}
+
+A series like $1-\frac12+\frac13-\cdots$, which converges but not absolutely (the sum of absolute values diverges), is \emph{conditionally convergent}. Riemann proved (1854) that its terms can be rearranged to converge to \emph{any} real number you like, or to diverge. To get 100, add positive terms until you exceed 100, then negative terms until you drop below, and repeat; since both the positive and negative parts diverge, you can always continue, and since terms shrink, the oscillation narrows to 100.
+
+\begin{keyidea}
+Infinite sums are not ordinary sums. Commutativity (reordering) holds for absolutely convergent series but fails for conditionally convergent ones. Every manipulation of infinite processes needs justification.
+\end{keyidea}
+
+\section{Power series}
+
+A power series is $\sum c_nx^n$, an ``infinite polynomial''. Each has a \emph{radius of convergence} $R$: it converges for $|x|<R$ and diverges for $|x|>R$. Famous examples:
+\begin{align*}
+  e^x &= 1+x+\frac{x^2}{2!}+\frac{x^3}{3!}+\cdots & (R = \infty)\\
+  \sin x &= x-\frac{x^3}{3!}+\frac{x^5}{5!}-\cdots & (R = \infty)\\
+  \frac{1}{1-x} &= 1+x+x^2+\cdots & (R = 1)\\
+  \ln(1+x) &= x-\frac{x^2}{2}+\frac{x^3}{3}-\cdots & (R = 1)
+\end{align*}
+Within the radius, power series can be differentiated and integrated term by term. They are how calculators compute $\sin$ and $e^x$ (with refinements), how physicists approximate solutions, and the bridge to complex analysis, where the radius of convergence is explained by singularities in the complex plane: $\frac{1}{1+x^2}$ is smooth for all real $x$, yet its series has radius 1, because of singularities at $x = \pm i$ (Chapter~\ref{ch:complex}).
+
+\section{Divergent series}
+
+Euler wrote $1+2+4+8+\cdots = -1$ (setting $x = 2$ in $1/(1-x)$) and $1-1+1-\cdots = \frac12$. These are not sums in the ordinary sense, but \emph{summation methods} (Cesàro, Abel, Borel) assign consistent values to some divergent series. The notorious ``$1+2+3+\cdots = -\frac{1}{12}$'' is the value of the analytically continued zeta function $\zeta(-1)$, which appears in string theory and the Casimir effect. It is meaningful in that technical sense, but it is not the sum of the series.
+
+\begin{summarybox}
+  \begin{itemize}
+    \item A series converges if its partial sums do; geometric series converge for $|r|<1$.
+    \item The harmonic series diverges though its terms tend to zero; $\sum1/n^2 = \pi^2/6$.
+    \item Comparison, ratio, integral and alternating tests decide convergence.
+    \item Conditionally convergent series can be rearranged to any sum (Riemann).
+    \item Power series have radii of convergence and represent functions like $e^x$ and $\sin x$; divergent series need special summation methods.
+  \end{itemize}
+\end{summarybox}

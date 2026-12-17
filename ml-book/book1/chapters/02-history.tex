@@ -1,0 +1,44 @@
+\chapter{A Short History}
+\label{ch:history}
+
+\epigraph{We can only see a short distance ahead, but we can see plenty there that needs to be done.}{Alan Turing, 1950}
+
+Machine learning grew from statistics, computer science, neuroscience and engineering. This chapter tells its story up to the deep learning era.
+
+\section{Statistical roots}
+
+Least squares (Legendre 1805, Gauss 1809) fitted lines to astronomical data, the first ``learning'' of parameters from data. Galton (1880s) coined ``regression''; Pearson and Fisher developed correlation, maximum likelihood and discriminant analysis (Fisher's linear discriminant, 1936, applied to iris flowers, a dataset still used in teaching). Bayes's theorem (1763) provided the logic of updating beliefs with evidence.
+
+\section{Early machines that learn}
+
+Turing (1950) proposed learning machines. Arthur Samuel's checkers program at IBM (1959) improved by playing itself; he popularized the term ``machine learning''. Frank Rosenblatt's \emph{perceptron} (1958), a simple model of a neuron that adjusts weights from mistakes, was built in hardware and hyped in the press. Minsky and Papert's book \emph{Perceptrons} (1969) showed single-layer perceptrons cannot learn simple functions like XOR, contributing to a decline in neural network research. Nearest-neighbour classification (Fix and Hodges, 1951; Cover and Hart, 1967) and early decision trees appeared.
+
+\section{Symbolic AI and its limits}
+
+In the 1970s--80s AI focused on hand-coded knowledge: expert systems encoding rules from specialists (MYCIN for infections, XCON for computer configuration). They worked in narrow domains but were costly to build and brittle. Learning approaches revived: decision tree algorithms (Quinlan's ID3, 1986; CART by Breiman, Friedman, Olshen and Stone, 1984), backpropagation for multi-layer neural networks (Rumelhart, Hinton, Williams, 1986), and Valiant's theory of the learnable (1984).
+
+\section{The statistical learning era}
+
+The 1990s and 2000s were the golden age of classical machine learning:
+\begin{itemize}
+  \item \emph{Support vector machines} (Cortes and Vapnik, 1995), grounded in Vapnik's statistical learning theory, combined maximum margins with the kernel trick and dominated benchmarks.
+  \item \emph{Ensembles}: bagging (Breiman, 1996), AdaBoost (Freund and Schapire, 1995--97; Gödel Prize 2003), random forests (Breiman, 2001), gradient boosting (Friedman, 2001).
+  \item \emph{Probabilistic models}: Bayesian networks (Pearl, 1988), hidden Markov models in speech recognition, topic models (latent Dirichlet allocation, Blei, Ng and Jordan, 2003), Gaussian processes.
+  \item \emph{Sparse methods}: the lasso (Tibshirani, 1996).
+  \item \emph{Applications}: spam filtering with naive Bayes, the Netflix Prize (2006--09, won by an ensemble), web search ranking, credit scoring, recommendation systems.
+\end{itemize}
+Open-source tools (Weka, R, scikit-learn from 2007) made methods accessible.
+
+\section{Deep learning and after}
+
+In 2012 a deep convolutional network (AlexNet) won the ImageNet image classification challenge by a wide margin, launching the deep learning era. For images, speech, text and other raw signals, deep networks replaced classical methods. But on tabular data, gradient-boosted trees (XGBoost, 2014; LightGBM, 2017; CatBoost, 2017) remained the strongest general-purpose tools, and classical methods remain standard in science, medicine and business where data are structured, interpretability matters and datasets are modest. Foundation models for tabular data (such as TabPFN, 2023--25) are now challenging this, as Chapter~\ref{ch:today} discusses.
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Roots in least squares, regression, discriminant analysis and Bayes's theorem.
+    \item Early learning machines: Samuel's checkers, Rosenblatt's perceptron; Minsky--Papert's critique.
+    \item Expert systems' limits revived learning: decision trees, backpropagation, learning theory.
+    \item 1990s--2000s: SVMs, ensembles, probabilistic models, the lasso.
+    \item Deep learning dominates raw signals since 2012; boosted trees still lead on tabular data.
+  \end{itemize}
+\end{summarybox}

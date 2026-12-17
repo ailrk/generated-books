@@ -1,0 +1,97 @@
+\chapter{System F: Polymorphism}
+\label{ch:systemf2}
+
+\epigraph{The polymorphic lambda calculus is the purest form of parametric polymorphism.}{After John C.\ Reynolds}
+
+System F (Girard 1972, Reynolds 1974) extends STLC with types that abstract over types. It is the theoretical core of generics in every language, astonishingly expressive, and the setting of parametricity. This chapter presents it, its encodings, its metatheory and its limits.
+
+\section{Syntax and typing}
+
+\[
+\begin{array}{rcl}
+\tau &::=& \alpha\mid\tau_1\to\tau_2\mid\forall\alpha.\,\tau\\
+e &::=& x\mid\tlam{x}{\tau}{e}\mid e_1\,e_2\mid\Lambda\alpha.\,e\mid e\,[\tau]\\
+\Gamma &::=& \cdot\mid\Gamma,x{:}\tau\mid\Gamma,\alpha
+\end{array}
+\]
+$\Lambda\alpha.\,e$ is a \emph{type abstraction}; $e\,[\tau]$ is \emph{type application}. Contexts record which type variables are in scope.
+\begin{mathpar}
+  \inferrule{\hast{\Gamma,\alpha}{e}{\tau}}{\hast{\Gamma}{\Lambda\alpha.\,e}{\forall\alpha.\,\tau}}\;\rulename{T-TAbs}
+  \and
+  \inferrule{\hast{\Gamma}{e}{\forall\alpha.\,\tau} \\ \Gamma\vdash\sigma}{\hast{\Gamma}{e\,[\sigma]}{[\sigma/\alpha]\tau}}\;\rulename{T-TApp}
+\end{mathpar}
+plus STLC's rules, with $\Gamma\vdash\sigma$ meaning $\sigma$'s free type variables are in $\Gamma$. Evaluation adds $(\Lambda\alpha.\,e)\,[\sigma]\step[\sigma/\alpha]e$.
+
+The polymorphic identity is $\mathit{id} = \Lambda\alpha.\,\tlam{x}{\alpha}{x} : \forall\alpha.\,\alpha\to\alpha$, and $\mathit{id}\,[\Bool]\,\kw{true}\steps\kw{true}$. Composition: $\Lambda\alpha.\Lambda\beta.\Lambda\gamma.\,\tlam{f}{\beta\to\gamma}{\tlam{g}{\alpha\to\beta}{\tlam{x}{\alpha}{f\,(g\,x)}}}$.
+
+\section{Impredicativity and self-application}
+
+In $\forall\alpha.\,\tau$, $\alpha$ ranges over \emph{all} types, including $\forall\alpha.\,\tau$ itself. This \emph{impredicativity} is what makes System F powerful. For example, $\mathit{id}$ can be applied to itself: $\mathit{id}\,[\forall\alpha.\,\alpha\to\alpha]\,\mathit{id}$. More strikingly, $\lam{x}{x\,x}$ is typable at $(\forall\alpha.\,\alpha\to\alpha)\to(\forall\alpha.\,\alpha\to\alpha)$ via $\tlam{x}{\forall\alpha.\alpha\to\alpha}{x\,[\forall\alpha.\alpha\to\alpha]\,x}$. Yet System F is strongly normalizing, so $\Omega$ remains untypable.
+
+\section{Encodings: data from polymorphism}
+
+System F has no built-in data types, yet it can encode them all, as their Church (Böhm--Berarducci) encodings typed polymorphically:
+\begin{align*}
+  \Bool &= \forall\alpha.\,\alpha\to\alpha\to\alpha & \kw{true} &= \Lambda\alpha.\lam{t}{\lam{f}{t}}\\
+  \Nat &= \forall\alpha.\,(\alpha\to\alpha)\to\alpha\to\alpha & \overline{n} &= \Lambda\alpha.\lam{s}{\lam{z}{s^n\,z}}\\
+  \tau_1\times\tau_2 &= \forall\alpha.\,(\tau_1\to\tau_2\to\alpha)\to\alpha\\
+  \tau_1+\tau_2 &= \forall\alpha.\,(\tau_1\to\alpha)\to(\tau_2\to\alpha)\to\alpha\\
+  \ty{List}\ \tau &= \forall\alpha.\,(\tau\to\alpha\to\alpha)\to\alpha\to\alpha\\
+  \bot &= \forall\alpha.\,\alpha & \exists\alpha.\,\tau &= \forall\beta.\,(\forall\alpha.\,\tau\to\beta)\to\beta
+\end{align*}
+Each type is ``the type of its own fold''. A list \emph{is} the function that folds over it. Every function definable by iteration (and much more: every function provably total in second-order arithmetic) is definable on $\Nat$. Encodings are inefficient (predecessor takes linear time) and support only iteration directly, not general case analysis, but they show System F's power.
+
+\section{Metatheory}
+
+\paragraph{Safety} holds by progress and preservation, with a type substitution lemma: if $\hast{\Gamma,\alpha}{e}{\tau}$ and $\Gamma\vdash\sigma$ then $\hast{\Gamma}{[\sigma/\alpha]e}{[\sigma/\alpha]\tau}$.
+
+\paragraph{Strong normalization} (Girard, 1972). Tait's method fails because defining $\mathcal{R}_{\forall\alpha.\tau}$ as ``$\mathcal{R}_{[\sigma/\alpha]\tau}$ for all $\sigma$'' is circular: $\sigma$ may be larger than $\forall\alpha.\tau$. Girard's \emph{reducibility candidates}: define $\mathcal{R}_\tau[\eta]$ relative to an assignment $\eta$ of type variables to \emph{candidates} (sets of terms satisfying closure properties: strongly normalizing, closed under reduction, and closed under expansion by neutral terms). Then
+\[
+  e\in\mathcal{R}_{\forall\alpha.\tau}[\eta]\iff\text{for all types }\sigma\text{ and all candidates }C,\ e\,[\sigma]\in\mathcal{R}_\tau[\eta,\alpha\mapsto C].
+\]
+Quantifying over all candidates, a set-theoretic object, rather than over types, breaks the circularity. The proof requires impredicative comprehension (second-order arithmetic), which by Gödel's theorem is unavoidable: normalization of System F implies the consistency of second-order arithmetic.
+
+\paragraph{Undecidability of inference.} For Curry-style System F (no type annotations), J.\ B.\ Wells (1994) proved typability and type checking undecidable. Practical languages therefore require annotations for polymorphism beyond what Hindley--Milner infers (\cref{ch:hm2}), or use bidirectional and constraint-based approaches to infer some higher-rank types.
+
+\section{Parametricity}
+
+Reynolds's abstraction theorem formalizes the intuition that polymorphic functions behave uniformly. Interpret each type as a \emph{relation} between two interpretations: base types as identity relations, function types as ``related arguments to related results'', and $\forall\alpha.\,\tau$ as ``for all relations $R$ between any two types, related under $\tau$ with $\alpha$ interpreted as $R$''.
+
+\begin{theorem}[Parametricity; Reynolds 1983]
+Every closed term of System F is related to itself by the relational interpretation of its type.
+\end{theorem}
+This is the binary logical relation of \cref{ch:normalization2}, extended to quantifiers by quantifying over relations (again impredicatively). Wadler's ``free theorems'' follow by choosing the relation to be the graph of a function. For $f:\forall\alpha.\,\ty{List}\,\alpha\to\ty{List}\,\alpha$, choosing $R = $ graph of $g$ gives $f\circ\mathtt{map}\,g = \mathtt{map}\,g\circ f$. For $f:\forall\alpha.\,\alpha\to\alpha$, choosing $R = \{(x,v)\}$ for a fixed value $v$ shows $f\,v = v$.
+
+Parametricity also proves that the Church encodings are correct (for example, that every closed term of type $\forall\alpha.(\alpha\to\alpha)\to\alpha\to\alpha$ is, up to equivalence, a numeral) and justifies short-cut fusion optimizations in GHC.
+
+\begin{pitfall}[Parametricity can be broken]
+Features that let code inspect types at run time break parametricity: Java's \texttt{instanceof} on a generic parameter (prevented by erasure, partly), reflection, \texttt{typeof} in Go generics with type switches, Haskell's \texttt{Typeable}. General recursion and \texttt{seq} weaken it (free theorems need side conditions about strictness). When designing a language, every feature that distinguishes types dynamically trades away free theorems.
+\end{pitfall}
+
+\section{Predicative polymorphism}
+
+Most practical languages restrict System F:
+\begin{itemize}
+  \item \emph{Rank-1 (prenex) polymorphism}: $\forall$ only at the outside of types, as in ML: $\forall\alpha.\,\alpha\to\alpha$ but not $(\forall\alpha.\,\alpha\to\alpha)\to\Int$. Inference is decidable (Hindley--Milner).
+  \item \emph{Rank-$k$}: $\forall$ may appear to the left of at most $k-1$ arrows. Rank-2 inference is decidable (Kfoury and Wells, 1994) but complex; rank-3 and above is undecidable.
+  \item \emph{Predicative}: type variables range only over monotypes (types without $\forall$). Haskell's \texttt{RankNTypes} allows arbitrary rank but predicative instantiation by default; Quick Look (Serrano et al., 2020) adds limited impredicative instantiation with good inference.
+\end{itemize}
+
+\begin{summarybox}
+  \begin{itemize}
+    \item System F adds type abstraction $\Lambda\alpha.e$ and application $e[\tau]$, with $\forall$ types ranging impredicatively over all types.
+    \item All inductive data types are encodable as their folds.
+    \item System F is safe and strongly normalizing (Girard's reducibility candidates); inference for Curry-style System F is undecidable.
+    \item Parametricity (Reynolds) yields free theorems and representation independence.
+    \item Practical languages use rank-1 or predicative restrictions for inference.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Define $\mathit{and}$, $\mathit{or}$ and $\mathit{not}$ on Church booleans in System F and type them.
+  \item Define addition and multiplication on System F numerals. Can you define predecessor? How efficient is it?
+  \item Show that the encoding of $\exists\alpha.\,\tau$ supports pack and unpack operations.
+  \item Derive the free theorem for $f:\forall\alpha.\,(\alpha\to\Bool)\to\ty{List}\,\alpha\to\ty{List}\,\alpha$ and interpret it.
+  \item Show that every closed term of type $\forall\alpha.\,\alpha\to\alpha\to\alpha$ is equivalent to $\kw{true}$ or $\kw{false}$, using parametricity with a suitable relation.
+  \item Type $\lam{x}{x\,x}$ in System F in two different ways.
+\end{exercises}

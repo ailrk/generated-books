@@ -1,0 +1,56 @@
+\documentclass[11pt,twoside,openright]{book}
+\input{../preamble}
+
+\title{Closer and Closer, Book IV: Analysis in the World}
+\begin{document}
+
+\frontmatter
+\begin{titlepage}
+  \centering
+  \vspace*{2.2cm}
+  {\sffamily\color{accent}\large\scshape A Reader's Guide to Mathematical Analysis\par}
+  \vspace{0.8cm}
+  {\sffamily\bfseries\fontsize{38}{44}\selectfont Closer and\\[4pt] Closer\par}
+  \vspace{0.8cm}
+  {\color{accent}\rule{0.35\textwidth}{1.2pt}\par}
+  \vspace{0.8cm}
+  {\large\itshape How the mathematics of limits shaped science,\\ engineering, finance and computing\par}
+  \vfill
+  \begin{tikzpicture}[x=0.9cm,y=0.9cm]
+    \draw[ink!40] (0,0) -- (6,0);
+    \draw[accent, thick, domain=0:6, samples=200] plot (\x,{0.8*sin(deg(2*\x))+0.3*sin(deg(7*\x))});
+    \foreach \i/\h in {1/0.8,2/0.3,3/0.15,4/0.1} { \fill[accent2!70] (\i*0.5+6.5,0) rectangle ++(0.3,\h*2); }
+  \end{tikzpicture}
+  \vfill
+  {\sffamily\large\color{accent}Book IV \quad\textbullet\quad Analysis in the World\par}\vspace{4pt}
+  {\sffamily\small December 2026\par}
+\end{titlepage}
+
+\cleardoublepage
+\tableofcontents
+
+\input{chapters/00-preface}
+
+\mainmatter
+
+\part{Analysis and Science}
+\input{chapters/01-hidden}
+\input{chapters/02-revolution}
+\input{chapters/03-engineering}
+
+\part{Analysis and Technology}
+\input{chapters/04-signals}
+\input{chapters/05-finance}
+\input{chapters/06-numerics}
+\input{chapters/07-ml}
+
+\part{The Practice of Analysis}
+\input{chapters/08-education}
+\input{chapters/09-community}
+\input{chapters/10-formalization}
+\input{chapters/11-outlook}
+
+\backmatter
+\input{chapters/99-sources}
+
+\end{document}

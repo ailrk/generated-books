@@ -1,0 +1,58 @@
+\documentclass[11pt,twoside,openright]{book}
+\input{../preamble}
+
+\title{The Laws of Nature, Book IV: Physics in the World}
+\begin{document}
+
+\frontmatter
+\begin{titlepage}
+  \centering
+  \vspace*{2.2cm}
+  {\sffamily\color{accent}\large\scshape A Reader's Guide to Physics\par}
+  \vspace{0.8cm}
+  {\sffamily\bfseries\fontsize{38}{44}\selectfont The Laws\\[4pt] of Nature\par}
+  \vspace{0.8cm}
+  {\color{accent}\rule{0.35\textwidth}{1.2pt}\par}
+  \vspace{0.8cm}
+  {\large\itshape Big science, energy, war, technology and the people of physics\par}
+  \vfill
+  \begin{tikzpicture}[x=0.55cm,y=0.55cm]
+    \foreach \i/\h in {0/0.5,1/0.6,2/0.8,3/1.3,4/1.9,5/2.6,6/3.0,7/3.3,8/3.5,9/3.7,10/3.9} {
+      \fill[accent!\the\numexpr 30+6*\i\relax] (\i*1.1,0) rectangle ++(0.8,\h);
+    }
+    \draw[ink!50] (-0.3,0) -- (11.6,0);
+  \end{tikzpicture}
+  \vfill
+  {\sffamily\large\color{accent}Book IV \quad\textbullet\quad Physics in the World\par}\vspace{4pt}
+  {\sffamily\small December 2026\par}
+\end{titlepage}
+
+\cleardoublepage
+\tableofcontents
+
+\input{chapters/00-preface}
+
+\mainmatter
+
+\part{Physics and Society}
+\input{chapters/01-everywhere}
+\input{chapters/02-big-science}
+
+\part{Power and Technology}
+\input{chapters/03-energy}
+\input{chapters/04-devices}
+\input{chapters/05-war}
+\input{chapters/06-space}
+\input{chapters/07-climate}
+\input{chapters/08-quantum-tech}
+
+\part{The Enterprise of Physics}
+\input{chapters/09-institutions}
+\input{chapters/10-people}
+\input{chapters/11-controversies}
+\input{chapters/12-outlook}
+
+\backmatter
+\input{chapters/99-sources}
+
+\end{document}

@@ -1,0 +1,64 @@
+\chapter{Linear Classification}
+\label{ch:classification2}
+
+\epigraph{The purpose of models is not to fit the data but to sharpen the questions.}{Samuel Karlin}
+
+This chapter treats linear classifiers: logistic regression, multiclass softmax regression, linear and quadratic discriminant analysis, and the perceptron, with their geometry and training.
+
+\section{Linear decision boundaries}
+
+A linear classifier predicts $\sign(w^\top x+b)$; the decision boundary is the hyperplane $w^\top x+b = 0$, with $w$ normal to it. The signed distance from $x$ to the hyperplane is $(w^\top x+b)/\|w\|$. Linear classifiers can be made non-linear by feature expansions or kernels.
+
+\section{Logistic regression}
+
+Model $P(y = 1\mid x) = \sigma(w^\top x)$ (absorbing $b$), $\sigma(z) = 1/(1+e^{-z})$. The log-odds are linear: $\log\frac{P(y = 1\mid x)}{P(y = 0\mid x)} = w^\top x$. The negative log-likelihood (cross-entropy) is
+\[
+  \Loss(w) = -\sum_i\left[y_i\log\sigma(w^\top x_i)+(1-y_i)\log(1-\sigma(w^\top x_i))\right],
+\]
+convex in $w$, with gradient $\nabla\Loss = X^\top(\sigma(Xw)-y)$ and Hessian $X^\top SX$, $S = \mathrm{diag}(\sigma_i(1-\sigma_i))$. Newton's method gives IRLS. With $y\in\{\pm1\}$, the loss is $\sum\log(1+e^{-y_iw^\top x_i})$.
+
+If the data are linearly separable, the MLE does not exist: $\|w\|\to\infty$ along a separating direction. Regularization fixes this; gradient descent on unregularized logistic loss converges in direction to the maximum-margin separator (Soudry et al., 2018), an instance of implicit bias.
+
+\section{Multiclass}
+
+\emph{Softmax regression}: $P(y = k\mid x) = \frac{e^{w_k^\top x}}{\sum_je^{w_j^\top x}}$, trained by cross-entropy. One-versus-rest and one-versus-one reduce multiclass to binary problems.
+
+\section{Discriminant analysis}
+
+\emph{Generative} approach: model $p(x\mid y = k) = \N(\mu_k,\Sigma_k)$ and priors $\pi_k$, then classify by Bayes's rule. With shared covariance $\Sigma_k = \Sigma$ (LDA), the log posterior ratio is linear in $x$:
+\[
+  \log\frac{P(y = k\mid x)}{P(y = l\mid x)} = x^\top\Sigma^{-1}(\mu_k-\mu_l)-\tfrac12(\mu_k+\mu_l)^\top\Sigma^{-1}(\mu_k-\mu_l)+\log\frac{\pi_k}{\pi_l}.
+\]
+With class-specific covariances (QDA), boundaries are quadratic. Fisher's view: LDA finds the projection maximizing between-class variance relative to within-class variance, $w\propto\Sigma^{-1}(\mu_1-\mu_0)$, and is useful for dimensionality reduction to $K-1$ dimensions.
+
+\paragraph{Generative versus discriminative.} LDA and logistic regression share the same functional form for two classes. LDA uses the Gaussian assumption, which makes it more efficient when true (Efron, 1975) but biased when false; logistic regression is more robust. Ng and Jordan (2002) showed generative models can reach their asymptotic error faster with few samples.
+
+\section{The perceptron}
+
+Update $w\leftarrow w+y_ix_i$ when $y_iw^\top x_i\leq0$.
+\begin{theorem}[Novikoff, 1962]
+If $\|x_i\|\leq R$ and some unit $w^*$ has $y_iw^{*\top}x_i\geq\gamma>0$ for all $i$, the perceptron makes at most $(R/\gamma)^2$ mistakes.
+\end{theorem}
+\begin{proof}
+Each mistake increases $w^\top w^*$ by at least $\gamma$ and increases $\|w\|^2$ by at most $R^2$. After $M$ mistakes, $M\gamma\leq w^\top w^*\leq\|w\|\leq\sqrt MR$.
+\end{proof}
+This mistake bound is an early result of online learning (Book~III).
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Linear classifiers: hyperplane boundaries; distance $(w^\top x+b)/\|w\|$.
+    \item Logistic regression: convex cross-entropy; Newton/IRLS; diverges on separable data without regularization.
+    \item Softmax for multiclass; reductions OvR/OvO.
+    \item LDA (linear) and QDA (quadratic) from Gaussian class models; Fisher's discriminant.
+    \item Perceptron mistake bound $(R/\gamma)^2$.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Derive the gradient and Hessian of the logistic loss and show convexity.
+  \item Show that for separable data the logistic likelihood can be made arbitrarily close to 1.
+  \item Derive the LDA decision rule from Gaussian class-conditionals with shared covariance.
+  \item Show Fisher's discriminant direction is $\Sigma_W^{-1}(\mu_1-\mu_0)$.
+  \item Show that the softmax is invariant to adding the same vector to all $w_k$, and explain the identifiability issue.
+  \item Implement the perceptron on separable 2D data and verify the mistake bound empirically.
+\end{exercises}

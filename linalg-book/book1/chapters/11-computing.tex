@@ -1,0 +1,87 @@
+\chapter{Linear Algebra on Computers}
+\label{ch:computing}
+
+\epigraph{The purpose of computing is insight, not numbers.}{Richard Hamming}
+
+On paper, linear algebra is exact. On a computer it is not. Numbers are stored with a fixed number of digits, every operation rounds, and matrices are so large that how the data moves through memory matters more than how many multiplications are done. This chapter explains the three facts that shape practical linear algebra: rounding, conditioning, and the memory wall.
+
+\section{Floating point}
+
+Computers store real numbers in \term{floating point}: a sign, a fixed number of significant binary digits, and an exponent, like scientific notation in base 2. The standard 64-bit format (IEEE 754 ``double precision'') keeps about 16 significant decimal digits. So $1/3$ is stored as $0.3333333333333333$, and the tiny error is called \term{rounding error}. The relative error of a single operation is at most about $10^{-16}$, a quantity called the \term{unit roundoff}.
+
+That sounds negligible, but a large computation performs billions of operations. Could their errors accumulate until the answer is garbage? Sometimes, yes. The question of when they do, and how to prevent it, is the subject of \term{numerical linear algebra}.
+
+\begin{worked}[Catastrophic cancellation]
+  Compute $(1 + 10^{-16}) - 1$ in double precision. The sum $1 + 10^{-16}$ rounds to exactly $1$, because there are not enough digits to record the tiny addition. The result is $0$, not $10^{-16}$: a $100\%$ error from one rounding. Subtracting nearly equal numbers exposes the rounding errors already present in them. Good algorithms avoid such subtractions or arrange them harmlessly.
+\end{worked}
+
+\section{Conditioning: is the problem sensitive?}
+
+Some problems are sensitive to their data no matter how they are solved. Consider
+\[
+  \begin{pmatrix} 1 & 1 \\ 1 & 1.0001 \end{pmatrix} \vect{x} = \begin{pmatrix} 2 \\ 2.0001 \end{pmatrix}.
+\]
+The solution is $\vect{x} = (1, 1)$. Change the right-hand side to $(2, 2.0002)$, a change in the fifth digit, and the solution becomes $(0, 2)$. The two equations describe nearly parallel lines, so a tiny shift of one moves their intersection a long way.
+
+This sensitivity is measured by the \term{condition number}, the ratio of the largest to smallest singular value (\cref{ch:svd}). Here it is about 40{,}000. The rule of thumb is: \emph{you can lose up to $\log_{10}(\text{condition number})$ digits of accuracy}. Starting from 16 digits, a condition number of $10^4$ leaves about 12 trustworthy digits; one of $10^{16}$ may leave none. Conditioning is a property of the problem, not the algorithm. No method can do better than the problem allows.
+
+\section{Stability: is the algorithm sensitive?}
+
+An algorithm is \term{backward stable} if the answer it computes is the exact answer to a slightly perturbed problem, perturbed by about the size of the unit roundoff. James Wilkinson's great insight was that this is the right standard: the data usually contains errors of that size anyway, so an answer that is exact for nearby data is as good as can be hoped.
+
+\begin{keyidea}
+  Accuracy of the computed answer $\approx$ (condition number of the problem) $\times$ (backward error of the algorithm). Conditioning is the problem's fault; stability is the algorithm's. A stable algorithm on a well-conditioned problem gives an accurate answer.
+\end{keyidea}
+
+Gaussian elimination with partial pivoting is backward stable in practice, though there are contrived matrices where it fails (the worst case grows like $2^n$, yet it essentially never happens; why is a decades-old puzzle, partially explained by ``smoothed analysis''). QR factorization with Householder reflections is backward stable, always. Solving least squares through the normal equations is not, because forming $\mat{A}\T\mat{A}$ squares the condition number.
+
+\section{The memory wall}
+
+On a modern processor, an arithmetic operation takes a fraction of a nanosecond. Fetching a number from main memory takes around 100 nanoseconds. A chip can do perhaps hundreds of operations in the time it takes to fetch one number from memory. So the speed of a linear algebra code is usually limited not by arithmetic but by data movement.
+
+This has shaped software profoundly. The BLAS (Basic Linear Algebra Subprograms) are organised into three levels:
+\begin{center}
+\begin{tabular}{@{}llll@{}}
+\toprule
+Level & Example & Data & Operations \\ \midrule
+1 & $\vect{y} \gets a\vect{x} + \vect{y}$ & $n$ & $n$ \\
+2 & $\vect{y} \gets \mat{A}\vect{x}$ & $n^2$ & $n^2$ \\
+3 & $\mat{C} \gets \mat{A}\mat{B}$ & $n^2$ & $n^3$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+Levels 1 and 2 do about one operation per number fetched, so they run at memory speed. Level~3, matrix--matrix multiplication, does $n$ operations per number: each number, once loaded into fast cache memory, can be reused many times. So matrix multiplication can run near the chip's peak arithmetic speed, while everything else crawls. Modern algorithms (LAPACK's ``blocked'' algorithms, from the early 1990s) are carefully reorganised to do almost all their work as matrix--matrix multiplications on blocks that fit in cache.
+
+\begin{intuition}[A kitchen analogy]
+  Arithmetic is chopping; memory is walking to the pantry. A cook who fetches one onion at a time and chops it spends all day walking. A cook who brings a basket of onions to the counter and chops them all spends the day chopping. Blocked algorithms bring baskets.
+\end{intuition}
+
+\section{Sparse matrices and iterative methods}
+
+Matrices from physics and engineering simulations are typically huge and sparse. A simulation on a 3D grid of $1000\times1000\times1000$ points has a billion unknowns, but each equation involves only a point and its six neighbours. Storing the matrix as a dense table would take $10^{18}$ numbers; storing only the nonzeros takes about $7\times10^9$.
+
+For such problems, elimination is often impractical: as it proceeds, it fills in zeros with nonzeros (\emph{fill-in}), destroying sparsity. Instead one uses \term{iterative methods}: start with a guess, and improve it using only matrix--vector products, which are cheap for sparse matrices. The star is the \term{conjugate gradient} method (Hestenes and Stiefel, 1952) for symmetric positive definite systems; for general systems, GMRES and its relatives. Their speed depends on the eigenvalues or singular values, and in practice they are combined with a \term{preconditioner}, an approximate inverse that clusters the eigenvalues. Designing good preconditioners, such as multigrid methods that solve the problem on coarse and fine grids simultaneously, is a large part of scientific computing.
+
+\section{Hardware built for matrices}
+
+Because matrix multiplication can use arithmetic so efficiently, hardware has evolved around it.
+\begin{itemize}
+  \item \emph{GPUs} (graphics processing units) have thousands of simple arithmetic units. Built for rendering, which is itself full of $4\times4$ matrix operations, they turned out to be ideal for large matrix multiplications.
+  \item \emph{Tensor cores} (NVIDIA, since 2017) and \emph{matrix units} in other chips multiply small matrices, say $4\times4$ or $16\times16$, in a single instruction.
+  \item \emph{TPUs} (Google, since 2015) are built around a \emph{systolic array}, a grid of multiply--add units through which data flows rhythmically, each unit passing numbers to its neighbour. A systolic array is a matrix multiplication made physical.
+  \item \emph{Low precision.} Machine learning tolerates rounding error, so chips multiply in 16-bit, 8-bit or even 4-bit formats, many times faster than in 64-bit. Numerical analysts have learned to use such hardware even for accurate scientific work, by computing a cheap low-precision answer and then refining it in high precision (\emph{mixed-precision iterative refinement}).
+\end{itemize}
+
+\begin{industry}[The TOP500]
+  Since 1993 the world's supercomputers have been ranked twice a year by the TOP500 list, using the High-Performance LINPACK benchmark: solve one huge dense linear system by LU factorization. The fastest machines in 2025 exceeded $10^{18}$ operations per second (an exaflop) on it. The benchmark is criticised for measuring only the easiest kind of computation, dense matrix work that can run near peak, but it has given an unbroken 30-year record of computing progress.
+\end{industry}
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Floating point keeps about 16 digits; every operation rounds.
+    \item Conditioning measures the problem's sensitivity; stability measures the algorithm's. You can lose about $\log_{10}$(condition number) digits.
+    \item Data movement, not arithmetic, usually limits speed. Matrix--matrix multiplication reuses data and runs near peak, so algorithms are built around it.
+    \item Huge sparse systems are solved iteratively, with preconditioners.
+    \item GPUs, tensor cores and TPUs are matrix-multiplication engines.
+  \end{itemize}
+\end{summarybox}

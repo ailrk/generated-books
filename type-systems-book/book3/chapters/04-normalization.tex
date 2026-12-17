@@ -1,0 +1,79 @@
+\chapter{Normalization and Normalization by Evaluation}
+\label{ch:normalization3}
+
+\epigraph{To decide equality, compute normal forms; to compute normal forms, evaluate.}{The idea of normalization by evaluation}
+
+In dependent type theory, type checking requires deciding definitional equality, which requires normalization. This chapter covers normalization proofs for rich type theories, normalization by evaluation (NbE) as both proof technique and implementation strategy, and the modern approach via synthetic Tait computability.
+
+\section{Why normalization matters for type theory}
+
+The conversion rule says $e:A$ and $A\equiv B$ imply $e:B$. To check a program, the type checker must decide $A\equiv B$, where $A$ and $B$ may contain arbitrary terms. If every term has a unique normal form and normalization terminates, then $A\equiv B$ iff their normal forms are syntactically equal (up to alpha, and with $\eta$ handled appropriately). So:
+\begin{itemize}
+  \item \emph{normalization} gives \emph{decidability of type checking};
+  \item \emph{consistency} follows too: a closed normal term of the empty type would have to be a constructor of it, and there are none;
+  \item \emph{canonicity} (closed terms of $\Nat$ normalize to numerals) gives computational meaning: programs actually compute values.
+\end{itemize}
+
+\section{Reducibility for dependent types}
+
+Tait's and Girard's reducibility methods extend to dependent types but become intricate because types themselves must be interpreted, and the interpretation of $\Pi(x{:}A).B$ depends on the interpretation of $B$ at every reducible argument. Martin-Löf (1975), Coquand and Gallier (1990), Werner (for CIC, 1994), and Abel, Öhman and Vezzosi (2018, a full mechanization in Agda for MLTT with one universe) carried this out. The key device is an \emph{inductive--recursive} definition of reducible types together with their sets of reducible elements, and a \emph{Kripke} structure (monotonicity under context extension) to handle open terms, which are essential since type checking happens under binders.
+
+\section{Normalization by evaluation}
+
+NbE (Berger and Schwichtenberg, 1991; Martin-Löf; Coquand and Dybjer; Danvy for type-directed partial evaluation) computes normal forms by:
+\begin{enumerate}
+  \item \emph{evaluating} terms into a semantic domain where computation is performed by the host language (functions as host functions);
+  \item \emph{reading back} (``reifying'') semantic values into syntactic normal forms, guided by types.
+\end{enumerate}
+Semantic values include \emph{neutral} terms: stuck computations headed by a variable, such as $x\,v_1\,v_2$. Reading back a function at type $A\to B$ applies it to a fresh variable (reflected as a neutral of type $A$) and reads back the result at $B$, which produces $\eta$-long normal forms.
+
+\begin{lstlisting}[language=Haskell]
+data Val = VLam (Val -> Val) | VNe Neu
+data Neu = NVar Int | NApp Neu Val          -- de Bruijn levels
+
+eval :: [Val] -> Term -> Val
+eval env (Var i)   = env !! i
+eval env (Lam b)   = VLam (\v -> eval (v : env) b)
+eval env (App f a) = case eval env f of
+  VLam g -> g (eval env a)
+  VNe n  -> VNe (NApp n (eval env a))
+
+readback :: Int -> Val -> Term              -- untyped version
+readback n (VLam f) = Lam (readback (n + 1) (f (VNe (NVar n))))
+readback n (VNe ne) = readbackNe n ne
+\end{lstlisting}
+(Converting de Bruijn levels back to indices happens in \texttt{readbackNe}.) The typed version reads back at types to perform $\eta$-expansion, needed for type theories with $\eta$ for functions and unit/record types.
+
+As an implementation technique, NbE is how modern proof assistant kernels and elaborators decide definitional equality: Agda, Lean 4 (partially), Coq's \texttt{vm\_compute} and \texttt{native\_compute} (which evaluate with compiled code), smalltt and the many ``elaboration zoo'' implementations by Kovács. Semantic values with closures avoid repeated substitution; \emph{glued} evaluation keeps both unfolded and folded forms for good error messages and performance.
+
+As a proof technique, NbE gives normalization: show the evaluate-then-readback function is total and that its output is definitionally equal to the input (soundness) and depends only on the equivalence class (completeness). Abel's habilitation (2013) gives NbE proofs for dependent type theories with $\eta$.
+
+\section{Canonicity and computational adequacy}
+
+Canonicity (every closed $t:\Nat$ is definitionally equal to a numeral) can fail when axioms are added. Adding the univalence or function extensionality axiom as a postulate creates closed terms of $\Nat$ stuck on the axiom: e.g.\ transporting $0$ along a path built from univalence. This is the main motivation for cubical type theory, where univalence is a theorem with computational content and canonicity holds (Huber, 2016; for CCHM). Similarly, adding excluded middle as an axiom breaks canonicity, though classical reasoning in \texttt{Prop} does not affect computation of data in Lean (proof irrelevance and erasure).
+
+\section{Synthetic Tait computability}
+
+Normalization proofs for complex type theories (cubical, modal, with universes) are long and fragile. Jonathan Sterling's \emph{synthetic Tait computability} (STC; Sterling and Angiuli, 2021; Sterling's thesis, 2021) reframes logical relations as constructions inside a topos glued from syntax and semantics, using a \emph{phase distinction} between ``syntactic'' and ``semantic'' parts. Proofs become largely constructions in an internal type theory, where many tedious stability conditions hold automatically. STC gave the first normalization proof for cubical type theory (Sterling and Angiuli, 2021), proving decidability of type checking for CCHM-style systems, and has been applied to multimodal type theory (Gratzer, 2022) and modules (Sterling and Harper's phase-distinction approach to ML modules).
+
+\begin{frontier}[Normalization for univalent and observational theories]
+Decidability of type checking is known for cubical type theory (via STC), for many modal type theories, and for MLTT with various extensions. For higher observational type theory and for type theories with strict propositions, quotient types and induction--recursion all at once, normalization is active research. Mechanized normalization proofs for the type theories actually implemented in Rocq and Lean (with their universe polymorphism, sort polymorphism, primitive projections and inductive types) remain a long-term goal; MetaCoq has verified substantial parts of Rocq's metatheory, assuming normalization as an axiom.
+\end{frontier}
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Normalization decides definitional equality, giving decidable type checking, consistency and canonicity.
+    \item Reducibility proofs extend to dependent types with inductive--recursive, Kripke-style definitions.
+    \item NbE evaluates into a semantic domain and reads back normal forms; it is the standard implementation of conversion checking.
+    \item Axioms like univalence break canonicity; cubical type theory restores it.
+    \item Synthetic Tait computability streamlines normalization proofs and proved normalization for cubical type theory.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Complete the untyped NbE implementation, including \texttt{readbackNe} with level-to-index conversion, and test it on $(\lam{x}{\lam{y}{x}})\,(\lam{z}{z})$.
+  \item Extend NbE to a typed version that performs $\eta$-expansion at function types.
+  \item Show that with function extensionality as an axiom, one can construct a closed term of type $\Nat$ that does not reduce to a numeral (sketch).
+  \item Explain why normalization implies consistency for MLTT with an empty type.
+  \item Explain the role of neutral terms in NbE and why they are needed for open terms.
+\end{exercises}

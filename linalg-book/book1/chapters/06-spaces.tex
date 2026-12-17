@@ -1,0 +1,112 @@
+\chapter{Spaces, Bases and Dimension}
+\label{ch:spaces}
+
+\epigraph{Mathematics is the art of giving the same name to different things.}{Henri Poincaré}
+
+The previous chapter solved systems one at a time. This chapter steps back and asks about the structure behind all of them. Which vectors $\vect{b}$ can $\mat{A}$ reach? Which vectors does $\mat{A}$ send to zero? How many independent directions does a collection of vectors really contain? The answers involve four ideas: span, independence, basis and dimension. Together they give one of the most satisfying results in elementary mathematics, the rank--nullity theorem.
+
+\section{Span}
+
+The \term{span} of a set of vectors is the set of all their linear combinations. In three-dimensional space:
+\begin{itemize}
+  \item the span of one nonzero vector is a line through the origin;
+  \item the span of two vectors pointing in different directions is a plane through the origin;
+  \item the span of three vectors not all in one plane is the whole space.
+\end{itemize}
+A set of vectors that is closed under adding and scaling (any combination of members is a member) is called a \term{subspace}. Lines and planes through the origin are subspaces; a line that misses the origin is not, because the zero vector, $0$ times anything, is not on it.
+
+The span of the columns of $\mat{A}$ is called the \term{column space}. By the column picture, $\mat{A}\vect{x} = \vect{b}$ has a solution exactly when $\vect{b}$ lies in the column space. So the first structural question, ``which $\vect{b}$ can be reached?'', has a clean answer: the column space, and nothing else.
+
+\section{Independence}
+
+Three vectors in space might span only a plane, if one of them is a combination of the other two. Such a vector is redundant: removing it does not change the span. Vectors are \term{linearly independent} if none is a combination of the others. Equivalently, the only way to combine them to get zero is with all coefficients zero:
+\[
+  c_1 \vect{v}_1 + \cdots + c_k \vect{v}_k = \vect{0} \quad\Longrightarrow\quad c_1 = \cdots = c_k = 0 .
+\]
+If some combination with nonzero coefficients gives zero, you can solve for one of the vectors in terms of the rest, so it is redundant.
+
+\begin{intuition}[Independence means each vector adds a new direction]
+  Lay vectors down one at a time. Each independent vector points somewhere the previous ones could not reach, increasing the span's dimension by one. A dependent vector points within the span you already have and adds nothing.
+\end{intuition}
+
+\section{Basis and dimension}
+
+A \term{basis} of a space is a set of vectors that is independent and spans the space. It is a minimal spanning set, or equivalently a maximal independent set. Every vector in the space can then be written as a combination of basis vectors in exactly one way; the coefficients are the vector's \term{coordinates} in that basis.
+
+The standard basis of $\R^3$ is $\vect{e}_1, \vect{e}_2, \vect{e}_3$. But there are infinitely many other bases, any three independent vectors will do, and the whole art of linear algebra is choosing a basis suited to the problem.
+
+Here is the fundamental fact: \emph{every basis of a space has the same number of vectors.} That number is the \term{dimension}. It was the crucial insight of Grassmann, and the proof (the ``exchange lemma'', which swaps vectors of one basis into another one at a time) is one of the first real proofs a student of linear algebra meets.
+
+\begin{keyidea}
+  The dimension of a space is the number of independent directions in it, the number of coordinates needed to specify a point. It does not depend on which basis you choose.
+\end{keyidea}
+
+Some dimensions: a line has dimension 1, a plane 2. The polynomials of degree at most 2 form a space of dimension 3 (basis $1, t, t^2$). The space of $2\times2$ matrices has dimension 4. The space of all polynomials has infinite dimension, since no finite list of polynomials spans them all.
+
+\section{Rank}
+
+The \term{rank} of a matrix is the dimension of its column space: the number of independent columns. A $3\times3$ matrix of rank 3 maps space onto all of space. A rank-2 matrix flattens space onto a plane; rank 1 onto a line; rank 0 is the zero matrix.
+
+A surprising fact: the number of independent columns always equals the number of independent rows. A $100\times3$ data table (100 people, 3 measurements each) has at most 3 independent columns, so at most 3 of its 100 rows are independent; every person's row is a combination of at most three ``archetypal'' rows. This ``row rank equals column rank'' theorem is not obvious, and it will reappear in Book~II with several proofs.
+
+\begin{worked}[Low rank in data]
+  Suppose a table records how 1000 users rate 500 films. If tastes were completely random, the matrix would have rank 500. In practice, people's tastes are driven by a few factors: how much they like action, romance, comedy, older films, and so on. If there were exactly 20 such factors, the rating matrix would have rank 20. Real data is never exactly low-rank, but it is often close to low-rank, and that is the basis of recommendation systems (\cref{ch:svd}).
+\end{worked}
+
+\section{The null space and rank--nullity}
+
+The other structural question is: which vectors does $\mat{A}$ send to zero? These form the \term{null space} (or \term{kernel}) of $\mat{A}$. It is a subspace, since if $\mat{A}\vect{x} = \vect{0}$ and $\mat{A}\vect{y} = \vect{0}$ then $\mat{A}(c\vect{x} + d\vect{y}) = \vect{0}$.
+
+The null space measures what $\mat{A}$ destroys. If it contains only $\vect{0}$, then $\mat{A}$ loses no information: different inputs always give different outputs. If it contains a line, every input on that line is crushed to the same point, and solutions to $\mat{A}\vect{x} = \vect{b}$, when they exist, are not unique: you can add any null-space vector to a solution and get another.
+
+The two subspaces, what $\mat{A}$ reaches and what it destroys, are tied together by:
+
+\begin{theorem}[Rank--nullity]
+  For an $m\times n$ matrix $\mat{A}$,
+  \[
+    \rank \mat{A} + \dim(\text{null space of } \mat{A}) = n .
+  \]
+\end{theorem}
+The input space has $n$ dimensions. Each one either survives (contributes a dimension to the column space) or is crushed (contributes a dimension to the null space). Nothing is created and nothing goes missing. A $3\times5$ matrix has rank at most 3, so its null space has dimension at least 2: a system of 3 equations in 5 unknowns, if solvable at all, has at least a plane's worth of solutions.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[scale=0.9]
+  \draw[ink!60, fill=accent2!8, rounded corners] (0,0) rectangle (3.4,3);
+  \node at (1.7,3.3) {\small input $\R^n$};
+  \draw[ink!60, fill=accent!8, rounded corners] (6,0) rectangle (9.4,3);
+  \node at (7.7,3.3) {\small output $\R^m$};
+  \draw[accent2, very thick] (0.4,0.5) -- (3,1.2) node[right, font=\small] {};
+  \node[accent2, font=\small] at (1.5,0.35) {null space};
+  \draw[accent, very thick] (6.4,0.6) -- (9,2.4);
+  \node[accent, font=\small, rotate=34] at (7.9,1.25) {column space};
+  \draw[arr] (3.6,1.5) -- node[above] {$\mat{A}$} (5.8,1.5);
+  \fill[ink] (7.7,1.5) circle (1.5pt);
+\end{tikzpicture}
+\caption{The two fundamental subspaces of a matrix. The null space lives in the input space and is crushed to $\vect{0}$; the column space lives in the output space and is everything $\mat{A}$ can reach. Their dimensions add up to $n$.}
+\end{figure}
+
+\section{The big picture}
+
+For a square $n\times n$ matrix the following statements are all equivalent, each a different face of the same fact:
+\begin{enumerate}
+  \item $\mat{A}$ is invertible.
+  \item $\mat{A}\vect{x} = \vect{b}$ has exactly one solution for every $\vect{b}$.
+  \item The columns of $\mat{A}$ are independent (and form a basis of $\R^n$).
+  \item The rank of $\mat{A}$ is $n$.
+  \item The null space contains only $\vect{0}$.
+  \item Elimination produces $n$ nonzero pivots.
+  \item The determinant of $\mat{A}$ is not zero (\cref{ch:determinants}).
+  \item Zero is not an eigenvalue of $\mat{A}$ (\cref{ch:eigen}).
+\end{enumerate}
+Textbooks call this the \emph{invertible matrix theorem}, and some versions list two dozen equivalent conditions. Its message is that the algebraic, geometric and computational views of a matrix agree.
+
+\begin{summarybox}
+  \begin{itemize}
+    \item The span of vectors is all their combinations; the column space of $\mat{A}$ is the set of reachable $\vect{b}$.
+    \item Vectors are independent if none is a combination of the others. A basis is an independent spanning set.
+    \item All bases of a space have the same size: its dimension.
+    \item Rank is the dimension of the column space; row rank equals column rank.
+    \item The null space is what $\mat{A}$ crushes to zero. Rank plus nullity equals the number of columns.
+  \end{itemize}
+\end{summarybox}

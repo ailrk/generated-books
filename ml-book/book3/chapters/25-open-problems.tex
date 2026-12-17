@@ -1,0 +1,60 @@
+\chapter{Open Problems}
+\label{ch:open3}
+
+\epigraph{The important thing is not to stop questioning.}{Albert Einstein}
+
+A selection of open problems in classical machine learning theory and methodology, as of late 2026.
+
+\section{Learning theory}
+
+\paragraph{1. Generalization of interpolating models.} A unified theory predicting when overparameterized, interpolating models generalize, applicable to tree ensembles, kernels and networks.
+
+\paragraph{2. Optimal learners.} Characterize optimal (not just ERM) learners in multiclass, agnostic and partial-concept settings; close remaining gaps in sample complexity (DS dimension bounds).
+
+\paragraph{3. Computational--statistical gaps.} Prove (or refute) the low-degree conjecture in natural settings; determine the computational complexity of agnostically learning halfspaces under natural distributions with optimal error.
+
+\section{Optimization}
+
+\paragraph{4. Adaptive methods.} Explain why Adam-type methods outperform SGD in some settings and generalize differently; theory for edge-of-stability training.
+
+\paragraph{5. Non-convex landscapes.} Characterize when local methods find global optima in statistical problems beyond current benign-landscape results.
+
+\section{Tabular and nonparametric learning}
+
+\paragraph{6. Why trees win.} A quantitative theory of gradient boosted trees on tabular data: rates, adaptivity, and the comparison with neural networks.
+
+\paragraph{7. Random forest rates.} Minimax rates for Breiman's forests with data-dependent splits and bootstrap.
+
+\paragraph{8. Tabular foundation models.} What priors make in-context tabular learners near-optimal, and can they scale to large datasets?
+
+\section{Probabilistic inference}
+
+\paragraph{9. Sampling complexity.} Optimal dimension dependence for sampling from log-concave and non-log-concave distributions; lower bounds.
+
+\paragraph{10. Calibrated approximate inference.} Variational or amortized inference with guaranteed calibration for complex models.
+
+\section{Beyond iid}
+
+\paragraph{11. Conditional coverage.} The best achievable conditional guarantees for prediction sets, and efficient algorithms achieving them.
+
+\paragraph{12. Distribution shift.} Methods with provable robustness to realistic shifts; reliable detection and adaptation.
+
+\paragraph{13. Causal discovery.} Practical, reliable causal structure learning from observational and interventional data at scale.
+
+\paragraph{14. Heterogeneous effects.} Optimal estimation and valid inference for CATE functions in high dimensions.
+
+\section{Trust}
+
+\paragraph{15. Fairness with uncertainty.} Fairness guarantees when group labels are missing or noisy, and under distribution shift.
+
+\paragraph{16. Faithful explanations.} Explanations with formal guarantees of faithfulness and stability.
+
+\paragraph{17. Privacy at small scale.} Differentially private learning with good accuracy for small datasets and minority groups.
+
+\begin{keyidea}
+Classical machine learning remains a vibrant research field. Many of its deepest questions concern phenomena revealed by modern practice: interpolation, scale, foundation models and deployment under shift.
+\end{keyidea}
+
+\begin{exercises}
+  \item Choose one problem and write a research proposal (three pages) with motivation, related work, and a concrete first step.
+\end{exercises}

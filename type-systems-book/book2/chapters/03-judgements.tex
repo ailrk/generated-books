@@ -1,0 +1,107 @@
+\chapter{Judgements, Rules and Induction}
+\label{ch:judgements2}
+
+\epigraph{Inference rules are the lingua franca of programming language theory.}{Robert Harper}
+
+Everything in this book is defined with inference rules and reasoned about with induction. This chapter develops both carefully, using arithmetic expressions as a running example.
+
+\section{Abstract syntax}
+
+We work with \emph{abstract syntax}: trees, not strings. The grammar
+\[
+  e ::= \kw{true}\mid\kw{false}\mid\kw{if}\ e\ \kw{then}\ e\ \kw{else}\ e\mid\kw{0}\mid\kw{succ}\ e\mid\kw{pred}\ e\mid\kw{iszero}\ e
+\]
+defines a set of trees inductively: it is the least set closed under these constructors. Parsing, which turns strings into trees, is a separate concern. Variable binding is handled up to \emph{alpha-equivalence}: $\lam{x}{x}$ and $\lam{y}{y}$ are the same abstract term. Concrete representations of binding (de Bruijn indices, locally nameless) matter in implementations and mechanized proofs (Book~III) but not on paper.
+
+\section{Judgements and rules}
+
+A \term{judgement} is an assertion we may derive, such as $e\step e'$, $e : \tau$, or $\Gamma\vdash e:\tau$. An \term{inference rule} has premises and a conclusion:
+\[
+  \inferrule{J_1 \\ \cdots \\ J_n}{J}
+\]
+meaning: if $J_1,\ldots,J_n$ are derivable, so is $J$. A rule with no premises is an \emph{axiom}. A \term{derivation} is a finite tree of rule instances. The judgements defined by a set of rules are exactly those with derivations: the rules define the \emph{least} relation closed under them.
+
+For our language, a typing judgement $e:\tau$ with $\tau\in\{\Bool,\Nat\}$:
+\begin{mathpar}
+  \inferrule{ }{\kw{true}:\Bool} \and \inferrule{ }{\kw{false}:\Bool} \and
+  \inferrule{e_1:\Bool \\ e_2:\tau \\ e_3:\tau}{\kw{if}\ e_1\ \kw{then}\ e_2\ \kw{else}\ e_3:\tau} \\
+  \inferrule{ }{\kw{0}:\Nat} \and \inferrule{e:\Nat}{\kw{succ}\ e:\Nat} \and \inferrule{e:\Nat}{\kw{pred}\ e:\Nat} \and \inferrule{e:\Nat}{\kw{iszero}\ e:\Bool}
+\end{mathpar}
+
+\section{Operational semantics}
+
+A small-step semantics defines values $v ::= \kw{true}\mid\kw{false}\mid nv$, $nv ::= \kw{0}\mid\kw{succ}\ nv$ and a step relation:
+\begin{mathpar}
+  \inferrule{ }{\kw{if}\ \kw{true}\ \kw{then}\ e_2\ \kw{else}\ e_3\step e_2} \and
+  \inferrule{ }{\kw{if}\ \kw{false}\ \kw{then}\ e_2\ \kw{else}\ e_3\step e_3} \and
+  \inferrule{e_1\step e_1'}{\kw{if}\ e_1\ \kw{then}\ e_2\ \kw{else}\ e_3\step\kw{if}\ e_1'\ \kw{then}\ e_2\ \kw{else}\ e_3} \\
+  \inferrule{e\step e'}{\kw{succ}\ e\step\kw{succ}\ e'} \and
+  \inferrule{ }{\kw{pred}\ \kw{0}\step\kw{0}} \and
+  \inferrule{ }{\kw{pred}\ (\kw{succ}\ nv)\step nv} \and
+  \inferrule{e\step e'}{\kw{pred}\ e\step\kw{pred}\ e'} \\
+  \inferrule{ }{\kw{iszero}\ \kw{0}\step\kw{true}} \and
+  \inferrule{ }{\kw{iszero}\ (\kw{succ}\ nv)\step\kw{false}} \and
+  \inferrule{e\step e'}{\kw{iszero}\ e\step\kw{iszero}\ e'}
+\end{mathpar}
+The rules with premises are \emph{congruence} rules; they say where evaluation may happen. Here it happens leftmost-innermost, deterministically. A term $e$ is \emph{stuck} if it is not a value and no rule applies, for example $\kw{succ}\ \kw{true}$ or $\kw{if}\ \kw{0}\ \kw{then}\ \kw{0}\ \kw{else}\ \kw{0}$.
+
+Evaluation contexts (Felleisen and Hieb, 1992) package the congruence rules: $E ::= [\,]\mid\kw{if}\ E\ \kw{then}\ e\ \kw{else}\ e\mid\kw{succ}\ E\mid\kw{pred}\ E\mid\kw{iszero}\ E$, with a single rule $E[r]\step E[r']$ for each reduction $r\to r'$.
+
+\section{Structural induction and rule induction}
+
+Two induction principles do almost all the work.
+
+\paragraph{Structural induction} on terms: to prove $P(e)$ for all terms, prove it for each constructor, assuming it for the immediate subterms.
+
+\paragraph{Rule induction} (induction on derivations): to prove that $P$ holds whenever a judgement $J$ is derivable, show that each rule preserves $P$: if $P$ holds for the premises, it holds for the conclusion. Equivalently, induct on the height of derivation trees.
+
+\begin{lemma}[Inversion]
+If $\kw{succ}\ e:\tau$ then $\tau = \Nat$ and $e:\Nat$. If $\kw{if}\ e_1\ \kw{then}\ e_2\ \kw{else}\ e_3:\tau$ then $e_1:\Bool$, $e_2:\tau$ and $e_3:\tau$. Similarly for each form.
+\end{lemma}
+\begin{proof}
+Only one rule has a conclusion of each form, so a derivation of the conclusion must end with that rule.
+\end{proof}
+
+\begin{lemma}[Canonical forms]
+If $v$ is a value and $v:\Bool$ then $v$ is $\kw{true}$ or $\kw{false}$. If $v:\Nat$ then $v$ is a numeric value $nv$.
+\end{lemma}
+
+\begin{theorem}[Progress]
+If $e:\tau$ then $e$ is a value or there is $e'$ with $e\step e'$.
+\end{theorem}
+\begin{proof}
+By induction on the derivation of $e:\tau$. The axioms give values. For $\kw{if}\ e_1\ \kw{then}\ e_2\ \kw{else}\ e_3$: by IH, $e_1$ is a value or steps. If it steps, the congruence rule applies. If it is a value, it has type $\Bool$, so by canonical forms it is $\kw{true}$ or $\kw{false}$, and a reduction rule applies. The cases for $\kw{succ}$, $\kw{pred}$, $\kw{iszero}$ are similar.
+\end{proof}
+
+\begin{theorem}[Preservation]
+If $e:\tau$ and $e\step e'$ then $e':\tau$.
+\end{theorem}
+\begin{proof}
+By induction on the derivation of $e\step e'$ (or of $e:\tau$), using inversion. For example, if $e = \kw{pred}\ (\kw{succ}\ nv)\step nv$, inversion gives $\kw{succ}\ nv:\Nat$ and then $nv:\Nat$.
+\end{proof}
+
+\section{Determinism and normalization}
+
+Two further properties hold for this tiny language. \emph{Determinism}: if $e\step e'$ and $e\step e''$ then $e' = e''$ (rule induction on the first derivation). \emph{Termination}: every term reaches a normal form (value or stuck), because each step reduces the size of the term, except for congruence steps, which reduce size in a subterm. With functions and recursion, neither size argument works, and termination requires the deeper methods of \cref{ch:normalization2}.
+
+\begin{pitfall}[Inducting on the wrong thing]
+Many failed proofs choose the wrong induction: on terms when the property depends on typing, or on the typing derivation when the step relation's structure is what matters. A good rule of thumb: induct on the derivation of the judgement whose rules you need to analyse case by case. When a proof gets stuck because the induction hypothesis is too weak, \emph{generalize} the statement (for example, prove a property for all contexts $\Gamma$, not just the empty one).
+\end{pitfall}
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Abstract syntax is defined inductively; binding is up to alpha-equivalence.
+    \item Inference rules define judgements as least relations closed under the rules; derivations are finite trees.
+    \item Small-step semantics uses reduction and congruence rules (or evaluation contexts); stuck terms are non-values that cannot step.
+    \item Structural and rule induction prove inversion, canonical forms, progress and preservation.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Prove determinism of $\step$ for the arithmetic language.
+  \item Show that $\kw{if}\ \kw{true}\ \kw{then}\ \kw{0}\ \kw{else}\ \kw{false}$ is not typable but evaluates to a value. What does this say about completeness of the type system?
+  \item Define a big-step semantics $e\bigstep v$ and prove that $e\bigstep v$ iff $e\steps v$ with $v$ a value.
+  \item Prove that every term (typed or not) reaches a normal form in at most $\mathrm{size}(e)$ steps.
+  \item Add a construct $\kw{plus}\ e_1\ e_2$ with appropriate typing and evaluation rules, and extend the progress and preservation proofs.
+  \item Rewrite the step relation using evaluation contexts and show it defines the same relation.
+\end{exercises}

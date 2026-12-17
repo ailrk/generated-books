@@ -1,0 +1,87 @@
+\chapter{Fourier Analysis and Quantum Mechanics}
+\label{ch:fourier2}
+
+\epigraph{Fourier's theorem is not only one of the most beautiful results of modern analysis, but it may be said to furnish an indispensable instrument in the treatment of nearly every recondite question in modern physics.}{Lord Kelvin and P.\ G.\ Tait}
+
+Two of the most important changes of basis in science are the Fourier transform, which rewrites a signal as a sum of frequencies, and the passage between the position and momentum descriptions of a quantum particle. This chapter treats both as linear algebra: the discrete Fourier transform as a unitary matrix, the FFT as a sparse factorization, circulant matrices as the matrices it diagonalizes, and quantum mechanics as linear algebra on complex vector spaces.
+
+\section{The discrete Fourier transform}
+
+Let $\omega = e^{-2\pi i/n}$. The \term{DFT matrix} is $\mat{F}_n\in\C^{n\times n}$ with $(\mat{F}_n)_{jk} = \omega^{jk}$, indices from 0. The DFT of $\vect{x}\in\C^n$ is $\hat{\vect{x}} = \mat{F}_n\vect{x}$:
+\[
+  \hat x_j = \sum_{k=0}^{n-1}x_ke^{-2\pi ijk/n}.
+\]
+The columns of $\mat{F}_n$ are sampled complex exponentials, discrete pure tones. They are orthogonal: $\mat{F}_n\Hm\mat{F}_n = n\mat{I}$, because $\sum_k\omega^{(j-\ell)k} = 0$ unless $j = \ell$ (a geometric series of roots of unity). So $\frac{1}{\sqrt n}\mat{F}_n$ is unitary and $\mat{F}_n\inv = \frac1n\overline{\mat{F}_n}$. The DFT is a rotation of $\C^n$ into the frequency basis, and Parseval's identity $\norm{\hat{\vect{x}}}^2 = n\norm{\vect{x}}^2$ says energy is preserved.
+
+\section{The FFT as a matrix factorization}
+
+Computing $\mat{F}_n\vect{x}$ directly costs $\Oh(n^2)$. For $n = 2m$, split $\vect{x}$ into even- and odd-indexed entries. Then
+\[
+  \mat{F}_{2m} = \begin{pmatrix}\mat{I}_m & \mat{D}_m\\ \mat{I}_m & -\mat{D}_m\end{pmatrix}\begin{pmatrix}\mat{F}_m & \\ & \mat{F}_m\end{pmatrix}\mat{P}_{\text{even/odd}},
+\]
+with $\mat{D}_m = \diag(1,\omega,\ldots,\omega^{m-1})$ (for $\omega = e^{-2\pi i/2m}$). One DFT of size $2m$ becomes two of size $m$ plus $\Oh(m)$ work. Recursing, $n = 2^L$ costs $\Oh(n\log n)$. This is the \term{fast Fourier transform} (Cooley and Tukey, 1965; Gauss had it in 1805 for interpolating asteroid orbits). In matrix language: the dense matrix $\mat{F}_n$ factors into $\log_2n$ sparse matrices, each with two nonzeros per row. For $n = 10^6$ that is the difference between $10^{12}$ and $2\times10^7$ operations.
+
+\begin{industry}[Where the FFT runs]
+Every phone call, Wi-Fi packet and 4G/5G transmission uses the FFT: OFDM modulation sends data on many orthogonal subcarrier frequencies, and the transmitter and receiver are an inverse FFT and an FFT. Audio and image compression (MP3, AAC, JPEG) use related transforms. Radio astronomy, MRI reconstruction, seismic imaging, spectral methods for PDEs, fast polynomial and integer multiplication: all rest on fast Fourier transforms. The FFTW library (Frigo and Johnson) automatically generates and tunes FFT code for each machine.
+\end{industry}
+
+\section{Circulant matrices and convolution}
+
+A \term{circulant} matrix has each row a cyclic shift of the previous one:
+\[
+  \mat{C} = \begin{pmatrix}c_0 & c_{n-1} & \cdots & c_1\\ c_1 & c_0 & \cdots & c_2\\ \vdots && \ddots & \vdots\\ c_{n-1} & c_{n-2} & \cdots & c_0\end{pmatrix}.
+\]
+Multiplying by $\mat{C}$ is \term{cyclic convolution} with $\vect{c}$: $(\mat{C}\vect{x})_j = \sum_kc_{j-k}x_k$ (indices mod $n$).
+
+\begin{theorem}
+Every circulant matrix is diagonalized by the DFT: $\mat{C} = \mat{F}_n\inv\diag(\mat{F}_n\vect{c})\mat{F}_n$. The eigenvalues of $\mat{C}$ are the DFT of its first column, and the eigenvectors are the Fourier modes.
+\end{theorem}
+\begin{proof}
+The cyclic shift $\mat{S}$ satisfies $\mat{S}\vect{f}_j = \omega^{-j}\vect{f}_j$ for each Fourier vector $\vect{f}_j = (1,\omega^j,\omega^{2j},\ldots)\T$, up to the sign convention. Every circulant is a polynomial in $\mat{S}$: $\mat{C} = \sum c_k\mat{S}^k$. So the $\vect{f}_j$ are common eigenvectors.
+\end{proof}
+This is the \term{convolution theorem}: convolution in the original domain is multiplication in the frequency domain. So convolutions, and solving circulant systems, cost $\Oh(n\log n)$. Toeplitz matrices (constant along diagonals but not wrapping around) can be embedded in circulants of twice the size, so Toeplitz matrix--vector products are fast too, and circulant preconditioners (Strang 1986, T.\ Chan 1988) accelerate Toeplitz solvers.
+
+The deep reason Fourier modes are everywhere: they are the eigenvectors of shifts, so they diagonalize every \emph{shift-invariant} (time-invariant, translation-invariant) linear operator. Linear time-invariant systems in engineering, constant-coefficient differential operators, and convolutional layers in neural networks are all diagonalized by Fourier transforms.
+
+\section{Quantum mechanics as linear algebra}
+
+The postulates of quantum mechanics, in finite dimensions, are statements of linear algebra over $\C$:
+\begin{enumerate}
+  \item The state of a system is a unit vector $\ket{\psi}$ in a complex inner product space $\mathcal{H}$ (up to a phase factor).
+  \item Observables (energy, spin along an axis, position) are Hermitian operators $\hat A = \hat A\Hm$. By the spectral theorem, $\hat A = \sum_ia_i\ket{a_i}\bra{a_i}$ with real eigenvalues $a_i$ and orthonormal eigenvectors.
+  \item Measuring $\hat A$ on state $\ket{\psi}$ yields $a_i$ with probability $|\braket{a_i}{\psi}|^2$ (the Born rule), after which the state becomes $\ket{a_i}$. The expected value is $\bra{\psi}\hat A\ket{\psi}$.
+  \item Between measurements, states evolve by $\ket{\psi(t)} = e^{-i\hat Ht/\hbar}\ket{\psi(0)}$, where the Hamiltonian $\hat H$ is the energy observable. Since $\hat H$ is Hermitian, $e^{-i\hat Ht/\hbar}$ is unitary, preserving the norm (total probability).
+  \item The state space of a composite system is the \emph{tensor product} $\mathcal{H}_A\otimes\mathcal{H}_B$, of dimension $\dim\mathcal{H}_A\cdot\dim\mathcal{H}_B$.
+\end{enumerate}
+
+\begin{worked}[A spin-$\frac12$ particle]
+$\mathcal{H} = \C^2$. Spin along $z$ is $\frac\hbar2\sigma_z$, along $x$ is $\frac\hbar2\sigma_x$, with the Pauli matrices
+\[
+  \sigma_x = \begin{pmatrix}0&1\\1&0\end{pmatrix},\quad\sigma_y = \begin{pmatrix}0&-i\\i&0\end{pmatrix},\quad\sigma_z = \begin{pmatrix}1&0\\0&-1\end{pmatrix}.
+\]
+The state $\ket{\uparrow} = (1,0)\T$ has definite $z$-spin $+\hbar/2$. Measuring $x$-spin: the eigenvectors of $\sigma_x$ are $\frac{1}{\sqrt2}(1,\pm1)\T$, each with $|\braket{\pm}{\uparrow}|^2 = \frac12$. So the outcome is random, 50/50. Since $\sigma_x\sigma_z\neq\sigma_z\sigma_x$, there is no state with definite values of both: non-commuting observables cannot be simultaneously diagonalized, which is the linear-algebraic content of the uncertainty principle.
+\end{worked}
+
+\paragraph{Entanglement} is a fact about tensor products. A state of two qubits in $\C^2\otimes\C^2\cong\C^4$ is a \emph{product} state $\ket{a}\otimes\ket{b}$ iff its $2\times2$ coefficient matrix has rank 1. States of higher rank, like $\frac1{\sqrt2}(\ket{00}+\ket{11})$, are \term{entangled}; the SVD of the coefficient matrix (the \emph{Schmidt decomposition}) quantifies how much. A system of $n$ qubits lives in $(\C^2)^{\otimes n}$, of dimension $2^n$, which is why classical simulation of quantum systems is hard and why quantum computers, whose gates are unitary matrices acting on a few tensor factors at a time, might do things classical ones cannot.
+
+\paragraph{Position and momentum.} For a particle on a line, $\mathcal{H}$ is infinite-dimensional (square-integrable functions), and the momentum basis is the Fourier transform of the position basis. On a discretized ring of $n$ points, the momentum eigenvectors are exactly the columns of $\mat{F}_n$: the DFT \emph{is} the change of basis from position to momentum. A wavefunction sharply localized in position is spread across all momenta, and vice versa: the Fourier uncertainty principle.
+
+\begin{summarybox}
+  \begin{itemize}
+    \item The DFT matrix is (up to scaling) unitary; its columns are discrete frequencies.
+    \item The FFT factors $\mat{F}_n$ into $\log_2n$ sparse factors, costing $\Oh(n\log n)$.
+    \item Circulant matrices (cyclic convolutions) are diagonalized by the DFT; Fourier modes diagonalize all shift-invariant operators.
+    \item Quantum mechanics: states are unit vectors, observables Hermitian matrices, evolution unitary, composite systems tensor products.
+    \item Non-commuting observables and entanglement (rank $>1$ in a tensor product) are linear-algebraic facts.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Write out $\mat{F}_4$ and verify $\mat{F}_4\Hm\mat{F}_4 = 4\mat{I}$.
+  \item Verify the FFT factorization for $n = 4$.
+  \item Find the eigenvalues of the circulant with first column $(2,-1,0,\ldots,0,-1)\T$ (the periodic 1D Laplacian).
+  \item Show how to multiply two polynomials of degree $n$ in $\Oh(n\log n)$ operations using the FFT.
+  \item Show that the Pauli matrices are Hermitian and unitary, with eigenvalues $\pm1$, and that $\sigma_x\sigma_y = i\sigma_z$.
+  \item Show that $\frac1{\sqrt2}(\ket{00}+\ket{11})$ is not a product state.
+  \item Show that $e^{-i\hat Ht}$ is unitary when $\hat H$ is Hermitian.
+\end{exercises}

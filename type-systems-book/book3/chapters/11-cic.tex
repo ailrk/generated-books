@@ -1,0 +1,72 @@
+\chapter{The Calculus of Inductive Constructions and Proof Assistant Kernels}
+\label{ch:cic3}
+
+\epigraph{Proofs are programs, and the kernel is the referee.}{A proof assistant developer's summary}
+
+The Calculus of Inductive Constructions (CIC) underlies Rocq and, in a variant, Lean. This chapter describes CIC's impredicative \texttt{Prop}, inductive types with strict positivity, guarded recursion and termination checking, and the kernels of Rocq and Lean, including their differences and the verification of the kernels themselves.
+
+\section{From CoC to CIC}
+
+The Calculus of Constructions (Coquand and Huet, 1988) is the top corner of the lambda cube: dependent types, polymorphism and type operators, with an impredicative sort $\ty{Prop}$ and a sort $\Type$ of (small) types. Inductive types had to be encoded impredicatively (à la System F), which gives no induction principles definitionally. The Calculus of Inductive Constructions (Coquand and Paulin-Mohring, 1990; Paulin-Mohring, 1993) adds primitive inductive definitions, with a universe hierarchy $\ty{Prop}$, $\ty{Set}$, $\Type_1$, \ldots.
+
+\section{Impredicative Prop}
+
+In CIC, $\ty{Prop}$ is impredicative: $\Pi(P{:}\ty{Prop}).\,P\to P$ is itself in $\ty{Prop}$. This allows defining logical connectives impredicatively and quantifying over all propositions. It is consistent because of restrictions on \emph{elimination}: a proof of a proposition generally cannot be used to compute data (no \emph{large} or \emph{informative} elimination from $\ty{Prop}$ to $\Type$), except for propositions with at most one constructor whose arguments are all propositions (``subsingleton elimination'', e.g.\ equality, $\mathit{True}$, $\mathit{False}$, conjunction). This ensures proofs are computationally irrelevant and can be erased by extraction.
+
+Lean takes this further with \emph{definitional proof irrelevance}: any two proofs of the same proposition are definitionally equal. Rocq has an optional sort $\ty{SProp}$ of strict propositions with the same property (Gilbert, Cockx, Sozeau and Tabareau, 2019). Definitional proof irrelevance simplifies working with subtypes but, combined with impredicativity and subsingleton elimination, breaks some metatheoretic properties: Abel and Coquand (2020) showed that Lean's definitional equality is not transitive in the kernel's algorithm and that normalization fails in Lean's full theory (via a counterexample relying on impredicativity and proof-irrelevant accessibility predicates). In practice, this does not compromise consistency (Lean has a set-theoretic model; Carneiro's thesis, 2019), only completeness of the type checker.
+
+\section{Inductive types}
+
+An inductive definition declares a type (or family) and its constructors, from which the kernel derives recursors (eliminators). Not every declaration is allowed: \emph{strict positivity} requires the type being defined to occur in constructor argument types only to the right of arrows (and not inside other type constructors' arguments unless those are themselves known to be positive, ``nested'' inductives). Violating positivity allows inconsistency (the $\mathit{Bad}$ type of Book~II). Variants supported by kernels:
+\begin{itemize}
+  \item \emph{parameters} (uniform across constructors) vs \emph{indices} (vary per constructor);
+  \item \emph{mutual} and \emph{nested} inductive types (e.g.\ rose trees $\mathit{Tree} := \mathit{node} : \ty{List}\ \mathit{Tree}\to\mathit{Tree}$);
+  \item \emph{coinductive} types (Rocq's \texttt{CoInductive}, with guardedness checking; Lean encodes coinductives via quotients of polynomial functors in its library rather than in the kernel);
+  \item \emph{induction--recursion} (Dybjer, 2000) and \emph{induction--induction} (Forsberg and Setzer), in Agda, define a type simultaneously with a function on it or a family over it, used for universes and type theory in type theory;
+  \item \emph{quotient types}: Lean has primitive quotients with a computation rule and proves function extensionality from them.
+\end{itemize}
+
+\section{Recursion and termination}
+
+Recursors give total functions directly, but writing everything with recursors is unpleasant. Rocq's kernel accepts \texttt{Fixpoint} definitions with \emph{guarded} recursion: recursive calls must be on structurally smaller arguments (subterms obtained by pattern matching), checked syntactically by the \emph{guard condition}. The guard condition is subtle and has had soundness bugs (interactions with impredicativity, dependent pattern matching and propositional extensionality, e.g.\ a 2013 inconsistency with univalence-compatible axioms). Agda uses size-change termination (Lee, Jones and Ben-Amram, 2001) on call graphs, plus experimental \emph{sized types} (Abel). Lean compiles recursive definitions to recursors (structural recursion via \texttt{brecOn}) or to well-founded recursion with user-supplied measures, so the kernel only sees recursors, keeping the kernel small at the cost of elaboration complexity and sometimes poor definitional unfolding.
+
+\section{Kernels compared}
+
+\begin{center}
+\begin{tabular}{@{}lll@{}}
+\toprule
+& Rocq & Lean 4 \\ \midrule
+Sorts & \texttt{SProp}, \texttt{Prop}, \texttt{Set}, \texttt{Type@\{u\}} & \texttt{Prop}, \texttt{Sort u} \\
+Cumulativity & yes (and for inductive types) & no \\
+Proof irrelevance & \texttt{SProp} only & definitional for \texttt{Prop} \\
+Recursion in kernel & \texttt{fix} with guard condition & recursors only \\
+Eta & functions, records (primitive projections) & functions, structures \\
+Extensionality & axiom & \texttt{funext} from quotients \\
+Choice / classical & axioms in library & \texttt{Classical.choice} axiom \\
+Kernel size & large (OCaml) & moderate (C++), plus external checkers \\
+\bottomrule
+\end{tabular}
+\end{center}
+Lean's design favours classical mathematics (choice, excluded middle, quotients, proof irrelevance), suiting mathlib; Rocq's favours constructive reasoning and extraction to executable code. Agda has no separate kernel in the de Bruijn sense (its type checker is the trusted base), with features like induction--recursion and cubical modes.
+
+\section{Verifying the kernel}
+
+\emph{MetaCoq} (Sozeau, Anand, Boulier, Cohen, Forster, Kunze, Malecha, Tabareau and Winterhalter, 2019--) formalizes Rocq's theory (PCUIC) in Rocq and verifies a type checker and an erasure procedure against it, assuming strong normalization (which cannot be proved inside Rocq by Gödel's theorem). Lean has independent external checkers (\texttt{lean4lean} in Lean itself, checkers in Rust and other languages) that re-check exported proofs, and the Lean 4 kernel's theory has been formalized (Carneiro's \texttt{lean4lean} project includes a formalization of Lean's type theory and progress toward proving properties of its typechecker). These efforts shrink the trusted base to a mathematical specification plus axioms.
+
+\begin{summarybox}
+  \begin{itemize}
+    \item CIC = Calculus of Constructions + primitive inductive types + universes.
+    \item Impredicative \texttt{Prop} is consistent thanks to restricted (subsingleton) elimination; Lean adds definitional proof irrelevance, at a cost to normalization.
+    \item Inductive types require strict positivity; kernels support parameters, indices, mutual, nested, (co)inductive and quotient types.
+    \item Termination: Rocq's guard condition, Agda's size-change termination, Lean's compilation to recursors and well-founded recursion.
+    \item MetaCoq and Lean's external checkers verify or re-check kernels.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Show that $\Pi(P{:}\ty{Prop}).\,P$ (``false'' encoded impredicatively) is uninhabited if the theory is consistent, and define conjunction impredicatively.
+  \item Explain why eliminating from $\exists x.\,P(x)$ (in \texttt{Prop}) into data would allow extracting a choice function.
+  \item Show that the inductive definition with constructor $\mathit{mk}:(\mathit{Bad}\to\ty{Prop})\to\mathit{Bad}$ violates strict positivity and sketch why it leads to inconsistency.
+  \item Write a function in Rocq that the guard condition rejects although it terminates, and rewrite it using well-founded recursion.
+  \item Explain how Lean derives function extensionality from quotient types.
+\end{exercises}

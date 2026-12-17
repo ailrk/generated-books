@@ -53,6 +53,8 @@
         stmaryrd
         bussproofs
         siunitx
+        mathtools
+        amsfonts
       ]);
 
       # Project directory -> package name.
@@ -61,6 +63,11 @@
         distributed-system-book = "distsys-book";
         llmbook = "llm-book";
         pl-book = "pl-book";
+        linalg-book = "linalg-book";
+        type-systems-book = "type-systems-book";
+        physics-book = "physics-book";
+        analysis-book = "analysis-book";
+        ml-book = "ml-book";
       };
 
       mkBook = pkgs: dir: pname: pkgs.stdenvNoCC.mkDerivation {

@@ -1,0 +1,100 @@
+\chapter{Homotopy Type Theory}
+\label{ch:hott3}
+
+\epigraph{Isomorphic structures should be equal.}{The informal practice of mathematics that univalence makes formal}
+
+Homotopy type theory (HoTT) interprets types as spaces (homotopy types), terms as points, and identity proofs as paths. This chapter presents the homotopical interpretation, the hierarchy of $n$-types, univalence and its consequences, higher inductive types, and synthetic homotopy theory.
+
+\section{Types as spaces}
+
+The groupoid model (Hofmann and Streicher, 1994) interprets types as groupoids: identity proofs are morphisms, and there can be many distinct proofs of $a = b$. Awodey and Warren (2009) and Voevodsky (2006--09) generalized to $\infty$-groupoids (Kan complexes, simplicial sets): types are spaces up to homotopy.
+
+\begin{center}
+\begin{tabular}{@{}ll@{}}
+\toprule
+Type theory & Homotopy theory \\ \midrule
+type $A$ & space \\
+term $a:A$ & point \\
+$p:a = b$ & path from $a$ to $b$ \\
+$\alpha:p = q$ & homotopy between paths \\
+$\refl_a$ & constant path \\
+$p\cdot q$, $p^{-1}$ (from $J$) & path composition, reversal \\
+type family $B:A\to\Type$ & fibration over $A$ \\
+$\Sigma(x{:}A).B(x)$ & total space \\
+$\Pi(x{:}A).B(x)$ & space of sections \\
+transport along $p$ & lifting paths to fibres \\
+\bottomrule
+\end{tabular}
+\end{center}
+The $J$ rule (path induction) is valid because paths can be contracted to their starting point: the space of paths from a fixed point, $\Sigma(y{:}A).\,a = y$, is contractible.
+
+\section{The hierarchy of homotopy levels}
+
+\begin{itemize}
+  \item $A$ is \emph{contractible} if $\Sigma(a{:}A).\,\Pi(b{:}A).\,a = b$: it has exactly one point up to paths.
+  \item $A$ is a \emph{proposition} (level $-1$) if any two points are equal: $\Pi(a,b{:}A).\,a = b$.
+  \item $A$ is a \emph{set} (level 0) if its path types are propositions: UIP holds for $A$.
+  \item $A$ is a \emph{groupoid} (level 1) if its path types are sets; and so on: an $(n+1)$-type has $n$-type path spaces.
+\end{itemize}
+$\Nat$, $\Bool$ and all types with decidable equality are sets (Hedberg's theorem, 1998). The universe is not a set (under univalence): $\Bool = \Bool$ has two distinct elements (identity and negation). \emph{Propositional truncation} $\|A\|$ squashes $A$ to a proposition, giving a proof-irrelevant ``there exists'' ($\|\Sigma x.P(x)\|$) distinct from the constructive $\Sigma$.
+
+\section{Equivalences and univalence}
+
+A function $f:A\to B$ is an \emph{equivalence} if it has contractible fibres (equivalently, a two-sided inverse up to homotopy with a coherence condition, or separate left and right inverses). Write $A\simeq B$. For any types, there is a canonical map $\mathsf{idtoeqv}:(A = B)\to(A\simeq B)$ by path induction.
+
+\begin{definition}[Univalence axiom; Voevodsky]
+$\mathsf{idtoeqv}$ is an equivalence: $(A = B)\simeq(A\simeq B)$.
+\end{definition}
+Consequences:
+\begin{itemize}
+  \item \emph{Transport of structure}: any construction or theorem about $A$ transfers along an equivalence to $B$. If two groups are isomorphic, they are equal as elements of the type of groups (the \emph{structure identity principle}, Aczel; Coquand and Danielsson), so every property of one holds for the other automatically.
+  \item \emph{Function extensionality} follows from univalence (Voevodsky).
+  \item UIP fails for the universe: $(\Bool = \Bool)\simeq(\Bool\simeq\Bool)$ has two elements.
+  \item Univalence is consistent: Kapulkin and Lumsdaine (2012--21) built the simplicial set model.
+\end{itemize}
+Univalence is compatible with excluded middle and choice \emph{for propositions and sets} (in the simplicial model), but not with global UIP or with ``excluded middle for all types'' as a non-truncated statement.
+
+\section{Higher inductive types}
+
+\emph{Higher inductive types} (HITs) have constructors for points and for paths (and higher paths). The circle:
+\[
+  S^1:\Type,\qquad\mathsf{base}:S^1,\qquad\mathsf{loop}:\mathsf{base} = \mathsf{base}.
+\]
+Its eliminator says: to define $f:S^1\to C$, give a point $c:C$ and a loop $\ell:c = c$; then $f(\mathsf{base})\equiv c$ and $\mathsf{ap}_f(\mathsf{loop}) = \ell$. Other HITs: the interval, spheres $S^n$, suspensions, pushouts, truncations $\|A\|_n$, set quotients (a HIT with point constructors $[a]$, path constructors $R\,a\,b\to[a] = [b]$, and a set-truncation constructor), the cumulative hierarchy of sets, and Cauchy real numbers defined as a HIT that avoids countable choice (HoTT Book, ch.\ 11).
+
+\section{Synthetic homotopy theory}
+
+Within HoTT one can compute homotopy groups using type theory alone:
+\begin{itemize}
+  \item $\pi_1(S^1)\cong\Z$ (Licata and Shulman, 2013) by the \emph{encode--decode} method: define a fibration over $S^1$ whose fibre is $\Z$ and transport along $\mathsf{loop}$ is successor (using univalence with the equivalence $\mathsf{succ}:\Z\simeq\Z$), then show the loop space is equivalent to $\Z$.
+  \item $\pi_k(S^n) = 0$ for $k<n$, the Freudenthal suspension theorem, $\pi_3(S^2)\cong\Z$ via the Hopf fibration, the Blakers--Massey theorem (Favonia, Finster, Licata and Lumsdaine, 2016), cohomology and the Serre spectral sequence.
+  \item Brunerie's number: Guillaume Brunerie (2016) proved that $\pi_4(S^3)\cong\Z/n\Z$ for an $n$ defined by a type-theoretic construction, and proved by hand that $n = 2$; the hope that $n$ could be \emph{computed} by running the proof motivated computational interpretations of univalence. In 2022, Ljungström and Mörtberg gave a simplified proof that computes in Cubical Agda.
+\end{itemize}
+These results hold in any model of HoTT, including $\infty$-toposes (Shulman, 2019, showed every $\infty$-topos models HoTT with univalent universes), so synthetic proofs are more general than classical ones.
+
+\section{Univalent foundations in practice}
+
+Voevodsky's UniMath library (Rocq) develops mathematics univalently, with category theory benefiting most (univalent categories, where isomorphic objects are equal, avoid ``evil'' non-invariant constructions). The 1Lab (Cubical Agda) is a large, cross-linked univalent mathematics library. Univalence's practical advantage is transport of structure; its cost, as an axiom, is the loss of canonicity, which cubical type theory (\cref{ch:cubical3}) addresses.
+
+\begin{keyidea}
+HoTT reads identity types as path spaces, giving a hierarchy of homotopy levels in which propositions and sets are special cases. Univalence identifies equality of types with equivalence, making mathematics invariant under isomorphism by construction. Higher inductive types add path constructors, enabling synthetic homotopy theory and principled quotients.
+\end{keyidea}
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Types are spaces, terms points, identity proofs paths; $J$ is path induction.
+    \item Homotopy levels: contractible, propositions, sets, groupoids, \ldots; truncations squash levels.
+    \item Univalence: $(A = B)\simeq(A\simeq B)$; implies funext and the structure identity principle; consistent via simplicial sets.
+    \item HITs (circle, spheres, pushouts, truncations, quotients) have path constructors.
+    \item Synthetic homotopy theory computes $\pi_1(S^1)$, $\pi_3(S^2)$, $\pi_4(S^3)$ inside type theory.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Define path composition and inverse from $J$ and prove associativity up to a path.
+  \item Prove that $\Sigma(y{:}A).\,a = y$ is contractible.
+  \item Prove Hedberg's theorem: a type with decidable equality is a set.
+  \item Show that univalence implies $\Bool = \Bool$ has at least two distinct elements.
+  \item Outline the encode--decode proof that $\pi_1(S^1)\cong\Z$.
+  \item Define the set quotient as a HIT and state its eliminator.
+\end{exercises}

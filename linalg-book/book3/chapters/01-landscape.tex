@@ -1,0 +1,66 @@
+\chapter{The Research Landscape}
+\label{ch:landscape3}
+
+\epigraph{There is no branch of mathematics, however abstract, which may not some day be applied to phenomena of the real world.}{Nikolai Lobachevsky}
+
+Linear algebra research is not one field but several, sharing objects but asking different questions. This chapter maps them and the questions that drive them.
+
+\section{Five communities}
+
+\paragraph{Matrix analysis.} Inequalities and structure: how eigenvalues and singular values of sums and products relate to those of the factors; which matrix functions preserve order; the geometry of the cone of positive semidefinite matrices; norms and their duals. Classic names: Weyl, von Neumann, Ky Fan, Lidskii, Loewner, Horn, Bhatia. A central recent achievement was the proof of Horn's conjecture on the eigenvalues of sums of Hermitian matrices (Klyachko, 1998; Knutson and Tao, 1999), connecting matrix analysis to representation theory and combinatorics.
+
+\paragraph{Numerical linear algebra.} Algorithms and their analysis: accuracy in finite precision, speed on real hardware, scalability to billions of unknowns. The field is driven by applications (simulation, optimization, data) and by hardware (multicore, GPUs, low precision, distributed memory). Its standard software (LAPACK, ScaLAPACK, PETSc, Trilinos, SuiteSparse, MAGMA, SLATE) is infrastructure for all of computational science.
+
+\paragraph{Algorithmic and complexity theory.} Asymptotic questions: the exponent $\omega$ of matrix multiplication; the complexity of solving linear systems over various fields and with various structure; nearly linear time algorithms; lower bounds in algebraic models; the determinant versus the permanent. This community uses linear algebra as a tool everywhere: spectral graph theory, sketching, the polynomial method, rigidity.
+
+\paragraph{Random matrix theory and high-dimensional probability.} The behaviour of large random matrices: eigenvalue distributions and their universality, extreme eigenvalues, eigenvector delocalization, concentration of norms. Applications to statistics (covariance estimation, PCA in high dimensions), wireless communications, number theory, physics and the theory of neural networks.
+
+\paragraph{Algebraic and geometric linear algebra.} Tensors, their ranks and decompositions; invariant theory; linear algebra over rings and finite fields (coding theory, cryptography, lattice-based cryptography); quiver representations; the algebraic geometry of varieties of matrices with given rank or Jordan type.
+
+\section{Recurring themes}
+
+Some themes cut across all five.
+\begin{itemize}
+  \item \emph{Low rank.} Data, operators from PDEs, kernel matrices and learned weights are often approximately low rank, or low rank in blocks. Exploiting this drives randomized algorithms, hierarchical matrices, matrix completion and efficient deep learning.
+  \item \emph{Randomness.} Random projections, random sampling, random perturbations (smoothed analysis), random instances (RMT) and random constructions (expanders, sparsifiers).
+  \item \emph{Spectral methods.} Eigenvalues and eigenvectors as certificates and heuristics: Cheeger's inequality, spectral clustering, sum-of-squares relaxations, PCA.
+  \item \emph{Structure.} Sparsity, Toeplitz and circulant structure, low displacement rank, Kronecker products, hierarchical low rank. Fast algorithms exploit structure.
+  \item \emph{Communication.} On modern machines, moving data costs far more than arithmetic. Lower bounds on communication and algorithms achieving them are a major theme.
+  \item \emph{Precision.} What accuracy is attainable, and how cheaply? Mixed precision, probabilistic error analysis, and error-free transformations.
+\end{itemize}
+
+\section{The big open questions}
+
+A short list, each discussed in a later chapter and collected in \cref{ch:open3}:
+\begin{enumerate}
+  \item What is $\omega$? Is it 2?
+  \item Can sparse or general linear systems be solved exactly faster than matrix multiplication, in general?
+  \item Why is Gaussian elimination with partial pivoting stable in practice?
+  \item What is the complexity of the eigenvalue problem, with guaranteed accuracy?
+  \item Is the permanent harder than the determinant (VP vs.\ VNP)?
+  \item Which tensor ranks can be determined, and what is the rank of $3\times3$ matrix multiplication?
+  \item Where do quantum computers offer genuine speedups for linear algebra?
+  \item What explains the success of low-precision and randomized methods in training large models?
+\end{enumerate}
+
+\begin{keyidea}
+The research frontier of linear algebra is not in its foundations, which are settled, but in its interactions: with computation (algorithms, precision, hardware), with probability (randomness as tool and as model), with algebra and geometry (tensors, invariants) and with applications (data, learning, physics).
+\end{keyidea}
+
+\section{How to read the literature}
+
+Venues differ by community. Numerical linear algebra: \emph{SIAM Journal on Matrix Analysis and Applications}, \emph{SIAM Journal on Scientific Computing}, \emph{Numerische Mathematik}, \emph{Acta Numerica} (surveys), the ILAS and SIAM LA conferences. Algorithms and complexity: STOC, FOCS, SODA, ICALP, CCC. Random matrices: probability journals (\emph{Annals of Probability}, \emph{Probability Theory and Related Fields}) and mathematical physics. Matrix analysis: \emph{Linear Algebra and Its Applications}, \emph{Linear and Multilinear Algebra}. Much of the frontier appears first on arXiv (math.NA, cs.DS, math.PR, cs.CC). The \emph{Acta Numerica} surveys are the best way into a numerical topic; Bhatia's \emph{Matrix Analysis} and Vershynin's \emph{High-Dimensional Probability} are the standard entry points for their areas.
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Five communities: matrix analysis, numerical linear algebra, algorithms and complexity, random matrices, algebraic linear algebra.
+    \item Cross-cutting themes: low rank, randomness, spectral methods, structure, communication, precision.
+    \item The main open problems concern the complexity of multiplication, solving and eigenvalues; algebraic lower bounds; tensors; and quantum algorithms.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item For each of the five communities, find one paper from the last three years and summarize its main result in two sentences.
+  \item Horn's problem: for $2\times2$ Hermitian $\mat{A},\mat{B}$ with eigenvalues $a_1\geq a_2$, $b_1\geq b_2$, determine all possible eigenvalues $c_1\geq c_2$ of $\mat{A}+\mat{B}$.
+  \item List three structured matrix classes and, for each, the cost of a matrix--vector product.
+\end{exercises}

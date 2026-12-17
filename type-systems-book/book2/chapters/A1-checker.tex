@@ -1,0 +1,153 @@
+\chapter{A Small Type Inferencer}
+\label{app:checker}
+
+This appendix gives a complete Hindley--Milner type inferencer in OCaml for a small language with integers, booleans, functions, \kw{let}, \kw{if} and recursive \kw{let}. It uses mutable type variables with levels for efficient generalization (\cref{ch:implementing2}). About 120 lines; it can be run in any OCaml toplevel.
+
+\section*{Syntax and types}
+
+\begin{lstlisting}[language=OCaml]
+type expr =
+  | Var of string
+  | Int of int
+  | Bool of bool
+  | Lam of string * expr
+  | App of expr * expr
+  | Let of string * expr * expr
+  | LetRec of string * expr * expr
+  | If of expr * expr * expr
+  | Prim of string               (* "+", "-", "=", "<" *)
+
+type ty =
+  | TInt | TBool
+  | TArrow of ty * ty
+  | TVar of tvar ref
+and tvar =
+  | Unbound of int * int          (* unique id, level *)
+  | Link of ty
+
+type scheme = Forall of int list * ty   (* generalized ids, body *)
+\end{lstlisting}
+
+\section*{Fresh variables and levels}
+
+\begin{lstlisting}[language=OCaml]
+let counter = ref 0
+let current_level = ref 0
+let fresh () = incr counter;
+  TVar (ref (Unbound (!counter, !current_level)))
+let enter_level () = incr current_level
+let leave_level () = decr current_level
+
+let rec repr t = match t with
+  | TVar ({contents = Link t'} as r) ->
+      let t'' = repr t' in r := Link t''; t''   (* path compression *)
+  | _ -> t
+\end{lstlisting}
+
+\section*{Unification}
+
+\begin{lstlisting}[language=OCaml]
+exception Type_error of string
+
+(* occurs check, and lower levels of variables in t to at most lvl *)
+let rec occurs_adjust id lvl t = match repr t with
+  | TVar ({contents = Unbound (id', lvl')} as r) ->
+      if id = id' then raise (Type_error "infinite type");
+      if lvl' > lvl then r := Unbound (id', lvl)
+  | TArrow (a, b) -> occurs_adjust id lvl a; occurs_adjust id lvl b
+  | _ -> ()
+
+let rec unify t1 t2 = match repr t1, repr t2 with
+  | TInt, TInt | TBool, TBool -> ()
+  | TArrow (a1, b1), TArrow (a2, b2) -> unify a1 a2; unify b1 b2
+  | TVar r1, TVar r2 when r1 == r2 -> ()
+  | TVar ({contents = Unbound (id, lvl)} as r), t
+  | t, TVar ({contents = Unbound (id, lvl)} as r) ->
+      occurs_adjust id lvl t; r := Link t
+  | _ -> raise (Type_error "type mismatch")
+\end{lstlisting}
+
+\section*{Generalization and instantiation}
+
+\begin{lstlisting}[language=OCaml]
+let generalize t =
+  let ids = ref [] in
+  let rec go t = match repr t with
+    | TVar {contents = Unbound (id, lvl)} when lvl > !current_level ->
+        if not (List.mem id !ids) then ids := id :: !ids
+    | TArrow (a, b) -> go a; go b
+    | _ -> () in
+  go t; Forall (!ids, t)
+
+let instantiate (Forall (ids, t)) =
+  let subst = List.map (fun id -> (id, fresh ())) ids in
+  let rec go t = match repr t with
+    | TVar {contents = Unbound (id, _)} as tv ->
+        (try List.assoc id subst with Not_found -> tv)
+    | TArrow (a, b) -> TArrow (go a, go b)
+    | t -> t in
+  go t
+\end{lstlisting}
+
+\section*{Inference}
+
+\begin{lstlisting}[language=OCaml]
+let prim_type = function
+  | "+" | "-" -> TArrow (TInt, TArrow (TInt, TInt))
+  | "=" | "<" -> TArrow (TInt, TArrow (TInt, TBool))
+  | p -> raise (Type_error ("unknown primitive " ^ p))
+
+let rec infer env e = match e with
+  | Var x ->
+      (try instantiate (List.assoc x env)
+       with Not_found -> raise (Type_error ("unbound " ^ x)))
+  | Int _ -> TInt
+  | Bool _ -> TBool
+  | Prim p -> prim_type p
+  | Lam (x, body) ->
+      let a = fresh () in
+      let b = infer ((x, Forall ([], a)) :: env) body in
+      TArrow (a, b)
+  | App (f, arg) ->
+      let tf = infer env f in
+      let ta = infer env arg in
+      let r = fresh () in
+      unify tf (TArrow (ta, r)); r
+  | Let (x, e1, e2) ->
+      enter_level ();
+      let t1 = infer env e1 in
+      leave_level ();
+      infer ((x, generalize t1) :: env) e2
+  | LetRec (f, e1, e2) ->
+      enter_level ();
+      let a = fresh () in
+      let t1 = infer ((f, Forall ([], a)) :: env) e1 in
+      unify a t1;
+      leave_level ();
+      infer ((f, generalize a) :: env) e2
+  | If (c, t, f) ->
+      unify (infer env c) TBool;
+      let tt = infer env t in
+      unify tt (infer env f); tt
+\end{lstlisting}
+
+\section*{Printing and examples}
+
+\begin{lstlisting}[language=OCaml]
+let rec show t = match repr t with
+  | TInt -> "int" | TBool -> "bool"
+  | TArrow (a, b) -> "(" ^ show a ^ " -> " ^ show b ^ ")"
+  | TVar {contents = Unbound (id, _)} -> "'t" ^ string_of_int id
+  | TVar {contents = Link _} -> assert false
+
+let () =
+  let id = Lam ("x", Var "x") in
+  let ex1 = Let ("id", id, App (App (Var "id", Var "id"), Int 1)) in
+  print_endline (show (infer [] ex1));            (* int *)
+  let compose = Lam ("f", Lam ("g", Lam ("x",
+                  App (Var "f", App (Var "g", Var "x"))))) in
+  print_endline (show (infer [] compose))
+  (* (('t3 -> 't4) -> (('t2 -> 't3) -> ('t2 -> 't4))), up to naming *)
+\end{lstlisting}
+
+\paragraph{Exercises.} (1) Add pairs and projections. (2) Add a value restriction (only generalize when \texttt{e1} is a \texttt{Lam}, constant or variable) and references. (3) Improve error messages by recording the expression that generated each constraint. (4) Convert the inferencer to bidirectional style with optional annotations. (5) Add a pretty-printer that renames type variables to \texttt{'a}, \texttt{'b}, \ldots.

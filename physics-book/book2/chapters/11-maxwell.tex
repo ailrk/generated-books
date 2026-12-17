@@ -1,0 +1,72 @@
+\chapter{Maxwell's Equations and Light}
+\label{ch:maxwell2}
+
+\epigraph{It is impossible to study this wonderful theory without experiencing at times a strange feeling, as if the equations had a life of their own.}{Heinrich Hertz, on Maxwell's equations}
+
+Four equations summarize all of classical electromagnetism. This chapter completes them with Maxwell's displacement current, derives electromagnetic waves, and covers the energy and momentum of light, polarization, reflection and refraction, and the origins of optics in electromagnetism.
+
+\section{The displacement current}
+
+Ampère's law $\curl\vb{B} = \mu_0\vb{J}$ is inconsistent for changing fields: taking the divergence gives $\divg\vb{J} = 0$, contradicting charge conservation when charge accumulates (e.g.\ on a charging capacitor). Maxwell added a term:
+\[
+  \curl\vb{B} = \mu_0\vb{J}+\mu_0\epsilon_0\frac{\partial\vb{E}}{\partial t}.
+\]
+A changing electric field acts as a source of magnetic field, just as a changing magnetic field produces an electric field.
+
+\section{Maxwell's equations}
+
+In vacuum with charges and currents:
+\begin{align*}
+  \divg\vb{E} &= \rho/\epsilon_0 & &\text{(Gauss)}\\
+  \divg\vb{B} &= 0 & &\text{(no monopoles)}\\
+  \curl\vb{E} &= -\partial\vb{B}/\partial t & &\text{(Faraday)}\\
+  \curl\vb{B} &= \mu_0\vb{J}+\mu_0\epsilon_0\,\partial\vb{E}/\partial t & &\text{(Ampère--Maxwell)}
+\end{align*}
+together with the Lorentz force law. These describe every classical electromagnetic phenomenon: circuits, motors, radio, light, optics. They are already consistent with special relativity, which is how Einstein discovered it (\cref{ch:special2}).
+
+\section{Electromagnetic waves}
+
+In empty space ($\rho = 0$, $\vb{J} = 0$), take the curl of Faraday's law and use the Ampère--Maxwell law:
+\[
+  \nabla^2\vb{E} = \mu_0\epsilon_0\frac{\partial^2\vb{E}}{\partial t^2},
+\]
+a wave equation with speed $c = 1/\sqrt{\mu_0\epsilon_0}\approx\SI{3e8}{m/s}$. Similarly for $\vb{B}$. A plane wave has $\vb{E}$ and $\vb{B}$ perpendicular to each other and to the direction of travel (transverse), in phase, with $E = cB$. The spectrum runs from radio to gamma rays (Book~I).
+
+\section{Energy, momentum and pressure}
+
+The energy density of the field is $u = \frac12\epsilon_0E^2+B^2/(2\mu_0)$. Energy flows with the \emph{Poynting vector} $\vb{S} = \vb{E}\times\vb{B}/\mu_0$ (watts per square metre). Sunlight at Earth delivers about 1361~W/m$^2$ (the solar constant). Light also carries momentum, $p = E/c$, and exerts \emph{radiation pressure} $I/c$ when absorbed ($2I/c$ when reflected): about 9 micropascals for sunlight on a mirror. Tiny but usable: solar sails (Japan's IKAROS, 2010) propel spacecraft, comet tails point away from the Sun, and in massive stars radiation pressure helps support the star. Optical tweezers (Arthur Ashkin, Nobel Prize 2018) hold and manipulate cells and molecules with focused laser light.
+
+\section{Radiation from accelerating charges}
+
+Static charges produce static fields; uniformly moving charges carry their fields along; \emph{accelerating} charges radiate. The power radiated by a non-relativistic charge is given by Larmor's formula $P = q^2a^2/(6\pi\epsilon_0c^3)$. Antennas radiate by driving oscillating currents. Synchrotron radiation from electrons circling in magnetic fields produces intense X-rays used in materials science and biology. Classically, an electron orbiting a nucleus should radiate and spiral in within about $10^{-11}$~s; that atoms are stable was one of the clues requiring quantum mechanics.
+
+\section{Light in matter: refraction and reflection}
+
+In a material, light slows to $v = c/n$, where the \emph{refractive index} $n$ (1.33 for water, 1.5 for glass, 2.4 for diamond) arises from the response of electrons to the oscillating field. At a boundary, light bends according to \emph{Snell's law} $n_1\sin\theta_1 = n_2\sin\theta_2$. Going from higher to lower index beyond the critical angle, light is totally internally reflected, the principle of optical fibres, which carry the internet's data as pulses of infrared light with losses as low as 0.15~dB/km. \emph{Dispersion}, the dependence of $n$ on wavelength, separates colours in prisms and rainbows (Newton's experiments). The \emph{Fresnel equations}, derived from Maxwell's boundary conditions, give the fraction reflected; at Brewster's angle, reflected light is completely polarized, which is why polarizing sunglasses cut glare.
+
+\section{Polarization}
+
+The direction of $\vb{E}$ defines a wave's polarization: linear, circular or elliptical. Sunlight is unpolarized; polarizers transmit one component (Malus's law, $I = I_0\cos^2\theta$). Scattering of sunlight by air molecules (Rayleigh scattering, intensity $\propto1/\lambda^4$) makes the sky blue and partially polarized; bees navigate by the polarization pattern. LCD screens control light with polarizers and liquid crystals that rotate polarization.
+
+\section{Geometric and wave optics}
+
+When wavelengths are small compared with apertures, light travels in rays (geometric optics): lenses and mirrors form images, with the thin lens equation $1/f = 1/d_o+1/d_i$. When apertures are comparable to wavelengths, diffraction matters (wave optics, \cref{ch:waves2}). Holography, interferometry (Michelson, LIGO), thin-film colours (soap bubbles) and anti-reflection coatings are wave phenomena.
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Maxwell's displacement current makes the equations consistent with charge conservation.
+    \item Four Maxwell equations plus the Lorentz force describe all classical electromagnetism.
+    \item They predict transverse waves at $c = 1/\sqrt{\mu_0\epsilon_0}$: light.
+    \item Fields carry energy (Poynting vector) and momentum (radiation pressure); accelerating charges radiate.
+    \item Refraction, total internal reflection, dispersion, polarization and scattering follow from electromagnetism in matter.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Show that Ampère's law without the displacement current is inconsistent for a charging capacitor.
+  \item Derive the wave equation for $\vb{E}$ in vacuum from Maxwell's equations.
+  \item A 1~mW laser beam has a 1~mm diameter. Find its intensity and peak electric field.
+  \item Compute the radiation pressure force of sunlight on a 100~m $\times$ 100~m perfectly reflecting sail at 1~AU.
+  \item Find the critical angle for glass ($n = 1.5$) to air, and explain why diamonds sparkle.
+  \item Why is the sky blue and sunsets red? Estimate the ratio of scattering of 450~nm and 700~nm light.
+\end{exercises}

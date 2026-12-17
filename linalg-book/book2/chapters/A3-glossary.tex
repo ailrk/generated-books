@@ -1,0 +1,46 @@
+\chapter{Glossary}
+\label{app:glossary}
+
+\begin{description}[leftmargin=1em, style=nextline, itemsep=3pt]
+  \item[Backward stable] An algorithm whose computed answer is the exact answer for slightly perturbed data.
+  \item[Basis] A linearly independent spanning list.
+  \item[BLAS] Basic Linear Algebra Subprograms; a standard interface for vector and matrix operations, in three levels.
+  \item[Cholesky factorization] $\mat{A} = \mat{R}\T\mat{R}$ for symmetric positive definite $\mat{A}$.
+  \item[Condition number] The factor by which relative perturbations in data can be amplified in the solution; for linear systems $\kappa = \sigma_1/\sigma_n$.
+  \item[Conjugate gradient] Krylov method for SPD systems that minimizes the energy-norm error.
+  \item[Determinant] The signed volume-scaling factor of a linear map; the unique alternating multilinear normalized function of the columns.
+  \item[Diagonalizable] Similar to a diagonal matrix; having a basis of eigenvectors.
+  \item[Dimension] The common length of all bases.
+  \item[Eigenvalue, eigenvector] $\mat{A}\vect{v} = \lambda\vect{v}$ with $\vect{v}\neq\vect{0}$.
+  \item[Fill-in] Nonzeros created by elimination where the original matrix had zeros.
+  \item[GMRES] Krylov method minimizing the residual norm for general systems.
+  \item[Growth factor] Ratio of the largest entry produced during elimination to the largest original entry.
+  \item[Hessenberg matrix] Zero below the first subdiagonal.
+  \item[Householder reflector] $\mat{I}-2\vect{v}\vect{v}\T/\vect{v}\T\vect{v}$; used to zero many entries at once.
+  \item[Jordan form] Block diagonal canonical form with Jordan blocks $\lambda\mat{I}+\mat{N}$; a complete similarity invariant over $\C$.
+  \item[Kernel (null space)] Vectors mapped to zero.
+  \item[Krylov subspace] $\spn(\vect{b},\mat{A}\vect{b},\ldots,\mat{A}^{k-1}\vect{b})$.
+  \item[Laplacian (graph)] $\mat{L} = \mat{D}-\mat{A}$; its quadratic form sums squared differences across edges.
+  \item[Least squares] Minimizing $\norm{\mat{A}\vect{x}-\vect{b}}_2$.
+  \item[Linear independence] No nontrivial combination equals zero.
+  \item[LU factorization] $\mat{P}\mat{A} = \mat{L}\mat{U}$; the matrix form of Gaussian elimination.
+  \item[Normal matrix] $\mat{A}\Hm\mat{A} = \mat{A}\mat{A}\Hm$; unitarily diagonalizable.
+  \item[Orthogonal matrix] Real square matrix with $\mat{Q}\T\mat{Q} = \mat{I}$; a rotation or reflection.
+  \item[Positive definite] Symmetric with $\vect{x}\T\mat{A}\vect{x}>0$ for $\vect{x}\neq\vect{0}$.
+  \item[Preconditioner] An approximation to $\mat{A}$ (or $\mat{A}\inv$) used to accelerate iterative methods.
+  \item[Pseudoinverse] $\mat{A}\pinv = \mat{V}\mat{\Sigma}\pinv\mat{U}\T$; gives minimum-norm least-squares solutions.
+  \item[QR algorithm] Iterative eigenvalue algorithm $\mat{A}_k = \mat{Q}_k\mat{R}_k$, $\mat{A}_{k+1} = \mat{R}_k\mat{Q}_k$, with shifts and deflation.
+  \item[QR factorization] $\mat{A} = \mat{Q}\mat{R}$ with orthonormal $\mat{Q}$ and triangular $\mat{R}$.
+  \item[Rank] Dimension of the column space (equal to that of the row space).
+  \item[Rayleigh quotient] $\vect{x}\T\mat{A}\vect{x}/\vect{x}\T\vect{x}$.
+  \item[Schur form] $\mat{A} = \mat{U}\mat{T}\mat{U}\Hm$, unitary times triangular.
+  \item[Similar] $\mat{B} = \mat{P}\inv\mat{A}\mat{P}$; same operator, different basis.
+  \item[Singular value decomposition] $\mat{A} = \mat{U}\mat{\Sigma}\mat{V}\T$.
+  \item[Span] Set of all linear combinations.
+  \item[Sparse matrix] One with few enough nonzeros that storing only them pays.
+  \item[Spectral radius] $\max|\lambda_i|$.
+  \item[Spectral theorem] Symmetric (or normal) matrices are orthogonally (unitarily) diagonalizable.
+  \item[Subspace] Subset closed under addition and scaling, containing $\vect{0}$.
+  \item[Unit roundoff] $u$, the maximum relative error of one correctly rounded operation.
+  \item[Vector space] A set with addition and scalar multiplication obeying the usual axioms.
+\end{description}

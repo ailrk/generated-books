@@ -1,0 +1,73 @@
+\chapter{Continuity}
+\label{ch:continuity}
+
+\epigraph{A continuous function is one whose graph can be drawn without lifting the pen.}{The schoolbook definition, which is almost right}
+
+Continuity captures the idea of a function without jumps: small changes in input produce small changes in output. This chapter makes it precise, proves the great theorems about continuous functions, and shows some surprising examples.
+
+\section{The definition}
+
+\begin{definition}
+$f$ is \emph{continuous at $a$} if $\lim_{x\to a}f(x) = f(a)$: for every $\epsilon>0$ there is $\delta>0$ such that $|f(x)-f(a)|<\epsilon$ whenever $|x-a|<\delta$.
+\end{definition}
+
+If you want the output within $\epsilon$ of $f(a)$, it suffices to keep the input within $\delta$ of $a$. Polynomials, $\sin$, $\cos$, $e^x$ and their combinations are continuous wherever defined. The step function (0 for $x<0$, 1 for $x\geq0$) is discontinuous at 0: no matter how close $x$ is to 0 from the left, $f(x) = 0$, far from $f(0) = 1$.
+
+\begin{intuition}[Continuity means stability]
+A continuous function is stable under small errors: if you measure the input slightly wrong, the output is only slightly wrong. This is why continuity matters in physics and engineering. Discontinuous functions amplify tiny errors into large ones.
+\end{intuition}
+
+\section{The intermediate value theorem}
+
+\begin{theorem}[Intermediate value theorem]
+If $f$ is continuous on $[a,b]$ and $y$ lies between $f(a)$ and $f(b)$, then $f(c) = y$ for some $c$ in $[a,b]$.
+\end{theorem}
+
+It seems obvious (to get from below a line to above it without jumping, you must cross it), but it depends on completeness: on the rationals, $f(x) = x^2-2$ goes from negative to positive without ever being zero. Bolzano proved it rigorously in 1817. Consequences:
+\begin{itemize}
+  \item Every odd-degree polynomial has a real root.
+  \item At any moment, there are two antipodal points on Earth's equator with the same temperature (apply the theorem to the temperature difference between antipodes as you go around).
+  \item The bisection method for solving equations: if $f(a)<0<f(b)$, check the midpoint and keep the half where the sign changes. It always converges.
+\end{itemize}
+
+\section{The extreme value theorem}
+
+\begin{theorem}[Extreme value theorem]
+A continuous function on a closed bounded interval $[a,b]$ attains a maximum and a minimum.
+\end{theorem}
+
+Both hypotheses matter: $f(x) = x$ on the open interval $(0,1)$ has no maximum; $f(x) = 1/x$ on $(0,1]$ is unbounded. The proof uses Bolzano--Weierstrass. The general principle, that continuous functions on \emph{compact} sets attain their extremes, is the foundation of optimization: it guarantees that solutions exist before we look for them.
+
+\section{Uniform continuity}
+
+For $f(x) = x^2$, the $\delta$ needed for a given $\epsilon$ depends on where you are: near $x = 1000$ you need a much smaller $\delta$ than near $x = 1$, because the function is steep. If one $\delta$ works everywhere, $f$ is \emph{uniformly continuous}. Every continuous function on a closed bounded interval is uniformly continuous (Heine, 1872), which is what makes Riemann integration work.
+
+\section{Strange continuous functions}
+
+Continuity is weaker than intuition suggests.
+\begin{itemize}
+  \item \emph{Nowhere differentiable functions}: Weierstrass (1872) gave $f(x) = \sum a^n\cos(b^n\pi x)$ (with $0<a<1$, $ab$ large) that is continuous everywhere but has no derivative anywhere: its graph is jagged at every scale. Brownian motion paths are like this too, and in a precise sense (Banach, 1931) most continuous functions are nowhere differentiable.
+  \item \emph{Space-filling curves}: Peano (1890) and Hilbert (1891) constructed continuous curves passing through every point of a square, so a one-dimensional curve can fill two dimensions.
+  \item \emph{Thomae's function}: $f(x) = 1/q$ if $x = p/q$ in lowest terms, 0 if $x$ is irrational. It is continuous at every irrational and discontinuous at every rational.
+  \item \emph{Cantor function} (devil's staircase): continuous, increasing from 0 to 1, yet constant on intervals of total length 1; all its increase happens on the Cantor set, which has length zero.
+\end{itemize}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}
+  \begin{axis}[width=9cm, height=4cm, axis lines=middle, xmin=0, xmax=2, ymin=-2.2, ymax=2.2, ticks=none]
+    \addplot[accent, thin, samples=800, domain=0:2] {cos(deg(pi*x))+0.5*cos(deg(7*pi*x))+0.25*cos(deg(49*pi*x))+0.125*cos(deg(343*pi*x))};
+  \end{axis}
+\end{tikzpicture}
+\caption{A partial sum of a Weierstrass function. Adding more terms makes the graph jagged at every scale; the limit is continuous but differentiable nowhere.}
+\end{figure}
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Continuity: small input changes give small output changes ($\epsilon$--$\delta$).
+    \item Intermediate value theorem (needs completeness): continuous functions hit every value in between.
+    \item Extreme value theorem: continuous functions on closed bounded intervals attain maxima and minima.
+    \item Uniform continuity: one $\delta$ for all points; automatic on closed bounded intervals.
+    \item Continuous functions can be nowhere differentiable, space-filling, or continuous only at irrationals.
+  \end{itemize}
+\end{summarybox}

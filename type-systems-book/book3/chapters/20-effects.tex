@@ -1,0 +1,61 @@
+\chapter{Effects, Handlers and Capabilities}
+\label{ch:effects3}
+
+\epigraph{Effects are what make programs useful, and types are what make effects manageable.}{After Daan Leijen}
+
+Book~II introduced monads, effect systems and algebraic effects. This chapter covers the research frontier: typing handlers with rows, effect encapsulation and lexical scoping, capability-based effect systems, capture checking, the semantics of effects, and implementation techniques.
+
+\section{Row-based effect typing}
+
+Koka (Leijen, 2014, 2017) types effects with \emph{rows} of effect labels, allowing duplicates (\emph{scoped labels}, Leijen 2005): $\langle\mathit{exn},\mathit{exn}\mid\mu\rangle$ is meaningful, important when an inner handler handles one occurrence of an effect and an outer handler another. A function type is $A\to\varepsilon\,B$; handlers remove one label: if $e:\langle\ell\mid\varepsilon\rangle\,A$ and the handler interprets $\ell$, then $\kw{handle}\ e:\varepsilon\,B$. Inference extends HM with row unification. Koka's compiler uses the types to optimize: effect-free code is compiled directly; handlers are implemented by \emph{evidence passing} (Xie and Leijen, 2020--21), translating effectful code into a monadic form in which handler lookup is a vector index, with multi-prompt delimited control only where needed, yielding performance competitive with C for many programs. \emph{Perceus} reference counting with reuse (Reinking, Xie, de Moura and Leijen, 2021) exploits the precise effect and ownership information.
+
+\section{Effect encapsulation}
+
+A subtle problem: in dynamically scoped handlers, an effect performed inside a higher-order argument may be captured by a handler inside the function that received it, which the caller did not intend:
+\begin{lstlisting}
+fun mapWithLogging(f, xs) = handle (map f xs) with log(m) -> ...
+mapWithLogging(fn x -> log("caller's message"), xs)   (* captured by the wrong handler? *)
+\end{lstlisting}
+This is \emph{accidental handling}, the effect-handler analogue of dynamic scoping. Solutions:
+\begin{itemize}
+  \item \emph{Effect polymorphism with masking/lifting}: Koka's \texttt{mask} and Biernacki, Piróg, Polesiuk and Sieczkowski's \emph{lift} (2018) skip the nearest handler; \emph{parametricity} for effect-polymorphic functions then guarantees encapsulation (Biernacki et al., ``Abstracting algebraic effects'', 2019).
+  \item \emph{Lexically scoped handlers}: handlers are bound to names, and operations are invoked through those names (Brachthäuser, Schuster and Ostermann's Effekt, 2020; Zhang and Myers's tunneled exceptions, 2019). An operation reaches exactly the handler it names. This eliminates accidental handling and enables efficient compilation, since the handler is known statically.
+\end{itemize}
+
+\section{Capabilities and second-class values}
+
+Effekt represents effects as \emph{capabilities}: values that grant the right to perform an operation, passed explicitly or implicitly. To prevent capabilities from escaping the scope of their handler (which would allow performing an effect after its handler is gone), Effekt makes capabilities \emph{second class}: they cannot be returned or stored in data structures, only passed down. Functions that close over capabilities are tracked by \emph{capture sets} in their types (Brachthäuser, Schuster, Lee and Boruch-Gruszecki's ``Effects, capabilities and boxes'', 2022). This style is lightweight: effect polymorphism often becomes ordinary capture polymorphism, and most functions need no effect annotations.
+
+\section{Capture checking}
+
+Scala 3's experimental \emph{capture checking} (Odersky, Boruch-Gruszecki, Lee, Brachthäuser and Lhoták, 2021--23) generalizes this: a type $T\,\hat{}\,\{c_1,\ldots,c_n\}$ records which capabilities a value may capture. Capabilities model effects (I/O, exceptions via \texttt{CanThrow} capabilities, async), resources (file handles that must not escape a \texttt{using} block), and regions. The calculus CC$_{<:\Box}$ proves that capabilities cannot escape their scope. Capture checking aims to give Scala effect safety without monads or effect rows, using an extension of the type system that most code needs only lightly.
+
+\section{OCaml 5 and typed effects}
+
+OCaml 5 (2022) shipped effect handlers implemented by \emph{fibers}: segmented stacks that are cheap to create and switch, with one-shot continuations (resuming twice raises an error), so that handlers compile to efficient stack switching rather than CPS (Sivaramakrishnan, Dolan, White, Kelly, Jaffer and Madhavapeddy, 2021). Effects in OCaml 5 are not tracked by the type system (an unhandled effect raises an exception at run time). Adding an effect system compatible with existing OCaml code, without overwhelming users, is a major research and engineering effort (Lindley, Sivaramakrishnan, White and colleagues), with designs based on modes and on capabilities considered.
+
+\section{Semantics}
+
+Algebraic effects have a clean semantics: an effect theory (operations and equations) determines a free monad (or free model), and handlers are homomorphisms out of it (Plotkin and Pretnar). Not all effects are algebraic: \emph{scoped} effects like \texttt{catch} or \texttt{local} (operations with computational arguments that delimit a scope) need extensions (Wu, Schrijvers and Hinze's scoped effects, 2014; Piróg et al., 2018; Yang, Paviotti, Wu, van den Berg and Schrijvers's \emph{higher-order effects} and hefty algebras, 2022). Logical relations and program logics for handlers (Biernacki et al.; de Vilhena and Pottier's Hazel/Iris for effect handlers, 2021) support reasoning about effectful programs, including proofs that handler-based implementations of concurrency primitives are correct.
+
+\section{Effects in industry}
+
+Besides OCaml 5, effect handlers appear in: Unison (abilities), Koka (Microsoft Research), WebAssembly's stack-switching proposal (typed continuations, 2023--), Java's virtual threads (one-shot continuations without exposing handlers), React's hooks and Suspense (described by their designers as inspired by algebraic effects), and Haskell libraries (\texttt{effectful}, \texttt{polysemy}, \texttt{fused-effects}, and GHC 9.6's native delimited continuation primitives, Alexis King's proposal).
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Koka types effects with scoped rows and compiles handlers efficiently via evidence passing.
+    \item Accidental handling is solved by masking with parametricity or by lexically scoped handlers.
+    \item Effekt models effects as second-class capabilities tracked by capture sets; Scala 3's capture checking generalizes this.
+    \item OCaml 5 implements handlers with fibers and one-shot continuations; typing them is ongoing.
+    \item Semantics: free models and homomorphisms; scoped and higher-order effects extend the algebraic view; Iris-based logics reason about handlers.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Give the Koka-style type of a function that may throw and also log, and of a handler that handles only logging.
+  \item Construct an example of accidental handling and show how \texttt{mask} (or lexical scoping) fixes it.
+  \item Explain why capabilities must be second class (or tracked) to prevent effects outliving their handlers.
+  \item Show that \texttt{catch} is not an algebraic operation in the sense of Plotkin and Power (it does not commute with sequencing).
+  \item Implement a generator (yield) with OCaml 5 effect handlers and use it to iterate over a tree.
+\end{exercises}

@@ -1,0 +1,82 @@
+\documentclass[11pt,twoside,openright]{book}
+\input{../preamble}
+
+\title{Well-Typed, Book II: The Working Picture}
+\begin{document}
+
+\frontmatter
+\begin{titlepage}
+  \centering
+  \vspace*{2.2cm}
+  {\sffamily\color{accent}\large\scshape A Reader's Guide to Type Systems\par}
+  \vspace{0.8cm}
+  {\sffamily\bfseries\fontsize{38}{44}\selectfont Well-Typed\par}
+  \vspace{0.8cm}
+  {\color{accent}\rule{0.35\textwidth}{1.2pt}\par}
+  \vspace{0.8cm}
+  {\large\itshape Typing rules, safety proofs, inference, polymorphism,\\ substructural, gradual and dependent types: a complete course\par}
+  \vfill
+  \begin{tikzpicture}[level distance=1.0cm, level 1/.style={sibling distance=2.6cm}, level 2/.style={sibling distance=1.3cm}]
+    \node[ast, fill=accent!15, draw=accent] {$\forall\alpha$}
+      child { node[ast] {$\to$}
+        child { node[astl] {$\alpha$} }
+        child { node[ast] {$\to$} child { node[astl] {$\alpha$} } child { node[astl] {$\alpha$} } } };
+  \end{tikzpicture}
+  \vfill
+  {\sffamily\large\color{accent}Book II \quad\textbullet\quad The Working Picture\par}\vspace{4pt}
+  {\sffamily\small December 2026\par}
+\end{titlepage}
+
+\cleardoublepage
+\tableofcontents
+
+\input{chapters/00-preface}
+
+\mainmatter
+
+\part{Orientation}
+\input{chapters/01-what}
+\input{chapters/02-history}
+
+\part{Foundations}
+\input{chapters/03-judgements}
+\input{chapters/04-untyped}
+\input{chapters/05-stlc}
+\input{chapters/06-extensions}
+\input{chapters/07-normalization}
+
+\part{Polymorphism and Inference}
+\input{chapters/08-systemf}
+\input{chapters/09-hm}
+\input{chapters/10-typeclasses}
+\input{chapters/11-existentials}
+\input{chapters/12-higher}
+
+\part{Subtyping}
+\input{chapters/13-subtyping}
+\input{chapters/14-objects}
+\input{chapters/15-recursive}
+
+\part{Resources, Effects and Refinements}
+\input{chapters/16-linear}
+\input{chapters/17-effects}
+\input{chapters/18-refinement}
+\input{chapters/19-gradual}
+
+\part{Dependent Types}
+\input{chapters/20-dependent}
+\input{chapters/21-assistants}
+
+\part{Building and Looking Ahead}
+\input{chapters/22-implementing}
+\input{chapters/23-trends}
+
+\appendix
+\input{chapters/A1-checker}
+\input{chapters/A2-answers}
+\input{chapters/A3-glossary}
+
+\backmatter
+\input{chapters/99-reading}
+
+\end{document}

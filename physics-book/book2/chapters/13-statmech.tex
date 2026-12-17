@@ -1,0 +1,75 @@
+\chapter{Statistical Mechanics}
+\label{ch:statmech2}
+
+\epigraph{If in some cataclysm, all of scientific knowledge were to be destroyed, and only one sentence passed on to the next generations of creatures, what statement would contain the most information in the fewest words? I believe it is the atomic hypothesis.}{Richard Feynman}
+
+Statistical mechanics derives thermodynamics from the motion of atoms, using probability. This chapter covers the kinetic theory of gases, microstates and Boltzmann's entropy, the canonical ensemble and partition function, equipartition and its failure, quantum statistics, and phase transitions and the Ising model.
+
+\section{Kinetic theory}
+
+Model a gas as $N$ molecules of mass $m$ bouncing elastically off container walls. Momentum transfer gives pressure $PV = \frac13Nm\langle v^2\rangle$; comparing with $PV = N\kB T$:
+\[
+  \tfrac12m\langle v^2\rangle = \tfrac32\kB T.
+\]
+Temperature is average translational kinetic energy. Nitrogen at room temperature has rms speed about 510~m/s. Maxwell (1860) derived the distribution of speeds, $f(v)\propto v^2e^{-mv^2/2\kB T}$. Kinetic theory also explains diffusion, viscosity and thermal conductivity through the \emph{mean free path} (about 70~nm in air at room conditions).
+
+\section{Microstates and entropy}
+
+A \emph{macrostate} (specified by $U$, $V$, $N$) corresponds to many \emph{microstates} (exact positions and momenta of all particles, or quantum states). Boltzmann's entropy:
+\[
+  S = \kB\ln\Omega,
+\]
+where $\Omega$ counts microstates. The fundamental postulate: in equilibrium, an isolated system is equally likely to be in any accessible microstate (the \emph{microcanonical ensemble}). The second law follows because macrostates with more microstates are overwhelmingly more probable. Temperature is defined by $1/T = \partial S/\partial U$: two systems in contact exchange energy until this derivative is equal, maximizing total entropy.
+
+\begin{worked}[Free expansion]
+A gas of $N$ molecules doubles its volume. Each molecule has twice as many positions available, so $\Omega$ multiplies by $2^N$ and $\Delta S = N\kB\ln2$, matching the thermodynamic result $nR\ln2$. The probability that all molecules spontaneously return to one half is $2^{-N}$: for $N = 10^{23}$, never.
+\end{worked}
+
+\section{The Boltzmann distribution}
+
+A system in contact with a reservoir at temperature $T$ (the \emph{canonical ensemble}) is found in a microstate of energy $E_i$ with probability
+\[
+  p_i = \frac{e^{-E_i/\kB T}}{Z},\qquad Z = \sum_ie^{-E_i/\kB T}.
+\]
+The \term{partition function} $Z$ encodes all thermodynamics: $F = -\kB T\ln Z$, $U = -\partial\ln Z/\partial\beta$ (with $\beta = 1/\kB T$), $S = -\partial F/\partial T$. The Boltzmann factor $e^{-E/\kB T}$ explains why reaction rates rise steeply with temperature (Arrhenius), why the atmosphere thins exponentially with height, and why only a fraction of molecules have enough energy to evaporate.
+
+\section{Equipartition and its failure}
+
+Classically, each quadratic term in the energy contributes $\frac12\kB T$ on average (\emph{equipartition}). A monatomic gas has $\frac32\kB T$ per atom; a diatomic gas adds two rotational terms ($\frac52\kB T$); a solid has six quadratic terms per atom ($3\kB T$, the Dulong--Petit law). But experiment showed heat capacities falling at low temperatures, and diatomic gases not showing vibrational contributions at room temperature. The resolution is quantum: a degree of freedom with energy spacing $\Delta E\gg\kB T$ is ``frozen out''. Einstein (1907) explained the low-temperature fall of solids' heat capacity this way, one of the first applications of quantum theory. The same failure for electromagnetic radiation (the ``ultraviolet catastrophe'': classical equipartition predicts infinite energy in a cavity) led Planck to quantize light.
+
+\section{Quantum statistics}
+
+Identical quantum particles are indistinguishable, and come in two kinds:
+\begin{itemize}
+  \item \emph{Bosons} (integer spin: photons, helium-4 atoms) can share states. Average occupation of a state of energy $\epsilon$: $\langle n\rangle = 1/(e^{(\epsilon-\mu)/\kB T}-1)$ (Bose--Einstein).
+  \item \emph{Fermions} (half-integer spin: electrons, protons, neutrons) obey Pauli exclusion: $\langle n\rangle = 1/(e^{(\epsilon-\mu)/\kB T}+1)$ (Fermi--Dirac).
+\end{itemize}
+Consequences:
+\begin{itemize}
+  \item \emph{Black-body radiation}: photons in a cavity give Planck's law, with total power per area $\sigma T^4$ (Stefan--Boltzmann) and peak wavelength $\lambda_{\max}T = 2.9\times10^{-3}$~m\,K (Wien), explaining the colours of stars and the 2.7~K cosmic background.
+  \item \emph{Electrons in metals} fill states up to the \emph{Fermi energy} (several eV), far above $\kB T$; only electrons near the Fermi surface participate in thermal processes, explaining why metals' electronic heat capacity is small. Degeneracy pressure supports white dwarfs and neutron stars.
+  \item \emph{Bose--Einstein condensation}: below a critical temperature, a macroscopic fraction of bosons occupies the lowest state; realized in dilute atomic gases in 1995 and underlying superfluid helium.
+\end{itemize}
+
+\section{Phase transitions and the Ising model}
+
+The \emph{Ising model} places spins $s_i = \pm1$ on a lattice with energy $E = -J\sum_{\langle ij\rangle}s_is_j-h\sum s_i$, favouring alignment. In one dimension it has no phase transition (Ising, 1925); in two dimensions, Lars Onsager's exact solution (1944) showed a transition at $\kB T_c = 2J/\ln(1+\sqrt2)$, with spontaneous magnetization below. Near $T_c$, quantities behave as power laws with \emph{critical exponents} (e.g.\ magnetization $\propto(T_c-T)^\beta$, $\beta = 1/8$ in 2D), which are \emph{universal}: the same for very different systems in the same symmetry and dimension class (a uniaxial magnet and a liquid--gas critical point share exponents). The \emph{renormalization group} (Kadanoff, Wilson, 1960s--70s) explains universality: at large scales, microscopic details become irrelevant. \emph{Mean-field theory} (Weiss, Landau) gives qualitative behaviour but wrong exponents below four dimensions.
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Kinetic theory: temperature is average kinetic energy; Maxwell's speed distribution.
+    \item $S = \kB\ln\Omega$; equal a priori probabilities; temperature from $\partial S/\partial U$.
+    \item Canonical ensemble: Boltzmann factor and partition function give all thermodynamics.
+    \item Equipartition fails when quantum level spacing exceeds $\kB T$.
+    \item Bose--Einstein and Fermi--Dirac statistics: black-body radiation, metals, degeneracy pressure, BEC. Ising model, critical exponents, universality.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Compute the rms speed of helium and of oxygen molecules at 300~K.
+  \item Find the partition function and average energy of a two-level system with energies $0$ and $\epsilon$; sketch its heat capacity (the Schottky anomaly).
+  \item Derive the partition function of a classical harmonic oscillator and verify equipartition.
+  \item Use Wien's law to find the peak wavelength of the Sun (5800~K), a human (310~K) and the cosmic background (2.7~K).
+  \item Estimate the Fermi energy of copper (one free electron per atom, density $8.5\times10^{28}$~m$^{-3}$) using $E_F = \frac{\hbar^2}{2m}(3\pi^2n)^{2/3}$.
+  \item Show that the 1D Ising model in zero field has no phase transition at any $T>0$ (consider the free-energy cost of a domain wall).
+\end{exercises}

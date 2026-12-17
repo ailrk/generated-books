@@ -1,0 +1,31 @@
+\chapter{Logic, Sets and Proof}
+\label{app:logic}
+
+\section*{Quantifiers}
+
+Analysis statements nest quantifiers: ``for every $\epsilon>0$ there exists $N$ such that for all $n\geq N$, $|x_n-x|<\epsilon$'' is $\forall\epsilon>0\ \exists N\ \forall n\geq N: |x_n-x|<\epsilon$. Order matters: $\exists\delta\ \forall x$ (uniform continuity) is stronger than $\forall x\ \exists\delta$ (continuity).
+
+\emph{Negation} swaps quantifiers and negates the inner statement. ``$x_n\not\to x$'' is: $\exists\epsilon>0\ \forall N\ \exists n\geq N: |x_n-x|\geq\epsilon$, that is, infinitely many terms stay at least $\epsilon$ away.
+
+\section*{Proof techniques}
+
+\begin{itemize}
+  \item \emph{Direct}: assume the hypotheses, derive the conclusion.
+  \item \emph{Contrapositive}: prove ``not $Q$ implies not $P$''.
+  \item \emph{Contradiction}: assume the negation and derive an absurdity (e.g.\ irrationality of $\sqrt2$).
+  \item \emph{Induction}: prove $P(1)$ and $P(n)\Rightarrow P(n+1)$.
+  \item \emph{Construction}: to prove existence, produce the object (e.g.\ $N = \lceil1/\epsilon\rceil$).
+  \item \emph{Counterexample}: to refute a universal claim, exhibit one case where it fails.
+\end{itemize}
+
+\section*{Sets and functions}
+
+Union, intersection, complement, De Morgan's laws ($\left(\bigcup A_i\right)^c = \bigcap A_i^c$). A function $f: X\to Y$ is injective (one-to-one), surjective (onto), bijective (both). Image $f(A)$ and preimage $f^{-1}(B)$; preimages respect unions, intersections and complements, images only unions.
+
+\section*{Countability}
+
+A set is countable if it is finite or in bijection with $\N$. Countable unions of countable sets are countable (using choice). $\Z$, $\Q$, $\Q^n$, finite sequences of naturals and algebraic numbers are countable; $\R$, the Cantor set, and $\{0,1\}^\N$ are not.
+
+\section*{The axiom of choice}
+
+Given a family of nonempty sets, one can choose an element from each. It is independent of the other axioms of set theory and is used in Vitali's construction, Hahn--Banach, and the existence of bases for every vector space. Most of the analysis in this book needs only countable or dependent choice.

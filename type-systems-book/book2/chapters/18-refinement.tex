@@ -1,0 +1,85 @@
+\chapter{Refinement Types}
+\label{ch:refinement2}
+
+\epigraph{Refinement types are types decorated with logical predicates.}{Ranjit Jhala and Niki Vazou}
+
+Refinement types attach logical predicates to base types: $\{v:\Int\mid v\geq0\}$. They express many properties programmers care about, such as bounds, non-nullness, sortedness and size relationships, while keeping checking largely automatic by delegating the logic to an SMT solver. This chapter presents the core system, its verification-condition generation, liquid type inference, and practical systems.
+
+\section{Refinements}
+
+A refinement type has the form $\{v:B\mid p\}$ where $B$ is a base type and $p$ a predicate in some decidable logic (typically quantifier-free linear arithmetic with uninterpreted functions). Function types bind their arguments so later types can refer to them (\emph{dependent function types}, but only over refinement predicates):
+\begin{align*}
+  \mathit{abs} &: x{:}\Int\to\{v:\Int\mid v\geq0\wedge(v = x\vee v = -x)\}\\
+  \mathit{div} &: x{:}\Int\to y{:}\{v:\Int\mid v\neq0\}\to\Int\\
+  \mathit{get} &: a{:}\ty{Array}\ \alpha\to i{:}\{v:\Int\mid0\leq v<\mathit{len}(a)\}\to\alpha
+\end{align*}
+Calling $\mathit{div}$ with a divisor not provably nonzero is a type error.
+
+\section{Subtyping as implication}
+
+The key rule is subtyping between refinements, checked by logical implication:
+\[
+  \inferrule{\mathrm{Valid}(\llbracket\Gamma\rrbracket\wedge p\Rightarrow q)}{\Gamma\vdash\{v:B\mid p\}<:\{v:B\mid q\}}
+\]
+where $\llbracket\Gamma\rrbracket$ is the conjunction of facts about variables in scope (their refinements, and path conditions from enclosing branches). Function subtyping is contravariant as usual. Typing a branch $\kw{if}\ x>0\ \kw{then}\ e_1\ \kw{else}\ e_2$ adds $x>0$ to the context for $e_1$ and $\neg(x>0)$ for $e_2$. Type checking thus generates \emph{verification conditions}, implications discharged by an SMT solver (Z3, CVC5).
+
+\begin{worked}[Checking abs]
+For $\mathit{abs}\ x = \kw{if}\ x\geq0\ \kw{then}\ x\ \kw{else}\ 0-x$:
+the then-branch has type $\{v\mid v = x\}$ under $x\geq0$; the verification condition is $x\geq0\wedge v = x\Rightarrow v\geq0\wedge(v = x\vee v = -x)$, valid. The else-branch has type $\{v\mid v = 0-x\}$ under $x<0$; the condition $x<0\wedge v = -x\Rightarrow v\geq0\wedge(\ldots)$ is valid. The solver confirms both in milliseconds.
+\end{worked}
+
+Because predicates are restricted to a decidable logic, checking is decidable given annotations. The art is choosing a logic expressive enough for useful properties yet decidable and fast.
+
+\section{Liquid types: inference}
+
+Annotating every intermediate function and loop with refinements is laborious. \emph{Liquid types} (Rondon, Kawaguchi and Jhala, 2008) infer them. Given a finite set $Q$ of \emph{qualifiers} (predicate templates such as $v\geq0$, $v<\star$, $v\neq0$, $v = \mathit{len}(\star)$), liquid inference looks for refinements that are conjunctions of qualifier instances. It runs HM to get base types, assigns each unknown refinement a variable $\kappa$, generates subtyping constraints (Horn clauses over the $\kappa$s), and solves them by \emph{predicate abstraction}: start with the conjunction of all qualifier instances for each $\kappa$ and repeatedly remove conjuncts that make some constraint invalid, a fixed-point iteration from abstract interpretation. The result is the strongest liquid refinement, found automatically. Modern implementations solve the Horn constraints with general-purpose CHC solvers.
+
+\section{Measures and reflection}
+
+To say something about recursive data, one needs functions in the logic: the length of a list, the set of elements of a tree, whether a list is sorted. \emph{Measures} (Liquid Haskell) are structurally recursive functions on a data type that are translated into the refinements of its constructors:
+\begin{lstlisting}[language=Haskell]
+{-@ measure len @-}
+len :: [a] -> Int
+len []     = 0
+len (_:xs) = 1 + len xs
+
+{-@ append :: xs:[a] -> ys:[a] -> {v:[a] | len v = len xs + len ys} @-}
+\end{lstlisting}
+The SMT solver treats \texttt{len} as an uninterpreted function constrained by the constructor refinements, so reasoning stays decidable. \emph{Refinement reflection} (Vazou et al., 2018) goes further: arbitrary terminating functions are reflected into the logic, unfolded on demand, turning Liquid Haskell into a theorem prover in which proofs are ordinary Haskell functions (with \emph{proof by logical evaluation}, PLE, automating the unfolding).
+
+\section{Practical systems}
+
+\begin{itemize}
+  \item \emph{DML} (Xi and Pfenning, 1998): dependent ML with indices from a constraint domain, used to eliminate array bounds checks.
+  \item \emph{Liquid Haskell} (Vazou, Seidel, Jhala, Vytiniotis and Peyton Jones, 2014--), now a GHC plugin; used to verify data structure invariants, security properties and parts of libraries.
+  \item \emph{F*} (Swamy et al., Microsoft Research and INRIA, 2011--): dependent and refinement types with effects and SMT automation; used in Project Everest to verify HACL* (cryptographic primitives deployed in Firefox, the Linux kernel's WireGuard and Windows) and EverParse (verified parsers in Windows and Azure).
+  \item \emph{Dafny} (Leino, 2009--): a verification-aware language with pre- and postconditions rather than refinement types per se, but the same SMT-backed verification-condition approach; used at AWS to verify authorization logic (Cedar) and cryptographic libraries.
+  \item \emph{Flux} (2023--) and \emph{Verus} (2023--) bring refinement and SMT verification to Rust, exploiting ownership to simplify reasoning about memory.
+  \item \emph{Liquid Java}, \emph{Liquid TypeScript}, and \emph{Thrust} (OCaml) are research extensions to mainstream languages.
+\end{itemize}
+
+\begin{pitfall}[Solver unpredictability]
+SMT solvers are complete for their decidable fragments but can be slow, and when quantifiers or nonlinear arithmetic slip in, they may time out or behave erratically: a small change to a program can make verification fail. Practitioners call this \emph{brittleness}. Designing logics and encodings for predictable automation is a central engineering concern of refinement-type and verification tools.
+\end{pitfall}
+
+\begin{keyidea}
+Refinement types are base types plus decidable predicates, with subtyping as logical implication. Checking reduces to verification conditions for an SMT solver; liquid types infer refinements by predicate abstraction over qualifiers. They capture much of the practical value of dependent types with far less manual proof.
+\end{keyidea}
+
+\begin{summarybox}
+  \begin{itemize}
+    \item $\{v:B\mid p\}$ refines base types with predicates; function types bind arguments for use in later refinements.
+    \item Subtyping is implication under the context's facts and path conditions; checking produces verification conditions for SMT.
+    \item Liquid types infer refinements as conjunctions of qualifiers by fixed-point iteration (predicate abstraction).
+    \item Measures and reflection connect recursive functions to the logic; Liquid Haskell becomes a prover.
+    \item F*, Dafny, Flux and Verus apply these ideas to verified cryptography, parsers and systems code.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Write a refinement type for $\mathit{max}:\Int\to\Int\to\Int$ that fully specifies it, and the verification conditions for its body.
+  \item Give a refinement type for binary search on a sorted array (you may use an uninterpreted predicate $\mathit{sorted}$).
+  \item Run liquid inference by hand on $\mathit{sum}\ n = \kw{if}\ n\leq0\ \kw{then}\ 0\ \kw{else}\ n+\mathit{sum}\,(n-1)$ with qualifiers $\{v\geq0, v\geq\star\}$.
+  \item Write a measure for the set of elements of a list and use it to specify \texttt{append}.
+  \item Explain why nonlinear arithmetic (e.g.\ $x\cdot y\geq0$ from $x,y\geq0$) is a problem for SMT-based checking and how tools mitigate it.
+\end{exercises}

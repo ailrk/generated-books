@@ -1,0 +1,57 @@
+\chapter{Margins and Kernels}
+\label{ch:kernels}
+
+\epigraph{Nothing is more practical than a good theory.}{Vladimir Vapnik, quoting Kurt Lewin}
+
+Support vector machines dominated machine learning around 2000. This chapter explains their two ideas: maximum margins and the kernel trick.
+
+\section{Maximum margin}
+
+Many lines may separate two classes perfectly. Which is best? The support vector machine (SVM) chooses the line that is farthest from the nearest points of either class: the one with the largest \emph{margin}. Intuitively, a wide margin leaves room for new points to vary without being misclassified. Only the points on the edge of the margin, the \emph{support vectors}, determine the solution; the rest could be removed without changing it.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[scale=0.9]
+  \begin{scope}[rotate=-30]
+    \foreach \x/\y in {-0.8/0.6,-0.8/-0.9,-1.4/1.2,-1.7/-0.3,-1.2/-1.5,-2.1/0.7} { \fill[accent] (\x,\y) circle (0.08); }
+    \foreach \x/\y in {0.8/-0.2,1.3/1.1,1.6/-1.0,2.0/0.4,1.2/-1.7,2.2/1.5} { \fill[accent2] (\x,\y) circle (0.08); }
+    \draw[ink, thick] (0,-2.2) -- (0,2.2);
+    \draw[ink!50, dashed] (-0.8,-2.2) -- (-0.8,2.2);
+    \draw[ink!50, dashed] (0.8,-2.2) -- (0.8,2.2);
+    \foreach \x/\y in {-0.8/0.6,-0.8/-0.9} { \draw[accent, thick] (\x,\y) circle (0.16); }
+    \draw[accent2, thick] (0.8,-0.2) circle (0.16);
+    \draw[ink!60, {Stealth[length=1.5mm]}-{Stealth[length=1.5mm]}] (-0.8,2.0) -- (0.8,2.0);
+    \node[font=\scriptsize, ink!70, above] at (0,2.05) {margin};
+  \end{scope}
+\end{tikzpicture}
+\caption{The maximum-margin separator (solid) and the margin boundaries (dashed); circled points are support vectors.}
+\end{figure}
+
+Real data are rarely perfectly separable. The \emph{soft-margin} SVM allows some points inside the margin or on the wrong side, with a penalty; a hyperparameter $C$ trades margin width against training errors.
+
+\section{The kernel trick}
+
+What if the classes are separated by a circle, not a line? Map the data into a higher-dimensional space where they become linearly separable: for example, add the feature $x_1^2+x_2^2$, and the circle becomes a flat plane. SVMs only need inner products between data points, and a \emph{kernel function} $k(x,x')$ computes the inner product in the high-dimensional space directly, without ever constructing it. Popular kernels:
+\begin{itemize}
+  \item polynomial: $(1+x\cdot x')^d$;
+  \item Gaussian (RBF): $\exp(-\|x-x'\|^2/2\sigma^2)$, corresponding to an infinite-dimensional feature space;
+  \item string and graph kernels for text, DNA sequences and molecules.
+\end{itemize}
+A kernel is a similarity measure; the kernel trick lets linear methods (SVMs, ridge regression, PCA) become non-linear.
+
+\section{Strengths and limits}
+
+SVMs have a solid theoretical foundation (Vapnik's statistical learning theory), a convex training problem with a unique solution, and excellent performance on small to medium datasets with many features (text classification, bioinformatics). Limits: training scales poorly beyond hundreds of thousands of examples (the kernel matrix grows quadratically); choosing kernels and hyperparameters takes care; outputs are not probabilities without extra calibration. Gaussian processes (Chapter~\ref{ch:probabilistic}) share the kernel idea in a probabilistic framework.
+
+\begin{history}[The SVM era]
+Vapnik and colleagues developed the theory in the USSR from the 1960s. At AT\&T Bell Labs, Boser, Guyon and Vapnik (1992) combined maximum margins with kernels, and Cortes and Vapnik (1995) introduced soft margins. SVMs beat neural networks on handwritten digit recognition and many benchmarks, and were the method of choice until deep learning's rise around 2012.
+\end{history}
+
+\begin{summarybox}
+  \begin{itemize}
+    \item SVMs choose the maximum-margin separator, determined by support vectors.
+    \item Soft margins handle overlapping classes via a penalty $C$.
+    \item The kernel trick computes inner products in high-dimensional feature spaces implicitly.
+    \item SVMs excel on small to medium high-dimensional data; they scale poorly to huge datasets.
+  \end{itemize}
+\end{summarybox}

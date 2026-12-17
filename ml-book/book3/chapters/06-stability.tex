@@ -1,0 +1,48 @@
+\chapter{Stability, Interpolation and Double Descent}
+\label{ch:stability3}
+
+\epigraph{An algorithm generalizes if it does not depend too much on any single example.}{The stability principle}
+
+This chapter covers algorithm-dependent generalization: uniform stability and its consequences for regularized ERM and SGD, information-theoretic bounds, and the theory of interpolation, benign overfitting and double descent.
+
+\section{Uniform stability}
+
+An algorithm $A$ is \emph{$\beta$-uniformly stable} if replacing one training example changes the loss of the output on any point by at most $\beta$: $\sup_z|\ell(A(S),z)-\ell(A(S^{(i)}),z)|\leq\beta$.
+
+\begin{theorem}[Bousquet--Elisseeff, 2002]
+If $A$ is $\beta$-uniformly stable and $\ell\in[0,1]$, then $\E[R(A(S))-\hat R(A(S))]\leq\beta$, and with probability $1-\delta$, $R(A(S))\leq\hat R(A(S))+2\beta+(4m\beta+1)\sqrt{\frac{\log(1/\delta)}{2m}}$.
+\end{theorem}
+The high-probability bound is meaningful for $\beta = o(1/\sqrt m)$; Feldman and Vondrák (2018--19) and Bousquet, Klochkov, Zhivotovskiy (2020) improved it to nearly $\beta\log m+\sqrt{\log(1/\delta)/m}$.
+
+\paragraph{Regularized ERM.} Minimizing $\hat R(w)+\lambda\|w\|^2$ with a convex $L$-Lipschitz loss is $\beta = \frac{2L^2}{\lambda m}$-stable: strong convexity makes the minimizer move little when one example changes. This gives generalization for SVMs and kernel ridge regression independent of dimension.
+
+\paragraph{SGD.} Hardt, Recht and Singer (2016): SGD on convex, $L$-Lipschitz, $\beta$-smooth losses with step sizes $\eta_t\leq2/\beta$ is $\frac{2L^2}{m}\sum_t\eta_t$-stable. ``Train faster, generalize better'': fewer passes imply stability. For non-convex losses, stability degrades with training time. Bassily et al.\ (2020) gave tight results for non-smooth convex losses.
+
+\section{Information-theoretic bounds}
+
+Russo and Zou (2016) and Xu and Raginsky (2017): if $\ell(h,z)$ is $\sigma$-sub-Gaussian, then $|\E[R(W)-\hat R(W)]|\leq\sqrt{2\sigma^2I(S;W)/m}$, where $I(S;W)$ is the mutual information between the sample and the output hypothesis. Conditional mutual information (Steinke and Zakynthinou, 2020) is always finite and recovers VC bounds. These link generalization to how much the algorithm ``memorizes'', and connect to differential privacy (private algorithms have bounded mutual information) and adaptive data analysis.
+
+\section{Interpolation}
+
+Classical intuition says interpolating noisy training data (zero training error) must hurt. Yet modern models interpolate and generalize. Theory explains this in tractable models:
+\begin{itemize}
+  \item \emph{Nearest-neighbour and kernel interpolators}: weighted interpolating schemes can be consistent (Belkin, Hsu, Mitra, 2018; Belkin, Rakhlin, Tsybakov, 2019 for Nadaraya--Watson with singular kernels).
+  \item \emph{Benign overfitting in linear regression} (Bartlett, Long, Lugosi, Tsigler, 2020): the minimum-norm interpolator $\hat\beta = X^+y$ has vanishing excess risk iff the covariance spectrum has many small eigenvalues (high effective rank in the tail) that absorb the noise harmlessly, while a few large eigenvalues carry the signal.
+  \item \emph{Tempered overfitting}: in some settings (e.g.\ kernel interpolation in fixed dimension), interpolation is neither benign nor catastrophic but gives constant-factor excess risk (Mallinar et al., 2022).
+\end{itemize}
+
+\section{Double descent}
+
+Belkin, Hsu, Ma and Mandal (2019) observed that test error as a function of model size first follows the classical U-curve, peaks at the interpolation threshold (parameters $\approx$ samples), and decreases again in the overparameterized regime. Precise asymptotics for ridgeless regression with $d/n\to\gamma$ (Hastie, Montanari, Rosset, Tibshirani, 2019/2022) show risk blowing up at $\gamma = 1$ (where $X^\top X$ is ill-conditioned) and decreasing for $\gamma>1$; optimal ridge regularization removes the peak. Random features models (Mei and Montanari, 2019) exhibit the same phenomena. Sample-wise and epoch-wise double descent (Nakkiran et al., 2019) appear in deep networks.
+
+\begin{keyidea}
+Generalization depends on the algorithm and the data distribution, not only on the size of the hypothesis class. Stability, information, implicit regularization and spectral structure explain why interpolating models can generalize.
+\end{keyidea}
+
+\begin{exercises}
+  \item Prove that regularized ERM with a convex $L$-Lipschitz loss and $\lambda\|w\|^2$ penalty is $2L^2/(\lambda m)$-stable.
+  \item Prove $\E[R(A(S))-\hat R(A(S))]\leq\beta$ for $\beta$-uniformly stable algorithms.
+  \item Show that the minimum-norm least squares solution is the limit of ridge regression as $\lambda\to0^+$ and the limit of gradient descent from zero initialization.
+  \item (Computational) Reproduce double descent with random ReLU features regression as the number of features varies around $n$.
+  \item Show that for isotropic Gaussian features with $d>n$, the min-norm interpolator's variance term is $\sigma^2\frac{n}{d-n-1}$.
+\end{exercises}

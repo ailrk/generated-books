@@ -1,0 +1,57 @@
+\chapter{Probabilistic Models}
+\label{ch:probabilistic}
+
+\epigraph{Probability theory is nothing but common sense reduced to calculation.}{Pierre-Simon Laplace}
+
+Probabilistic models describe uncertainty explicitly. This chapter introduces Bayes's rule, naive Bayes, Bayesian networks, Gaussian processes, and the Bayesian approach to learning.
+
+\section{Bayes's rule}
+
+\[
+  P(\text{hypothesis}\mid\text{data}) = \frac{P(\text{data}\mid\text{hypothesis})\,P(\text{hypothesis})}{P(\text{data})}.
+\]
+Prior beliefs are updated by evidence to give posterior beliefs.
+
+\begin{worked}[A medical test]
+A disease affects 1 in 1000 people. A test detects it 99\% of the time and gives false positives 5\% of the time. If you test positive, what is the chance you have the disease? Out of 100{,}000 people, about 100 have it and 99 test positive; of the 99{,}900 without it, about 4995 test positive. So only $99/(99+4995)\approx2\%$ of positives have the disease. Ignoring the low prior (base rate neglect) is a common error.
+\end{worked}
+
+\section{Naive Bayes}
+
+To classify an email, compute $P(\text{spam}\mid\text{words})$ by Bayes's rule, assuming (naively) that words occur independently given the class. Despite the false assumption, naive Bayes works well for text classification and was the basis of early spam filters (Sahami et al., 1998; Paul Graham's ``A Plan for Spam'', 2002). It is fast, needs little data and handles many features.
+
+\section{Graphical models}
+
+\emph{Bayesian networks} (Pearl, 1988) represent dependencies among many variables as a directed graph: each variable depends directly only on its parents. A medical diagnosis network might link diseases to symptoms and test results. The graph makes probabilistic reasoning tractable and interpretable. \emph{Hidden Markov models} describe sequences with hidden states (speech recognition, gene finding); \emph{Markov random fields} describe spatial dependencies (image denoising).
+
+\section{Gaussian processes}
+
+A Gaussian process defines a probability distribution over functions, specified by a kernel that says how correlated function values at two inputs are. Given data, the posterior gives both a prediction and an uncertainty band that widens away from the data. Gaussian processes are used for small-data regression in science and engineering, spatial statistics (kriging, from mining in the 1950s), and \emph{Bayesian optimization}: tuning expensive experiments or hyperparameters by choosing the next trial where improvement is most likely.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}
+  \begin{axis}[width=8cm, height=4.2cm, axis lines=left, xmin=0, xmax=10, ymin=-2.5, ymax=2.5, ticks=none]
+    \addplot[name path=up, draw=none, domain=0:10, samples=100] {sin(deg(x*0.8))+0.15+0.9*(1-exp(-((x-2)^2)/1.2))*(1-exp(-((x-5)^2)/1.2))*(1-exp(-((x-7.5)^2)/1.2))};
+    \addplot[name path=lo, draw=none, domain=0:10, samples=100] {sin(deg(x*0.8))-0.15-0.9*(1-exp(-((x-2)^2)/1.2))*(1-exp(-((x-5)^2)/1.2))*(1-exp(-((x-7.5)^2)/1.2))};
+    \addplot[accent2!25] fill between[of=up and lo];
+    \addplot[accent2, thick, domain=0:10, samples=100] {sin(deg(x*0.8))};
+    \addplot[only marks, mark=*, mark size=1.8pt, accent] coordinates {(2,0.9996)(5,-0.7568)(7.5,-0.2794)};
+  \end{axis}
+\end{tikzpicture}
+\caption{A Gaussian process prediction: the mean (line) passes near the observations, and the uncertainty band widens away from them.}
+\end{figure}
+
+\section{The Bayesian approach}
+
+Bayesian learning treats model parameters as uncertain, with prior distributions, and computes the posterior given the data. Predictions average over all plausible parameters, which naturally guards against overfitting and gives calibrated uncertainty. The cost is computation: posteriors are rarely available in closed form, so approximations are needed: Markov chain Monte Carlo (sampling) or variational inference (optimization). Probabilistic programming languages (Stan, PyMC, NumPyro) let users write models and run inference automatically.
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Bayes's rule updates beliefs; base rates matter.
+    \item Naive Bayes: simple, fast, effective for text.
+    \item Graphical models encode dependencies; HMMs handle sequences.
+    \item Gaussian processes give predictions with uncertainty; used in Bayesian optimization.
+    \item Bayesian learning averages over parameters; computation via MCMC or variational methods.
+  \end{itemize}
+\end{summarybox}

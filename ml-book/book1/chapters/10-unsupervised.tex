@@ -1,0 +1,39 @@
+\chapter{Finding Structure: Unsupervised Learning}
+\label{ch:unsupervised}
+
+\epigraph{The goal is to turn data into information, and information into insight.}{Carly Fiorina}
+
+Without labels, machine learning can still discover structure: groups, directions of variation, and unusual cases. This chapter covers clustering, dimensionality reduction and anomaly detection.
+
+\section{Clustering}
+
+\emph{$k$-means} (Lloyd, 1957, published 1982) partitions data into $k$ groups: start with $k$ centres, assign each point to its nearest centre, move each centre to the mean of its points, and repeat until stable. It is fast and simple but assumes round clusters of similar size and requires choosing $k$.
+
+Other methods: \emph{hierarchical clustering} builds a tree of nested clusters (dendrogram); \emph{DBSCAN} (1996) finds dense regions of arbitrary shape and labels sparse points as noise; \emph{Gaussian mixture models} assign soft (probabilistic) memberships, fitted by the EM algorithm; \emph{spectral clustering} uses eigenvectors of a similarity graph.
+
+\begin{industry}[Customer segmentation]
+Retailers and banks cluster customers by purchasing behaviour to target marketing; biologists cluster cells by gene expression to discover cell types (single-cell RNA sequencing atlases contain millions of cells clustered into hundreds of types); astronomers cluster stars and galaxies.
+\end{industry}
+
+\section{Dimensionality reduction}
+
+High-dimensional data often lie near a lower-dimensional structure. \emph{Principal component analysis} (PCA; Pearson 1901, Hotelling 1933) finds the directions of greatest variance; projecting onto the first few gives a compressed representation that keeps most of the variation. It is used for visualization, noise reduction, and as a preprocessing step. Famous applications: ``eigenfaces'' for face recognition (Turk and Pentland, 1991), population genetics (the first two principal components of European genomes roughly reproduce a map of Europe, Novembre et al., 2008).
+
+Non-linear methods visualize complex structure: \emph{t-SNE} (van der Maaten and Hinton, 2008) and \emph{UMAP} (McInnes et al., 2018) map data to two dimensions preserving neighbourhoods. They produce striking pictures but distances between clusters in the picture are not reliable.
+
+\section{Anomaly detection}
+
+Find the unusual: fraudulent transactions, failing machines, network intrusions, data errors. Approaches: statistical outliers (far from the mean in standard deviations); density-based (points in low-density regions); \emph{isolation forests} (Liu, Ting, Zhou, 2008), which isolate anomalies with few random splits; one-class SVMs; and reconstruction error from PCA or autoencoders. The challenge is that anomalies are rare and varied, so evaluation is hard.
+
+\section{Recommendation}
+
+Recommender systems predict what users will like from past behaviour. \emph{Collaborative filtering} uses the matrix of users by items: \emph{matrix factorization} approximates it by a product of low-rank user and item factor matrices, uncovering latent tastes. The Netflix Prize (2006--09, \$1 million for a 10\% improvement) popularized these methods; the winning entry blended hundreds of models.
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Clustering ($k$-means, hierarchical, DBSCAN, mixtures, spectral) finds groups.
+    \item PCA finds main directions of variation; t-SNE and UMAP visualize non-linear structure.
+    \item Anomaly detection finds rare unusual cases; isolation forests are a popular tool.
+    \item Matrix factorization drives collaborative filtering recommenders.
+  \end{itemize}
+\end{summarybox}

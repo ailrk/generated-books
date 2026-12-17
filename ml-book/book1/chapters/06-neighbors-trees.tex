@@ -1,0 +1,53 @@
+\chapter{Neighbours and Trees}
+\label{ch:neighborstrees}
+
+\epigraph{Tell me who your friends are and I will tell you who you are.}{Proverb}
+
+Two intuitive families of methods make few assumptions about the form of the relationship: nearest neighbours, which predict from similar examples, and decision trees, which ask a sequence of yes/no questions.
+
+\section{Nearest neighbours}
+
+To classify a new point, find the $k$ training examples closest to it and take a majority vote (or average, for regression). There is no training beyond storing the data. The choice of $k$ controls flexibility: $k = 1$ gives jagged boundaries and overfits; large $k$ smooths too much. Cover and Hart (1967) showed that with enough data, 1-nearest-neighbour has at most twice the error of the best possible classifier.
+
+Weaknesses: predictions are slow for large datasets (though tree and graph-based indexes and approximate methods help); performance depends on the distance measure and feature scaling; and in high dimensions, distances become less informative (the \emph{curse of dimensionality}: in many dimensions, all points are roughly equally far apart).
+
+\begin{industry}[Similarity search everywhere]
+Nearest-neighbour search is the engine of recommendation (``customers like you bought''), image and music search, and retrieval for modern AI systems, which embed documents as vectors and look up the nearest ones. Approximate nearest neighbour libraries (FAISS, HNSW) search billions of vectors in milliseconds.
+\end{industry}
+
+\section{Decision trees}
+
+A decision tree asks questions like ``Is income above \pounds40{,}000?'' and ``Is age below 30?'', branching until it reaches a leaf with a prediction.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[level distance=1.3cm, sibling distance=3.4cm, every node/.style={font=\small}, edge from parent/.style={draw, ink!60}]
+  \node[draw, rounded corners, fill=accent!10] {Income $>$ 40k?}
+    child {node[draw, rounded corners, fill=accent!10] {Debt ratio $>$ 0.4?}
+      child {node[draw, rounded corners, fill=accent2!20] {decline} edge from parent node[left, font=\scriptsize] {yes}}
+      child {node[draw, rounded corners, fill=accent2!20] {approve} edge from parent node[right, font=\scriptsize] {no}}
+      edge from parent node[left, font=\scriptsize] {yes}}
+    child {node[draw, rounded corners, fill=accent!10] {Prior defaults?}
+      child {node[draw, rounded corners, fill=accent2!20] {decline} edge from parent node[left, font=\scriptsize] {yes}}
+      child {node[draw, rounded corners, fill=accent2!20] {review} edge from parent node[right, font=\scriptsize] {no}}
+      edge from parent node[right, font=\scriptsize] {no}};
+\end{tikzpicture}
+\caption{A toy decision tree for loan applications.}
+\end{figure}
+
+Trees are learned greedily: at each node, choose the feature and threshold that best separate the classes (by measures like Gini impurity or entropy) or reduce squared error for regression; repeat on each branch. Stop when nodes are pure or small, then optionally prune.
+
+Strengths: easy to understand and explain; handle mixed feature types and missing values; capture interactions and non-linearities; insensitive to feature scaling. Weaknesses: a single deep tree overfits and is unstable (small data changes can produce a very different tree); axis-aligned splits approximate diagonal boundaries poorly. Ensembles of trees fix most of these weaknesses (Chapter~\ref{ch:ensembles}).
+
+\begin{keyidea}
+Nearest neighbours and trees are \emph{nonparametric}: their complexity grows with the data rather than being fixed in advance. They make few assumptions but need enough data and care to avoid overfitting.
+\end{keyidea}
+
+\begin{summarybox}
+  \begin{itemize}
+    \item $k$-nearest neighbours predicts from the closest examples; $k$ controls smoothness.
+    \item Distances degrade in high dimensions; scaling and metric choice matter.
+    \item Decision trees split greedily on features; interpretable but unstable alone.
+    \item Both are nonparametric and underpin powerful extensions (similarity search, tree ensembles).
+  \end{itemize}
+\end{summarybox}

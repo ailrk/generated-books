@@ -1,0 +1,25 @@
+\chapter{Preface}
+
+This third book takes the reader from a working knowledge of type systems, as in Book~II, to the research frontier. It is written for graduate students and researchers in programming languages and logic, and for practitioners who want to read current papers at POPL, ICFP, LICS and similar venues.
+
+\section*{Prerequisites}
+
+Book~II or equivalent: STLC and its safety proof, System F and parametricity, Hindley--Milner, subtyping, linear types, monads and effect systems, refinement and gradual types, and basic dependent types. Some familiarity with a proof assistant helps. Category theory appears in a few chapters (notably \cref{ch:semantics3}); the needed notions are introduced briefly.
+
+\section*{Plan}
+
+\begin{description}[leftmargin=1.2em, style=nextline]
+  \item[Part I] maps the field and its recent history.
+  \item[Part II] covers metatheory: logical relations in their modern forms (step-indexed, Kripke, biorthogonal), normalization by evaluation, the representation of binding in mechanized proofs, and bidirectional typing.
+  \item[Part III] treats inference at scale: constraint-based inference with type classes and GADTs, higher-rank and impredicative inference, instance resolution, and algebraic and set-theoretic subtyping.
+  \item[Part IV] is dependent type theory: Martin-Löf type theory in detail, the Calculus of Inductive Constructions and the kernels of Rocq and Lean, the many notions of equality, homotopy type theory, cubical type theory, and the semantics of type theory.
+  \item[Part V] covers substructural and modal types: linear logic, quantitative and graded types, ownership and separation logic (RustBelt, Iris), session types, and modal types (staging, guarded recursion, multimodal type theory).
+  \item[Part VI] treats effects and guarantees: typed effect handlers and capabilities, refinement types and SMT, gradual typing theory, and types for security.
+  \item[Part VII] covers frontiers: type-directed synthesis and AI, staging and two-level type theory, and open problems.
+\end{description}
+
+Frontier boxes mark recent results and active questions. Exercises at the end of each chapter range from routine to open-ended; hints for some are in Appendix~\ref{app:answers3}.
+
+\section*{On currency}
+
+Research in type theory moves quickly, and several areas covered here (cubical and higher observational type theory, typed effects for OCaml, Rust aliasing models, AI-assisted proving) were changing rapidly as this book was written. Statements of the state of the art are as of late 2026.

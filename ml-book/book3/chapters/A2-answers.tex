@@ -1,0 +1,44 @@
+\chapter{Hints to Selected Exercises}
+\label{app:answers3}
+
+\section*{Chapter \ref{ch:pac3}}
+\textbf{1.} The tightest rectangle errs only on four boundary strips, each of probability $\leq\epsilon/4$ with high probability once $m\geq\frac4\epsilon\log\frac4\delta$. \textbf{4.} Start with the conjunction of all $2n$ literals and delete those contradicted by positive examples.
+
+\section*{Chapter \ref{ch:vc3}}
+\textbf{1.} Any $d+1$ affinely independent points can be shattered; Radon's theorem rules out $d+2$. \textbf{4.} Choose points $x_i = 10^{-i}$; a suitable $\omega$ realizes any labelling.
+
+\section*{Chapter \ref{ch:rademacher3}}
+\textbf{1.} $\E\sup_{\|w\|\leq B}w^\top\sum\sigma_ix_i/m = B\E\|\sum\sigma_ix_i\|/m\leq B\sqrt{\sum\|x_i\|^2}/m$. \textbf{6.} Use $\mathrm{KL}(Q\|P_\lambda)\geq0$ where $P_\lambda$ is the Gibbs posterior.
+
+\section*{Chapter \ref{ch:stability3}}
+\textbf{1.} Compare the optimality conditions of the two minimizers and use $\lambda$-strong convexity. \textbf{5.} The variance of the min-norm solution equals $\sigma^2\E\operatorname{tr}((XX^\top)^{-1})$; use the inverse Wishart mean.
+
+\section*{Chapter \ref{ch:online3}}
+\textbf{1.} $\Phi_{T}-\Phi_0\geq-\eta\min_iL_{T,i}-\log N$ and $\Phi_{t+1}-\Phi_t\leq-\eta p_t^\top\ell_t+\eta^2/8$ by Hoeffding's lemma. \textbf{3.} Binary search over thresholds gives an infinite mistake tree.
+
+\section*{Chapter \ref{ch:convex3}}
+\textbf{1.} $\frac12\|y\|^2$; indicator of $\{\|y\|_\infty\leq1\}$; negative entropy restricted to the simplex.
+
+\section*{Chapter \ref{ch:stochastic3}}
+\textbf{4.} $F(x_{t+1})-F^*\leq(1-\mu/L)(F(x_t)-F^*)$.
+
+\section*{Chapter \ref{ch:rkhs3}}
+\textbf{3.} $\mu_j = \frac{1}{(j-\frac12)^2\pi^2}$, $\phi_j(x) = \sqrt2\sin((j-\frac12)\pi x)$.
+
+\section*{Chapter \ref{ch:gp3}}
+\textbf{3.} $\mathrm{EI}(x) = (\mu-f^+)\Phi(z)+\sigma\phi(z)$ with $z = (\mu-f^+)/\sigma$.
+
+\section*{Chapter \ref{ch:nonparametric3}}
+\textbf{1.} Bias $O(h)$, variance $O(1/(nh))$; $h\asymp n^{-1/3}$, MSE $n^{-2/3}$. \textbf{5.} $n^{-4/5}$ versus $n^{-4/14} = n^{-2/7}$.
+
+\section*{Chapter \ref{ch:mcmc3}}
+\textbf{4.} For $\N(0,1)$ target and step $h$, ULA's stationary variance is $\frac{1}{1-h/2}$.
+
+\section*{Chapter \ref{ch:bnp3}}
+\textbf{2.} Customer $i$ starts a new table with probability $\alpha/(\alpha+i-1)$.
+
+\section*{Chapter \ref{ch:causal3}}
+\textbf{5.} $\tau_{\mathrm{LATE}} = \frac{\E[Y\mid Z = 1]-\E[Y\mid Z = 0]}{\E[T\mid Z = 1]-\E[T\mid Z = 0]}$.
+
+\section*{Chapter \ref{ch:trust3}}
+\textbf{3.} The density ratio of $\mathrm{Lap}(f(D),b)$ and $\mathrm{Lap}(f(D'),b)$ is at most $e^{|f(D)-f(D')|/b}\leq e^{\Delta/b}$.

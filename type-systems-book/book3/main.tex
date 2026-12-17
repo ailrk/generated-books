@@ -1,0 +1,88 @@
+\documentclass[11pt,twoside,openright]{book}
+\input{../preamble}
+
+\title{Well-Typed, Book III: Foundations for Research}
+\begin{document}
+
+\frontmatter
+\begin{titlepage}
+  \centering
+  \vspace*{2.2cm}
+  {\sffamily\color{accent}\large\scshape A Reader's Guide to Type Systems\par}
+  \vspace{0.8cm}
+  {\sffamily\bfseries\fontsize{38}{44}\selectfont Well-Typed\par}
+  \vspace{0.8cm}
+  {\color{accent}\rule{0.35\textwidth}{1.2pt}\par}
+  \vspace{0.8cm}
+  {\large\itshape Logical relations, dependent and homotopy type theory,\\ substructural, modal and effectful types, and the open problems\par}
+  \vfill
+  \begin{tikzpicture}[scale=1.1]
+    \fill[accent!10] (0,0) rectangle (2,2);
+    \draw[ink!60, thick] (0,0) rectangle (2,2);
+    \fill[accent] (0,0) circle (2pt) node[below left, font=\small] {$a$};
+    \fill[accent] (2,0) circle (2pt) node[below right, font=\small] {$b$};
+    \fill[accent] (0,2) circle (2pt) node[above left, font=\small] {$c$};
+    \fill[accent] (2,2) circle (2pt) node[above right, font=\small] {$d$};
+    \node[font=\small] at (1,-0.3) {$p$}; \node[font=\small] at (1,2.3) {$q$};
+    \node[font=\small] at (-0.3,1) {$r$}; \node[font=\small] at (2.3,1) {$s$};
+  \end{tikzpicture}
+  \vfill
+  {\sffamily\large\color{accent}Book III \quad\textbullet\quad Foundations for Research\par}\vspace{4pt}
+  {\sffamily\small December 2026\par}
+\end{titlepage}
+
+\cleardoublepage
+\tableofcontents
+
+\input{chapters/00-preface}
+
+\mainmatter
+
+\part{Orientation}
+\input{chapters/01-landscape}
+\input{chapters/02-history}
+
+\part{Metatheory}
+\input{chapters/03-logrel}
+\input{chapters/04-normalization}
+\input{chapters/05-binders}
+\input{chapters/06-bidirectional}
+
+\part{Inference at Scale}
+\input{chapters/07-inference}
+\input{chapters/08-classes}
+\input{chapters/09-subtyping}
+
+\part{Dependent Type Theory}
+\input{chapters/10-mltt}
+\input{chapters/11-cic}
+\input{chapters/12-equality}
+\input{chapters/13-hott}
+\input{chapters/14-cubical}
+\input{chapters/15-semantics}
+
+\part{Substructural and Modal Types}
+\input{chapters/16-linear}
+\input{chapters/17-ownership}
+\input{chapters/18-session}
+\input{chapters/19-modal}
+
+\part{Effects and Guarantees}
+\input{chapters/20-effects}
+\input{chapters/21-refinement}
+\input{chapters/22-gradual}
+\input{chapters/23-security}
+
+\part{Frontiers}
+\input{chapters/24-synthesis-ai}
+\input{chapters/25-staging}
+\input{chapters/26-open-problems}
+
+\appendix
+\input{chapters/A1-notation}
+\input{chapters/A2-answers}
+
+\backmatter
+\input{chapters/99-bibliography}
+
+\end{document}

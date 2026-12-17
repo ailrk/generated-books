@@ -1,0 +1,84 @@
+\chapter{Matrix Perturbation Theory}
+\label{ch:perturbation3}
+
+\epigraph{Eigenvalues of symmetric matrices are well conditioned; eigenvectors may not be.}{The first lesson of perturbation theory}
+
+How do eigenvalues, eigenvectors, singular values and invariant subspaces change when a matrix is perturbed? The answers govern the accuracy of every computation, the statistics of PCA, the behaviour of spectral clustering, and the analysis of randomized algorithms. This chapter develops the main results.
+
+\section{Norms and majorization}
+
+A norm on matrices is \term{unitarily invariant} if $\norm{\mat{U}\mat{A}\mat{V}} = \norm{\mat{A}}$ for unitary $\mat{U},\mat{V}$; such a norm depends only on singular values. Von Neumann (1937) showed these are exactly $\norm{\mat{A}} = g(\sigma(\mat{A}))$ for symmetric gauge functions $g$. The \term{Schatten $p$-norms} $\norm{\mat{A}}_{S_p} = (\sum\sigma_i^p)^{1/p}$ include the nuclear ($p=1$), Frobenius ($p=2$) and spectral ($p=\infty$) norms; the \term{Ky Fan $k$-norms} are $\sum_{i\leq k}\sigma_i$.
+
+For $x,y\in\R^n$ sorted decreasingly, $x$ is \term{majorized} by $y$, $x\prec y$, if $\sum_{i\leq k}x_i\leq\sum_{i\leq k}y_i$ for all $k$ with equality at $k = n$. Equivalently $x$ is a convex combination of permutations of $y$, or $x = \mat{D}y$ for a doubly stochastic $\mat{D}$ (Hardy--Littlewood--Pólya; Birkhoff). Majorization is the natural language for spectral inequalities.
+
+\begin{theorem}[Schur--Horn]
+The diagonal of a Hermitian matrix is majorized by its eigenvalues. Conversely, for any $d\prec\lambda$ there is a Hermitian matrix with eigenvalues $\lambda$ and diagonal $d$.
+\end{theorem}
+\begin{theorem}[Ky Fan]
+$\sum_{i\leq k}\lambda_i(\mat{A}) = \max\{\tr(\mat{U}\Hm\mat{A}\mat{U}): \mat{U}\in\C^{n\times k},\ \mat{U}\Hm\mat{U} = \mat{I}\}$ for Hermitian $\mat{A}$.
+\end{theorem}
+Ky Fan's principle shows that $\lambda_1+\cdots+\lambda_k$ is a convex function of $\mat{A}$, and gives $\lambda(\mat{A}+\mat{B})\prec\lambda(\mat{A})+\lambda(\mat{B})$.
+
+\section{Eigenvalues of Hermitian matrices}
+
+For Hermitian $\mat{A}$, $\mat{E}$ with eigenvalues in decreasing order:
+\begin{itemize}
+  \item \emph{Weyl} (1912): $\lambda_{i+j-1}(\mat{A}+\mat{E})\leq\lambda_i(\mat{A})+\lambda_j(\mat{E})$. In particular $|\lambda_i(\mat{A}+\mat{E})-\lambda_i(\mat{A})|\leq\norm{\mat{E}}_2$.
+  \item \emph{Lidskii} (1950) and \emph{Wielandt}: $\lambda(\mat{A}+\mat{E})-\lambda(\mat{A})\prec\lambda(\mat{E})$. Consequently, for every unitarily invariant norm, $\norm{\diag(\lambda(\mat{A}+\mat{E})-\lambda(\mat{A}))}\leq\norm{\mat{E}}$.
+  \item \emph{Hoffman--Wielandt} (1953): $\sum_i(\lambda_i(\mat{A}+\mat{E})-\lambda_i(\mat{A}))^2\leq\norm{\mat{E}}_F^2$, and for normal matrices the same holds with an optimal matching of eigenvalues.
+\end{itemize}
+The full set of inequalities relating $\lambda(\mat{A})$, $\lambda(\mat{B})$ and $\lambda(\mat{A}+\mat{B})$ is \emph{Horn's problem}. Horn (1962) conjectured a recursive list of linear inequalities; Klyachko (1998) connected it to the representation theory of $GL_n$ and Knutson and Tao (1999), using \emph{honeycombs}, proved the saturation conjecture that completed the proof. The possible triples form a polyhedral cone described by Littlewood--Richardson coefficients.
+
+\section{Non-normal eigenvalues}
+
+\begin{theorem}[Bauer--Fike, 1960]
+If $\mat{A} = \mat{V}\mat{\Lambda}\mat{V}\inv$ is diagonalizable, every eigenvalue $\mu$ of $\mat{A}+\mat{E}$ satisfies $\min_i|\mu-\lambda_i|\leq\kappa(\mat{V})\norm{\mat{E}}$.
+\end{theorem}
+\begin{proof}
+If $\mu$ is not an eigenvalue of $\mat{A}$, then $\mat{A}+\mat{E}-\mu\mat{I}$ singular means $\mat{I}+(\mat{\Lambda}-\mu\mat{I})\inv\mat{V}\inv\mat{E}\mat{V}$ singular, so $1\leq\norm{(\mat{\Lambda}-\mu\mat{I})\inv}\kappa(\mat{V})\norm{\mat{E}}$.
+\end{proof}
+The eigenvector condition number $\kappa(\mat{V})$ measures departure from normality. For a single simple eigenvalue, first-order perturbation theory gives $\delta\lambda\approx\vect{y}\Hm\mat{E}\vect{x}/\vect{y}\Hm\vect{x}$ with right and left eigenvectors $\vect{x},\vect{y}$; the condition number $1/|\vect{y}\Hm\vect{x}|$ is large when the left and right eigenvectors are nearly orthogonal. For a Jordan block of size $k$, perturbations of size $\eps$ move eigenvalues by $\eps^{1/k}$.
+
+\paragraph{Pseudospectra.} The $\eps$-\term{pseudospectrum} is $\Lambda_\eps(\mat{A}) = \{z: \norm{(z\mat{I}-\mat{A})\inv}\geq\eps\inv\} = \bigcup_{\norm{\mat{E}}\leq\eps}\Lambda(\mat{A}+\mat{E})$. For normal matrices it is the union of $\eps$-disks around eigenvalues; for non-normal matrices it can be far larger. Pseudospectra predict transient growth $\norm{\mat{A}^k}$ and $\norm{e^{t\mat{A}}}$ (via the Kreiss matrix theorem) and the convergence of GMRES, where eigenvalues alone fail. They also underpin the 2020 diagonalization algorithm (\cref{ch:eigensolvers3}): adding a small random perturbation ``shatters'' the pseudospectrum into well-separated components.
+
+\section{Invariant subspaces: Davis--Kahan}
+
+Eigenvectors are sensitive when eigenvalues are close: if $\lambda_1 = \lambda_2$, any vector in the eigenspace is an eigenvector, and a tiny perturbation can choose any of them. The right object is the invariant subspace for a well-separated cluster of eigenvalues, and the right measure of distance between subspaces is via \term{principal angles}: if $\mat{Q}_1,\mat{Q}_2$ have orthonormal columns spanning $k$-dimensional subspaces, the cosines of the principal angles are the singular values of $\mat{Q}_1\Hm\mat{Q}_2$, and $\norm{\sin\Theta}$ measures distance.
+
+\begin{theorem}[Davis--Kahan $\sin\Theta$ theorem, 1970]
+Let $\mat{A}$ and $\hat{\mat{A}} = \mat{A}+\mat{E}$ be Hermitian. Let $\mat{Q}$ span an invariant subspace of $\mat{A}$, and $\hat{\mat{Q}}$ (of the same dimension) an invariant subspace of $\hat{\mat{A}}$. Suppose the eigenvalues of $\mat{A}$ belonging to $\mat{Q}$ lie in an interval $[a,b]$, and the eigenvalues of $\hat{\mat{A}}$ \emph{not} belonging to $\hat{\mat{Q}}$ lie outside $(a-\delta,b+\delta)$, for some gap $\delta>0$. Then
+\[
+  \norm{\sin\Theta(\mat{Q},\hat{\mat{Q}})}\leq\frac{\norm{\mat{E}\mat{Q}}}{\delta}\leq\frac{\norm{\mat{E}}}{\delta}
+\]
+in any unitarily invariant norm.
+\end{theorem}
+The singular-value analogue is \emph{Wedin's theorem} (1972). A version convenient in statistics (Yu, Wang and Samworth, 2015) uses the gap of the unperturbed matrix only, at the cost of a factor 2.
+
+These results are the workhorses for analysing spectral methods: in spectral clustering, the Laplacian of an ideal clustered graph has an exact eigenspace encoding the clusters; Davis--Kahan bounds how far the observed eigenspace moves under noise, and hence the clustering error. In PCA, the sample covariance is the true covariance plus a perturbation whose norm concentrates (\cref{ch:concentration3}); Davis--Kahan converts that into accuracy of estimated principal components.
+
+\begin{frontier}[Entrywise and $\ell_\infty$ perturbation]
+Davis--Kahan bounds eigenvector errors in $\ell_2$. For community detection, matrix completion and ranking, one needs to know that \emph{every} entry of the estimated eigenvector is accurate. Since about 2017, ``leave-one-out'' analysis and related techniques (Abbe, Fan, Wang and Zhong; Chen, Chi, Fan, Ma and collaborators) have given sharp $\ell_{2,\infty}$ eigenvector perturbation bounds for random perturbations, showing that the error is spread evenly across entries rather than concentrated. These bounds established exact recovery thresholds for spectral algorithms in the stochastic block model and for noisy matrix completion.
+\end{frontier}
+
+\section{Singular values and relative perturbation}
+
+Singular values obey the same Weyl, Lidskii and Mirsky bounds as Hermitian eigenvalues, via the Jordan--Wielandt matrix $\begin{pmatrix}\mat{0}&\mat{A}\\ \mat{A}\Hm&\mat{0}\end{pmatrix}$. Absolute bounds $|\delta\sigma_i|\leq\norm{\mat{E}}$ say nothing useful about tiny singular values. For structured perturbations, such as $\hat{\mat{A}} = \mat{D}_1\mat{A}\mat{D}_2$ with $\mat{D}_i$ close to identity, \emph{relative} bounds hold: $|\hat\sigma_i-\sigma_i|\leq\eta\sigma_i$. Bidiagonal matrices have this property under entrywise relative perturbation (Demmel and Kahan, 1990), which is why the dqds and zero-shift QR algorithms can compute all singular values of a bidiagonal matrix to high relative accuracy; graded and diagonally scaled matrices have similar results (Demmel and Veselić, 1992).
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Unitarily invariant norms depend on singular values; majorization organizes spectral inequalities (Schur--Horn, Ky Fan).
+    \item Hermitian eigenvalues are perfectly conditioned: Weyl, Lidskii, Hoffman--Wielandt. Horn's problem was solved by Klyachko and Knutson--Tao.
+    \item Non-normal eigenvalues: Bauer--Fike with $\kappa(\mat{V})$; pseudospectra describe the real sensitivity.
+    \item Invariant subspaces are controlled by gap-dependent bounds (Davis--Kahan, Wedin), central to statistical analysis of spectral methods.
+    \item Relative perturbation theory explains high relative accuracy for structured matrices.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Prove the Schur--Horn inequality $\mathrm{diag}(\mat{A})\prec\lambda(\mat{A})$ using Ky Fan's principle.
+  \item Prove Weyl's inequality $\lambda_{i+j-1}(\mat{A}+\mat{E})\leq\lambda_i(\mat{A})+\lambda_j(\mat{E})$ from Courant--Fischer.
+  \item For $\mat{A} = \begin{pmatrix}1&1\\ \eps^2&1\end{pmatrix}$, show the eigenvalues are $1\pm\eps$ and that $\kappa(\mat{V})\to\infty$ like $1/\eps$ as $\eps\to0$. Compare the eigenvalue change with the size $\eps^2$ of the perturbation from a Jordan block.
+  \item Let $\mat{A} = \diag(1,1+\delta)$ and $\mat{E} = \eps\begin{pmatrix}0&1\\1&0\end{pmatrix}$. Compute the eigenvectors of $\mat{A}+\mat{E}$ and check Davis--Kahan.
+  \item Show that the $\eps$-pseudospectrum of a normal matrix is the union of disks of radius $\eps$ about its eigenvalues.
+  \item (Computer) Plot pseudospectra of a $50\times50$ Jordan block and of a random upper triangular matrix with $1/2$ on the diagonal.
+\end{exercises}

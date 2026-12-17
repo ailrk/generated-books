@@ -1,0 +1,72 @@
+\chapter{Quantum Linear Algebra}
+\label{ch:quantum3}
+
+\epigraph{Nature isn't classical, dammit, and if you want to make a simulation of nature, you'd better make it quantum mechanical.}{Richard Feynman, 1981}
+
+A quantum computer manipulates a state vector of dimension $2^n$ with $n$ qubits, by unitary matrices. This suggests exponential speedups for linear algebra, and indeed the HHL algorithm promised one for linear systems. The truth is subtler: input and output bottlenecks, conditioning, and classical ``dequantized'' algorithms constrain what is possible. This chapter covers block encodings, the quantum singular value transformation, HHL and its refinements, dequantization, and where advantages may lie.
+
+\section{The model}
+
+An $n$-qubit state is a unit vector $\ket\psi\in(\C^2)^{\otimes n}\cong\C^{2^n}$. Gates are unitaries acting on one or two qubits; a circuit is a product of gates. Measuring in the standard basis returns $i$ with probability $|\psi_i|^2$. Key constraints:
+\begin{itemize}
+  \item \emph{Input}: loading an arbitrary $N$-dimensional vector into amplitudes needs $\Omega(N)$ gates in general, unless the data has structure or is stored in quantum RAM (QRAM), a hypothetical device.
+  \item \emph{Output}: one measurement gives one sample $i$ from $|\psi_i|^2$; learning the full vector needs $\Omega(N)$ copies (tomography). Useful outputs are expectation values $\bra\psi\mat{M}\ket\psi$ or samples.
+  \item \emph{Linearity and unitarity}: non-unitary matrices must be embedded into larger unitaries.
+\end{itemize}
+
+\section{Block encodings}
+
+A unitary $\mat{U}$ on $a+n$ qubits is an $(\alpha,a,\eps)$-\term{block encoding} of $\mat{A}$ if
+\[
+  \norm{\mat{A}-\alpha(\bra{0^a}\otimes\mat{I})\mat{U}(\ket{0^a}\otimes\mat{I})}\leq\eps,
+\]
+i.e.\ $\mat{A}/\alpha$ is the top-left block of $\mat{U}$. Applying $\mat{U}$ and post-selecting the ancilla on $\ket{0^a}$ applies $\mat{A}/\alpha$. Block encodings exist efficiently for $s$-sparse matrices with efficiently computable entries ($\alpha = s\max|a_{ij}|$), for linear combinations of unitaries ($\alpha = \sum|c_k|$, the LCU technique of Childs and Wiebe, 2012), and for matrices stored in QRAM-like data structures ($\alpha = \norm{\mat{A}}_F$). They compose: products and linear combinations of block-encoded matrices are block-encoded.
+
+\section{Quantum singular value transformation}
+
+\begin{theorem}[QSVT; Gilyén, Su, Low, Wiebe, 2019]
+Given a block encoding $\mat{U}$ of $\mat{A} = \sum_i\sigma_i\vect{u}_i\vect{v}_i\Hm$ (with $\norm{\mat{A}}\leq1$) and a real polynomial $P$ of degree $d$ with $|P(x)|\leq1$ on $[-1,1]$ and definite parity, there is a circuit using $d$ applications of $\mat{U}$ and $\mat{U}\Hm$, plus $\Oh(d)$ single-qubit rotations, that block-encodes $P^{(SV)}(\mat{A}) = \sum_iP(\sigma_i)\vect{u}_i\vect{v}_i\Hm$.
+\end{theorem}
+The circuit interleaves the block encoding with phase rotations on the ancilla; the rotation angles are determined by $P$ through \emph{quantum signal processing} (Low and Chuang, 2016), a result about products of $2\times2$ unitaries $e^{i\phi_k\sigma_z}W(x)$ realizing arbitrary bounded polynomials. Computing the phase angles stably for high degree was itself a numerical analysis problem, solved by Haah (2019), Chao et al.\ and Dong, Meng, Whaley and Lin (2021) via optimization.
+
+QSVT unifies most known quantum algorithms as choices of polynomial: Grover search (a sign-like polynomial), amplitude amplification, Hamiltonian simulation ($e^{-iHt}$ via Jacobi--Anger expansions; optimal $\Oh(t+\log(1/\eps))$ queries), phase estimation, and linear systems (polynomial approximation of $1/x$ on $[1/\kappa,1]$). It turns quantum algorithm design into polynomial approximation theory, a subject well known to numerical analysts (Chebyshev polynomials again).
+
+\section{Linear systems: HHL and successors}
+
+HHL (Harrow, Hassidim and Lloyd, 2009): given a block encoding (or sparse oracle) for Hermitian $\mat{A}$ with condition number $\kappa$ and a circuit preparing $\ket{\vect{b}}$, prepare a state $\epsilon$-close to $\ket{\vect{x}} = \mat{A}\inv\ket{\vect{b}}/\norm{\mat{A}\inv\ket{\vect{b}}}$. HHL used phase estimation to decompose $\ket{\vect{b}}$ in the eigenbasis, inverted eigenvalues by controlled rotations, and amplitude amplification; cost $\tilde\Oh(\log(N)s^2\kappa^2/\eps)$. Improvements: Ambainis (2012), variable-time amplitude amplification, $\kappa\log\kappa$; Childs, Kothari and Somma (2017), $\mathrm{polylog}(1/\eps)$ via LCU of Chebyshev or Fourier approximations to $1/x$; adiabatic and discrete-adiabatic methods (Subaşı, Somma and Orsucci, 2019; Costa, An, Sanders, Su, Babbush and Berry, 2022) achieve the optimal $\Oh(\kappa\log(1/\eps))$.
+
+Aaronson's ``Read the fine print'' (2015) lists the caveats: $\mat{A}$ must be sparse or efficiently block-encodable, well conditioned ($\kappa$ polylogarithmic in $N$ for exponential speedup), $\ket{\vect{b}}$ must be efficiently preparable, and the output is a quantum state from which only limited information can be extracted. Under these conditions, linear systems are BQP-complete (HHL showed this), so the problem captures the full power of quantum computing, but finding natural applications satisfying all conditions is hard.
+
+\section{Dequantization}
+
+Kerenidis and Prakash (2017) gave a quantum recommendation system algorithm, sampling from a low-rank approximation of a user's row of a preference matrix in time polylogarithmic in the matrix dimensions, assuming QRAM-like access. It was believed to be an exponential speedup. Tang (2018) showed a classical algorithm achieving the same polylogarithmic dependence, given the classical analogue of the data structure: \emph{sample-and-query access}, the ability to sample row $i$ with probability $\norm{\mat{A}_{i,:}}^2/\norm{\mat{A}}_F^2$ and entries within a row proportionally to their squares. This is precisely length-squared sampling from randomized NLA (Frieze, Kannan and Vempala, 1998). Chia, Gilyén, Li, Lin, Tang and Wang (2020) generalized this to a classical analogue of QSVT for low-rank matrices: any QSVT-based algorithm on matrices with bounded $\norm{\mat{A}}_F/\norm{\mat{A}}$ (``low stable rank'') and QRAM input can be dequantized with polynomial (though large) overhead. This eliminated exponential speedups for recommendation systems, low-rank linear systems, supervised clustering and PCA in that input model.
+
+\begin{keyidea}
+Exponential quantum speedups for linear algebra require that both the input and the matrix structure be unavailable to classical sampling. For low-rank matrices in data structures, classical randomized algorithms match quantum ones up to polynomial factors. Plausible advantages remain for high-rank sparse matrices defined implicitly, above all Hamiltonians from physics and chemistry.
+\end{keyidea}
+
+\section{Where advantages may lie}
+
+\begin{itemize}
+  \item \emph{Hamiltonian simulation and ground-state energy estimation} for quantum chemistry and materials remain the strongest candidates; the matrices are exponentially large, sparse and physically defined, and the outputs (energies, correlation functions) are expectation values. Resource estimates for industrially relevant molecules (e.g.\ FeMoco) have fallen from billions of physical qubits to millions over a decade, but remain far beyond current hardware.
+  \item \emph{Differential equations}: linear ODEs and PDEs can be encoded as linear systems (Berry 2014; Childs and Liu 2020); nonlinear ones via Carleman linearization under dissipativity conditions (Liu et al., 2021). Extracting useful outputs without destroying the advantage is the key difficulty.
+  \item \emph{Quantum algorithms for topological data analysis} (Lloyd, Garnerone and Zanardi, 2016) estimate Betti numbers via kernels of large sparse Laplacians on simplicial complexes; dequantization limits and hardness results (Gyurik, Cade and Dunjko, 2022; Berry et al., 2024) suggest a narrow regime of possible advantage.
+\end{itemize}
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Quantum states are vectors of dimension $2^n$; input and output are bottlenecks.
+    \item Block encodings embed matrices in unitaries; QSVT applies polynomials to singular values and unifies quantum algorithms.
+    \item HHL and successors solve linear systems in $\Oh(\kappa\log(1/\eps))$ queries, producing a quantum state, with strong caveats.
+    \item Tang's dequantization and its generalizations show low-rank QRAM-based speedups are at most polynomial.
+    \item Hamiltonian simulation for chemistry and materials is the leading candidate for genuine advantage.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Show that $\begin{pmatrix}\mat{A}&\sqrt{\mat{I}-\mat{A}\mat{A}\Hm}\\ \sqrt{\mat{I}-\mat{A}\Hm\mat{A}}&-\mat{A}\Hm\end{pmatrix}$ is unitary when $\norm{\mat{A}}\leq1$, giving a block encoding.
+  \item Show that the Chebyshev polynomial $T_d$ satisfies the conditions of QSVT, and describe what $T_d^{(SV)}(\mat{A})$ does.
+  \item Find the degree of a polynomial approximating $1/x$ to accuracy $\eps$ on $[1/\kappa,1]$ (scaled appropriately), and relate it to the $\kappa$-dependence of quantum linear solvers.
+  \item Explain how length-squared row sampling gives an unbiased estimator of $\mat{A}\T\mat{A}$, and bound its variance.
+  \item Read Aaronson's ``Read the fine print'' and, for one proposed quantum machine learning algorithm, identify which caveats apply.
+\end{exercises}

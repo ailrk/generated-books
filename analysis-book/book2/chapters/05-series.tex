@@ -1,0 +1,114 @@
+\chapter{Series}
+\label{ch:series2}
+
+\epigraph{Divergent series are the invention of the devil, and it is shameful to base on them any demonstration whatsoever.}{Niels Henrik Abel, 1826}
+
+This chapter develops the theory of infinite series: convergence tests, absolute and conditional convergence, rearrangements, products of series, and power series.
+
+\section{Definitions}
+
+Given $(a_n)$, the series $\sum_{n=1}^\infty a_n$ \emph{converges} to $S$ if the partial sums $s_n = \sum_{k=1}^na_k$ converge to $S$. By the Cauchy criterion:
+
+\begin{proposition}[Cauchy criterion for series]
+$\sum a_n$ converges iff for every $\epsilon>0$ there is $N$ such that $\left|\sum_{k=m+1}^na_k\right|<\epsilon$ for all $n>m\geq N$. In particular, if $\sum a_n$ converges then $a_n\to0$.
+\end{proposition}
+
+\begin{example}
+Geometric: $\sum_{n\geq0}r^n = 1/(1-r)$ for $|r|<1$, divergent for $|r|\geq1$. Telescoping: $\sum\frac{1}{n(n+1)} = \sum\left(\frac1n-\frac1{n+1}\right) = 1$.
+\end{example}
+
+\section{Series of nonnegative terms}
+
+If $a_n\geq0$, the partial sums increase, so $\sum a_n$ converges iff the partial sums are bounded.
+
+\begin{theorem}[Comparison]
+If $0\leq a_n\leq b_n$ and $\sum b_n$ converges, so does $\sum a_n$. Limit form: if $a_n,b_n>0$ and $a_n/b_n\to L\in(0,\infty)$, then $\sum a_n$ and $\sum b_n$ converge or diverge together.
+\end{theorem}
+
+\begin{theorem}[Cauchy condensation]
+If $a_n\geq0$ is decreasing, $\sum a_n$ converges iff $\sum2^ka_{2^k}$ converges.
+\end{theorem}
+\begin{proof}
+Group terms in blocks $[2^k,2^{k+1})$: $2^ka_{2^{k+1}}\leq\sum_{n=2^k}^{2^{k+1}-1}a_n\leq2^ka_{2^k}$. Sum over $k$.
+\end{proof}
+
+\begin{corollary}
+$\sum1/n^p$ converges iff $p>1$. ($\sum2^k2^{-kp} = \sum2^{k(1-p)}$ is geometric.) $\sum\frac{1}{n(\ln n)^p}$ converges iff $p>1$.
+\end{corollary}
+
+\begin{theorem}[Root and ratio tests]
+Let $\alpha = \limsup|a_n|^{1/n}$. If $\alpha<1$, $\sum a_n$ converges absolutely; if $\alpha>1$, it diverges. If $\limsup|a_{n+1}/a_n|<1$ the series converges absolutely; if $|a_{n+1}/a_n|\geq1$ for all large $n$, it diverges.
+\end{theorem}
+\begin{proof}
+If $\alpha<r<1$, then $|a_n|<r^n$ for large $n$; compare with the geometric series. If $\alpha>1$, $|a_n|>1$ infinitely often, so $a_n\not\to0$. The ratio test is similar: $|a_{n+1}|\leq r|a_n|$ for $n\geq N$ gives $|a_n|\leq Cr^n$.
+\end{proof}
+Both tests are inconclusive when the limit is 1 (e.g.\ $\sum1/n$ and $\sum1/n^2$). The root test is stronger: whenever the ratio test decides, so does the root test.
+
+\section{Absolute and conditional convergence}
+
+$\sum a_n$ \emph{converges absolutely} if $\sum|a_n|$ converges. Absolute convergence implies convergence, by the Cauchy criterion and the triangle inequality. A convergent series that does not converge absolutely is \emph{conditionally convergent}.
+
+\begin{theorem}[Alternating series test, Leibniz]
+If $b_n\geq0$ decreases to 0, then $\sum(-1)^{n+1}b_n$ converges, and $|S-s_n|\leq b_{n+1}$.
+\end{theorem}
+\begin{proof}
+The even partial sums $s_{2n}$ increase and the odd ones $s_{2n+1}$ decrease, with $s_{2n}\leq s_{2n+1}$ and $s_{2n+1}-s_{2n} = b_{2n+1}\to0$. Both converge to a common limit $S$ lying between consecutive partial sums.
+\end{proof}
+
+\begin{theorem}[Dirichlet's test]
+If the partial sums of $\sum a_n$ are bounded and $b_n$ decreases to 0, then $\sum a_nb_n$ converges.
+\end{theorem}
+The proof uses \emph{summation by parts}: with $A_n = \sum_{k\leq n}a_k$, $\sum_{k=m}^na_kb_k = A_nb_n-A_{m-1}b_m+\sum_{k=m}^{n-1}A_k(b_k-b_{k+1})$. Example: $\sum\frac{\sin nx}{n}$ converges for every $x$.
+
+\section{Rearrangements}
+
+A rearrangement of $\sum a_n$ is $\sum a_{\sigma(n)}$ for a bijection $\sigma:\N\to\N$.
+
+\begin{theorem}
+If $\sum a_n$ converges absolutely, every rearrangement converges to the same sum.
+\end{theorem}
+\begin{proof}
+Let $S = \sum a_n$, $\epsilon>0$, and $N$ such that $\sum_{n>N}|a_n|<\epsilon$. Choose $M$ so that $\{\sigma(1),\ldots,\sigma(M)\}\supseteq\{1,\ldots,N\}$. For $m\geq M$, $\sum_{k\leq m}a_{\sigma(k)}-\sum_{n\leq N}a_n$ is a sum of terms with indices $>N$, bounded by $\epsilon$ in absolute value. So the rearranged partial sums are within $2\epsilon$ of $S$.
+\end{proof}
+
+\begin{theorem}[Riemann rearrangement theorem]
+If $\sum a_n$ converges conditionally, then for every $L\in\Rbar$ some rearrangement converges to $L$.
+\end{theorem}
+\begin{proof}[Sketch]
+The positive terms and the negative terms each form divergent series (if either converged, absolute convergence or divergence would follow). Take positive terms until the partial sum exceeds $L$, then negative terms until it drops below, and repeat. Each overshoot is at most the size of the last term used, which tends to 0.
+\end{proof}
+
+\section{Products}
+
+The \emph{Cauchy product} of $\sum_{n\geq0}a_n$ and $\sum b_n$ is $\sum c_n$, $c_n = \sum_{k=0}^na_kb_{n-k}$. \emph{Mertens' theorem}: if $\sum a_n = A$ converges absolutely and $\sum b_n = B$ converges, then $\sum c_n = AB$. Without absolute convergence it can fail: the Cauchy square of $\sum(-1)^n/\sqrt{n+1}$ diverges.
+
+\section{Power series}
+
+\begin{theorem}[Cauchy--Hadamard]
+For $\sum c_nx^n$, let $R = 1/\limsup|c_n|^{1/n}$ (with $1/0 = \infty$, $1/\infty = 0$). The series converges absolutely for $|x|<R$ and diverges for $|x|>R$.
+\end{theorem}
+\begin{proof}
+Apply the root test: $\limsup|c_nx^n|^{1/n} = |x|/R$.
+\end{proof}
+At $|x| = R$ anything can happen: $\sum x^n$ diverges at both endpoints, $\sum x^n/n$ converges at $-1$ only, $\sum x^n/n^2$ at both. Power series can be differentiated and integrated term by term inside the radius of convergence (Chapter~\ref{ch:uniform2}). \emph{Abel's theorem}: if $\sum c_nR^n$ converges, then $\lim_{x\to R^-}\sum c_nx^n = \sum c_nR^n$; this gives $1-\frac12+\frac13-\cdots = \ln2$ from $\ln(1+x) = \sum(-1)^{n+1}x^n/n$.
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Series converge if partial sums do; Cauchy criterion; terms must tend to zero.
+    \item Nonnegative series: comparison, condensation ($\sum n^{-p}$ iff $p>1$), root and ratio tests.
+    \item Absolute convergence implies convergence; alternating and Dirichlet tests handle conditional convergence.
+    \item Absolutely convergent series can be rearranged freely; conditionally convergent ones to any sum.
+    \item Power series have radius $1/\limsup|c_n|^{1/n}$; Abel's theorem handles the boundary.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Decide convergence: $\sum\frac{n}{2^n}$, $\sum\frac{n!}{n^n}$, $\sum\frac{1}{\sqrt n\ln n}$, $\sum\sin(1/n)$, $\sum\left(1-\frac1n\right)^{n^2}$.
+  \item Prove that if $a_n\geq0$ and $\sum a_n$ converges, then $\sum a_n^2$ converges and $\sum\sqrt{a_n}/n$ converges.
+  \item Show that $1+\frac13-\frac12+\frac15+\frac17-\frac14+\cdots$ (two positive terms, one negative) sums to $\frac32\ln2$.
+  \item Find the radius of convergence of $\sum n!x^n$, $\sum x^n/n!$, $\sum x^{n^2}$, $\sum2^{(-1)^n n}x^n$.
+  \item Prove Dirichlet's test using summation by parts.
+  \item Show that $\sum_{n\geq1}\frac{\sin nx}{n}$ converges for every $x$, using $\left|\sum_{k=1}^n\sin kx\right|\leq\frac{1}{|\sin(x/2)|}$ for $x\notin2\pi\Z$.
+  \item Show that $\sum(-1)^n/\sqrt{n+1}$ converges but its Cauchy product with itself diverges.
+  \item Prove that the root test is at least as strong as the ratio test: $\limsup|a_n|^{1/n}\leq\limsup|a_{n+1}/a_n|$.
+\end{exercises}

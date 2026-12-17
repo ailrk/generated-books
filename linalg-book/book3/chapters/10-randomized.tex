@@ -1,0 +1,101 @@
+\chapter{Randomized Numerical Linear Algebra}
+\label{ch:randomized3}
+
+\epigraph{Randomization is arguably the most exciting and innovative idea to have hit linear algebra in a long time.}{Michael Mahoney}
+
+Randomized numerical linear algebra (RandNLA) uses random sampling and random projections to compress large matrices into small ones that preserve the relevant information, then works exactly on the small ones. This chapter develops the theory: Johnson--Lindenstrauss and subspace embeddings, fast sketching operators, sketch-and-solve and sketch-and-precondition for least squares, the randomized SVD and its error analysis, leverage-score sampling, Nyström approximation and randomized trace estimation.
+
+\section{Johnson--Lindenstrauss}
+
+\begin{theorem}[Johnson--Lindenstrauss, 1984]
+For any $0<\eps<1$ and any $N$ points in $\R^n$, there is a linear map $\mat{S}: \R^n\to\R^s$ with $s = \Oh(\eps^{-2}\log N)$ such that $(1-\eps)\norm{\vect{x}-\vect{y}}^2\leq\norm{\mat{S}\vect{x}-\mat{S}\vect{y}}^2\leq(1+\eps)\norm{\vect{x}-\vect{y}}^2$ for all pairs. A random $\mat{S}$ with i.i.d.\ $\N(0,1/s)$ entries works with high probability.
+\end{theorem}
+\begin{proof}[Proof idea]
+For fixed unit $\vect{x}$, $\norm{\mat{S}\vect{x}}^2$ is $\frac1s$ times a chi-squared variable with $s$ degrees of freedom, so $\Pr[|\norm{\mat{S}\vect{x}}^2-1|>\eps]\leq2e^{-c\eps^2s}$. Union bound over the $\binom N2$ difference vectors.
+\end{proof}
+The dimension $s$ is independent of $n$, and Larsen and Nelson (2017) showed $\Oh(\eps^{-2}\log N)$ is optimal.
+
+\section{Subspace embeddings}
+
+For linear algebra we need distances preserved for \emph{all} vectors in a subspace, an infinite set.
+
+\begin{definition}
+$\mat{S}\in\R^{s\times m}$ is an \term{$\eps$-subspace embedding} for a $d$-dimensional subspace $\mathcal{U}\subseteq\R^m$ if $(1-\eps)\norm{\vect{u}}\leq\norm{\mat{S}\vect{u}}\leq(1+\eps)\norm{\vect{u}}$ for all $\vect{u}\in\mathcal{U}$. Equivalently, with $\mat{U}$ an orthonormal basis, all singular values of $\mat{S}\mat{U}$ lie in $[1-\eps,1+\eps]$.
+\end{definition}
+A Gaussian $\mat{S}$ with $s = \Oh((d+\log(1/\delta))/\eps^2)$ is a subspace embedding for any fixed $d$-dimensional subspace with probability $1-\delta$ (net argument, or directly from Gaussian singular value bounds: the extreme singular values of an $s\times d$ Gaussian matrix are $\sqrt s\pm\sqrt d$ up to small deviations, by Gordon's inequality). An \term{oblivious} subspace embedding works for every subspace with high probability without seeing it.
+
+\section{Fast sketching operators}
+
+Gaussian sketches cost $\Oh(smn)$ to apply to an $m\times n$ matrix, as much as the problem we want to speed up. Faster constructions:
+\begin{itemize}
+  \item \emph{Subsampled randomized trigonometric transforms} (SRHT/SRFT; Ailon and Chazelle 2006, Tropp 2011): $\mat{S} = \sqrt{m/s}\,\mat{R}\mat{F}\mat{D}$ with $\mat{D}$ random signs, $\mat{F}$ a fast orthogonal transform (Hadamard, DCT), $\mat{R}$ random row sampling. The transform ``spreads out'' any vector so that uniform sampling works. Applying costs $\Oh(mn\log s)$; embedding needs $s = \Oh((d+\log m)\log d/\eps^2)$.
+  \item \emph{CountSketch} (Charikar, Chen and Farach-Colton 2002; for subspace embeddings Clarkson and Woodruff 2013): each column of $\mat{S}$ has a single $\pm1$ in a random row. Applying costs $\Oh(\mathrm{nnz}(\mat{A}))$, \emph{input-sparsity time}, but needs $s = \Oh(d^2/\eps^2)$.
+  \item \emph{Sparse sign / OSNAP} (Nelson and Nguyen 2013; Cohen 2016): each column has $\zeta$ nonzeros; with $\zeta = \Oh(\log d)$ and $s = \Oh(d\log d/\eps^2)$, cost $\Oh(\zeta\,\mathrm{nnz}(\mat{A}))$. In practice $\zeta = 8$ works well; this is the default recommended by recent surveys.
+\end{itemize}
+
+\section{Least squares}
+
+\paragraph{Sketch and solve.} Solve the small problem $\min\norm{\mat{S}(\mat{A}\vect{x}-\vect{b})}$. If $\mat{S}$ embeds $\spn(\col\mat{A},\vect{b})$, the solution $\tilde{\vect{x}}$ satisfies $\norm{\mat{A}\tilde{\vect{x}}-\vect{b}}\leq\frac{1+\eps}{1-\eps}\min\norm{\mat{A}\vect{x}-\vect{b}}$ (Sarlós, 2006). The residual is nearly optimal but the solution $\tilde{\vect{x}}$ may have relative error of order $\eps\kappa$; fine for statistics, not for high accuracy.
+
+\paragraph{Sketch and precondition.} Compute $\mat{S}\mat{A} = \mat{Q}\mat{R}$ (small QR), then use $\mat{R}\inv$ as a right preconditioner for LSQR on $\min\norm{\mat{A}\mat{R}\inv\vect{y}-\vect{b}}$. If $\mat{S}$ is a subspace embedding, $\mat{A}\mat{R}\inv$ has all singular values in $[1/(1+\eps),1/(1-\eps)]$, so LSQR converges to full precision in $\Oh(\log(1/\delta)/\log(1/\eps))$ iterations regardless of $\kappa(\mat{A})$. Blendenpik (Avron, Maymounkov and Toledo, 2010) and LSRN (Meng, Saunders and Mahoney, 2014) beat LAPACK by factors of several on tall matrices. Recent analysis (Meier, Nakatsukasa, Townsend and Webb, 2024; Epperly, 2024) clarified the numerical stability of these methods: naive sketch-and-precondition can be unstable in floating point, and variants such as iterative sketching with momentum and ``sketch-and-precondition with warm start'' are backward stable.
+
+\section{Randomized low-rank approximation}
+
+\begin{center}
+\begin{minipage}{0.8\textwidth}
+\textbf{Randomized SVD} (Halko, Martinsson and Tropp, 2011). Input $\mat{A}\in\R^{m\times n}$, target rank $k$, oversampling $p$, power iterations $q$.
+\begin{enumerate}
+  \item Draw Gaussian $\mat{\Omega}\in\R^{n\times(k+p)}$; form $\mat{Y} = (\mat{A}\mat{A}\T)^q\mat{A}\mat{\Omega}$ (re-orthonormalizing between multiplications).
+  \item $\mat{Q} = \mathrm{orth}(\mat{Y})$.
+  \item $\mat{B} = \mat{Q}\T\mat{A}$; compute its SVD $\mat{B} = \tilde{\mat{U}}\mat{\Sigma}\mat{V}\T$; set $\mat{U} = \mat{Q}\tilde{\mat{U}}$.
+\end{enumerate}
+\end{minipage}
+\end{center}
+
+\begin{theorem}[HMT error bound]
+With $q = 0$ and $p\geq2$,
+\[
+  \E\norm{\mat{A}-\mat{Q}\mat{Q}\T\mat{A}}_F\leq\Big(1+\frac{k}{p-1}\Big)^{1/2}\Big(\sum_{j>k}\sigma_j^2\Big)^{1/2},
+\]
+and with high probability $\norm{\mat{A}-\mat{Q}\mat{Q}\T\mat{A}}_2\lesssim(1+\sqrt{k/p})\sigma_{k+1}+\frac{\sqrt{k+p}}{p}\big(\sum_{j>k}\sigma_j^2\big)^{1/2}$.
+\end{theorem}
+The proof decomposes $\mat{\Omega}$ along the top-$k$ right singular subspace and its complement, $\mat{\Omega}_1 = \mat{V}_1\T\mat{\Omega}$ and $\mat{\Omega}_2 = \mat{V}_2\T\mat{\Omega}$, and bounds the error by $\norm{\mat{\Sigma}_2\mat{\Omega}_2\mat{\Omega}_1\pinv}$; Gaussian $\mat{\Omega}_1$ (a $k\times(k+p)$ matrix) is well conditioned with high probability, and expectations of $\norm{\mat{\Omega}_1\pinv}_F^2 = k/(p-1)$ are explicit. Power iterations replace $\sigma_j$ by $\sigma_j^{2q+1}$, sharpening the spectral decay. Block Krylov variants (Musco and Musco, 2015) achieve the optimal $(1+\eps)$ spectral-norm guarantee in $\Oh(1/\sqrt\eps)$ passes.
+
+\paragraph{Single-pass and streaming.} If $\mat{A}$ can be seen only once (streaming data), sketch from both sides: $\mat{Y} = \mat{A}\mat{\Omega}$, $\mat{W} = \mat{\Psi}\mat{A}$, and reconstruct $\mat{A}\approx\mat{Y}(\mat{\Psi}\mat{Y})\pinv\mat{W}$ (Tropp, Yurtsever, Udell and Cevher, 2017). \emph{Frequent Directions} (Liberty, 2013) is a deterministic streaming alternative.
+
+\paragraph{Interpolative and CUR decompositions.} Instead of singular vectors, use actual columns and rows: $\mat{A}\approx\mat{C}\mat{U}\mat{R}$ with $\mat{C}$ and $\mat{R}$ subsets of columns and rows. These preserve sparsity and interpretability. Column selection by pivoted QR on a sketch, or by sampling, gives near-optimal guarantees.
+
+\section{Leverage scores and sampling}
+
+The \term{leverage score} of row $i$ of $\mat{A}$ is $\ell_i = \norm{\mat{U}_{i,:}}^2$ where $\mat{U}$ is an orthonormal basis for $\col\mat{A}$; equivalently the diagonal of the hat matrix. They sum to $d = \rank\mat{A}$. Sampling $\Oh(d\log d/\eps^2)$ rows with probabilities proportional to $\ell_i$ (and rescaling) gives a subspace embedding. Leverage scores measure how much each row ``matters''; uniform sampling fails when a few rows have large leverage. They can be approximated quickly by sketching (Drineas, Magdon-Ismail, Mahoney and Woodruff, 2012). Ridge leverage scores $\ell_i^\lambda = [\mat{A}(\mat{A}\T\mat{A}+\lambda\mat{I})\inv\mat{A}\T]_{ii}$ play the same role for regularized problems and kernel methods, with $\sum_i\ell_i^\lambda$ the effective dimension. For graph Laplacians, leverage scores of edges are effective resistances, giving Spielman--Srivastava sparsification (\cref{ch:laplacian3}).
+
+\section{Nyström and kernel matrices}
+
+For PSD $\mat{A}$ (kernel matrices, Hessians), the \term{Nyström approximation} $\hat{\mat{A}} = (\mat{A}\mat{\Omega})(\mat{\Omega}\T\mat{A}\mat{\Omega})\pinv(\mat{A}\mat{\Omega})\T$ is PSD and needs only one product with $\mat{A}$. With $\mat{\Omega}$ a column selection matrix it is the classical Nyström method (Williams and Seeger, 2001); with Gaussian $\mat{\Omega}$, error bounds mirror HMT. \emph{Randomly pivoted Cholesky} (Chen, Epperly, Tropp and Webber, 2023) selects columns adaptively by sampling proportional to the current residual diagonal, achieving near-optimal approximation with only $\Oh(Nk)$ kernel evaluations, and has become a strong default for large-scale kernel methods and Gaussian processes. Nyström approximations also make excellent preconditioners for regularized systems $(\mat{A}+\mu\mat{I})\vect{x} = \vect{b}$ (Frangella, Tropp and Udell, 2023).
+
+\section{Trace and diagonal estimation}
+
+Hutchinson's estimator $\tr\mat{A}\approx\frac1m\sum_{j=1}^m\vect{z}_j\T\mat{A}\vect{z}_j$ needs $\Oh(1/\eps^2)$ products for relative error $\eps$. \emph{Hutch++} first captures the top of the spectrum with a randomized range finder and applies Hutchinson only to the remainder, achieving $\Oh(1/\eps)$, which is optimal for matrix--vector-product algorithms (Meyer, Musco, Musco and Woodruff, 2021). Variants estimate diagonals, log-determinants (with Lanczos quadrature) and spectral densities.
+
+\begin{frontier}[RandLAPACK and standardization]
+Since 2022 a large community effort (Murray, Demmel, Mahoney, Erichson, Melnichenko, Malik, Grigori, Luszczek, Dereziński, Lopes, Liang, Luo, Dongarra and others) has been designing RandBLAS and RandLAPACK, standard interfaces and reference implementations for sketching and randomized algorithms, aiming to give randomized methods the status that BLAS and LAPACK gave deterministic ones. Open questions include stable and fast sketch-and-precondition variants, the best sparse sketches in practice, randomized algorithms in low precision, and randomized eigensolvers with certified accuracy.
+\end{frontier}
+
+\begin{summarybox}
+  \begin{itemize}
+    \item JL: random projections preserve distances among $N$ points in $\Oh(\eps^{-2}\log N)$ dimensions.
+    \item Subspace embeddings preserve all vectors of a subspace; Gaussian, SRHT, CountSketch and sparse sign sketches trade cost and size.
+    \item Least squares: sketch-and-solve for approximate residuals, sketch-and-precondition for full accuracy.
+    \item Randomized SVD achieves near-optimal low-rank approximation in a few passes; power iteration and block Krylov sharpen it.
+    \item Leverage scores guide sampling; Nyström and randomly pivoted Cholesky approximate PSD matrices; Hutch++ estimates traces optimally.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Show that for Gaussian $\mat{S}\in\R^{s\times m}$ with $\N(0,1/s)$ entries and fixed unit $\vect{x}$, $\E\norm{\mat{S}\vect{x}}^2 = 1$ and $\Var\norm{\mat{S}\vect{x}}^2 = 2/s$.
+  \item Show that leverage scores sum to $\rank\mat{A}$ and are invariant under $\mat{A}\mapsto\mat{A}\mat{G}$ for invertible $\mat{G}$.
+  \item Prove that if $\mat{S}\mat{U}$ has singular values in $[1-\eps,1+\eps]$ then $\kappa(\mat{A}\mat{R}\inv)\leq(1+\eps)/(1-\eps)$ where $\mat{S}\mat{A} = \mat{Q}\mat{R}$.
+  \item Show that the Nyström approximation satisfies $\mat{0}\preceq\hat{\mat{A}}\preceq\mat{A}$.
+  \item (Computer) Compare randomized SVD with $q = 0,1,2$ on a matrix with singular values $\sigma_j = j^{-1/2}$, $n = 2000$, $k = 20$.
+  \item (Computer) Implement Hutch++ and compare with Hutchinson for estimating $\tr\mat{A}$ of a matrix with rapidly decaying eigenvalues.
+\end{exercises}

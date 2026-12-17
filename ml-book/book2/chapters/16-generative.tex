@@ -1,0 +1,52 @@
+\chapter{Generative Classifiers and Naive Bayes}
+\label{ch:generative2}
+
+\epigraph{What I cannot create, I do not understand.}{Richard Feynman}
+
+Generative classifiers model how the data are produced in each class, then classify by Bayes's rule. This chapter covers the generative approach, naive Bayes for discrete and continuous features, Gaussian discriminant analysis revisited, and the comparison with discriminative methods.
+
+\section{The generative approach}
+
+Model $p(y = k) = \pi_k$ and $p(x\mid y = k)$; then $p(y = k\mid x)\propto\pi_kp(x\mid y = k)$. Advantages: handles missing features naturally (marginalize), can generate data, incorporates prior knowledge, and trains quickly (often in closed form). Disadvantage: misspecified class-conditional models hurt classification.
+
+\section{Naive Bayes}
+
+Assume features are conditionally independent given the class: $p(x\mid y = k) = \prod_jp(x_j\mid y = k)$. Then
+\[
+  \log p(y = k\mid x) = \log\pi_k+\sum_j\log p(x_j\mid y = k)+\text{const}.
+\]
+\begin{itemize}
+  \item \emph{Bernoulli naive Bayes} (binary features, e.g.\ word presence): $p(x_j = 1\mid k) = \theta_{jk}$.
+  \item \emph{Multinomial naive Bayes} (word counts): $p(x\mid k)\propto\prod_j\theta_{jk}^{x_j}$. Estimated by counts with Laplace (add-one) smoothing $\hat\theta_{jk} = \frac{N_{jk}+\alpha}{N_k+\alpha V}$ to avoid zero probabilities.
+  \item \emph{Gaussian naive Bayes}: $x_j\mid k\sim\N(\mu_{jk},\sigma_{jk}^2)$; equivalent to QDA with diagonal covariances.
+\end{itemize}
+Naive Bayes is linear in features (for Bernoulli and multinomial models) in the log-odds, i.e.\ a linear classifier with particular weights. Its probability estimates are poorly calibrated (overconfident, since correlated evidence is counted repeatedly) but its classification accuracy is often good: what matters is that the argmax is right (Domingos and Pazzani, 1997).
+
+\section{Text classification}
+
+The classic application: spam filtering, sentiment analysis, topic categorization. Represent documents as bags of words (counts or TF--IDF). Multinomial naive Bayes is a fast, strong baseline; logistic regression and linear SVMs on TF--IDF features usually do better with enough data. Rennie et al.\ (2003) proposed fixes (complement naive Bayes, length normalization). NB-SVM (Wang and Manning, 2012) combines the two.
+
+\section{Generative versus discriminative}
+
+Ng and Jordan (2002): for naive Bayes versus logistic regression (a generative--discriminative pair with the same functional form), logistic regression has lower asymptotic error, but naive Bayes approaches its (higher) asymptotic error with $O(\log d)$ examples versus $O(d)$ for logistic regression. So generative models can win with little data. Hybrid approaches combine them: discriminative training of generative models, and semi-supervised learning using unlabelled data through the generative model's likelihood.
+
+\section{Density estimation as a building block}
+
+Generative classifiers need density estimates: parametric (Gaussian, mixtures), nonparametric (kernel density), or structured (graphical models). Mixture models for each class (e.g.\ Gaussian mixtures for speaker identification) give flexible class densities, fitted by EM (Chapter~\ref{ch:em2}).
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Generative classifiers model $p(x\mid y)$ and $p(y)$, classify by Bayes's rule.
+    \item Naive Bayes assumes conditional independence; Bernoulli, multinomial and Gaussian variants; Laplace smoothing.
+    \item Poorly calibrated but often accurate; strong text baseline.
+    \item Generative models reach their asymptote faster; discriminative models have lower asymptotic error.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Derive the MLE and Laplace-smoothed estimates for multinomial naive Bayes.
+  \item Show that Bernoulli naive Bayes gives log-odds linear in $x$.
+  \item Show that Gaussian naive Bayes with shared variances across classes gives a linear decision boundary.
+  \item Construct a dataset with two perfectly correlated features where naive Bayes is overconfident.
+  \item (Computational) Build a spam classifier with multinomial naive Bayes and compare it with logistic regression on TF--IDF features as training size varies.
+\end{exercises}

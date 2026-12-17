@@ -1,0 +1,49 @@
+\chapter{Where Type Systems Are Going}
+\label{ch:trends2}
+
+\epigraph{The future is already here; it's just not evenly distributed.}{William Gibson}
+
+This closing chapter surveys active research directions, each developed in Book~III.
+
+\section{Foundations}
+
+\begin{itemize}
+  \item \emph{Homotopy and cubical type theory}: univalence and higher inductive types give type theory new reasoning principles about equality; cubical type theory makes them compute (Cubical Agda).
+  \item \emph{Observational type theory} and its higher version aim to combine function extensionality, quotients and decidable checking without univalence's complexity.
+  \item \emph{Two-level and multimodal type theories} provide frameworks in which many type theories (with modalities for staging, guarded recursion, parametricity, cohesion) can be studied uniformly.
+  \item \emph{Semantics}: categories with families, natural models, and the initiality theorem (relating syntax to models), with substantial mechanization efforts.
+\end{itemize}
+
+\section{Metatheory and tooling}
+
+Mechanized metatheory is now routine for research type systems. Logical relations (step-indexed, Kripke, biorthogonal) and separation logic frameworks (Iris) handle languages with state, concurrency and higher-order features. Bidirectional typing has a mature theory (complete and easy bidirectional typechecking for higher-rank polymorphism, Dunfield and Krishnaswami 2013). Elaboration of rich surface languages into small cores is increasingly verified.
+
+\section{Resources, ownership and concurrency}
+
+Rust's success has driven research on ownership: formal models of the borrow checker (Oxide), aliasing models for \texttt{unsafe} code (Stacked Borrows, Tree Borrows), verification of Rust programs (Prusti, Creusot, Verus, Aeneas, RefinedRust), and ownership in other languages (Swift, Mojo, OCaml modes, Hylo's mutable value semantics). Quantitative and graded types unify linearity, privacy, cost and security. Session types for distributed protocols are being integrated into mainstream languages via libraries and code generation.
+
+\section{Effects}
+
+Typed algebraic effects and handlers (Koka, Effekt, Frank, OCaml's typed effects research) promise to replace monad transformers, async/await colouring and exceptions with a single mechanism; open questions include effect encapsulation, performance, and integration with ownership. Capture checking (Scala 3 experimental) tracks which capabilities a closure captures, unifying effects and resources.
+
+\section{Verification}
+
+Refinement types and SMT-based verification (Liquid Haskell, F*, Dafny, Verus) bring lightweight verification to practical languages. Dependently typed languages are used both for mathematics (mathlib) and for verified software (CompCert, CakeML, seL4 in Isabelle). The boundary between type checking and verification continues to blur.
+
+\section{Gradual and practical typing}
+
+TypeScript and Python typing continue to evolve, with research on soundness (sound gradual typing with low overhead), migration (inferring types for legacy code, including with machine learning), and new features (variadic generics, higher-kinded emulation, refinement-like literal types). Set-theoretic types are entering Elixir.
+
+\section{Types and AI}
+
+Large language models generate code and proofs; types and proof checkers verify them. Directions include constrained decoding with type information (generate only well-typed code), type-guided repair of generated programs, AI-assisted proof search in Lean and Rocq, and autoformalization of mathematics. Types may become the main interface through which humans trust AI-written software.
+
+\begin{keyidea}
+The field is moving in two directions at once: deeper (new foundations, richer reasoning principles, mechanized metatheory) and wider (ownership, effects, gradual typing and verification in mainstream languages, and types as a check on AI). Book~III takes up each thread.
+\end{keyidea}
+
+\begin{exercises}
+  \item Pick one direction from this chapter, find a recent paper (POPL, ICFP, PLDI, OOPSLA, LICS), and summarize its contribution.
+  \item Try Cubical Agda's \texttt{funExt} and compare with how function extensionality is obtained in Lean.
+  \item Try a Rust verifier (Verus or Prusti) on a small function with a pre- and postcondition.
+\end{exercises}

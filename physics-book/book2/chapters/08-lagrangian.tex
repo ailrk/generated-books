@@ -1,0 +1,74 @@
+\chapter{Lagrangian and Hamiltonian Mechanics}
+\label{ch:lagrangian2}
+
+\epigraph{Nature is thrifty in all its actions.}{Pierre Louis Maupertuis, 1744}
+
+Newton's laws are not the only way to formulate mechanics. Lagrange and Hamilton found reformulations based on energy and a variational principle. They are equivalent to Newton's for ordinary problems but far more powerful: they handle constraints easily, make symmetries and conservation laws transparent, and generalize directly to field theory and quantum mechanics. This chapter introduces them.
+
+\section{The principle of least action}
+
+For a system with generalized coordinates $q_i$ (any set of numbers specifying the configuration: angles, distances), define the \term{Lagrangian}
+\[
+  L(q,\dot q,t) = T-V,
+\]
+kinetic minus potential energy. The \term{action} of a path $q(t)$ between times $t_1$ and $t_2$ is $S = \int_{t_1}^{t_2}L\,\dd t$. \emph{Hamilton's principle}: the actual path makes the action stationary (usually a minimum) among all paths with the same endpoints.
+
+\section{Euler--Lagrange equations}
+
+Requiring $\delta S = 0$ for small variations of the path gives, by the calculus of variations,
+\[
+  \frac{\dd}{\dd t}\frac{\partial L}{\partial\dot q_i} = \frac{\partial L}{\partial q_i}.
+\]
+For a particle in a potential, $L = \frac12m\dot x^2-V(x)$ gives $m\ddot x = -V'(x)$: Newton's law.
+
+\begin{worked}[Pendulum the easy way]
+A pendulum of length $\ell$, angle $\theta$: $T = \frac12m\ell^2\dot\theta^2$, $V = -mg\ell\cos\theta$. The Euler--Lagrange equation gives $m\ell^2\ddot\theta = -mg\ell\sin\theta$, i.e.\ $\ddot\theta = -(g/\ell)\sin\theta$, without ever mentioning the string tension. Constraint forces that do no work drop out automatically. For a double pendulum, or a bead on a rotating hoop, Newton's approach requires careful bookkeeping of forces; Lagrange's needs only $T$ and $V$ in convenient coordinates.
+\end{worked}
+
+\section{Symmetries and conservation}
+
+The \emph{generalized momentum} conjugate to $q_i$ is $p_i = \partial L/\partial\dot q_i$. If $L$ does not depend on some coordinate $q_i$ (a \emph{cyclic} coordinate), the Euler--Lagrange equation gives $\dot p_i = 0$: $p_i$ is conserved. For a particle in a central potential, $L$ does not depend on the angle $\phi$, so $p_\phi = mr^2\dot\phi$, the angular momentum, is conserved. If $L$ does not depend explicitly on time, the energy $E = \sum p_i\dot q_i-L$ is conserved.
+
+\begin{theorem}[Noether, 1918]
+If the Lagrangian is invariant under a continuous family of transformations, there is a corresponding conserved quantity.
+\end{theorem}
+Time translation gives energy, space translation momentum, rotation angular momentum. In field theory, internal symmetries give conserved charges (electric charge from the phase symmetry of quantum fields). Noether's theorem is the bridge between symmetry and physics.
+
+\section{Hamiltonian mechanics}
+
+Define the \term{Hamiltonian} $H(q,p,t) = \sum p_i\dot q_i-L$, expressed in terms of coordinates and momenta. For ordinary systems $H = T+V$, the total energy. Hamilton's equations are first order:
+\[
+  \dot q_i = \frac{\partial H}{\partial p_i},\qquad\dot p_i = -\frac{\partial H}{\partial q_i}.
+\]
+The state is a point in \emph{phase space} $(q,p)$, and the motion is a flow in phase space. Two key properties:
+\begin{itemize}
+  \item \emph{Liouville's theorem}: the flow preserves phase-space volume. A blob of initial conditions may stretch and fold, but its volume is constant. This underlies statistical mechanics (\cref{ch:statmech2}).
+  \item \emph{Poisson brackets}: $\{f,g\} = \sum(\partial_qf\,\partial_pg-\partial_pf\,\partial_qg)$; any quantity evolves as $\dot f = \{f,H\}$. Conserved quantities have vanishing bracket with $H$. Dirac realized (1925) that quantum mechanics replaces Poisson brackets by commutators: $\{f,g\}\to\frac{1}{i\hbar}[\hat f,\hat g]$, with $\{x,p\} = 1$ becoming $[\hat x,\hat p] = i\hbar$.
+\end{itemize}
+
+\section{Why least action?}
+
+Why should nature minimize an action? Classical mechanics offers no explanation. Quantum mechanics does: in Feynman's \emph{path integral} formulation (1948), a particle takes all paths, each contributing a complex amplitude $e^{iS/\hbar}$. For macroscopic systems, $S\gg\hbar$, and paths far from the stationary one cancel by rapidly oscillating phases; only paths near $\delta S = 0$ add coherently. The classical principle of least action is the large-scale limit of quantum interference. Similarly, Fermat's principle of least time for light rays is the short-wavelength limit of wave optics.
+
+\section{Beyond: chaos and integrability}
+
+A system with as many independent conserved quantities as degrees of freedom is \emph{integrable}: motion is regular, confined to tori in phase space. Most systems are not integrable, and their motion can be chaotic: nearby trajectories diverge exponentially (positive Lyapunov exponent). The \emph{KAM theorem} (Kolmogorov, Arnold, Moser, 1954--63) shows that slightly perturbed integrable systems keep most of their regular tori, explaining the approximate stability of the solar system, while chaos appears in thin layers that grow with the perturbation. Book~III develops these ideas.
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Lagrangian $L = T-V$; Hamilton's principle of stationary action.
+    \item Euler--Lagrange equations reproduce Newton's laws and handle constraints elegantly.
+    \item Cyclic coordinates give conserved momenta; Noether's theorem links symmetries and conservation laws.
+    \item Hamiltonian mechanics: phase space, first-order equations, Liouville's theorem, Poisson brackets (the bridge to quantum mechanics).
+    \item Least action arises from quantum interference; integrability and chaos.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Derive the equation of motion for a bead sliding on a hoop of radius $R$ rotating at angular velocity $\Omega$ about a vertical diameter. Find the equilibria and their stability.
+  \item Write the Lagrangian of a particle in a central potential in polar coordinates and identify the conserved quantities.
+  \item Find the Hamiltonian and Hamilton's equations for a harmonic oscillator, and sketch its phase-space trajectories.
+  \item Show that $\{L_x,L_y\} = L_z$ for angular momentum components.
+  \item Use the calculus of variations to show that the shortest path between two points in a plane is a straight line.
+  \item Write the Lagrangian for a double pendulum (you need not solve it). Why is it chaotic for large amplitudes?
+\end{exercises}

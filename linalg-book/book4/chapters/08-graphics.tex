@@ -1,0 +1,51 @@
+\chapter{Graphics, Games and Film}
+\label{ch:graphics4}
+
+\epigraph{Computer graphics is the art of making a computer lie convincingly.}{A common saying among graphics programmers}
+
+Every pixel in a video game or animated film is the end product of linear algebra. This chapter tells the story of computer graphics through its matrices: transformation pipelines, the hardware built for them, lighting as linear systems, and animation and geometry processing.
+
+\section{Pipelines of matrices}
+
+Ivan Sutherland's Sketchpad (1963) let users draw on a screen with a light pen; his 1968 head-mounted display with Bob Sproull used $4\times4$ homogeneous matrices to transform 3D wireframes in real time. Larry Roberts's 1963 MIT thesis introduced homogeneous coordinates to graphics. By the 1980s the standard pipeline was set: model, view and projection matrices transform vertices; clipping and the perspective divide follow; rasterization fills triangles. Silicon Graphics (founded 1982 by Jim Clark, Sutherland's former student) built workstations with Clark's ``Geometry Engine'' chip, a hardware unit for $4\times4$ matrix--vector products. SGI's IRIS GL became OpenGL (1992), the cross-platform standard.
+
+Consumer 3D graphics cards arrived in the mid-1990s (3dfx Voodoo, 1996). NVIDIA's GeForce 256 (1999), marketed as the first ``GPU'', moved transform and lighting (matrix operations) from the CPU to the card. Programmable shaders (2001) let developers write small programs run on every vertex and pixel, and the hardware became a massively parallel processor for small linear algebra, which is why it later proved ideal for scientific computing and AI.
+
+\section{Rotations and animation}
+
+Character animation uses \emph{skeletal rigs}: a hierarchy of bones, each with a local rotation and translation, composed by multiplying $4\times4$ matrices down the hierarchy. Each vertex of the character's skin follows a weighted blend of bone transforms (\emph{linear blend skinning}), which suffers ``candy wrapper'' artefacts when blending rotations linearly; dual quaternion skinning (Kavan et al., 2007) fixes this. Rotations are interpolated with quaternion slerp (Shoemake, 1985). Inverse kinematics (positioning a hand by solving for joint angles) solves small nonlinear least-squares problems by Jacobian pseudoinverses or damped least squares, the same mathematics as robot arm control.
+
+\section{Light as a linear system}
+
+Light transport is linear: the light leaving each surface is emitted light plus a fraction of the light arriving from every other surface. The \emph{radiosity} method (Goral, Torrance, Greenberg and Battaile, 1984, from thermal engineering) discretized diffuse surfaces into patches and solved $(\mat{I}-\mat{\rho}\mat{F})\vect{B} = \vect{E}$ for patch brightness, with $\mat{F}$ the matrix of ``form factors''. Solved by Gauss--Seidel or progressive refinement, it produced the soft, realistic indoor lighting of 1980s and 90s architectural renderings.
+
+Path tracing (Kajiya's rendering equation, 1986), now dominant in film and increasingly in games with hardware ray tracing, solves the same linear integral equation by Monte Carlo, effectively summing the Neumann series $\sum_k(\mat{\rho}\mat{F})^k\vect{E}$ by random walks. Precomputed radiance transfer (Sloan, Kautz and Snyder, 2002) expressed lighting in spherical harmonics, so that relighting a scene became a matrix--vector product, and compressed the transfer matrices by PCA. Since 2018, real-time ray tracing combined with neural denoisers (which are, again, matrix multiplications) has brought film-like lighting to games.
+
+\section{Geometry processing}
+
+Meshes of millions of triangles are smoothed, deformed, parametrized and compressed by solving sparse linear systems built from the \emph{cotangent Laplacian}, the discrete Laplace--Beltrami operator on a surface (Pinkall and Polthier, 1993). Examples:
+\begin{itemize}
+  \item \emph{Laplacian editing}: move a few handle vertices and solve a least-squares system to deform the rest while preserving local detail (Sorkine et al., 2004).
+  \item \emph{As-rigid-as-possible deformation} (Sorkine and Alexa, 2007): alternate between solving a sparse linear system for positions and fitting local rotations by $3\times3$ SVDs.
+  \item \emph{Parametrization} (flattening a surface for texture mapping) by solving Laplace equations with fixed boundary (Tutte's embedding, 1963; Floater; least-squares conformal maps, Lévy et al., 2002).
+  \item \emph{Spectral mesh processing}: eigenvectors of the mesh Laplacian act as Fourier modes on the surface, used for compression, segmentation and shape matching.
+  \item \emph{Physics}: cloth, hair, fluids and soft bodies in films and games are simulated with implicit integration (Baraff and Witkin, 1998, made implicit cloth practical), requiring sparse solves each frame; projective dynamics (Bouaziz et al., 2014) pre-factors a constant matrix so each step is a fast back-substitution.
+\end{itemize}
+
+\begin{industry}[Pixar and the mathematics of film]
+Pixar's RenderMan (1988) and its research group contributed fundamental methods: subdivision surfaces (Catmull--Clark, 1978, analysed via eigenvalues of the subdivision matrix, which determine smoothness at extraordinary vertices), harmonic coordinates for character deformation (2007), and many simulation techniques. Ed Catmull and Pat Hanrahan received the 2019 Turing Award for contributions to 3D computer graphics. The Academy of Motion Picture Arts and Sciences gives Scientific and Technical Awards for such work, several of which honour numerical linear algebra in disguise.
+\end{industry}
+
+\section{Vision and AR}
+
+Augmented reality, 3D scanning, photogrammetry and autonomous driving reconstruct the 3D world from images: camera calibration, structure from motion and SLAM, built on fundamental and essential matrices, SVD-based pose estimation and huge sparse bundle adjustment problems (Book~II, chapter on geometry, graphics and vision). Google's Street View and Earth 3D models, Microsoft's Photosynth (2008, from Snavely, Seitz and Szeliski's ``Photo Tourism''), and the photogrammetry pipelines used in film visual effects all solve least-squares problems with millions of unknowns. Neural radiance fields (2020) and Gaussian splatting (2023) represent scenes in new ways, but camera poses for them are still computed by classical structure from motion.
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Homogeneous $4\times4$ matrices define the graphics pipeline; dedicated hardware for them evolved into GPUs.
+    \item Animation composes bone transforms, interpolates rotations with quaternions and solves inverse kinematics by least squares.
+    \item Light transport is a linear system, solved by radiosity, Monte Carlo path tracing or precomputed transfer.
+    \item Geometry processing and physics simulation solve sparse Laplacian-based systems.
+    \item 3D vision reconstructs scenes by SVD and large sparse least squares.
+  \end{itemize}
+\end{summarybox}

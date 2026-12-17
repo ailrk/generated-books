@@ -1,0 +1,60 @@
+\chapter{Measurement, Decoherence and Foundations}
+\label{ch:measurement3}
+
+\epigraph{Shut up and calculate!}{David Mermin's summary of the Copenhagen attitude (often misattributed to Feynman)}
+
+Quantum mechanics works, but its interpretation remains disputed. This chapter covers the measurement problem, Bell's theorem and its experimental tests, contextuality, decoherence, the main interpretations, and modern experiments probing the quantum--classical boundary.
+
+\section{The measurement problem}
+
+Unitary evolution is linear and deterministic: a measuring apparatus coupled to a system in superposition $\alpha|0\rangle+\beta|1\rangle$ evolves to $\alpha|0\rangle|A_0\rangle+\beta|1\rangle|A_1\rangle$, an entangled superposition of pointer states. Yet experiments show one outcome, with Born-rule probabilities. Either the wavefunction is not complete, or unitary evolution is not universal, or outcomes are not unique. Maudlin (1995) formulated this as a trilemma; every interpretation denies one of the horns.
+
+\section{Bell's theorem}
+
+EPR (1935) argued from locality and perfect correlations that quantum mechanics is incomplete. Bell (1964) showed that any local hidden-variable theory satisfies inequalities that quantum mechanics violates. The CHSH form: for measurement settings $a,a'$ and $b,b'$ with $\pm1$ outcomes,
+\[
+  |E(a,b)+E(a,b')+E(a',b)-E(a',b')|\leq2
+\]
+locally, while quantum mechanics achieves $2\sqrt2$ (Tsirelson's bound). Experiments: Freedman and Clauser (1972), Aspect (1982, with switching settings), Weihs et al.\ (1998, strict locality), and in 2015 three loophole-free tests (Hensen et al.\ in Delft with electron spins 1.3~km apart; Giustina et al.\ and Shalm et al.\ with photons) closed the locality and detection loopholes simultaneously. The ``Big Bell Test'' (2018) used human random choices; cosmic Bell tests used light from quasars to choose settings. Local realism is refuted. Device-independent quantum cryptography and certified randomness exploit Bell violations.
+
+\section{Contextuality}
+
+The Kochen--Specker theorem (1967) shows that in Hilbert spaces of dimension 3 or more, outcomes cannot be assigned noncontextually: the value of an observable would have to depend on which compatible observables are measured with it. Contextuality has been tested experimentally and identified as a resource for quantum computational speedup (Howard, Wallman, Veitch and Emerson, 2014). The PBR theorem (Pusey, Barrett and Rudolph, 2012) shows that, under a preparation-independence assumption, the quantum state cannot be merely a description of ignorance about an underlying state ($\psi$-epistemic models are ruled out).
+
+\section{Decoherence}
+
+A system interacting with an environment becomes entangled with it; the reduced density matrix loses its off-diagonal elements in a \emph{pointer basis} selected by the interaction (\emph{einselection}, Zurek). For a dust grain in air, position superpositions separated by its size decohere in about $10^{-31}$~s. Decoherence explains why macroscopic superpositions are unobservable and why classical behaviour emerges, and is the main enemy of quantum computers. It does not by itself explain why a single outcome occurs: the global state remains a superposition. \emph{Quantum Darwinism} (Zurek, 2009) explains objectivity: information about pointer states is redundantly copied into the environment, so many observers agree.
+
+\section{Interpretations}
+
+\begin{itemize}
+  \item \emph{Copenhagen} (Bohr, Heisenberg): classical description of apparatus is primary; the wavefunction is a tool; complementarity. Widely practised, criticized as vague about where the cut lies.
+  \item \emph{Many worlds} (Everett, 1957; DeWitt; Deutsch; Wallace): unitary evolution is universal; all branches are real; probability via decision theory (Deutsch--Wallace) or self-locating uncertainty. Ontologically extravagant to critics; deriving the Born rule is debated.
+  \item \emph{Pilot wave / Bohmian mechanics} (de Broglie 1927; Bohm 1952): particles have definite positions guided by the wavefunction; deterministic, explicitly nonlocal; reproduces quantum predictions given an equilibrium distribution; difficult to extend to relativistic field theory.
+  \item \emph{Objective collapse} (GRW 1986; CSL; Diósi--Penrose gravity-related collapse): modify the Schrödinger equation with spontaneous localization; testable. Underground experiments (Gran Sasso, 2020) ruled out the simplest Diósi--Penrose model.
+  \item \emph{QBism} (Fuchs, Schack, Caves) and \emph{relational} QM (Rovelli): states are agent-relative degrees of belief or relational properties.
+  \item \emph{Consistent histories} (Griffiths, Omnès, Gell-Mann and Hartle).
+\end{itemize}
+Surveys of physicists show no consensus. Extended Wigner's friend arguments (Frauchiger and Renner, 2018; Bong et al.'s ``local friendliness'' no-go theorem and experiment, 2020) constrain combinations of assumptions about observer-independent facts.
+
+\section{Macroscopic quantum experiments}
+
+Testing quantum mechanics at larger scales: interference of molecules of over 2000 atoms (25{,}000 amu, Fein et al., 2019); ground-state cooling of mechanical oscillators (O'Connell et al.\ 2010; levitated nanoparticles 2020); entanglement of macroscopic drumheads (2021); superconducting qubits as macroscopic quantum circuits (Leggett's programme; Nobel Prize 2025 to Clarke, Devoret and Martinis for macroscopic quantum tunnelling and energy quantization in electrical circuits). Proposals to detect gravitationally mediated entanglement between masses (Bose et al.; Marletto and Vedral, 2017) would test whether gravity is quantum.
+
+\begin{summarybox}
+  \begin{itemize}
+    \item The measurement problem: unitary evolution, completeness and unique outcomes cannot all hold.
+    \item Bell's theorem; loophole-free violations (2015) refute local realism; Tsirelson's bound.
+    \item Kochen--Specker contextuality; PBR theorem.
+    \item Decoherence explains the appearance of classicality but not unique outcomes; quantum Darwinism.
+    \item Interpretations: Copenhagen, many worlds, Bohmian, collapse, QBism, relational, histories; macroscopic tests continue.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Show that for the singlet state $E(a,b) = -\cos\theta_{ab}$ and find settings achieving $2\sqrt2$.
+  \item Prove the CHSH inequality for local deterministic models.
+  \item Show that tracing out an environment that records which-path information destroys interference.
+  \item Estimate the decoherence time of a superposition of a 1~$\mu$m dust grain separated by 1~$\mu$m in air, using scattering rates.
+  \item In Bohmian mechanics, compute the trajectories for a particle in the ground state of a box. Why does it not move?
+\end{exercises}

@@ -1,0 +1,69 @@
+\chapter{Ergodic Theory and Dynamics}
+\label{ch:ergodic3}
+
+\epigraph{Time averages equal space averages.}{The ergodic hypothesis}
+
+Ergodic theory studies the long-term statistical behaviour of dynamical systems preserving a measure. This chapter covers the ergodic theorems, mixing, entropy, recurrence and its combinatorial applications, homogeneous dynamics and number theory, and smooth dynamics.
+
+\section{Measure-preserving systems}
+
+A \emph{measure-preserving system} is $(X,\mathcal B,\mu,T)$ with $\mu$ a probability measure and $\mu(T^{-1}A) = \mu(A)$. Examples: rotations $x\mapsto x+\alpha$ on the circle; the doubling map $x\mapsto2x\bmod1$; Bernoulli shifts on $\{0,1\}^\Z$; toral automorphisms (Arnold's cat map); geodesic flow on hyperbolic surfaces; Hamiltonian flows on energy surfaces (Liouville measure). $T$ is \emph{ergodic} if invariant sets have measure 0 or 1. Every invariant measure decomposes into ergodic ones (ergodic decomposition); every continuous map of a compact metric space has invariant measures (Krylov--Bogolyubov).
+
+\begin{theorem}[Poincaré recurrence]
+For $\mu(A)>0$, almost every point of $A$ returns to $A$ infinitely often.
+\end{theorem}
+
+\section{Ergodic theorems}
+
+\begin{theorem}[von Neumann mean ergodic theorem, 1932]
+For $f\in L^2(\mu)$, $\frac1N\sum_{n<N}f\circ T^n\to Pf$ in $L^2$, where $P$ is the projection onto invariant functions.
+\end{theorem}
+
+\begin{theorem}[Birkhoff pointwise ergodic theorem, 1931]
+For $f\in L^1(\mu)$, $\frac1N\sum_{n<N}f(T^nx)\to\mathbb E[f|\mathcal I](x)$ for a.e.\ $x$. If $T$ is ergodic, the limit is $\int f\,\dd\mu$.
+\end{theorem}
+Proof via the \emph{maximal ergodic theorem} (Hopf, Garsia): $\int_{\{\sup_NA_Nf>0\}}f\geq0$, analogous to Hardy--Littlewood. Applications: Borel's normal number theorem (almost every number is normal in base 10, from ergodicity of $x\mapsto10x$), the strong law of large numbers (Bernoulli shifts), equidistribution of $n\alpha$ (unique ergodicity of irrational rotations), continued fraction digit statistics (Gauss map).
+
+Ergodic theorems along subsequences are harder: Bourgain (1988--89) proved pointwise convergence along polynomials $\frac1N\sum f(T^{p(n)}x)$ for $f\in L^p$, $p>1$, and along primes, using harmonic analysis (circle method and variational inequalities). Failure for $L^1$ along squares was shown by Buczolich and Mauldin (2010). Pointwise convergence of multiple ergodic averages $\frac1N\sum f(T^nx)g(T^{2n}x)$ (Bourgain, 1990, for two terms) is open for three or more terms in general; Krause, Mirek and Tao (2022) proved the polynomial case $f(T^nx)g(T^{n^2}x)$.
+
+\section{Mixing and spectral theory}
+
+$T$ is \emph{mixing} if $\mu(T^{-n}A\cap B)\to\mu(A)\mu(B)$; \emph{weakly mixing} if this holds in Cesàro mean, equivalently if the Koopman operator $f\mapsto f\circ T$ has no eigenfunctions other than constants. Irrational rotations are ergodic but not weakly mixing; Bernoulli shifts and hyperbolic toral automorphisms are mixing. Rates of mixing (decay of correlations) for smooth hyperbolic systems are exponential (Dolgopyat, 1998, for Anosov flows).
+
+\section{Entropy}
+
+Kolmogorov--Sinai entropy $h(T) = \sup_\xi\lim\frac1nH(\xi\vee T^{-1}\xi\vee\cdots\vee T^{-n+1}\xi)$ measures the rate of information production. Bernoulli shifts on $k$ symbols with weights $p_i$ have entropy $-\sum p_i\log p_i$, distinguishing $B(\frac12,\frac12)$ from $B(\frac13,\frac13,\frac13)$. \emph{Ornstein's isomorphism theorem} (1970): Bernoulli shifts with equal entropy are isomorphic. The variational principle: topological entropy is the supremum of measure entropies. Pesin's formula: for smooth systems with an absolutely continuous invariant measure, entropy equals the sum of positive Lyapunov exponents.
+
+\section{Multiple recurrence and combinatorics}
+
+\begin{theorem}[Furstenberg multiple recurrence, 1977]
+For $\mu(A)>0$ and $k\in\N$, $\liminf_N\frac1N\sum_{n<N}\mu(A\cap T^{-n}A\cap\cdots\cap T^{-kn}A)>0$.
+\end{theorem}
+Via the \emph{Furstenberg correspondence principle}, this is equivalent to Szemerédi's theorem. The proof uses the structure theory of measure-preserving systems: towers of compact and weakly mixing extensions. Host and Kra (2005) and Ziegler showed the characteristic factors for multiple ergodic averages are inverse limits of nilsystems, proving $L^2$ convergence of $\frac1N\sum\prod_jf_j\circ T^{jn}$; Walsh (2012) proved norm convergence for commuting transformations. Ergodic methods give the polynomial Szemerédi theorem (Bergelson--Leibman, 1996), the multidimensional Szemerédi theorem, and density Hales--Jewett (Furstenberg--Katznelson, 1991). Moreira, Richter and Robertson (2019) used ergodic methods to prove Erdős's sumset conjecture: every set of integers of positive density contains $B+C$ for some infinite sets $B, C$; Kra, Moreira, Richter and Robertson (2022) proved the stronger $\{b+b': b\neq b'\in B\}+t$ version.
+
+\section{Homogeneous dynamics and number theory}
+
+Flows on homogeneous spaces $\Gamma\backslash G$ (e.g.\ the space of lattices $SL(n,\Z)\backslash SL(n,\R)$) connect dynamics with number theory.
+\begin{itemize}
+  \item \emph{Ratner's theorems} (1991): orbit closures and invariant measures of unipotent flows are algebraic. Margulis's earlier proof of the Oppenheim conjecture (1986): indefinite irrational quadratic forms in $\geq3$ variables take values dense in $\R$ on integer vectors.
+  \item \emph{Measure rigidity for diagonal actions}: Einsiedler, Katok and Lindenstrauss (2006) proved Littlewood's conjecture holds outside a set of Hausdorff dimension zero; the full conjecture ($\liminf n\|n\alpha\|\|n\beta\| = 0$) is open. Lindenstrauss (2006) proved arithmetic quantum unique ergodicity using entropy and measure rigidity.
+  \item \emph{Effective equidistribution}: Lindenstrauss, Mohammadi and Wang (2022--23) proved polynomially effective equidistribution for unipotent orbits in some settings, with applications to effective Oppenheim.
+\end{itemize}
+
+\section{Smooth and hyperbolic dynamics}
+
+Uniformly hyperbolic (Anosov, Axiom A) systems are structurally stable and have SRB measures describing statistics of Lebesgue-typical orbits (Sinai, Ruelle, Bowen). Non-uniform hyperbolicity (Pesin theory), the Hénon and logistic maps (Jakobson, 1981; Benedicks--Carleson, 1991; Lyubich's real quadratic family dichotomy, 2002; Avila--Lyubich--de Melo), KAM theory (persistence of invariant tori for nearly integrable Hamiltonian systems: Kolmogorov 1954, Arnold, Moser), Arnold diffusion, and billiards. Avila's work (Fields 2014) on one-frequency Schrödinger cocycles solved the Ten Martini problem (with Jitomirskaya, 2009) and developed global theory of cocycles.
+
+\begin{frontier}[Ergodic theory and dynamics]
+Littlewood's conjecture; pointwise convergence of multiple ergodic averages; the Furstenberg $\times2,\times3$ conjecture (entropy-zero invariant measures; Rudolph proved the positive-entropy case, 1990); effective and quantitative rigidity; Sarnak's Möbius disjointness conjecture (known for many systems, open in general); the Palis conjectures on typical dynamics; and stochastic stability and statistical properties of non-uniformly hyperbolic systems.
+\end{frontier}
+
+\begin{exercises}
+  \item Prove Poincaré recurrence.
+  \item Show that the irrational rotation is uniquely ergodic, and deduce Weyl equidistribution.
+  \item Show that the doubling map preserves Lebesgue measure and is mixing.
+  \item Use Birkhoff's theorem to show almost every $x\in[0,1]$ is normal in base 2.
+  \item Compute the Kolmogorov--Sinai entropy of the Bernoulli shift $B(p_1,\ldots,p_k)$.
+  \item Show that the Gauss map $x\mapsto\{1/x\}$ preserves the measure $\frac{1}{\ln2}\frac{\dd x}{1+x}$.
+  \item Deduce van der Waerden's theorem for 3-APs from multiple recurrence for $k = 2$ via the correspondence principle (sketch).
+\end{exercises}

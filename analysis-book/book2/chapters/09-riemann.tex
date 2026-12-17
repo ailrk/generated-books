@@ -1,0 +1,129 @@
+\chapter{The Riemann Integral}
+\label{ch:riemann2}
+
+\epigraph{An integral is a limit of sums, and every property of integrals comes from a property of sums.}{After Riemann and Darboux}
+
+This chapter constructs the Riemann integral via Darboux sums, proves integrability criteria, the fundamental theorem of calculus, and the standard techniques, and treats improper integrals.
+
+\section{Darboux sums}
+
+A \emph{partition} $P$ of $[a,b]$ is a finite set $a = x_0<x_1<\cdots<x_n = b$. For bounded $f$, let $M_i = \sup_{[x_{i-1},x_i]}f$, $m_i = \inf_{[x_{i-1},x_i]}f$, $\Delta x_i = x_i-x_{i-1}$, and define
+\[
+  U(f,P) = \sum M_i\Delta x_i,\qquad L(f,P) = \sum m_i\Delta x_i.
+\]
+
+\begin{lemma}
+If $Q\supseteq P$ (a refinement), then $L(f,P)\leq L(f,Q)\leq U(f,Q)\leq U(f,P)$. Hence $L(f,P_1)\leq U(f,P_2)$ for any partitions $P_1,P_2$.
+\end{lemma}
+\begin{proof}
+Adding one point splits an interval; the infimum over each piece is at least the infimum over the whole. For the second claim, compare both with $P_1\cup P_2$.
+\end{proof}
+
+\begin{definition}
+The upper integral is $\overline{\int}f = \inf_PU(f,P)$ and the lower integral $\underline{\int}f = \sup_PL(f,P)$. $f$ is \emph{(Riemann) integrable} if they are equal; the common value is $\int_a^bf$.
+\end{definition}
+
+\begin{theorem}[Riemann's criterion]
+A bounded $f$ is integrable iff for every $\epsilon>0$ there is a partition $P$ with $U(f,P)-L(f,P)<\epsilon$.
+\end{theorem}
+
+Equivalently, $f$ is integrable with integral $I$ iff Riemann sums $\sum f(t_i)\Delta x_i$ (with $t_i\in[x_{i-1},x_i]$) converge to $I$ as the mesh $\max\Delta x_i\to0$.
+
+\section{Which functions are integrable}
+
+\begin{theorem}
+Continuous functions on $[a,b]$ are integrable.
+\end{theorem}
+\begin{proof}
+$f$ is uniformly continuous. Given $\epsilon$, choose $\delta$ with $|f(x)-f(y)|<\epsilon/(b-a)$ when $|x-y|<\delta$; any partition of mesh $<\delta$ has $M_i-m_i<\epsilon/(b-a)$, so $U-L<\epsilon$.
+\end{proof}
+
+\begin{theorem}
+Monotone functions on $[a,b]$ are integrable.
+\end{theorem}
+\begin{proof}
+For increasing $f$ and the uniform partition into $n$ pieces, $U-L = \frac{b-a}{n}\sum(f(x_i)-f(x_{i-1})) = \frac{(b-a)(f(b)-f(a))}{n}$.
+\end{proof}
+
+Bounded functions with finitely many discontinuities are integrable. The definitive criterion is Lebesgue's:
+
+\begin{theorem}[Lebesgue's criterion]
+A bounded function on $[a,b]$ is Riemann integrable iff its set of discontinuities has measure zero (can be covered by countably many intervals of arbitrarily small total length).
+\end{theorem}
+We prove this in Chapter~\ref{ch:lebesgue2}. Thomae's function is integrable (with integral 0); Dirichlet's function is not.
+
+\section{Properties}
+
+Linearity: $\int(\alpha f+\beta g) = \alpha\int f+\beta\int g$. Monotonicity: $f\leq g$ implies $\int f\leq\int g$. Additivity: $\int_a^b = \int_a^c+\int_c^b$. $|\int f|\leq\int|f|$. Products of integrable functions are integrable; if $f$ is integrable with values in $[m,M]$ and $\phi$ is continuous on $[m,M]$, then $\phi\circ f$ is integrable.
+
+\begin{theorem}[Mean value theorem for integrals]
+If $f$ is continuous on $[a,b]$, then $\int_a^bf = f(c)(b-a)$ for some $c$.
+\end{theorem}
+
+\section{The fundamental theorem of calculus}
+
+\begin{theorem}[FTC I]
+If $f$ is integrable on $[a,b]$, then $F(x) = \int_a^xf$ is Lipschitz continuous. If $f$ is continuous at $c$, then $F$ is differentiable at $c$ with $F'(c) = f(c)$.
+\end{theorem}
+\begin{proof}
+$|F(x)-F(y)|\leq M|x-y|$ with $M = \sup|f|$. At a point $c$ of continuity, given $\epsilon$, choose $\delta$ with $|f(t)-f(c)|<\epsilon$ for $|t-c|<\delta$. For $0<|h|<\delta$,
+\[
+  \left|\frac{F(c+h)-F(c)}{h}-f(c)\right| = \left|\frac1h\int_c^{c+h}(f(t)-f(c))\,\dd t\right|\leq\epsilon.\qedhere
+\]
+\end{proof}
+
+\begin{theorem}[FTC II]
+If $F$ is differentiable on $[a,b]$ and $F' = f$ is integrable, then $\int_a^bf = F(b)-F(a)$.
+\end{theorem}
+\begin{proof}
+For any partition, by the MVT $F(b)-F(a) = \sum(F(x_i)-F(x_{i-1})) = \sum f(t_i)\Delta x_i$ for some $t_i\in(x_{i-1},x_i)$, which lies between $L(f,P)$ and $U(f,P)$. Since these squeeze to $\int f$, so does $F(b)-F(a)$.
+\end{proof}
+
+\begin{pitfall}[Derivatives need not be integrable]
+Volterra (1881) constructed a differentiable function whose bounded derivative is not Riemann integrable. FTC II requires integrability of $F'$ as a hypothesis. (The Lebesgue integral removes the problem for bounded derivatives; the Henstock--Kurzweil integral removes it entirely.)
+\end{pitfall}
+
+\begin{corollary}
+Integration by parts: $\int_a^bfg' = [fg]_a^b-\int_a^bf'g$ for $C^1$ functions. Substitution: $\int_{\phi(a)}^{\phi(b)}f = \int_a^bf(\phi(t))\phi'(t)\,\dd t$ for continuous $f$ and $C^1$ $\phi$.
+\end{corollary}
+
+\section{Improper integrals}
+
+If $f$ is integrable on $[a,R]$ for every $R$, define $\int_a^\infty f = \lim_{R\to\infty}\int_a^Rf$ when the limit exists. Similarly for unbounded integrands. Examples: $\int_1^\infty x^{-p}\dd x$ converges iff $p>1$; $\int_0^1x^{-p}\dd x$ converges iff $p<1$. Comparison tests apply as for series. The \emph{integral test}: for positive decreasing $f$, $\sum f(n)$ and $\int_1^\infty f$ converge or diverge together, and $\sum_{k=1}^nf(k)-\int_1^nf$ converges (for $f = 1/x$, to Euler's constant $\gamma\approx0.5772$).
+
+$\int_0^\infty\frac{\sin x}{x}\dd x$ converges (to $\pi/2$) but not absolutely: improper integrals can be conditionally convergent.
+
+\begin{example}[The Gamma function]
+$\Gamma(s) = \int_0^\infty t^{s-1}e^{-t}\dd t$ converges for $s>0$; integration by parts gives $\Gamma(s+1) = s\Gamma(s)$, so $\Gamma(n+1) = n!$. Also $\Gamma(\frac12) = \sqrt\pi$.
+\end{example}
+
+\section{Stirling's formula}
+
+Comparing $\ln n! = \sum\ln k$ with $\int\ln x$ via the trapezoidal rule gives
+\[
+  n!\sim\sqrt{2\pi n}\left(\frac ne\right)^n,
+\]
+meaning the ratio tends to 1. The constant $\sqrt{2\pi}$ comes from Wallis's product $\frac\pi2 = \prod\frac{4n^2}{4n^2-1}$, itself obtained from integrals $\int_0^{\pi/2}\sin^nx\,\dd x$.
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Darboux upper and lower sums; integrable iff they squeeze together.
+    \item Continuous and monotone functions are integrable; Lebesgue's criterion characterizes integrability.
+    \item FTC: $\int_a^xf$ is differentiable where $f$ is continuous; $\int F' = F(b)-F(a)$ when $F'$ is integrable.
+    \item Integration by parts and substitution follow.
+    \item Improper integrals, the integral test, Gamma function, Stirling's formula.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Compute $\int_0^1x^2\,\dd x$ directly from upper and lower sums with uniform partitions.
+  \item Show that Dirichlet's function is not integrable on $[0,1]$ and Thomae's function is, with integral 0.
+  \item Prove that if $f$ is integrable then $|f|$ is integrable, and $|\int f|\leq\int|f|$.
+  \item If $f\geq0$ is continuous and $\int_a^bf = 0$, show $f\equiv0$. Is continuity needed?
+  \item Compute $\frac{\dd}{\dd x}\int_0^{x^2}\sin(t^2)\,\dd t$.
+  \item Prove the integral form of Taylor's remainder by repeated integration by parts.
+  \item Show that $\int_1^\infty\frac{\sin x}{x}\dd x$ converges but $\int_1^\infty\frac{|\sin x|}{x}\dd x$ diverges.
+  \item Prove $\Gamma(s+1) = s\Gamma(s)$ and compute $\Gamma(\frac12)$ from the Gaussian integral.
+  \item Prove that $\sum_{k=1}^n\frac1k-\ln n$ converges.
+  \item Derive Wallis's product from $I_n = \int_0^{\pi/2}\sin^nx\,\dd x$, using $I_n = \frac{n-1}{n}I_{n-2}$.
+\end{exercises}

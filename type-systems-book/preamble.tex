@@ -1,0 +1,364 @@
+% ---------------------------------------------------------------
+%  Preamble for "Well-Typed"
+% ---------------------------------------------------------------
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath,amsthm}
+\usepackage{newpxtext}
+\usepackage{newpxmath}
+\usepackage[scale=0.9]{sourcesanspro}
+\usepackage[varqu,scaled=0.95]{inconsolata}
+\usepackage[final]{microtype}
+
+\usepackage[
+  paperwidth=7in, paperheight=10in,
+  inner=0.95in, outer=0.85in, top=0.95in, bottom=1in
+]{geometry}
+
+\usepackage{bm}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{csquotes}
+\usepackage{epigraph}
+\usepackage{caption}
+\usepackage{float}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,fit,backgrounds,shapes.geometric,shapes.gates.logic.US,circuits.logic.US,decorations.pathreplacing,patterns,matrix}
+\usepackage{pgfplots}
+\usepgfplotslibrary{fillbetween}
+\pgfplotsset{compat=1.18}
+\usepackage[most]{tcolorbox}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage[hidelinks]{hyperref}
+\usepackage[nameinlink,capitalise]{cleveref}
+
+% ---------- colours ----------
+\definecolor{ink}{HTML}{1F2933}
+\definecolor{accent}{HTML}{8C2E5B}
+\definecolor{accent2}{HTML}{1F6E78}  % teal
+\definecolor{accent3}{HTML}{4F7F3A}  % olive green
+\definecolor{accent4}{HTML}{6A4C93}  % violet (industry boxes)
+\definecolor{violetbox}{HTML}{F3F0F8}
+\definecolor{paperbox}{HTML}{F7F3EC}
+\definecolor{bluebox}{HTML}{EEF4F7}
+\definecolor{greenbox}{HTML}{F0F5EB}
+\color{ink}
+
+% ---------- chapter / section style ----------
+\titleformat{\chapter}[display]
+  {\normalfont\sffamily\color{ink}\raggedright}
+  {\large\scshape\color{accent}\chaptertitlename\ \thechapter}
+  {6pt}
+  {\Huge\bfseries}
+  [\vspace{4pt}{\color{accent}\titlerule[1.2pt]}]
+\titlespacing*{\chapter}{0pt}{30pt}{28pt}
+
+\titleformat{\section}
+  {\normalfont\sffamily\Large\bfseries\color{ink}}
+  {\color{accent}\thesection}{0.8em}{}
+\titleformat{\subsection}
+  {\normalfont\sffamily\large\bfseries\color{ink}}
+  {\color{accent}\thesubsection}{0.8em}{}
+\titleformat{\part}[display]
+  {\normalfont\sffamily\centering\color{ink}}
+  {\Large\scshape\color{accent}Part \thepart}
+  {14pt}
+  {\Huge\bfseries}
+
+% ---------- headers ----------
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[LE]{\small\sffamily\color{accent}\thepage\quad\color{ink}\leftmark}
+\fancyhead[RO]{\small\sffamily\color{ink}\rightmark\quad\color{accent}\thepage}
+\renewcommand{\headrulewidth}{0pt}
+\renewcommand{\chaptermark}[1]{\markboth{#1}{}}
+\renewcommand{\sectionmark}[1]{\markright{#1}}
+\fancypagestyle{plain}{\fancyhf{}\fancyfoot[C]{\small\sffamily\thepage}}
+
+% ---------- paragraphs, lists ----------
+\setlength{\emergencystretch}{1.5em}
+\setlength{\parindent}{1.2em}
+\setlist{itemsep=2pt, topsep=4pt}
+\captionsetup{font=small, labelfont={bf,sf,color=accent}}
+\setlength{\epigraphwidth}{0.7\textwidth}
+\setlength{\epigraphrule}{0pt}
+\renewcommand{\textflush}{flushright}
+\renewcommand{\epigraphsize}{\small\itshape}
+
+% ---------- boxes ----------
+\newtcolorbox{intuition}[1][]{%
+  enhanced, breakable, colback=bluebox, colframe=accent2,
+  boxrule=0pt, leftrule=3pt, arc=0pt, outer arc=0pt,
+  left=10pt, right=10pt, top=6pt, bottom=6pt,
+  fonttitle=\sffamily\bfseries, coltitle=accent2,
+  title={Intuition\if\relax\detokenize{#1}\relax\else: #1\fi},
+  attach title to upper={\par\smallskip}, before skip=10pt, after skip=10pt}
+
+\newtcolorbox{keyidea}[1][]{%
+  enhanced, breakable, colback=paperbox, colframe=accent,
+  boxrule=0pt, leftrule=3pt, arc=0pt, outer arc=0pt,
+  left=10pt, right=10pt, top=6pt, bottom=6pt,
+  fonttitle=\sffamily\bfseries, coltitle=accent,
+  title={Key idea\if\relax\detokenize{#1}\relax\else: #1\fi},
+  attach title to upper={\par\smallskip}, before skip=10pt, after skip=10pt}
+
+\newtcolorbox{history}[1][]{%
+  enhanced, breakable, colback=greenbox, colframe=accent3,
+  boxrule=0pt, leftrule=3pt, arc=0pt, outer arc=0pt,
+  left=10pt, right=10pt, top=6pt, bottom=6pt,
+  fonttitle=\sffamily\bfseries, coltitle=accent3,
+  title={A bit of history\if\relax\detokenize{#1}\relax\else: #1\fi},
+  attach title to upper={\par\smallskip}, before skip=10pt, after skip=10pt}
+
+\newtcolorbox{summarybox}{%
+  enhanced, breakable, colback=white, colframe=ink!60,
+  boxrule=0.6pt, arc=2pt, left=10pt, right=10pt, top=8pt, bottom=8pt,
+  fonttitle=\sffamily\bfseries, coltitle=white, colbacktitle=ink!80,
+  title={Chapter in a nutshell}, before skip=14pt}
+
+% ---------- math shortcuts ----------
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\vect}[1]{\bm{#1}}
+\newcommand{\softmax}{\operatorname{softmax}}
+\DeclareMathOperator*{\argmax}{arg\,max}
+\DeclareMathOperator*{\argmin}{arg\,min}
+\newcommand{\term}[1]{\textbf{#1}}
+
+% ---------- tikz styles ----------
+\tikzset{
+  blk/.style={draw=ink!70, rounded corners=2pt, fill=white, minimum height=0.8cm,
+              minimum width=2.6cm, font=\sffamily\small, align=center},
+  tok/.style={draw=ink!50, fill=paperbox, rounded corners=1pt, font=\ttfamily\small,
+              inner sep=3pt, minimum height=0.6cm},
+  arr/.style={-{Stealth[length=2.2mm]}, thick, ink!70},
+}
+
+% ---------- extra boxes and theorem-like environments (Books II and III) ----------
+\newtcolorbox{derivation}[1][]{%
+  enhanced, breakable, colback=white, colframe=ink!35,
+  boxrule=0.5pt, arc=2pt, left=10pt, right=10pt, top=6pt, bottom=6pt,
+  fonttitle=\sffamily\bfseries, coltitle=ink!80,
+  title={Derivation\if\relax\detokenize{#1}\relax\else: #1\fi},
+  attach title to upper={\par\smallskip}, before skip=10pt, after skip=10pt}
+
+\newtcolorbox{worked}[1][]{%
+  enhanced, breakable, colback=paperbox!50, colframe=accent!60,
+  boxrule=0.5pt, arc=2pt, left=10pt, right=10pt, top=6pt, bottom=6pt,
+  fonttitle=\sffamily\bfseries, coltitle=accent,
+  title={Worked example\if\relax\detokenize{#1}\relax\else: #1\fi},
+  attach title to upper={\par\smallskip}, before skip=10pt, after skip=10pt}
+
+\newtcolorbox{pitfall}[1][]{%
+  enhanced, breakable, colback=accent!5, colframe=accent!80,
+  boxrule=0pt, leftrule=3pt, arc=0pt, outer arc=0pt,
+  left=10pt, right=10pt, top=6pt, bottom=6pt,
+  fonttitle=\sffamily\bfseries, coltitle=accent!80,
+  title={Common misunderstanding\if\relax\detokenize{#1}\relax\else: #1\fi},
+  attach title to upper={\par\smallskip}, before skip=10pt, after skip=10pt}
+
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}[chapter]
+\newtheorem{example}{Example}[chapter]
+\theoremstyle{plain}
+\newtheorem{proposition}{Proposition}[chapter]
+\newtheorem{theorem}{Theorem}[chapter]
+\newtheorem{lemma}{Lemma}[chapter]
+\newtheorem{corollary}{Corollary}[chapter]
+\newtheorem{conjecture}{Conjecture}[chapter]
+\theoremstyle{remark}
+\newtheorem*{remark}{Remark}
+
+% Exercises at the end of a chapter
+\newcounter{exercise}[chapter]
+\newenvironment{exercises}{%
+  \section*{Exercises}\addcontentsline{toc}{section}{Exercises}%
+  \begin{enumerate}[label=\textbf{\sffamily\thechapter.\arabic*}, leftmargin=2.2em, itemsep=5pt]}%
+  {\end{enumerate}}
+
+% Probability and linear-algebra helpers
+\newcommand{\KL}[2]{\mathrm{KL}\!\left(#1\,\middle\|\,#2\right)}
+\newcommand{\T}{^{\top}}
+\newcommand{\dd}{\mathrm{d}}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\diag}{\operatorname{diag}}
+\newcommand{\tr}{\operatorname{tr}}
+\newcommand{\N}{\mathcal{N}}
+
+% ---------- code listings ----------
+\usepackage{listings}
+\lstset{
+  basicstyle=\ttfamily\footnotesize,
+  keywordstyle=\color{accent2}\bfseries,
+  commentstyle=\color{ink!55}\itshape,
+  stringstyle=\color{accent3},
+  numbers=left, numberstyle=\tiny\color{ink!40}, numbersep=6pt,
+  frame=leftline, framerule=2pt, rulecolor=\color{accent!50},
+  xleftmargin=1.6em, breaklines=true, columns=fullflexible,
+  showstringspaces=false, upquote=true, tabsize=4,
+  backgroundcolor=\color{paperbox!40}
+}
+% Keep boxes from starting with only their title at the foot of a page.
+\usepackage{needspace}
+\AddToHook{env/intuition/before}{\needspace{6\baselineskip}}
+\AddToHook{env/keyidea/before}{\needspace{6\baselineskip}}
+\AddToHook{env/history/before}{\needspace{6\baselineskip}}
+\AddToHook{env/pitfall/before}{\needspace{6\baselineskip}}
+\AddToHook{env/worked/before}{\needspace{6\baselineskip}}
+\AddToHook{env/derivation/before}{\needspace{6\baselineskip}}
+\AddToHook{env/summarybox/before}{\needspace{8\baselineskip}}
+
+
+% ---------- extra boxes ----------
+\newtcolorbox{industry}[1][]{%
+  enhanced, breakable, colback=violetbox, colframe=accent4,
+  boxrule=0pt, leftrule=3pt, arc=0pt, outer arc=0pt,
+  left=10pt, right=10pt, top=6pt, bottom=6pt,
+  fonttitle=\sffamily\bfseries, coltitle=accent4,
+  title={In the real world\if\relax\detokenize{#1}\relax\else: #1\fi},
+  attach title to upper={\par\smallskip}, before skip=10pt, after skip=10pt}
+\AddToHook{env/industry/before}{\needspace{6\baselineskip}}
+
+\newtcolorbox{frontier}[1][]{%
+  enhanced, breakable, colback=white, colframe=accent2!70,
+  boxrule=0.6pt, arc=2pt, left=10pt, right=10pt, top=6pt, bottom=6pt,
+  fonttitle=\sffamily\bfseries, coltitle=accent2,
+  title={Research frontier\if\relax\detokenize{#1}\relax\else: #1\fi},
+  attach title to upper={\par\smallskip}, before skip=10pt, after skip=10pt}
+\AddToHook{env/frontier/before}{\needspace{6\baselineskip}}
+
+% ---------- shared math helpers ----------
+\usepackage{mathtools}
+\usepackage{stmaryrd}
+\usepackage{mathpartir}
+\newcommand{\Oh}{\mathcal{O}}
+\newcommand{\Nat}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\F}{\mathbb{F}}
+\newcommand{\bigO}[1]{\Oh\!\left(#1\right)}
+\newcommand{\abs}[1]{\left\lvert #1\right\rvert}
+\newcommand{\norm}[1]{\left\lVert #1\right\rVert}
+\newcommand{\inner}[2]{\left\langle #1, #2\right\rangle}
+\newcommand{\ket}[1]{\lvert #1 \rangle}
+\newcommand{\bra}[1]{\langle #1 \rvert}
+\newcommand{\braket}[2]{\langle #1 \vert #2 \rangle}
+\newcommand{\Prob}{\operatorname{Pr}}
+\DeclareMathOperator{\rank}{rank}
+\DeclareMathOperator{\spn}{span}
+\DeclareMathOperator{\sgn}{sgn}
+\DeclareMathOperator{\supp}{supp}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\defeq}{\coloneqq}
+% ---------- programming-language helpers ----------
+\usepackage{stmaryrd}      % \llbracket \rrbracket
+\usepackage{mathpartir}    % \inferrule, mathpar
+\newcommand{\sem}[1]{\llbracket #1 \rrbracket}
+\newcommand{\kw}[1]{\mathsf{#1}}
+\newcommand{\ty}[1]{\mathsf{#1}}
+\newcommand{\lam}[2]{\lambda #1.\,#2}
+\newcommand{\tlam}[3]{\lambda #1{:}#2.\,#3}
+\newcommand{\step}{\longrightarrow}
+\newcommand{\steps}{\longrightarrow^{*}}
+\newcommand{\bigstep}{\Downarrow}
+\newcommand{\entails}{\vdash}
+\newcommand{\hast}[3]{#1 \vdash #2 : #3}
+\newcommand{\subst}[3]{#1[#2/#3]}
+\newcommand{\hoare}[3]{\{#1\}\;#2\;\{#3\}}
+\newcommand{\sepand}{\mathrel{*}}
+\newcommand{\wand}{\mathrel{-\!\!*}}
+\newcommand{\fv}{\mathrm{fv}}
+\newcommand{\rn}[1]{\textsc{#1}}
+\newcommand{\rulename}[1]{{\scriptsize\textsc{(#1)}}}
+\newcommand{\ctxeq}{\simeq_{\mathrm{ctx}}}
+\newcommand{\wpre}{\mathit{wp}}
+\newcommand{\Bool}{\ty{Bool}}
+\newcommand{\Int}{\ty{Int}}
+\newcommand{\Unit}{\ty{Unit}}
+\tikzset{
+  ast/.style={draw=ink!60, fill=white, rounded corners=1pt, font=\ttfamily\small, inner sep=3pt, minimum height=0.55cm},
+  astl/.style={ast, fill=paperbox},
+  edge from parent/.style={draw=ink!60, thick},
+  proc/.style={circle, draw=ink!70, fill=white, thick, minimum size=0.85cm, font=\sffamily\small, inner sep=0pt},
+  state/.style={circle, draw=ink!70, fill=white, thick, minimum size=0.8cm, font=\sffamily\small, inner sep=0pt},
+  initial state/.style={state, fill=accent2!15, draw=accent2},
+  bad state/.style={state, fill=accent!20, draw=accent},
+}
+
+% ---------- extra listings languages ----------
+\lstdefinelanguage{Rust}{
+  morekeywords={fn,let,mut,struct,enum,impl,trait,pub,use,mod,match,if,else,for,while,loop,return,ref,self,Self,where,move,async,await,dyn,unsafe,const,static,type,as,in,true,false,Some,None,Ok,Err,Box,Vec,String},
+  sensitive=true, morecomment=[l]{//}, morecomment=[s]{/*}{*/}, morestring=[b]"}
+\lstdefinelanguage{Coq}{
+  morekeywords={Inductive,Definition,Fixpoint,Theorem,Lemma,Proof,Qed,match,with,end,forall,exists,fun,Type,Prop,Set,intros,induction,simpl,reflexivity,rewrite,apply,exact,destruct,auto,lia,Require,Import},
+  sensitive=true, morecomment=[s]{(*}{*)}}
+\lstdefinelanguage{Lean}{
+  morekeywords={def,theorem,lemma,inductive,structure,where,match,with,fun,by,intro,induction,simp,rfl,exact,apply,rw,cases,Type,Prop,Nat,example,namespace,open,end,deriving,instance,class,omega},
+  sensitive=true, morecomment=[l]{--}, morecomment=[s]{/-}{-/}}
+\lstdefinelanguage{TLA}{
+  morekeywords={MODULE,EXTENDS,VARIABLES,VARIABLE,CONSTANT,CONSTANTS,Init,Next,Spec,UNCHANGED,THEOREM,EXCEPT},
+  sensitive=true, morecomment=[l]{\\*}}
+\lstdefinelanguage{Dafny}{
+  morekeywords={method,function,returns,requires,ensures,invariant,decreases,var,while,if,else,return,assert,lemma,predicate,forall,exists,int,nat,bool,array,reads,modifies,old,ghost},
+  sensitive=true, morecomment=[l]{//}}
+\lstdefinelanguage{Haskell2}[]{Haskell}{morekeywords={forall,family,instance,class,data,type,where,deriving,newtype}}
+\lstdefinelanguage{Agda}{
+  morekeywords={data,where,record,field,module,open,import,postulate,with,rewrite,Set,Type,constructor,instance},
+  sensitive=true, morecomment=[l]{--}, morecomment=[s]{\{-}{-\}}}
+\lstdefinelanguage{TypeScript}{
+  morekeywords={type,interface,function,const,let,return,extends,keyof,infer,in,of,as,number,string,boolean,never,unknown,any,readonly,if,else,class,new},
+  sensitive=true, morecomment=[l]{//}, morecomment=[s]{/*}{*/}, morestring=[b]", morestring=[b]'}
+\lstdefinelanguage{OCaml}{
+  morekeywords={let,rec,in,match,with,fun,function,type,of,module,struct,sig,end,val,open,if,then,else,effect,perform,continue,and},
+  sensitive=true, morecomment=[s]{(*}{*)}}
+\newcommand{\Type}{\mathcal{U}}
+\newcommand{\Id}{\mathsf{Id}}
+\newcommand{\refl}{\mathsf{refl}}
+\newcommand{\lolli}{\multimap}
+% ---------- guarded common operators ----------
+\providecommand{\diam}{\operatorname{diam}}
+\providecommand{\dist}{\operatorname{dist}}
+\providecommand{\Real}{\operatorname{Re}}
+\providecommand{\Imag}{\operatorname{Im}}
+\providecommand{\Cov}{\operatorname{Cov}}
+\providecommand{\Var}{\operatorname{Var}}
+\providecommand{\sign}{\operatorname{sign}}
+\providecommand{\rank}{\operatorname{rank}}
+\providecommand{\poly}{\operatorname{poly}}
+\providecommand{\polylog}{\operatorname{polylog}}
+\tikzset{
+  layer/.style={draw=ink!60, fill=white, rounded corners=2pt, minimum width=9cm, minimum height=0.62cm, font=\sffamily\small},
+  unitbox/.style={draw=accent2!80, fill=accent2!8, rounded corners=2pt, minimum height=0.8cm, minimum width=1.8cm, font=\sffamily\small, align=center},
+}
+% Unicode in code listings (Lean, Agda)
+\lstset{literate=
+  {α}{{$\alpha$}}1 {β}{{$\beta$}}1 {γ}{{$\gamma$}}1 {λ}{{$\lambda$}}1 {σ}{{$\sigma$}}1 {τ}{{$\tau$}}1
+  {→}{{$\to$}}2 {←}{{$\leftarrow$}}2 {↔}{{$\leftrightarrow$}}2 {∀}{{$\forall$}}1 {∃}{{$\exists$}}1
+  {≤}{{$\le$}}1 {≥}{{$\ge$}}1 {≠}{{$\ne$}}1 {≡}{{$\equiv$}}1 {ℕ}{{$\mathbb{N}$}}1 {⟨}{{$\langle$}}1 {⟩}{{$\rangle$}}1
+  {∷}{{$::$}}2 {ℓ}{{$\ell$}}1 {₁}{{$_1$}}1 {₂}{{$_2$}}1
+  {×}{{$\times$}}1 {∘}{{$\circ$}}1 {Π}{{$\Pi$}}1 {Σ}{{$\Sigma$}}1 {⊢}{{$\vdash$}}1 {⊸}{{$\multimap$}}2 {∧}{{$\wedge$}}1 {∨}{{$\vee$}}1 {¬}{{$\neg$}}1
+}
+% Unicode in running text
+\DeclareUnicodeCharacter{03B1}{\ensuremath{\alpha}}
+\DeclareUnicodeCharacter{03B2}{\ensuremath{\beta}}
+\DeclareUnicodeCharacter{03BB}{\ensuremath{\lambda}}
+\DeclareUnicodeCharacter{2192}{\ensuremath{\to}}
+\DeclareUnicodeCharacter{2200}{\ensuremath{\forall}}
+\DeclareUnicodeCharacter{2115}{\ensuremath{\mathbb{N}}}
+\DeclareUnicodeCharacter{2264}{\ensuremath{\le}}
+\DeclareUnicodeCharacter{2265}{\ensuremath{\ge}}
+\lstset{keepspaces=true}
+\providecommand{\parr}{\mathbin{\rotatebox[origin=c]{180}{\&}}}
+\renewcommand{\kw}[1]{\ensuremath{\mathsf{#1}}}
+\renewcommand{\ty}[1]{\ensuremath{\mathsf{#1}}}
+\renewcommand{\rn}[1]{\textsc{#1}}
+\DeclareUnicodeCharacter{2237}{\ensuremath{::}}
+\DeclareUnicodeCharacter{2260}{\ensuremath{\ne}}
+\DeclareUnicodeCharacter{2261}{\ensuremath{\equiv}}
+\DeclareUnicodeCharacter{03C3}{\ensuremath{\sigma}}
+\DeclareUnicodeCharacter{03C4}{\ensuremath{\tau}}
+\DeclareUnicodeCharacter{00D7}{\ensuremath{\times}}

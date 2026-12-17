@@ -1,0 +1,47 @@
+\chapter{Hints to Selected Exercises}
+\label{app:answers3}
+
+\section*{Chapter \ref{ch:logrel3}}
+\textbf{3.} By induction on $\tau$; the function case uses that the quantification is over $j\leq k$, and the expression relation over $j<k$, both shrinking with $k$.
+\textbf{5.} $\mathcal{V}\llbracket\mu\alpha.\alpha\to\alpha\rrbracket$ would be defined in terms of $\mathcal{V}\llbracket(\mu\alpha.\alpha\to\alpha)\to(\mu\alpha.\alpha\to\alpha)\rrbracket$, which refers back to the original, with no decreasing measure.
+
+\section*{Chapter \ref{ch:normalization3}}
+\textbf{4.} A closed normal form of the empty type would be a neutral term (impossible without free variables) or a constructor (there are none).
+
+\section*{Chapter \ref{ch:bidirectional3}}
+\textbf{2.} $((\lam{x}{x}):\Unit\to\Unit)\,()$.
+\textbf{4.} $?M := \lam{x}{x}$ is the unique solution of $?M\,x = x$; for $?M\,0 = 0$, both $\lam{y}{y}$ and $\lam{y}{0}$ work.
+
+\section*{Chapter \ref{ch:inference3}}
+\textbf{1.} \texttt{T a -> Int} and \texttt{T a -> a}.
+
+\section*{Chapter \ref{ch:classes3}}
+\textbf{3.} Each resolution step of \texttt{C [a]} requires \texttt{C [[a]]}, a larger goal; the instance context is not smaller than the head.
+
+\section*{Chapter \ref{ch:subtyping3}}
+\textbf{2.} An overloaded function of the intersection type maps \texttt{Int} to \texttt{Int} and \texttt{Bool} to \texttt{Bool}, hence any $\Int\vee\Bool$ to $\Int\vee\Bool$. Conversely, a function of type $(\Int\vee\Bool)\to(\Int\vee\Bool)$ may map an integer to a boolean.
+
+\section*{Chapter \ref{ch:mltt3}}
+\textbf{2.} Define $P:\Nat\to\Type$ by $P(\mathsf{zero}) = \Unit$, $P(\mathsf{succ}\,n) = \bot$; transport $()$ along a supposed proof of $\mathsf{zero} = \mathsf{succ}\,n$ to get $\bot$.
+
+\section*{Chapter \ref{ch:cic3}}
+\textbf{5.} For $f,g$ with $h:\forall x.\,f\,x = g\,x$, consider the quotient of $\Bool$ by the total relation (the interval); a function from it to the function space sends the two points to $f$ and $g$; the relation lets one prove they are equal.
+
+\section*{Chapter \ref{ch:hott3}}
+\textbf{4.} $\mathsf{ua}(\mathsf{id})$ and $\mathsf{ua}(\mathsf{not})$ are distinct because transporting $\kw{true}$ along them gives $\kw{true}$ and $\kw{false}$.
+
+\section*{Chapter \ref{ch:cubical3}}
+\textbf{4.} The result is $\kw{false}$ (Cubical Agda computes \texttt{transport (ua notEquiv) true} to \texttt{false}).
+
+\section*{Chapter \ref{ch:linear3}}
+\textbf{2.} It would require contraction on $A$, which linear logic forbids (unless $A = \,!B$).
+
+\section*{Chapter \ref{ch:session3}}
+\textbf{1.} Swap $!$ with $?$ and $\oplus$ with $\&$ throughout.
+
+\section*{Chapter \ref{ch:security3}}
+\textbf{3.} Termination-insensitive noninterference allows a loop that diverges iff a secret bit is 1; repeated over $n$ bits (with a fresh run per bit) leaks the whole secret, though each run leaks at most one bit (Askarov, Hunt, Sabelfeld and Sands, 2008).
+
+\section*{Chapter \ref{ch:synthesis3}}
+\textbf{1.} The Church numerals $\lam{f}{\lam{x}{f^n\,x}}$, one for each $n\geq0$.
+\textbf{2.} $\lam{h}{\lam{g}{g\,(h\,g)}}$.

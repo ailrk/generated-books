@@ -1,0 +1,51 @@
+\chapter{Machine Learning in Practice}
+\label{ch:practice}
+
+\epigraph{Garbage in, garbage out.}{Computing proverb}
+
+Most of the work in real machine learning projects is not choosing an algorithm. This chapter walks through the practical workflow: framing the problem, preparing data, engineering features, evaluating honestly, and deploying and monitoring.
+
+\section{Framing}
+
+Start with the decision the model will support. What exactly is predicted, for whom, when, and with what consequences of errors? A model predicting customer churn is useless unless someone acts on its predictions in time. Define a success metric tied to the goal, and compare against simple baselines (predict the average, the most common class, or last week's value).
+
+\section{Data}
+
+Data collection and cleaning take most of the effort. Problems include missing values, errors, duplicates, inconsistent units, changing definitions over time, and \emph{selection bias} (the data are not representative of where the model will be used). Labels may be noisy or biased. Understanding how the data were generated is essential.
+
+\section{Features}
+
+\emph{Feature engineering} turns raw data into informative inputs: dates into day-of-week and holiday indicators; transactions into counts and averages over recent windows; text into word counts; categories into indicator variables or target encodings. Domain knowledge often matters more than the choice of algorithm. Scale features for distance-based and regularized models.
+
+\section{Evaluation}
+
+Choose metrics that match the goal:
+\begin{itemize}
+  \item Regression: mean absolute error, root mean squared error.
+  \item Classification: accuracy is misleading with imbalanced classes (a fraud detector that always says ``not fraud'' is 99.9\% accurate). Use precision (of predicted positives, how many are right), recall (of actual positives, how many are found), their combination F1, and the ROC and precision--recall curves.
+  \item Probabilities: calibration (do predicted 70\% events happen 70\% of the time?) and log loss.
+  \item Ranking: precision at $k$, normalized discounted cumulative gain.
+\end{itemize}
+Split data respecting structure: by time for forecasting (train on the past, test on the future), by group (patients, users) to avoid leakage.
+
+\begin{pitfall}[Overfitting the validation set]
+Trying hundreds of model variants and picking the best on the same validation data overfits it. Keep a final test set untouched, and be sceptical of tiny improvements.
+\end{pitfall}
+
+\section{Deployment and monitoring}
+
+A deployed model faces data that drift: customer behaviour changes, sensors are replaced, a pandemic hits. Monitor input distributions and performance, retrain periodically, and keep humans in the loop for consequential decisions. Document data, assumptions and limitations (model cards, datasheets). Consider fairness: does the model perform equally well across groups, and could it perpetuate historical biases in the data?
+
+\begin{keyidea}
+Successful machine learning is mostly careful problem framing, data work, honest evaluation and maintenance. Simple models with good features and clean data often beat sophisticated models with poor data.
+\end{keyidea}
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Frame the decision, metric and baselines first.
+    \item Data cleaning and understanding take most effort; beware selection bias.
+    \item Feature engineering encodes domain knowledge.
+    \item Use metrics matched to the goal; split data to avoid leakage.
+    \item Monitor deployed models for drift; document and check fairness.
+  \end{itemize}
+\end{summarybox}

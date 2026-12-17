@@ -1,0 +1,66 @@
+\chapter{How the Subject Was Built}
+\label{ch:history2}
+
+\epigraph{The theory of matrices is one of those branches of mathematics in which proofs have been discovered before the theorems were properly understood.}{Paraphrasing Olga Taussky-Todd}
+
+Book~I told the story of linear algebra in outline. This chapter goes back over it with an eye to the ideas: which concepts came first, which were hard to see, and how the modern theory assembled itself from pieces developed for unrelated purposes.
+
+\section{Three independent roots}
+
+Modern linear algebra has three roots that grew separately for a long time.
+
+\paragraph{Equations and determinants.} Systems of linear equations were solved by elimination in China (the \emph{Nine Chapters}, c.\ 1st century BCE) and rediscovered in Europe. Determinants arose as a criterion for solvability (Seki 1683, Leibniz 1693), and Cramer's rule (1750) gave explicit formulas. Through the 19th century, Cauchy, Jacobi and others developed a vast theory of determinants, including the product rule, expansions and identities among minors. Much of what we now prove about matrices was first proved about determinants.
+
+\paragraph{Geometry and vectors.} Descartes (1637) attached coordinates to points. Möbius (1827) and Bellavitis worked with directed line segments. Hamilton's quaternions (1843) and Grassmann's \emph{Ausdehnungslehre} (1844, revised 1862) were attempts to build an algebra of space; Grassmann's contained, in modern terms, vector spaces of any dimension, linear independence, subspaces and their sums and intersections, and the exterior algebra. Gibbs and Heaviside's vector analysis (1880s) extracted the parts physicists needed.
+
+\paragraph{Linear substitutions and forms.} Number theorists, from Lagrange and Gauss onward, studied quadratic forms $ax^2 + bxy + cy^2$ and how they change under linear substitutions of the variables. Asking when two forms are equivalent led to invariants (like the discriminant) and to the problem of reducing a form to a sum of squares, which is the spectral theorem in disguise. Cauchy (1829) proved that the roots of the characteristic equation of a symmetric matrix are real, in a paper on the axes of quadric surfaces. Sylvester's law of inertia (1852) states that the numbers of positive and negative squares are invariant.
+
+\section{Matrices become objects}
+
+Cayley's \emph{Memoir} of 1858 defined matrix addition and multiplication, observed non-commutativity, defined the inverse, and stated the Cayley--Hamilton theorem (proving it only for $2\times2$ and $3\times3$; Frobenius gave the general proof in 1878). Frobenius in the 1870s and 1880s developed rank, the minimal polynomial and much of the structure theory, and in 1896 introduced matrices into group theory through representations. Camille Jordan's \emph{Traité des substitutions} (1870) gave the canonical form that bears his name, for matrices over finite fields; Weierstrass had developed elementary divisors (an equivalent theory) for pairs of quadratic forms in 1868.
+
+\begin{history}[Who invented eigenvalues?]
+  The idea appeared in many guises before it had a name. Euler studied the principal axes of rotating bodies (1750s); Lagrange the small oscillations of mechanical systems (1788), where the frequencies are square roots of eigenvalues; Cauchy the axes of quadric surfaces and called the eigenvalues \emph{racines caractéristiques}; Sturm and Liouville studied eigenvalue problems for differential equations in the 1830s. Hilbert (1904) used the German \emph{Eigenwert} for integral equations, and the hybrid \emph{eigenvalue} entered English in the 1920s and 1930s, slowly displacing ``characteristic value'' and ``latent root''.
+\end{history}
+
+\section{The axiomatic turn}
+
+Peano's 1888 axioms for a vector space were essentially modern, but few noticed. Over the next forty years, the concept was rediscovered in analysis. Hilbert's work on integral equations (1904--1910) treated functions as vectors with infinitely many coordinates; Riesz and Fischer showed that square-integrable functions form a complete inner product space (1907); Banach's thesis (1920) and book (1932) defined complete normed spaces. Hermann Weyl's \emph{Space, Time, Matter} (1918) used axiomatic vector spaces in physics. Emmy Noether's school in Göttingen recast algebra in terms of structures and maps, and van der Waerden's \emph{Moderne Algebra} (1930--31) codified the new style, with vector spaces as modules over fields.
+
+Von Neumann's axiomatization of Hilbert space (1929--32) for quantum mechanics established the spectral theorem for unbounded self-adjoint operators, the infinite-dimensional generalization of diagonalizing a symmetric matrix. Paul Halmos's \emph{Finite-Dimensional Vector Spaces} (1942), written as an introduction to Hilbert space theory, taught generations that finite-dimensional linear algebra is best done without coordinates.
+
+\section{The computational turn}
+
+The mid-twentieth century added the theory of computation with matrices.
+
+\begin{itemize}
+  \item \emph{1940s}: Von Neumann and Goldstine (1947) and Turing (1948) analysed rounding error in elimination. Turing named the LU factorization and defined condition numbers.
+  \item \emph{1950s}: Hestenes and Stiefel's conjugate gradient method (1952); Lanczos's method for eigenvalues (1950); Givens rotations (1954) and Householder reflections (1958) for orthogonal transformations; Wilkinson's backward error analysis, developed on the Pilot ACE and DEUCE computers.
+  \item \emph{1960s}: Francis (1961--62) and Kublanovskaya (1961) found the QR algorithm. Golub and Kahan (1965) made the SVD computable. Wilkinson's \emph{The Algebraic Eigenvalue Problem} (1965) became the bible of the field. Cooley and Tukey's FFT (1965).
+  \item \emph{1970s}: EISPACK and LINPACK libraries, the first BLAS (1979), sparse direct methods, and preconditioned conjugate gradients. Golub and Van Loan's \emph{Matrix Computations} appeared in 1983.
+  \item \emph{1990s}: LAPACK (1992), with blocked algorithms for cache-based machines; GMRES (Saad and Schultz, 1986) and Krylov methods became standard; multigrid matured.
+\end{itemize}
+
+\section{Since 2000}
+
+Recent developments, treated in Book~III, include randomized numerical linear algebra (sketching, randomized SVD, 2005 onward); nearly linear time Laplacian solvers (Spielman and Teng, 2004); new bounds on the exponent of matrix multiplication (2010 onward); compressed sensing and matrix completion (Candès, Romberg, Tao, Donoho, 2004--2009); the solution of the Kadison--Singer problem with linear-algebraic methods (Marcus, Spielman and Srivastava, 2013); mixed-precision algorithms for AI hardware; and the rise of matrix multiplication as the dominant workload of computing.
+
+\begin{keyidea}
+  The subject was assembled from determinant theory, geometric algebra, the theory of forms, functional analysis and quantum mechanics, and only became a single discipline in the 1930s. Its computational side was built after 1945 and is still growing rapidly.
+\end{keyidea}
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Elimination and determinants came first; geometric vectors and quadratic forms developed separately.
+    \item Cayley made matrices objects (1858); Frobenius, Jordan and Weierstrass built the structure theory.
+    \item Axiomatic vector spaces (Peano 1888) became standard via analysis and quantum mechanics in the 1920s--30s.
+    \item Numerical linear algebra was created between 1947 and 1992; randomized, sparse and fast algorithms dominate research today.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Solve the \emph{Nine Chapters} grain problem from Book~I (3 good, 2 medium, 1 poor give 39; 2, 3, 1 give 34; 1, 2, 3 give 26) by elimination, working with columns as the Chinese text does.
+  \item Cramer's rule writes $x_i = \det\mat{A}_i / \det\mat{A}$, where $\mat{A}_i$ replaces column $i$ by $\vect{b}$. Estimate the operation count of solving an $n\times n$ system this way if each determinant is computed by elimination. Compare with one elimination.
+  \item Verify the Cayley--Hamilton theorem for $\mat{A} = \begin{pmatrix} a & b \\ c & d \end{pmatrix}$: show $\mat{A}^2 - (a+d)\mat{A} + (ad-bc)\mat{I} = \mat{0}$.
+  \item Lagrange's small oscillations: two equal masses connected to walls and to each other by three equal springs satisfy $m\ddot{\vect{x}} = -k\begin{pmatrix} 2 & -1 \\ -1 & 2 \end{pmatrix}\vect{x}$. Find the two normal modes and their frequencies.
+\end{exercises}

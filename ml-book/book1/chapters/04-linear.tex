@@ -1,0 +1,63 @@
+\chapter{Linear Models}
+\label{ch:linear}
+
+\epigraph{Essentially, all models are wrong, but some are useful.}{George Box}
+
+Linear models are the workhorses of machine learning and statistics: simple, fast, interpretable, and often surprisingly good. This chapter covers linear regression, logistic regression for classification, and the perceptron.
+
+\section{Linear regression}
+
+Predict a number as a weighted sum of features:
+\[
+  \hat y = w_0+w_1x_1+w_2x_2+\cdots+w_dx_d.
+\]
+Each weight says how much the prediction changes when that feature increases by one unit, holding the others fixed. \emph{Least squares} chooses the weights to minimize the sum of squared errors $\sum(y_i-\hat y_i)^2$. There is an exact formula for the solution, and fast algorithms for millions of examples.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}
+  \begin{axis}[width=7cm, height=4.5cm, axis lines=left, xmin=0, xmax=10, ymin=0, ymax=10, xlabel={size}, ylabel={price}, ticks=none, label style={font=\small}]
+    \addplot[only marks, mark=*, mark size=1.6pt, accent] coordinates {(1,2.1)(2,2.4)(2.5,3.6)(3,3.1)(4,4.4)(5,4.6)(5.5,5.9)(6,5.3)(7,6.8)(8,7.1)(8.5,7.9)(9,8.2)};
+    \addplot[accent2, thick, domain=0.5:9.5] {1.2+0.76*x};
+    \draw[ink!40] (axis cs:2.5,3.6) -- (axis cs:2.5,3.1);
+    \draw[ink!40] (axis cs:6,5.3) -- (axis cs:6,5.76);
+  \end{axis}
+\end{tikzpicture}
+\caption{Least squares fits the line minimizing the sum of squared vertical distances (two shown) from the points.}
+\end{figure}
+
+Linear does not mean only straight lines: features can be transformed (squares, logarithms, interactions like $x_1x_2$), so linear models can capture curves while staying linear in the weights.
+
+\section{Logistic regression}
+
+For classification (yes/no), predict a probability:
+\[
+  P(y = 1\mid x) = \sigma(w_0+w_1x_1+\cdots+w_dx_d),\qquad\sigma(z) = \frac{1}{1+e^{-z}}.
+\]
+The \emph{sigmoid} $\sigma$ squashes any number into $(0,1)$. The weighted sum is the log-odds: each unit increase in $x_j$ multiplies the odds by $e^{w_j}$. Training maximizes the likelihood of the observed labels (equivalently, minimizes cross-entropy loss). The decision boundary $w\cdot x = 0$ is a line (in two dimensions) or a flat hyperplane.
+
+\begin{industry}[Credit scoring]
+Logistic regression has been the standard model for credit scoring for decades. Its weights are interpretable (``each late payment in the last year lowers the score by this much''), which regulators require for explaining decisions to applicants. Scorecards used by banks are often logistic regressions with carefully binned features.
+\end{industry}
+
+\section{The perceptron}
+
+Rosenblatt's perceptron (1958) learns a linear classifier by correcting mistakes: for each misclassified example, nudge the weights toward classifying it correctly. If the classes can be separated by a line, the perceptron finds one in a finite number of steps (Novikoff, 1962). It is the ancestor of both support vector machines and neural networks.
+
+\section{Strengths and weaknesses}
+
+Strengths: fast to train and predict; interpretable weights; well-understood statistics (confidence intervals, hypothesis tests); work well with many features if regularized (Chapter~\ref{ch:overfitting}); a strong baseline. Weaknesses: cannot capture complex non-linear patterns without hand-made features; sensitive to outliers (squared error) and to correlated features; assume effects add up.
+
+\begin{pitfall}[Correlation is not causation]
+A regression weight measures association given the other features, not cause and effect. Ice cream sales predict drownings (both rise in summer). Causal conclusions need experiments or careful causal inference (Book~III).
+\end{pitfall}
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Linear regression predicts numbers as weighted sums; least squares fits the weights.
+    \item Feature transformations let linear models capture curves.
+    \item Logistic regression predicts probabilities via the sigmoid; weights are log-odds effects.
+    \item The perceptron learns linear classifiers from mistakes.
+    \item Linear models are fast, interpretable baselines, limited in flexibility.
+  \end{itemize}
+\end{summarybox}

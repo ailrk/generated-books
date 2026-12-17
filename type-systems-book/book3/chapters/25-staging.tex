@@ -1,0 +1,54 @@
+\chapter{Staging, Metaprogramming and Two-Level Type Theory}
+\label{ch:staging3}
+
+\epigraph{A program that writes programs should be typed too.}{The typed metaprogramming programme}
+
+Metaprograms generate or manipulate code. Typing them guarantees that generated code is well formed and well typed. This chapter covers typed multi-stage programming, typed macros and quotation, and two-level type theory, which uses staging to separate a meta-level from an object level within type theory itself.
+
+\section{Multi-stage programming}
+
+\emph{Staging} splits a computation into phases: generate specialized code at one stage, run it at another. MetaML (Taha and Sheard, 1997) and MetaOCaml (Kiselyov's BER MetaOCaml) provide typed quotation: \texttt{.<e>.} is code of type \texttt{'a code} if \texttt{e:'a}; splicing \texttt{.\textasciitilde{}c} inserts code; \texttt{run} executes. The classic example: a power function specialized to a known exponent,
+\begin{lstlisting}[language=OCaml]
+let rec spower n x = if n = 0 then .<1>. else .<.~x * .~(spower (n-1) x)>.
+let power5 = Runcode.run .<fun x -> .~(spower 5 .<x>.)>.
+(* generates fun x -> x * (x * (x * (x * (x * 1)))) *)
+\end{lstlisting}
+Types guarantee that generated code is well typed (\emph{well-staged}) and that variables are not used at the wrong stage. Davies's $\lambda^\bigcirc$ (\cref{ch:modal3}) is the logical basis. Challenges: \emph{scope extrusion} (generated code referring to variables from a binding context that no longer exists, possible with effects; Kiselyov et al.'s type systems for safe effects in staging, Kameyama, Kiselyov and Shan 2009, and refined environment classifiers, Kiselyov, Kameyama and Sudo 2016), and \emph{cross-stage persistence} (using stage-0 values in stage-1 code).
+
+Typed staging is used for high-performance libraries: LMS (lightweight modular staging) in Scala (Rompf and Odersky, 2010) underlies Delite DSLs and query compilers; Scala 3 has principled quotes and splices (Stucki, Biboudis and Odersky, 2018); \emph{staged stream fusion} (Kiselyov, Biboudis, Palladinos and Smaragdakis's strymonas, 2017) generates loop code with no abstraction overhead; Typed Template Haskell (2019--) types Haskell's quotations.
+
+\section{Macros and hygiene}
+
+Lisp and Scheme macros transform syntax at compile time. \emph{Hygiene} (Kohlbecker, Friedman, Felleisen and Duba, 1986) prevents accidental capture of variables between macro definitions and use sites; Racket's \emph{sets of scopes} model (Flatt, 2016) is the modern account. Typed macros are harder: macros operate on syntax before type checking, so their outputs may be ill typed. Approaches include Typed Racket's macros that expand into typed code (checked after expansion), Rust's procedural macros (untyped token streams; errors appear after expansion) and its \texttt{macro\_rules} (syntax-level patterns), Scala 3's inline and quoted macros with typed quotes, Lean 4's extensible syntax and elaborator macros (typed, deeply integrated, used throughout mathlib), and \emph{type-safe macros} research (Herman and Wand's macro types; Ganz, Sabry and Taha's MacroML, 2001, which typed macros by translation into staging).
+
+\section{Type providers and generic programming}
+
+Related techniques generate types from external data: F\#'s \emph{type providers} (Syme et al., 2013) generate types from database schemas or JSON samples at compile time; Haskell's GHC.Generics and Template Haskell derive instances; Rust's derive macros; Idris's elaborator reflection. Dependently typed \emph{universes} (a type of codes with a decoding function) give generic programming within the type system itself (Altenkirch and McBride's generic programming within dependently typed programming, 2003).
+
+\section{Two-level type theory}
+
+Two-level type theory (2LTT; Voevodsky's HTS 2013; Altenkirch, Capriotti and Kraus, 2016; Annenkov, Capriotti, Kraus and Sattler, 2019) combines two type theories: an \emph{inner} (object) level, such as HoTT, and an \emph{outer} (meta) level with strict equality and properties the inner level lacks (like UIP and a strict natural numbers object). The outer level reasons about the inner level's syntax-like structure: one can define, at the outer level, families of inner types indexed by outer natural numbers (``exo-nat''), enabling constructions previously impossible internally, like semi-simplicial types (Kraus and coauthors), and making ``meta-theorems'' internal.
+
+Kovács (2022) observed that 2LTT is also a theory of \emph{staged compilation}: the outer level is compile time, the inner level run time. Meta-level computation runs during compilation and produces inner-level code; types guarantee staging correctness. This gives a principled foundation for typed metaprogramming in dependently typed languages, with guarantees (well-typed, well-staged output; no code duplication surprises) and practical uses (monomorphization, inlining guarantees, fusion). Implementations exploring this include Kovács's \texttt{staged} prototypes and research extensions to Agda and Lean.
+
+\section{Partial evaluation and normalization}
+
+Partial evaluation specializes a program with respect to known inputs automatically (Jones, Gomard and Sestoft, 1993); the Futamura projections show that specializing an interpreter to a program compiles it, and specializing the specializer to an interpreter yields a compiler. Type-directed partial evaluation (Danvy, 1996) is normalization by evaluation (\cref{ch:normalization3}) used as a partial evaluator. Typed partial evaluation and \emph{Jones-optimality} (specializing a self-interpreter removes all interpretive overhead) motivated typed self-interpreters, which Brown and Palsberg (2016) showed are possible even for strongly normalizing languages like F$\omega$, contrary to folklore.
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Typed multi-stage programming (MetaML/MetaOCaml, Scala 3 quotes, LMS) guarantees well-typed generated code; scope extrusion and cross-stage persistence are the main challenges.
+    \item Hygienic macros prevent capture; typed macros are approached via post-expansion checking, typed quotes or translation to staging.
+    \item Type providers and universes generate or abstract over types.
+    \item Two-level type theory separates inner and outer levels; it is both a tool for HoTT metatheory and a foundation for typed staged compilation.
+    \item Partial evaluation and NbE connect staging to normalization; typed self-interpreters exist even for total languages.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Write a staged dot product of two vectors of statically known length that generates fully unrolled code.
+  \item Give an example of scope extrusion in an untyped staging system with mutable references.
+  \item Explain the first Futamura projection with a small interpreter.
+  \item In 2LTT, explain why an outer-level natural numbers type can be used to index inner-level type families by ``strict'' numbers.
+  \item Write a Lean 4 macro that introduces new syntax and explain at which stage it is type-checked.
+\end{exercises}

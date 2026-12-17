@@ -1,0 +1,85 @@
+\chapter{Fields: Gravity, Electricity, Magnetism and Light}
+\label{ch:fields}
+
+\epigraph{From a long view of the history of mankind, there can be little doubt that the most significant event of the 19th century will be judged as Maxwell's discovery of the laws of electrodynamics.}{Richard Feynman}
+
+How does the Sun pull on the Earth across 150 million kilometres of empty space? How does a magnet attract a nail without touching it? Physics answers with the concept of a \emph{field}: something that fills space and carries influence from place to place. This chapter traces the idea from Newton's puzzle to Maxwell's equations and the discovery that light is an electromagnetic wave.
+
+\section{Action at a distance}
+
+Newton's law of gravity describes a force between distant bodies but says nothing about how it is transmitted. Newton himself found instantaneous action at a distance ``so great an absurdity'' that no competent thinker could accept it, but he offered no alternative (``I frame no hypotheses''). The answer came from the study of electricity and magnetism.
+
+\section{Electric charge and force}
+
+Rub a balloon on your hair and it attracts small bits of paper. There are two kinds of electric charge, positive and negative: like charges repel, opposites attract. Charles-Augustin de Coulomb (1785) found that the force falls off as the inverse square of distance, like gravity, but it is vastly stronger: the electric repulsion between two protons is about $10^{36}$ times their gravitational attraction. We do not notice electric forces in everyday life only because matter is almost exactly neutral, with positive and negative charges cancelling. But electric forces hold atoms together, bind molecules, make solids solid, and produce friction and the push of your hand on a table.
+
+Charge is conserved and comes in whole multiples of the charge of the electron (or a third of it, for quarks).
+
+\section{Faraday's fields}
+
+Michael Faraday, a largely self-taught experimenter at the Royal Institution in London, pictured electric and magnetic influences as \emph{lines of force} filling space. Sprinkle iron filings around a magnet and you see them. A charge creates an \emph{electric field} around it; another charge placed in that field feels a force. The field is real, existing at every point whether or not a test charge is there.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[scale=0.8]
+  \fill[accent] (-1.5,0) circle (0.18) node[white, font=\small\bfseries] {$+$};
+  \fill[accent2] (1.5,0) circle (0.18) node[white, font=\small\bfseries] {$-$};
+  \foreach \a in {20,45,70,110,135,160} {
+    \draw[ink!50, -{Stealth[length=1.5mm]}] (-1.5,0) .. controls ({-1.5+1.8*cos(\a)},{1.8*sin(\a)}) and ({1.5-1.8*cos(\a)},{1.8*sin(\a)}) .. (1.5,0);
+    \draw[ink!50, -{Stealth[length=1.5mm]}] (-1.5,0) .. controls ({-1.5+1.8*cos(\a)},{-1.8*sin(\a)}) and ({1.5-1.8*cos(\a)},{-1.8*sin(\a)}) .. (1.5,0);
+  }
+  \draw[ink!50, -{Stealth[length=1.5mm]}] (-1.3,0) -- (1.3,0);
+\end{tikzpicture}
+\caption{Electric field lines from a positive to a negative charge. The field exists at every point of space.}
+\end{figure}
+
+\section{Electricity and magnetism unite}
+
+In 1820 Hans Christian Ørsted noticed that an electric current deflects a compass needle: moving charges create magnetic fields. In 1831 Faraday discovered the converse, \emph{electromagnetic induction}: a changing magnetic field creates an electric field, driving a current in a wire. Move a magnet through a coil and a current flows. This is how every electrical generator works, from bicycle dynamos to the turbines of power stations, and how transformers, induction cooktops and wireless chargers work.
+
+\begin{industry}[The electrical world]
+Faraday's induction made large-scale electricity possible. Generators convert mechanical motion (from steam, water, wind) into electric current; motors do the reverse. Transformers change voltages so that power can be transmitted efficiently over long distances at high voltage. When asked by a politician what use his discoveries had, Faraday is said to have replied, ``One day, sir, you may tax it.''
+\end{industry}
+
+\section{Maxwell's equations and light}
+
+James Clerk Maxwell, in 1861--65, put Faraday's ideas into mathematical form. Four equations describe how charges and currents create electric and magnetic fields, and how changing fields create each other. Maxwell added one crucial term: a changing electric field creates a magnetic field, just as a changing magnetic field creates an electric one.
+
+With that term, the equations predicted something remarkable: self-sustaining waves of electric and magnetic fields, each regenerating the other, travelling through empty space. Maxwell calculated their speed from measured electric and magnetic constants and found about 300{,}000~km/s, the measured speed of light. He concluded: ``We can scarcely avoid the inference that light consists in the transverse undulations of the same medium which is the cause of electric and magnetic phenomena.''
+
+\begin{keyidea}
+Light is an electromagnetic wave. Electricity, magnetism and optics are one subject, described by Maxwell's equations. Fields are physical entities that carry energy and momentum across space at the speed of light.
+\end{keyidea}
+
+\section{The electromagnetic spectrum}
+
+Visible light is a narrow band of electromagnetic waves with wavelengths from about 400 nanometres (violet) to 700 nanometres (red). The full spectrum spans:
+\begin{center}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Type & Wavelength & Uses \\ \midrule
+radio & metres to kilometres & broadcasting, radar \\
+microwaves & millimetres to centimetres & Wi-Fi, ovens, phones \\
+infrared & micrometres & heat, remote controls, night vision \\
+visible & 400--700 nm & sight, photosynthesis \\
+ultraviolet & 10--400 nm & sunburn, sterilization \\
+X-rays & 0.01--10 nm & medical imaging \\
+gamma rays & below 0.01 nm & nuclear processes, cancer therapy \\
+\bottomrule
+\end{tabular}
+\end{center}
+Heinrich Hertz generated and detected radio waves in 1887, confirming Maxwell. Guglielmo Marconi sent radio signals across the Atlantic in 1901. Wilhelm Röntgen discovered X-rays in 1895. All are the same phenomenon at different wavelengths.
+
+\section{Gravity as a field}
+
+By analogy, gravity can be described by a gravitational field filling space around masses. In Newton's theory this field responds instantly to changes. Einstein's general relativity (\cref{ch:relativity}) replaced it with something stranger, the curvature of spacetime, in which changes propagate at the speed of light as gravitational waves, finally detected in 2015.
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Fields fill space and carry forces; Faraday introduced the idea.
+    \item Electric forces are inverse-square and enormously stronger than gravity; they hold matter together.
+    \item Currents make magnetic fields; changing magnetic fields make electric fields (induction), the basis of generators and motors.
+    \item Maxwell's equations unify electricity, magnetism and light; electromagnetic waves travel at the speed of light.
+    \item The electromagnetic spectrum runs from radio to gamma rays.
+  \end{itemize}
+\end{summarybox}

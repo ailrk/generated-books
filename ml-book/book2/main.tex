@@ -1,0 +1,84 @@
+\documentclass[11pt,twoside,openright]{book}
+\input{../preamble}
+
+\title{Learning from Data, Book II: The Working Picture}
+\begin{document}
+
+\frontmatter
+\begin{titlepage}
+  \centering
+  \vspace*{2.2cm}
+  {\sffamily\color{accent}\large\scshape A Reader's Guide to Machine Learning\par}
+  \vspace{0.8cm}
+  {\sffamily\bfseries\fontsize{38}{44}\selectfont Learning\\[4pt] from Data\par}
+  \vspace{0.8cm}
+  {\color{accent}\rule{0.35\textwidth}{1.2pt}\par}
+  \vspace{0.8cm}
+  {\large\itshape A complete course in classical machine learning,\\ with mathematics, algorithms and exercises\par}
+  \vfill
+  \begin{tikzpicture}[scale=1.0]
+    \begin{axis}[width=6cm, height=4cm, axis lines=none, xmin=-3, xmax=3, ymin=-0.05, ymax=1.05]
+      \addplot[accent, very thick, domain=-3:3, samples=80] {1/(1+exp(-2.2*x))};
+      \addplot[only marks, mark=*, mark size=1.4pt, accent2] coordinates {(-2.6,0)(-2.1,0)(-1.7,0)(-1.2,0)(-0.6,0)(0.3,0)(-0.3,1)(0.5,1)(0.9,1)(1.4,1)(1.9,1)(2.5,1)};
+    \end{axis}
+  \end{tikzpicture}
+  \vfill
+  {\sffamily\large\color{accent}Book II \quad\textbullet\quad The Working Picture\par}\vspace{4pt}
+  {\sffamily\small December 2026\par}
+\end{titlepage}
+
+\cleardoublepage
+\tableofcontents
+
+\input{chapters/00-preface}
+
+\mainmatter
+
+\part{Orientation}
+\input{chapters/01-what}
+\input{chapters/02-history}
+
+\part{Foundations}
+\input{chapters/03-probability}
+\input{chapters/04-decision}
+\input{chapters/05-regression}
+\input{chapters/06-classification}
+\input{chapters/07-optimization}
+
+\part{Model Building}
+\input{chapters/08-selection}
+\input{chapters/09-regularization}
+\input{chapters/10-kernels}
+\input{chapters/11-svm}
+
+\part{Nonparametric Methods and Ensembles}
+\input{chapters/12-neighbors}
+\input{chapters/13-trees}
+\input{chapters/14-forests}
+\input{chapters/15-boosting}
+
+\part{Probabilistic Models}
+\input{chapters/16-generative}
+\input{chapters/17-em}
+\input{chapters/18-graphical}
+\input{chapters/19-bayesian}
+
+\part{Unsupervised Learning}
+\input{chapters/20-clustering}
+\input{chapters/21-dimred}
+\input{chapters/22-anomaly-rec}
+
+\part{Practice}
+\input{chapters/23-evaluation}
+\input{chapters/24-workflow}
+\input{chapters/25-trends}
+
+\appendix
+\input{chapters/A1-toolkit}
+\input{chapters/A2-answers}
+\input{chapters/A3-glossary}
+
+\backmatter
+\input{chapters/99-reading}
+
+\end{document}

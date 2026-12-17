@@ -1,0 +1,74 @@
+\chapter{Type Inference}
+\label{ch:inference}
+
+\epigraph{The type checker is my friend, but the type inferencer is my best friend.}{A Haskell programmer's remark}
+
+Static typing's biggest cost used to be annotations: writing out the type of every variable and function. Type inference removes most of that cost. The compiler works out the types itself. This chapter explains how, from the elegant Hindley--Milner algorithm to the local inference of modern mainstream languages.
+
+\section{Types without annotations}
+
+In OCaml you can write
+\begin{lstlisting}[language=OCaml]
+let rec length xs = match xs with
+  | [] -> 0
+  | _ :: rest -> 1 + length rest
+\end{lstlisting}
+and the compiler reports \texttt{length : 'a list -> int}: a function from a list of any element type \texttt{'a} to an integer. No annotation was given. The compiler noticed that \texttt{xs} is matched against list patterns (so it is a list), that the result is \texttt{0} or \texttt{1 + \ldots} (so an integer), and that nothing constrains the elements, so they may be of any type.
+
+\section{Inference as equation solving}
+
+The idea behind inference is to treat unknown types as variables and generate equations from the program. Consider
+\begin{lstlisting}[language=Haskell]
+twice f x = f (f x)
+\end{lstlisting}
+Assign unknowns: $f : \alpha$, $x : \beta$, and the result $\gamma$.
+\begin{itemize}
+  \item $f\,x$ is an application, so $f$ must be a function: $\alpha = \beta\to\delta$ for some $\delta$, and $f\,x : \delta$.
+  \item $f\,(f\,x)$ is another application of $f$, to something of type $\delta$: so $\alpha = \delta\to\gamma$.
+  \item Combining, $\beta\to\delta = \delta\to\gamma$, so $\beta = \delta$ and $\delta = \gamma$.
+\end{itemize}
+Everything collapses to one variable: $f : \beta\to\beta$, $x : \beta$, result $\beta$. So $\mathtt{twice} : (\beta\to\beta)\to\beta\to\beta$ for every $\beta$.
+
+Solving such equations between type expressions is called \term{unification}, an algorithm J.\ A.\ Robinson invented in 1965 for automated theorem proving. Unification either finds the most general solution or reports that none exists, in which case the program has a type error. For example, $x\,x$ (applying something to itself) requires $\alpha = \alpha\to\beta$, which has no finite solution; the \emph{occurs check} in unification detects this.
+
+\section{Hindley--Milner}
+
+Roger Hindley (1969, for combinatory logic) and Robin Milner (1978, for ML) found that a particular polymorphic type system has a remarkable property: every well-typed program has a \term{principal type}, a most general type of which all its other types are instances, and an efficient algorithm (Milner's Algorithm W, proved correct by Luis Damas in 1982) finds it. This combination, now called Hindley--Milner (HM), is the basis of ML, OCaml, F\#, Haskell and Elm.
+
+HM's key ingredient is \emph{let-polymorphism}: a variable bound by \texttt{let} can be used at different types in its body.
+\begin{lstlisting}[language=OCaml]
+let id = fun x -> x in
+(id 3, id "three")      (* id used at int and at string *)
+\end{lstlisting}
+After inferring $\mathtt{id} : \alpha\to\alpha$, HM \emph{generalizes} it to $\forall\alpha.\,\alpha\to\alpha$, and each use gets a fresh copy of $\alpha$. Function parameters, by contrast, are not generalized: a function cannot take an argument and use it at two different types (that would need higher-rank polymorphism, which HM cannot infer).
+
+\begin{history}[Exponential in theory, linear in practice]
+In 1990, Mairson and, independently, Kfoury, Tiuryn and Urzyczyn proved that HM type inference is complete for exponential time: there are small programs whose types are exponentially large. Yet in practice it runs in nearly linear time, because real programs do not nest \texttt{let}-bound polymorphic definitions in the pathological way required. It is a classic example of worst-case complexity misleading about practical behaviour.
+\end{history}
+
+\section{Error messages}
+
+Inference has a dark side: when it fails, the error may be reported far from the real mistake. If you pass a string where an integer was expected deep in a function, unification may succeed until some distant point where the accumulated equations become contradictory, and the compiler complains there. Decades of research (and much engineering in Elm, Rust and recent OCaml and Haskell versions) has gone into better messages: tracking where constraints came from, choosing the most likely culprit, suggesting fixes. Elm's friendly error messages (2015 onward) set a new standard and influenced Rust's.
+
+\section{Local type inference}
+
+Full HM inference does not extend well to features like subtyping, overloading and higher-rank polymorphism, which mainstream languages need. Instead, they use \term{local type inference} (Pierce and Turner, 2000): types flow from annotations to nearby expressions.
+\begin{lstlisting}[language=Rust]
+let v = vec![1, 2, 3];               // inferred Vec<i32>
+let doubled: Vec<i32> = v.iter().map(|x| x * 2).collect();
+\end{lstlisting}
+Rust infers \texttt{v}'s type from its initializer and the closure's parameter type from \texttt{map}'s signature; \texttt{collect} is told what to build by the annotation. Function signatures must be written out, which serves as documentation. C\# (\texttt{var}, 2007), Java (\texttt{var}, 2018), C++ (\texttt{auto}, 2011), Kotlin, Swift, Scala, Go (\texttt{:=}) and TypeScript all use variants. \emph{Bidirectional} type checking, which alternates between checking an expression against a known type and inferring a type from it, is the modern theory behind this and is used in most new languages and proof assistants (Book~III).
+
+\section{Inference for dynamic languages}
+
+Tools like TypeScript's checker, Python's Pyright and mypy, and Ruby's type profilers infer types for unannotated code in dynamic languages, using flow-sensitive analysis: after \texttt{if isinstance(x, str):}, the checker knows \texttt{x} is a string inside the branch (\emph{narrowing}, or \emph{occurrence typing}, Tobin-Hochstadt and Felleisen, 2008). Machine learning has entered too: models trained on large codebases predict likely type annotations, which a checker then validates (DeepTyper 2018, Type4Py, and now general code models).
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Type inference treats unknown types as variables and solves the resulting equations by unification.
+    \item Hindley--Milner finds principal (most general) types with let-polymorphism; it is exponential in the worst case but fast in practice.
+    \item Inference can produce confusing errors far from the mistake; much effort goes into better messages.
+    \item Mainstream languages use local, bidirectional inference: signatures annotated, bodies inferred.
+    \item Flow-sensitive and learned inference bring types to dynamic languages.
+  \end{itemize}
+\end{summarybox}

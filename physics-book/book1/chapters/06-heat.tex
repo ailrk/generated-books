@@ -1,0 +1,68 @@
+\chapter{Heat, Entropy and the Arrow of Time}
+\label{ch:heat}
+
+\epigraph{The law that entropy always increases holds, I think, the supreme position among the laws of Nature.}{Arthur Eddington, 1928}
+
+Why does coffee cool but never spontaneously heat up? Why can't a car engine convert all its fuel's energy into motion? Why do we remember the past and not the future? The answers lie in thermodynamics and in its atomic explanation, statistical mechanics. This chapter explains temperature, the laws of thermodynamics, entropy, and the arrow of time.
+
+\section{Temperature and heat}
+
+\emph{Temperature} measures how hot something is; \emph{heat} is energy flowing because of a temperature difference. Heat flows from hot to cold, never the reverse on its own. At the atomic level, temperature measures the average energy of random motion of atoms and molecules: in a gas at room temperature, air molecules move at about 500~m/s, constantly colliding. Heating a gas makes its molecules move faster.
+
+Temperature has an absolute bottom: \emph{absolute zero}, $-273.15$°C or 0 kelvin, where (classically) all random motion stops. The kelvin scale starts there. Room temperature is about 293~K; the surface of the Sun 5800~K; the cosmic microwave background 2.7~K.
+
+\section{The laws of thermodynamics}
+
+Thermodynamics developed in the nineteenth century from the study of steam engines. Its laws are summarized (jokingly) as: you can't win, you can't break even, and you can't get out of the game.
+\begin{description}[leftmargin=1.2em, style=nextline]
+  \item[Zeroth law] If two systems are each in thermal equilibrium with a third, they are in equilibrium with each other. This makes temperature meaningful.
+  \item[First law] Energy is conserved: the change in a system's internal energy equals heat added minus work done. You can't get more energy out than you put in.
+  \item[Second law] Heat flows spontaneously from hot to cold; equivalently, no engine can convert heat entirely into work; equivalently, the total entropy of an isolated system never decreases.
+  \item[Third law] Absolute zero cannot be reached in a finite number of steps.
+\end{description}
+
+\section{Engines and efficiency}
+
+A heat engine takes heat from a hot source, converts some into work, and dumps the rest into a cold sink. Sadi Carnot (1824) showed that the maximum possible efficiency depends only on the temperatures:
+\[
+  \text{efficiency}\leq1-\frac{T_{\text{cold}}}{T_{\text{hot}}}
+\]
+(temperatures in kelvin). A power station boiling water at 800~K and cooling to 300~K can convert at most 62\% of heat to work; real plants achieve 35--45\% (combined-cycle gas plants up to about 60\%). The rest must be rejected as waste heat: this is not poor engineering but a law of nature. Refrigerators and heat pumps run the cycle backward, using work to move heat from cold to hot.
+
+\section{Entropy}
+
+Rudolf Clausius (1865) introduced \emph{entropy} to state the second law quantitatively: the entropy of an isolated system never decreases. Ludwig Boltzmann (1877) explained what entropy is: it counts the number of microscopic arrangements (microstates) consistent with what we observe macroscopically:
+\[
+  S = k\log W,
+\]
+where $W$ is the number of microstates and $k$ Boltzmann's constant. (The formula is engraved on Boltzmann's tombstone in Vienna.)
+
+\begin{intuition}[Why entropy increases]
+Shuffle a deck of cards that starts in order. After shuffling, it is almost certainly disordered, not because of any force favouring disorder, but because there are vastly more disordered arrangements than ordered ones. A gas spreads to fill a room for the same reason: there are overwhelmingly more ways for the molecules to be spread out than bunched in a corner. The second law is a law of probability, but with $10^{23}$ molecules the probabilities are so lopsided that violations are never seen.
+\end{intuition}
+
+Entropy explains why heat flows from hot to cold (that increases total entropy), why engines must waste heat, why mixing is irreversible, and why living things must consume energy to maintain their low-entropy order (exporting entropy as heat). Information theory (Claude Shannon, 1948) uses the same mathematics: entropy measures missing information. Rolf Landauer showed (1961) that erasing one bit of information must release at least $kT\log2$ of heat, a link between computation and thermodynamics that sets ultimate limits on computing efficiency.
+
+\section{The arrow of time}
+
+Newton's laws, Maxwell's equations and quantum mechanics work equally well forward and backward in time: a film of two billiard balls colliding looks fine played in reverse. Yet the world clearly has a direction: eggs break but don't unbreak; we remember the past. The second law supplies the arrow: entropy increases toward the future.
+
+But why was entropy low in the past? Ultimately, because the universe began in an extraordinarily low-entropy state at the Big Bang (smooth, uniform matter, which for gravity is low entropy, since gravity favours clumping). Why it began that way is one of the deep open questions of cosmology (\cref{ch:frontiers}).
+
+\section{Statistical mechanics and phase transitions}
+
+Statistical mechanics derives the properties of matter (pressure, heat capacity, magnetism) from the statistics of huge numbers of atoms. One of its triumphs is explaining \emph{phase transitions}: water freezing, iron becoming magnetic below 770°C, metals becoming superconducting. Near certain transitions (\emph{critical points}), systems show universal behaviour independent of microscopic details: a magnet near its critical temperature and a fluid near its liquid--gas critical point obey the same mathematical laws. Explaining this \emph{universality} through the \emph{renormalization group} won Kenneth Wilson the 1982 Nobel Prize and transformed both statistical physics and particle physics (Book~III).
+
+\section{Chaos}
+
+Even deterministic systems can be unpredictable. In 1963 meteorologist Edward Lorenz found that a simple weather model was extraordinarily sensitive to initial conditions: rounding a number to three decimal places instead of six produced a completely different forecast after a few weeks. This \emph{chaos} (the ``butterfly effect'') means that long-range weather forecasting beyond about two weeks is impossible in principle, however good our models. Chaos appears in dripping taps, planetary orbits over millions of years, heart rhythms and population dynamics.
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Temperature measures average atomic kinetic energy; heat is energy flow due to temperature difference; absolute zero is 0~K.
+    \item Four laws of thermodynamics: equilibrium, energy conservation, entropy increase, unattainability of absolute zero.
+    \item Carnot's limit: no heat engine can exceed $1-T_c/T_h$ efficiency.
+    \item Entropy counts microstates ($S = k\log W$); it increases because disorder is overwhelmingly more probable.
+    \item The second law gives time its arrow, rooted in the low-entropy Big Bang. Phase transitions and chaos show the richness of many-particle and nonlinear systems.
+  \end{itemize}
+\end{summarybox}

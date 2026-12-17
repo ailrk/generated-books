@@ -1,0 +1,127 @@
+\chapter{Vectors}
+\label{ch:vectors}
+
+\epigraph{A vector is anything that behaves like a vector.}{Folklore}
+
+This chapter introduces the two operations that define linear algebra, adding vectors and scaling them, and the one extra operation that brings in geometry: the dot product, which measures lengths and angles.
+
+\section{Arrows and lists}
+
+Draw an arrow in the plane starting at the origin and ending at the point $(3,1)$. That arrow is the vector
+\[
+  \vect{v} = \begin{pmatrix} 3 \\ 1 \end{pmatrix}.
+\]
+Its two numbers are its \term{components} or \term{coordinates}. In three-dimensional space a vector has three components; in $n$-dimensional space, $n$. We write $\R^n$ for the set of all lists of $n$ real numbers.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[scale=0.85]
+  \foreach \x in {-1,...,5} \draw[gridline] (\x,-1) -- (\x,4);
+  \foreach \y in {-1,...,4} \draw[gridline] (-1,\y) -- (5,\y);
+  \draw[->, ink!50] (-1,0) -- (5.2,0); \draw[->, ink!50] (0,-1) -- (0,4.2);
+  \draw[vec, accent] (0,0) -- (3,1) node[midway, below right] {$\vect{v}$};
+  \draw[vec, accent2] (3,1) -- (4,3) node[midway, right] {$\vect{w}$};
+  \draw[vec, accent2!50, dashed] (0,0) -- (1,2) node[midway, left] {$\vect{w}$};
+  \draw[vec, accent!50, dashed] (1,2) -- (4,3);
+  \draw[vec, ink] (0,0) -- (4,3) node[pos=0.6, above left] {$\vect{v}+\vect{w}$};
+\end{tikzpicture}
+\caption{Vector addition: place arrows head to tail. Going along $\vect{v}$ then $\vect{w}$ arrives at the same point as $\vect{w}$ then $\vect{v}$: the parallelogram rule.}
+\label{fig:add}
+\end{figure}
+
+\section{Adding and scaling}
+
+To add two vectors, add their components:
+\[
+  \begin{pmatrix} 3 \\ 1 \end{pmatrix} + \begin{pmatrix} 1 \\ 2 \end{pmatrix} = \begin{pmatrix} 4 \\ 3 \end{pmatrix}.
+\]
+Geometrically, place the second arrow's tail at the first arrow's head (\cref{fig:add}). To scale a vector by a number $c$, multiply every component by $c$. Geometrically this stretches the arrow by a factor $|c|$, and reverses it if $c$ is negative. Multiplying by $0$ gives the \term{zero vector} $\vect{0}$, the arrow of length zero.
+
+A sum of scaled vectors,
+\[
+  c_1 \vect{v}_1 + c_2 \vect{v}_2 + \cdots + c_k \vect{v}_k,
+\]
+is called a \term{linear combination}. Linear combinations are the central notion of the subject. Almost every question in linear algebra can be phrased as a question about which vectors can be built as combinations of which others, and in how many ways.
+
+\begin{worked}[Mixing colours]
+  A screen pixel's colour is a vector of red, green and blue intensities, say from 0 to 1. Pure red is $(1,0,0)$, pure green $(0,1,0)$. Yellow on a screen is $(1,1,0)$, the sum of red and green. Dim yellow is $0.5\,(1,1,0) = (0.5, 0.5, 0)$. Every colour a screen can show is a linear combination of the three primaries, with coefficients between 0 and 1. (Paint mixes by a different, nonlinear rule, which is why mixing paints is less predictable.)
+\end{worked}
+
+\section{Vectors that are not arrows}
+
+What makes something a vector is not that it looks like an arrow, but that adding and scaling make sense and obey the usual rules (addition is commutative and associative, scaling distributes over addition, and so on). Some examples:
+
+\begin{itemize}
+  \item \emph{Polynomials.} $(1 + 2t) + (3 - t + t^2) = 4 + t + t^2$, and $5(1+2t) = 5 + 10t$. Polynomials of degree at most 2 behave exactly like vectors in $\R^3$, with coordinates being the three coefficients.
+  \item \emph{Signals.} An audio recording sampled 44{,}100 times a second for one second is a list of 44{,}100 numbers. Mixing two recordings is adding vectors; turning the volume up is scaling.
+  \item \emph{Functions.} You can add two functions, $(f+g)(x) = f(x) + g(x)$, and scale them. The space of all continuous functions on an interval is a vector space with infinitely many dimensions.
+  \item \emph{Word embeddings.} Language models represent each word as a vector of a few thousand numbers, arranged so that related words point in related directions. A famous early observation was that the vector for \emph{king} minus \emph{man} plus \emph{woman} lands near \emph{queen}.
+\end{itemize}
+
+\begin{keyidea}
+  A vector is any object that can be added to others of its kind and multiplied by numbers, following the familiar rules. Arrows and lists are the pictures; the rules are the definition.
+\end{keyidea}
+
+\section{Length and the dot product}
+
+Adding and scaling give a lot of structure, but no notion of length or angle. For that, we need one more operation.
+
+The \term{length} (or \term{norm}) of $\vect{v} = (v_1, v_2)$ is given by Pythagoras: $\norm{\vect{v}} = \sqrt{v_1^2 + v_2^2}$. In $n$ dimensions, $\norm{\vect{v}} = \sqrt{v_1^2 + \cdots + v_n^2}$.
+
+The \term{dot product} of two vectors multiplies matching components and adds:
+\[
+  \vect{v} \cdot \vect{w} = v_1 w_1 + v_2 w_2 + \cdots + v_n w_n .
+\]
+Note that $\vect{v}\cdot\vect{v} = \norm{\vect{v}}^2$. The geometric meaning of the dot product is the key fact:
+\[
+  \vect{v} \cdot \vect{w} = \norm{\vect{v}}\,\norm{\vect{w}}\cos\theta,
+\]
+where $\theta$ is the angle between the arrows. This follows from the law of cosines. So the dot product measures how much two vectors point the same way:
+\begin{itemize}
+  \item positive if the angle is less than $90^\circ$,
+  \item zero if they are perpendicular,
+  \item negative if the angle is more than $90^\circ$.
+\end{itemize}
+Perpendicular vectors are called \term{orthogonal}. The fact that orthogonality can be checked by a sum of products, without drawing anything, is what lets us talk about perpendicular directions in a million dimensions.
+
+\begin{worked}[Cosine similarity]
+  Represent documents by counting words: a document becomes a vector whose $i$-th component is how often word $i$ appears. Two documents about the same topic use similar words, so their vectors point in similar directions. The cosine of the angle,
+  \[
+    \cos\theta = \frac{\vect{v}\cdot\vect{w}}{\norm{\vect{v}}\norm{\vect{w}}},
+  \]
+  ignores length (long and short documents can still match) and measures only direction. Search engines and recommendation systems have used this \emph{cosine similarity} for decades; modern ``vector databases'' do the same with learned embeddings.
+\end{worked}
+
+\section{Projection}
+
+The dot product also answers: how much of $\vect{v}$ lies in the direction of $\vect{w}$? The \term{projection} of $\vect{v}$ onto $\vect{w}$ is the shadow $\vect{v}$ casts on the line through $\vect{w}$ when light shines perpendicular to that line:
+\[
+  \proj_{\vect{w}} \vect{v} = \frac{\vect{v}\cdot\vect{w}}{\vect{w}\cdot\vect{w}}\, \vect{w}.
+\]
+What remains, $\vect{v} - \proj_{\vect{w}}\vect{v}$, is perpendicular to $\vect{w}$. So every vector splits into a part along $\vect{w}$ and a part perpendicular to it. This simple split is the seed of least squares, of the Fourier series and of the Gram--Schmidt process, all of which appear in \cref{ch:orthogonality}.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[scale=1.1]
+  \draw[ink!40] (-0.5,-0.167) -- (5,1.667);
+  \draw[vec, accent2] (0,0) -- (3,1) node[below right] {$\vect{w}$};
+  \draw[vec, accent] (0,0) -- (2,3) node[above] {$\vect{v}$};
+  \draw[vec, ink] (0,0) -- (2.7,0.9) node[pos=0.55, below=3pt] {\small$\proj_{\vect{w}}\vect{v}$};
+  \draw[dashed, ink!60] (2,3) -- (2.7,0.9);
+  \draw[ink!60] (2.62,1.14) -- (2.86,1.22) -- (2.94,0.98);
+\end{tikzpicture}
+\caption{Projecting $\vect{v}$ onto the line through $\vect{w}$. The dashed segment is perpendicular to $\vect{w}$.}
+\end{figure}
+
+\begin{pitfall}[Coordinates are not the vector]
+  The list $(3,1)$ describes an arrow only once you have fixed two reference directions (axes). Change the axes, say by rotating them, and the same arrow gets different numbers. The arrow is the real object; the numbers are a description. Much of linear algebra is about choosing the description that makes a problem easiest.
+\end{pitfall}
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Vectors can be added (head to tail) and scaled (stretched). Combinations $c_1\vect{v}_1 + \cdots + c_k\vect{v}_k$ are the central notion.
+    \item Many things besides arrows are vectors: polynomials, signals, functions, embeddings.
+    \item The dot product $\vect{v}\cdot\vect{w} = \sum v_i w_i = \norm{\vect{v}}\norm{\vect{w}}\cos\theta$ brings in lengths and angles. Zero dot product means perpendicular.
+    \item Projection splits a vector into a part along a direction and a part perpendicular to it.
+  \end{itemize}
+\end{summarybox}

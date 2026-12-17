@@ -1,0 +1,63 @@
+\chapter{Boosting}
+\label{ch:boosting2}
+
+\epigraph{Can a set of weak learners create a single strong learner?}{Michael Kearns and Leslie Valiant, 1988}
+
+Boosting builds a strong predictor by combining weak ones sequentially. This chapter covers AdaBoost, boosting as gradient descent in function space, gradient boosted trees, XGBoost and its successors, and regularization and tuning.
+
+\section{AdaBoost}
+
+For $y\in\{\pm1\}$: initialize weights $w_i = 1/n$. For $m = 1,\ldots,M$: fit a weak classifier $G_m$ to weighted data; compute weighted error $\mathrm{err}_m$; set $\alpha_m = \frac12\log\frac{1-\mathrm{err}_m}{\mathrm{err}_m}$; update $w_i\leftarrow w_i\exp(-\alpha_my_iG_m(x_i))$ and normalize. Output $\sign\sum_m\alpha_mG_m(x)$.
+
+\begin{theorem}[Freund--Schapire]
+The training error is at most $\prod_m2\sqrt{\mathrm{err}_m(1-\mathrm{err}_m)}\leq\exp(-2\sum_m\gamma_m^2)$, where $\gamma_m = \frac12-\mathrm{err}_m$.
+\end{theorem}
+If each weak learner beats chance by $\gamma$, training error falls exponentially. Friedman, Hastie and Tibshirani (2000) showed AdaBoost is forward stagewise additive modelling with the exponential loss $e^{-yf(x)}$, whose population minimizer is $\frac12\log\frac{\eta(x)}{1-\eta(x)}$. AdaBoost often keeps improving test error after training error reaches zero, explained by growth of margins (Schapire et al., 1998), though it can overfit noisy labels since exponential loss penalizes misclassified points heavily.
+
+\section{Gradient boosting}
+
+Friedman (2001): to minimize $\sum_i\ell(y_i,F(x_i))$ over functions, perform gradient descent in function space. At step $m$:
+\begin{enumerate}
+  \item compute pseudo-residuals $r_i = -\left.\frac{\partial\ell(y_i,F)}{\partial F}\right|_{F = F_{m-1}(x_i)}$;
+  \item fit a regression tree $h_m$ to $(x_i,r_i)$;
+  \item choose leaf values by line search (optimal constant per leaf for the loss);
+  \item update $F_m = F_{m-1}+\eta h_m$ with learning rate (shrinkage) $\eta\in(0,1]$.
+\end{enumerate}
+For squared loss, pseudo-residuals are ordinary residuals. For log loss, they are $y_i-p_i$. Any differentiable loss works: Huber for robustness, quantile loss for intervals, Poisson and Tweedie for counts and insurance claims, ranking losses (LambdaMART, Burges 2010).
+
+\section{XGBoost and second-order boosting}
+
+XGBoost (Chen and Guestrin, 2016) uses a second-order Taylor expansion of the loss with gradients $g_i$ and Hessians $h_i$, and a regularized objective $\sum_i\ell+\sum_m(\gamma T_m+\frac\lambda2\|w_m\|^2)$ ($T$ leaves, leaf weights $w$). The optimal leaf weight is $w_j^* = -\frac{G_j}{H_j+\lambda}$ with $G_j = \sum_{i\in j}g_i$, $H_j = \sum h_i$, and the split gain is
+\[
+  \frac12\left[\frac{G_L^2}{H_L+\lambda}+\frac{G_R^2}{H_R+\lambda}-\frac{(G_L+G_R)^2}{H_L+H_R+\lambda}\right]-\gamma.
+\]
+Engineering: approximate split finding with quantile sketches, sparsity-aware splits for missing values, column subsampling, cache-aware and distributed computation.
+
+\paragraph{LightGBM} (Ke et al., 2017): histogram-based splits, leaf-wise growth, gradient-based one-side sampling (keep large-gradient examples), exclusive feature bundling. \paragraph{CatBoost} (Prokhorenkova et al., 2018): ordered boosting and ordered target statistics to avoid target leakage with categorical features; symmetric (oblivious) trees for fast inference.
+
+\section{Regularization and tuning}
+
+Key hyperparameters: number of trees $M$ (with early stopping on validation loss), learning rate $\eta$ (smaller is better with more trees; 0.01--0.1 typical), tree depth or number of leaves (controls interaction order), minimum child weight, row and column subsampling (stochastic gradient boosting, Friedman 2002), and $\ell^1/\ell^2$ penalties on leaf weights. Monotonic constraints enforce known relationships (e.g.\ risk increasing in debt). Tuning with random search or Bayesian optimization over these typically suffices.
+
+\section{Why boosted trees win on tabular data}
+
+Empirical studies (Grinsztajn et al., 2022) attribute boosted trees' advantage over neural networks on tabular data to robustness to uninformative features, the ability to fit irregular (non-smooth) functions, and invariance to feature rotations being unhelpful for tabular data, whose features are individually meaningful. Boosting's statistical theory includes consistency with early stopping (Zhang and Yu, 2005) and connections to $\ell^1$-regularized fitting (forward stagewise regression approximates the lasso path; Efron et al., 2004).
+
+\begin{summarybox}
+  \begin{itemize}
+    \item AdaBoost reweights examples; training error falls exponentially; equals stagewise exponential-loss fitting.
+    \item Gradient boosting: fit trees to negative gradients; any differentiable loss.
+    \item XGBoost: second-order objective with regularized leaves and fast engineering; LightGBM and CatBoost refine it.
+    \item Tune trees, learning rate, depth, subsampling; early stopping.
+    \item Boosted trees suit irregular functions with meaningful features.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Prove the AdaBoost training error bound.
+  \item Show that the minimizer of $\E[e^{-yf(x)}\mid x]$ is $\frac12\log\frac{\eta(x)}{1-\eta(x)}$.
+  \item Derive the pseudo-residuals for squared, absolute, log and Huber losses.
+  \item Derive the XGBoost optimal leaf weight and split gain from the second-order expansion.
+  \item Explain why target encoding of categorical features computed on the full training set leaks information, and how CatBoost's ordered statistics avoid it.
+  \item (Computational) Train gradient boosting with learning rates 1, 0.1, 0.01 and plot validation loss versus number of trees.
+\end{exercises}

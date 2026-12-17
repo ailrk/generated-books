@@ -1,0 +1,44 @@
+\chapter{Online Learning and Bandits}
+\label{ch:online3}
+
+\epigraph{Regret is the cost of not knowing the future.}{A common gloss}
+
+Online learning makes no statistical assumptions: data may be chosen by an adversary. Performance is measured by regret against the best fixed decision in hindsight. This chapter covers prediction with experts, online convex optimization, the Littlestone dimension, and multi-armed and contextual bandits.
+
+\section{Prediction with expert advice}
+
+At each round $t = 1,\ldots,T$, $N$ experts give advice; the learner chooses a distribution $p_t$ over experts; losses $\ell_t\in[0,1]^N$ are revealed; the learner incurs $p_t^\top\ell_t$. \emph{Regret}: $\sum_tp_t^\top\ell_t-\min_i\sum_t\ell_{t,i}$.
+
+\begin{theorem}[Hedge / multiplicative weights]
+With $p_{t,i}\propto\exp(-\eta\sum_{s<t}\ell_{s,i})$ and $\eta = \sqrt{8\log N/T}$, regret $\leq\sqrt{\frac T2\log N}$.
+\end{theorem}
+Regret grows sublinearly, so average regret vanishes; the $\sqrt{T\log N}$ rate is optimal. Multiplicative weights appear across computer science: boosting (AdaBoost is Hedge on examples), approximate LP solving, zero-sum games (no-regret dynamics converge to minimax equilibria; Freund--Schapire), and the proof that $\mathrm{QIP} = \mathrm{PSPACE}$.
+
+\section{Online convex optimization}
+
+The learner chooses $w_t$ in a convex set $K$; a convex loss $f_t$ is revealed. \emph{Online gradient descent} $w_{t+1} = \Pi_K(w_t-\eta\nabla f_t(w_t))$ achieves regret $O(DG\sqrt T)$ for diameter $D$ and gradient bound $G$ (Zinkevich, 2003), and $O(\frac{G^2}\mu\log T)$ for $\mu$-strongly convex losses (Hazan, Agarwal, Kale, 2007). \emph{Follow the regularized leader} and \emph{online mirror descent} generalize both OGD and Hedge (entropic regularizer on the simplex). Adaptive methods (AdaGrad, Duchi, Hazan, Singer, 2011) adapt to geometry. \emph{Online-to-batch conversion}: averaging the iterates of a regret-$R_T$ algorithm on i.i.d.\ data gives excess risk $R_T/T$ in expectation, recovering SGD rates.
+
+\section{Littlestone dimension}
+
+For online binary classification with a class $\Hyp$ in the realizable setting, the optimal mistake bound equals the \emph{Littlestone dimension} $\mathrm{Ldim}(\Hyp)$: the depth of the largest complete binary tree of examples shattered by $\Hyp$ (Littlestone, 1988), achieved by the Standard Optimal Algorithm. In the agnostic setting, regret $\tilde\Theta(\sqrt{\mathrm{Ldim}\cdot T})$ (Ben-David, Pál, Shalev-Shwartz, 2009; Alon et al., 2021 removed log factors). $\mathrm{Ldim}\geq\VC$, and thresholds on $[0,1]$ have $\VC = 1$ but $\mathrm{Ldim} = \infty$: online learning is strictly harder. Remarkably, finite Littlestone dimension is equivalent to private PAC learnability (Alon, Livni, Malliaris, Moran 2019; Bun, Livni, Moran 2020), connecting online learning, privacy, and model theory (stable theories).
+
+\section{Multi-armed bandits}
+
+With only the chosen action's loss revealed, the learner must explore. \emph{Stochastic bandits}: arms with unknown reward distributions. UCB1 (Auer, Cesa-Bianchi, Fischer, 2002) chooses $\argmax_i\hat\mu_i+\sqrt{2\log t/n_i}$ and achieves regret $O(\sum_{i:\Delta_i>0}\frac{\log T}{\Delta_i})$, matching the Lai--Robbins (1985) lower bound up to constants. \emph{Thompson sampling} (1933) samples from the posterior and plays the best arm under the sample; asymptotically optimal (Kaufmann, Korda, Munos, 2012; Agrawal and Goyal). \emph{Adversarial bandits}: EXP3 achieves $O(\sqrt{TN\log N})$ using importance-weighted loss estimates.
+
+\section{Contextual bandits}
+
+With context $x_t$ before choosing an action: LinUCB (Li, Chu, Langford, Schapire, 2010) for linear rewards, with regret $\tilde O(d\sqrt T)$; reductions to supervised learning (Agarwal et al., 2014; Foster and Rakhlin's SquareCB, 2020). Contextual bandits are deployed for news recommendation, advertising, and clinical trial designs; off-policy evaluation with inverse propensity weighting and doubly robust estimators allows evaluating new policies from logged data.
+
+\begin{frontier}[Online learning]
+Open problems include optimal regret for contextual bandits with general function classes, bandit convex optimization with optimal dimension dependence (Bubeck, Eldan and Lee, 2017, gave the first polynomial-time algorithm with $\tilde O(\mathrm{poly}(d)\sqrt T)$ regret; later work, including Fokkema, van der Hoeven, Lattimore and Mayo, 2024, substantially reduced the dimension dependence), regret in reinforcement learning, calibration and multicalibration in online settings, and the role of online learning in the theory of equilibria and learning in games.
+\end{frontier}
+
+\begin{exercises}
+  \item Prove the Hedge regret bound using the potential $\Phi_t = \log\sum_ie^{-\eta L_{t,i}}$.
+  \item Prove the $O(DG\sqrt T)$ regret bound for online gradient descent.
+  \item Show that thresholds on $[0,1]$ have infinite Littlestone dimension.
+  \item Prove the online-to-batch conversion.
+  \item Simulate UCB1 and Thompson sampling on Bernoulli bandits and compare regret curves.
+  \item Show that the importance-weighted estimator in EXP3 is unbiased and compute its variance.
+\end{exercises}

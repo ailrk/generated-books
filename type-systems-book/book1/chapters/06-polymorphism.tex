@@ -1,0 +1,86 @@
+\chapter{Polymorphism and Generics}
+\label{ch:polymorphism}
+
+\epigraph{Type structure is a syntactic discipline for enforcing levels of abstraction.}{John C.\ Reynolds, 1983}
+
+A function that reverses a list does not care what is in the list. A sorting function works on anything that can be compared. A hash table maps keys of one type to values of another. \term{Polymorphism} (Greek for ``many shapes'') lets one piece of code work at many types while keeping static checking. This chapter describes its main forms and the surprising theorems it yields.
+
+\section{Three kinds of polymorphism}
+
+Christopher Strachey (1967) and later Luca Cardelli and Peter Wegner (1985) distinguished:
+\begin{description}[leftmargin=1.2em, style=nextline]
+  \item[Parametric polymorphism] One implementation works uniformly for all types. The identity function, list reversal, \texttt{map}. In Java and C\# this is \emph{generics}; in ML and Haskell it is automatic.
+  \item[Ad hoc polymorphism] One name, different implementations for different types: overloading (\texttt{+} on integers and floats), and more systematically type classes (Haskell) and traits (Rust).
+  \item[Subtype polymorphism] A function expecting a \texttt{Shape} accepts a \texttt{Circle}, because every circle is a shape (\cref{ch:subtyping}).
+\end{description}
+
+\section{Parametric polymorphism}
+
+In Java:
+\begin{lstlisting}[language=Java]
+static <T> List<T> reverse(List<T> xs) { ... }
+List<String> names = reverse(List.of("a", "b"));
+\end{lstlisting}
+The type parameter \texttt{T} stands for any type. The checker verifies \texttt{reverse} once, for an arbitrary \texttt{T}, and each call instantiates it. In the theory (System F, Girard and Reynolds), this type is written $\forall T.\,\mathsf{List}\,T\to\mathsf{List}\,T$.
+
+Before generics (Java before 2004), collections held \texttt{Object}, and every retrieval needed a cast that could fail at run time. Generics moved those failures to compile time.
+
+\section{Theorems for free}
+
+Parametric polymorphism has a remarkable consequence. A function of type $\forall\alpha.\,\alpha\to\alpha$ knows nothing about $\alpha$: it cannot inspect its argument, compare it, or create a new value of that type. So the only thing it can do (ignoring nontermination and exceptions) is return its argument. The type alone determines the function: it must be the identity.
+
+Similarly, a function $f : \forall\alpha.\,\mathsf{List}\,\alpha\to\mathsf{List}\,\alpha$ can only rearrange, duplicate or drop elements based on their positions, never on their values. Therefore it commutes with \texttt{map}: for any function $g$,
+\[
+  f(\mathtt{map}\,g\,xs) = \mathtt{map}\,g\,(f\,xs).
+\]
+Reversing a list and then doubling each element gives the same as doubling and then reversing. Reynolds (1983) formalized this as \term{parametricity}, and Philip Wadler's paper ``Theorems for free!'' (1989) showed how to derive such equations mechanically from any polymorphic type. Compilers use them to justify optimizations (fusing loops), and they explain why polymorphic types are such good documentation: they constrain behaviour.
+
+\begin{keyidea}
+Parametric polymorphism is not just code reuse. Because a polymorphic function cannot depend on the types it abstracts over, its type constrains what it can do, sometimes completely. Abstraction is enforced by the type system.
+\end{keyidea}
+
+\section{Type classes and traits}
+
+Sorting needs to compare elements; a hash table needs to hash keys. Pure parametricity cannot express ``any type that supports comparison''. Philip Wadler and Stephen Blott's \emph{type classes} (1989, for Haskell) do:
+\begin{lstlisting}[language=Haskell]
+class Eq a where
+  (==) :: a -> a -> Bool
+
+instance Eq Int where ...
+instance Eq a => Eq [a] where ...      -- lists are comparable if elements are
+
+elem :: Eq a => a -> [a] -> Bool
+\end{lstlisting}
+The type of \texttt{elem} says: for any type \texttt{a} that is an instance of \texttt{Eq}. The compiler finds the right implementation (resolving instances, possibly recursively) and passes it as a hidden argument (a ``dictionary''). Rust's \emph{traits}, Swift's \emph{protocols}, Scala's \emph{implicits/givens}, C++20's \emph{concepts} and Lean's type classes are close relatives. Type classes turned out to be one of the most influential ideas in language design, enabling generic numeric code, serialization, monads and much more.
+
+\section{How generics are implemented}
+
+There are two main strategies:
+\begin{itemize}
+  \item \emph{Monomorphization}: generate a separate copy of the generic code for each type it is used at (C++ templates, Rust, Swift for specialized code). Fast, since each copy is optimized for its type, but code size grows and compilation slows.
+  \item \emph{Uniform representation}: one copy of the code works for all types, because all values have the same size (pointers or tagged words). Java (via \emph{type erasure}: generic types are checked at compile time and erased in the bytecode), OCaml and Haskell work this way. Compact, but values must be ``boxed'' and some type information is unavailable at run time.
+\end{itemize}
+Go added generics in 2022 after a decade of debate, using a hybrid (``GC shape stenciling'') that monomorphizes per memory layout.
+
+\section{Higher-kinded types}
+
+Some abstractions range over type \emph{constructors}, not types. \texttt{List}, \texttt{Option} and \texttt{Tree} are all ``containers'' that support \texttt{map}:
+\begin{lstlisting}[language=Haskell]
+class Functor f where
+  fmap :: (a -> b) -> f a -> f b
+\end{lstlisting}
+Here \texttt{f} is not a type but a function from types to types (it has \emph{kind} \texttt{Type -> Type}). Haskell, Scala, PureScript and Lean support such \term{higher-kinded types}; Java, C\#, Rust (mostly) and TypeScript do not directly, which is why abstractions like \texttt{Functor} and \texttt{Monad} are awkward to express in those languages.
+
+\section{Generic programming at the type level}
+
+Modern type systems allow computation on types themselves: TypeScript's conditional and mapped types (\texttt{Partial<T>}, \texttt{ReturnType<F>}), Haskell's type families, C++ template metaprogramming (accidentally Turing-complete, as Erwin Unruh demonstrated in 1994 with a template that printed prime numbers in compiler error messages), Rust's associated types. These let libraries express precise types for flexible APIs, at the cost of complexity and sometimes slow compilation.
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Polymorphism comes in parametric (generics), ad hoc (overloading, type classes) and subtype forms.
+    \item Parametric polymorphism yields free theorems: types constrain behaviour (parametricity).
+    \item Type classes and traits express ``any type with these operations'', resolved by the compiler.
+    \item Generics are implemented by monomorphization or uniform representation (erasure).
+    \item Higher-kinded types abstract over type constructors; type-level computation enables precise library types.
+  \end{itemize}
+\end{summarybox}

@@ -1,0 +1,47 @@
+\chapter{Finance, Economics and Statistics}
+\label{ch:finance4}
+
+\epigraph{Diversification is the only free lunch in finance.}{Attributed to Harry Markowitz}
+
+Money is counted in vectors. This chapter covers portfolio theory, risk models, derivative pricing, econometrics and official statistics, all of which rest on covariance matrices, least squares and linear systems.
+
+\section{Portfolios and covariance}
+
+Harry Markowitz's 1952 paper ``Portfolio Selection'' (Nobel Prize 1990) framed investment as a trade-off between expected return $\vect{\mu}\T\vect{w}$ and risk $\vect{w}\T\mat{\Sigma}\vect{w}$ for portfolio weights $\vect{w}$ and covariance matrix $\mat{\Sigma}$ of asset returns. Minimizing risk for a given return is a quadratic program; without constraints beyond $\vect{1}\T\vect{w} = 1$, the minimum-variance portfolio is $\vect{w}\propto\mat{\Sigma}\inv\vect{1}$. Markowitz himself developed the critical line algorithm to trace the efficient frontier.
+
+The practical problem is estimating $\mat{\Sigma}$. With $N$ assets and $T$ observations, $\mat{\Sigma}$ has $N(N+1)/2$ parameters; for 500 stocks and five years of daily data ($T\approx1250$), the sample covariance is noisy, and random matrix theory (Marchenko--Pastur) shows most of its eigenvalues are indistinguishable from noise (Laloux, Cizeau, Bouchaud and Potters, 1999). Its inverse, which the optimizer uses, amplifies the noise: unconstrained mean--variance portfolios built from sample estimates perform badly out of sample (``error maximization'', Michaud 1989). Remedies:
+\begin{itemize}
+  \item \emph{Shrinkage}: Ledoit and Wolf (2004) shrink $\hat{\mat{\Sigma}}$ toward a structured target with an optimal data-driven weight; nonlinear shrinkage of eigenvalues (Ledoit and Wolf, 2012--20) uses RMT to correct each sample eigenvalue.
+  \item \emph{Factor models}: assume returns are driven by $k\ll N$ factors, $\mat{\Sigma} = \mat{B}\mat{F}\mat{B}\T+\mat{D}$ (low rank plus diagonal). Sharpe's single-index model (1963), the Fama--French three-factor model (1993) and statistical factor models from PCA all have this form. Commercial risk models (Barra, founded by Barr Rosenberg in 1975, now part of MSCI; Axioma; Northfield) sell such covariance matrices for tens of thousands of securities and are used by most institutional investors. The Woodbury identity makes $\mat{\Sigma}\inv$ cheap.
+  \item \emph{Robust and constrained optimization}: limits on positions and turnover, and Black--Litterman (1990, Goldman Sachs) blending of investor views with market equilibrium.
+\end{itemize}
+
+\section{Risk management}
+
+Banks compute Value at Risk and expected shortfall by simulating portfolio losses under scenarios drawn from multivariate distributions, generated using Cholesky factors of covariance or correlation matrices. Correlation matrices estimated piecemeal (from asynchronous data, or adjusted by hand) may fail to be positive semidefinite; the \emph{nearest correlation matrix} problem, find the closest PSD matrix with unit diagonal, was solved efficiently by Higham (2002) with alternating projections and later by Qi and Sun's Newton method (2006), and is now standard in bank risk systems. Stress testing (required by regulators since 2009) propagates shocks through linear factor sensitivities.
+
+\section{Derivatives pricing}
+
+The Black--Scholes equation (1973) for option prices is a parabolic PDE. Discretizing it by finite differences in asset price and time gives a tridiagonal system at each implicit time step (Crank--Nicolson), solved in $\Oh(n)$ by the Thomas algorithm. Multi-asset options, stochastic volatility (Heston, 1993) and interest-rate models lead to higher-dimensional PDEs solved by alternating-direction implicit methods, sparse grids, Monte Carlo with correlated paths (Cholesky again) and, for the very high dimensional, low-rank and tensor-train methods. Calibration of models to market prices is nonlinear least squares. Principal component analysis of yield curve movements, which shows that three factors (level, slope, curvature) explain over 95\% of variation (Litterman and Scheinkman, 1991), underlies interest-rate hedging.
+
+\section{Econometrics}
+
+Econometrics is regression with care. Ordinary least squares, generalized least squares for correlated errors, instrumental variables and two-stage least squares (to handle endogeneity), panel data methods with fixed effects (solved by within-transformations that are orthogonal projections), vector autoregressions (Sims, Nobel 2011) whose impulse responses come from powers and Cholesky factors of coefficient matrices, and cointegration (Engle and Granger, Nobel 2003), detected by Johansen's eigenvalue test. Large fixed-effects regressions with millions of workers and firms (for example, the Abowd--Kramarz--Margolis wage decomposition) require sparse iterative solvers; the graph of worker--firm links determines identifiability, and its Laplacian's spectrum governs convergence.
+
+\section{Input--output and national accounts}
+
+Leontief's input--output tables, introduced in the 1930s and earning him the 1973 Nobel Prize, are still produced by national statistics agencies and the OECD. The Leontief inverse $(\mat{I}-\mat{A})\inv$ computes total (direct and indirect) requirements, used for impact analysis (how many jobs does a new factory create across the supply chain?), carbon footprint accounting (embodied emissions in trade, from multi-regional input--output tables like EXIOBASE with tens of thousands of sectors), and supply-chain risk assessment. The COVID-19 pandemic and the 2021 chip shortage renewed interest in network models of production, where eigenvector-like centralities identify sectors whose disruption propagates most widely (Acemoglu, Carvalho, Ozdaglar and Tahbaz-Salehi, 2012).
+
+\section{Official statistics and surveys}
+
+Census bureaus use least-squares raking and calibration to adjust survey weights to known totals. The 2020 US Census applied \emph{differential privacy}: noise was added to tabulations, then a large constrained least-squares (``TopDown'') post-processing step restored consistency and nonnegativity, solving optimization problems with billions of variables. The change was controversial, illustrating how linear algebra decisions can have political consequences (in this case, for redistricting and funding allocations).
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Portfolio optimization needs covariance matrices and their inverses; RMT, shrinkage and factor models make estimates usable.
+    \item Risk systems simulate with Cholesky factors and repair correlation matrices with nearest-PSD algorithms.
+    \item Option pricing solves tridiagonal and sparse systems; yield curves are described by three principal components.
+    \item Econometrics is careful regression; large fixed-effects models need sparse solvers.
+    \item Input--output analysis and census processing are large-scale linear algebra with policy consequences.
+  \end{itemize}
+\end{summarybox}

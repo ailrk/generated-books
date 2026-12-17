@@ -1,0 +1,73 @@
+\chapter{Types in Practice: Gradual Typing and Ergonomics}
+\label{ch:practice}
+
+\epigraph{TypeScript is JavaScript with syntax for types.}{The TypeScript website}
+
+The best type system in theory is useless if programmers will not use it. This chapter is about the practical side: gradual typing, which lets types be added to existing dynamic code; the design trade-offs real languages make; and what makes a type system pleasant or painful to use.
+
+\section{Gradual typing}
+
+Millions of lines of JavaScript, Python, Ruby and PHP were written without types. Rewriting them in a typed language is impractical. \term{Gradual typing} (Siek and Taha, 2006; and independently Tobin-Hochstadt and Felleisen's Typed Scheme, 2006) lets types be added incrementally. A special type, often called \texttt{any} or \texttt{?}, is \emph{consistent} with every type: an \texttt{any} value can be used where a number is expected and vice versa. Fully annotated code gets full static checking; unannotated code behaves like the dynamic original; the boundary between them is where things get interesting.
+
+\begin{lstlisting}[language=TypeScript]
+function area(r: number): number { return Math.PI * r * r; }
+declare const config: any;      // e.g. parsed from JSON
+area(config.radius);            // accepted: any is consistent with number
+area("five");                   // rejected: string is not number
+\end{lstlisting}
+
+\section{Sound or unsound at the boundary?}
+
+What happens if \texttt{config.radius} turns out at run time to be a string? Two schools:
+\begin{itemize}
+  \item \emph{Sound gradual typing} inserts run-time checks (casts, or contracts) at every boundary between typed and untyped code, so typed code can trust its types. If the untyped side lies, an error is raised at the boundary, with \emph{blame} assigned to the untyped side (Wadler and Findler, 2009). Typed Racket is the main example. The cost can be severe: checking a large data structure each time it crosses a boundary, or wrapping higher-order functions in checking proxies, caused slowdowns of 10--100$\times$ in some benchmarks (Takikawa et al., ``Is sound gradual typing dead?'', 2016). Later work reduced overheads considerably (Pycket's JIT, ``transient'' checks that only check shallow tags, Grift's coercions).
+  \item \emph{Optional (unsound) typing}, as in TypeScript, mypy/Pyright, Flow and Hack (originally), \emph{erases} types before running: they are checked statically and then ignored. No run-time cost, but no run-time guarantee either. A typed function can receive a value of the wrong type from untyped code and fail later in confusing ways.
+\end{itemize}
+Industry has overwhelmingly chosen the optional approach. TypeScript's designers state explicitly that soundness is not a goal; usefulness and compatibility with JavaScript are.
+
+\section{TypeScript's design}
+
+TypeScript (Anders Hejlsberg and team, Microsoft, 2012) is the most successful gradual type system. Its design choices are instructive:
+\begin{itemize}
+  \item \emph{Structural typing} matches JavaScript's object idioms.
+  \item \emph{Union and literal types} (\texttt{"GET" | "POST"}, \texttt{string | undefined}) describe dynamic values precisely.
+  \item \emph{Control-flow narrowing}: after \texttt{if (typeof x === "string")}, \texttt{x} is a string in the branch.
+  \item \emph{Type-level programming}: conditional types, mapped types and template literal types let library authors describe complex APIs (for example, typing a function that accepts a route string \texttt{"/users/:id"} and infers a parameter object with an \texttt{id} field). The type system is Turing-complete.
+  \item \emph{Pragmatic unsoundness}: covariant arrays, bivariant method parameters (by default), unchecked type assertions, and \texttt{any}.
+  \item \emph{DefinitelyTyped}: community-maintained type declarations for thousands of untyped JavaScript libraries.
+\end{itemize}
+By the mid-2020s, surveys reported that a large majority of professional JavaScript developers used TypeScript, and in 2025 the TypeScript compiler itself was being ported to Go for a roughly tenfold speedup.
+
+\section{Python's types}
+
+Python added syntax for annotations in 2006 (PEP 3107) and a standard type hint vocabulary in 2014 (PEP 484, inspired by Jukka Lehtosalo's mypy). Types are ignored by the interpreter and checked by external tools: mypy, Pyright (Microsoft, powering VS Code's Pylance), Pyre (Meta), pytype (Google), and from 2024--25 the Rust-based ty and Pyrefly. Python's type system gained generics, protocols (structural interfaces), \texttt{TypedDict}, literal types, \texttt{ParamSpec} for decorators and variadic generics for array shapes. Large companies annotated millions of lines: Dropbox reported checking four million lines with mypy by 2019. Libraries like Pydantic and FastAPI use annotations at run time for validation, blurring the static/dynamic line in another way.
+
+\section{What makes types pleasant}
+
+Practical experience suggests several qualities matter more than theoretical power:
+\begin{itemize}
+  \item \emph{Inference}: annotations where they help (signatures), inference elsewhere.
+  \item \emph{Error messages}: local, specific, with suggestions. Elm and Rust are admired for theirs; C++ template errors are infamous.
+  \item \emph{Speed}: checking must keep up with editing. Incremental checkers and language servers (LSP) give feedback as you type.
+  \item \emph{Escape hatches}: a way to say ``trust me'' when the checker is wrong, used sparingly.
+  \item \emph{Gradual adoption}: start loose, tighten over time (TypeScript's \texttt{strict} flags, mypy's per-module settings).
+  \item \emph{Predictability}: programmers should be able to guess what the checker will accept. Very powerful systems (dependent types, complex type-level programming) can be hard to predict.
+\end{itemize}
+
+\begin{pitfall}[More types is not always better]
+Over-engineered types make code hard to read and change. Type-level programming in TypeScript, Scala or Haskell can produce signatures longer than the functions they describe, and compile times that grow sharply. A good rule: types should express the invariants the team actually relies on, at a level of detail that pays for itself.
+\end{pitfall}
+
+\section{The rise of types in industry}
+
+Several forces drove the mainstream embrace of types after 2010: codebases grew too large to understand without tooling; IDEs and language servers made types visibly useful every minute; inference reduced the annotation burden; gradual typing allowed incremental adoption; security concerns made memory and null safety valuable; and the success of TypeScript and Kotlin demonstrated that types could be ergonomic. Book~IV tells this story in detail.
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Gradual typing mixes typed and untyped code via a dynamic type consistent with all types.
+    \item Sound gradual typing checks boundaries at run time (with blame) and can be costly; optional typing erases types, with no run-time guarantee. Industry chose optional typing.
+    \item TypeScript succeeded through structural, union and literal types, narrowing, type-level programming and pragmatic unsoundness.
+    \item Python's type hints are checked by external tools and used by libraries at run time.
+    \item Ergonomics (inference, errors, speed, escape hatches, predictability) determines adoption.
+  \end{itemize}
+\end{summarybox}

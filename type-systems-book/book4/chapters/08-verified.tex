@@ -1,0 +1,43 @@
+\chapter{Verified Software}
+\label{ch:verified4}
+
+\epigraph{Program testing can be used to show the presence of bugs, but never to show their absence.}{Edsger Dijkstra, 1970}
+
+When types become full specifications and type checkers become proof checkers, software can be verified correct. This chapter surveys the landmark verified systems, how industry uses formal methods built on type theory, and what verification costs.
+
+\section{Landmarks}
+
+\paragraph{CompCert} (Xavier Leroy and colleagues, INRIA, 2005--): an optimizing C compiler written and proved correct in Rocq. The theorem: if the compiler succeeds, the generated assembly behaves as the source program specifies (preserving observable behaviour). Random testing studies (Csmith, Yang et al.\ 2011) found hundreds of bugs in GCC and LLVM but none in CompCert's verified middle end. CompCert is sold commercially by AbsInt and used in avionics and nuclear safety systems where certification standards reward verified tools; Leroy and colleagues received the 2021 ACM Software System Award.
+
+\paragraph{seL4} (Gerwin Klein, Gernot Heiser and team, NICTA/Data61 and UNSW, 2009): a microkernel with a machine-checked proof (in Isabelle/HOL) that its C implementation refines its abstract specification, later extended to the binary, to security properties (integrity, confidentiality) and to worst-case execution time analysis. seL4 is used in defence (DARPA's HACMS program demonstrated a quadcopter resistant to red-team attacks), automotive and aerospace; the seL4 Foundation (2020) supports it. The ACM Software System Award went to seL4 in 2022.
+
+\paragraph{CakeML} (Kumar, Myreen, Norrish, Owens and others, 2014--): a verified implementation of a subset of Standard ML, including a verified compiler that can bootstrap itself, in HOL4.
+
+\paragraph{Cryptography}: HACL* and EverCrypt (F*, Project Everest) provide verified implementations of cryptographic primitives, deployed in Firefox (NSS), the Linux kernel's WireGuard, Windows, and the Tezos and Python (\texttt{hashlib}) projects. Fiat Cryptography (MIT, Rocq) generates verified elliptic-curve field arithmetic used in Chrome's BoringSSL for most HTTPS connections. AWS's libcrypto verification uses SAW and other tools.
+
+\paragraph{Others}: the Verified Software Toolchain (Appel, Princeton) for C programs; IronFleet and IronClad (Microsoft Research, Dafny) for distributed systems; CertiKOS (Yale) concurrent OS kernel; Jasmin/EasyCrypt for cryptographic implementations and proofs; the Coq-verified JavaScript and Wasm specifications.
+
+\section{Formal methods at AWS and elsewhere}
+
+Amazon Web Services is the largest industrial user of formal methods. Its Automated Reasoning Group (founded around 2016, led by Byron Cook) uses SMT-based tools to verify properties of IAM policies (Zelkova, which answers millions of queries daily to check that access policies do what customers intend), network configurations (Tiros), cryptographic code, the s2n TLS library, and storage systems. The Cedar authorization language (2023) was designed together with its formalization in Dafny and Lean, with differential testing between verified models and the production Rust implementation. AWS uses TLA+ (not type-theoretic, but a formal specification language) to design distributed protocols.
+
+Other industrial users: Microsoft (Project Everest, the Hyper-V verification efforts, EverParse verified parsers in Windows), Intel and AMD (hardware verification, often with HOL-family theorem provers), Airbus (CompCert, Astrée static analysis), Galois (consulting, SAW, Cryptol), Meta (Infer static analyzer, based on separation logic), Google (Fiat Cryptography, Rust verification), and blockchain companies verifying smart contracts.
+
+\section{Costs and trends}
+
+Verification is expensive: seL4's original proof took about 20 person-years for 10{,}000 lines of C, roughly 20 lines of proof per line of code. CompCert's proof is several times the size of the compiler. These ratios have improved with better automation (SMT, hammers), better languages (F*, Dafny, Verus, Lean) and reusable libraries, and verification is now practical for small, critical components: kernels, hypervisors, cryptography, parsers, consensus protocols, authorization engines.
+
+Trends: \emph{lightweight} verification (refinement types, Liquid Haskell, Flux) in ordinary codebases; \emph{verification-aware languages} (Dafny, Verus) used by product teams rather than specialists; government interest (the 2024 White House report on memory safety mentioned formal methods); and \emph{AI-assisted proof} reducing the human effort, which could change the economics fundamentally (\cref{ch:ai4}).
+
+\begin{keyidea}
+Type-theory-based proof assistants and verification-aware languages have produced verified compilers, kernels and cryptographic libraries deployed at scale. Verification remains costly but is economical for small critical components, and AWS shows that SMT-backed reasoning can run continuously in production. AI may change the cost equation.
+\end{keyidea}
+
+\begin{summarybox}
+  \begin{itemize}
+    \item CompCert, seL4, CakeML and verified cryptography (HACL*, Fiat Crypto) are deployed landmarks.
+    \item AWS uses automated reasoning for IAM policies, cryptography, storage and Cedar.
+    \item Verification costs have fallen but remain high; it pays for small critical components.
+    \item Trends: lightweight verification, verification-aware languages, policy interest, AI assistance.
+  \end{itemize}
+\end{summarybox}

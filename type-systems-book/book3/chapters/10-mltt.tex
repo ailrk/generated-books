@@ -1,0 +1,93 @@
+\chapter{Martin-Löf Type Theory}
+\label{ch:mltt3}
+
+\epigraph{Mathematics is a constructive activity, and type theory is its language.}{After Per Martin-Löf}
+
+Martin-Löf type theory (MLTT) is the common ancestor of Agda, Lean, Rocq and the type theories of homotopy and cubical type theory. This chapter presents it precisely: its judgement forms, type formers, universes, inductive types, the meaning explanation, and the intensional/extensional distinction.
+
+\section{Judgement forms}
+
+MLTT has four basic judgements:
+\begin{center}
+\begin{tabular}{@{}ll@{}}
+$\Gamma\vdash A\ \mathsf{type}$ & $A$ is a type in context $\Gamma$\\
+$\Gamma\vdash a:A$ & $a$ is a term of type $A$\\
+$\Gamma\vdash A\equiv B$ & $A$ and $B$ are definitionally equal types\\
+$\Gamma\vdash a\equiv b:A$ & $a$ and $b$ are definitionally equal terms of type $A$
+\end{tabular}
+\end{center}
+plus $\vdash\Gamma\ \mathsf{ctx}$ for well-formed contexts. All four are defined simultaneously by mutually inductive rules: typing depends on equality (conversion), and equality on typing (it is typed). The structural rules (variables, weakening, substitution) are usually admissible.
+
+Each type former is given by four groups of rules: \emph{formation} (when the type exists), \emph{introduction} (constructors), \emph{elimination} (how to use elements), and \emph{computation} ($\beta$: elimination of an introduction reduces) with optionally \emph{uniqueness} ($\eta$: every element is an introduction of its eliminations).
+
+\section{Type formers}
+
+\paragraph{$\Pi$-types.}
+\begin{mathpar}
+  \inferrule{\Gamma\vdash A\ \mathsf{type} \\ \Gamma,x{:}A\vdash B\ \mathsf{type}}{\Gamma\vdash\Pi(x{:}A).B\ \mathsf{type}}
+  \and
+  \inferrule{\Gamma,x{:}A\vdash b:B}{\Gamma\vdash\lam{x}{b}:\Pi(x{:}A).B}
+  \and
+  \inferrule{\Gamma\vdash f:\Pi(x{:}A).B \\ \Gamma\vdash a:A}{\Gamma\vdash f\,a:B[a/x]}
+\end{mathpar}
+with $\beta$: $(\lam{x}{b})\,a\equiv b[a/x]$ and $\eta$: $f\equiv\lam{x}{f\,x}$.
+
+\paragraph{$\Sigma$-types} with pairing and projections (\emph{negative}, with $\eta$: $p\equiv(\pi_1p,\pi_2p)$) or with a dependent pattern-matching eliminator (\emph{positive}); the two presentations are interderivable in the presence of identity types but differ definitionally.
+
+\paragraph{Natural numbers} with $\mathsf{zero}$, $\mathsf{succ}$ and the dependent eliminator
+\[
+  \inferrule{\Gamma,n{:}\Nat\vdash P\ \mathsf{type} \\ \Gamma\vdash z:P[\mathsf{zero}/n] \\ \Gamma,n{:}\Nat,h{:}P\vdash s:P[\mathsf{succ}\,n/n] \\ \Gamma\vdash m:\Nat}{\Gamma\vdash\mathsf{ind}_\Nat(P,z,s,m):P[m/n]}
+\]
+which is both primitive recursion and the induction principle. Computation rules: $\mathsf{ind}(P,z,s,\mathsf{zero})\equiv z$, $\mathsf{ind}(P,z,s,\mathsf{succ}\,m)\equiv s[m,\mathsf{ind}(P,z,s,m)/n,h]$.
+
+\paragraph{Empty, unit, booleans and sums} with dependent eliminators.
+
+\paragraph{Identity types} $\Id_A(a,b)$ with $\refl_a$ and the eliminator $J$:
+\[
+  \inferrule{\Gamma,x{:}A,y{:}A,p{:}\Id_A(x,y)\vdash C\ \mathsf{type} \\ \Gamma,x{:}A\vdash c:C[x,x,\refl_x] \\ \Gamma\vdash q:\Id_A(a,b)}{\Gamma\vdash J(C,c,a,b,q):C[a,b,q]}
+\]
+with $J(C,c,a,a,\refl_a)\equiv c[a/x]$.
+
+\paragraph{W-types} $W(x{:}A).B(x)$: well-founded trees with node labels $a:A$ and $B(a)$-indexed children. Every strictly positive inductive type (with function extensionality) can be encoded as a W-type, so W-types are a uniform account of inductive definitions in extensional settings (Dybjer, 1997; Abbott, Altenkirch and Ghani's containers, 2005). In intensional MLTT the encodings lack the right definitional equalities, so proof assistants use primitive inductive types.
+
+\section{Universes}
+
+A universe $\Type$ (Russell style) is a type whose elements are types: $A:\Type$ implies $A\ \mathsf{type}$. Tarski-style universes have codes $a:\mathcal{U}$ and a decoding function $\mathsf{El}(a)\ \mathsf{type}$, which is more precise semantically. To avoid Girard's paradox, universes are stratified: $\Type_0:\Type_1:\cdots$, closed under type formers ($\Pi(x{:}A).B:\Type_{\max(i,j)}$ for $A:\Type_i$, $B:\Type_j$). \emph{Cumulativity} ($A:\Type_i$ implies $A:\Type_{i+1}$) is convenient but complicates some metatheory (Rocq is cumulative; Lean and Agda are not, using explicit lifting). \emph{Universe polymorphism} quantifies over levels.
+
+Universes make types first class: one can compute types by recursion (``large elimination''), e.g.\ define $\mathit{Vec}\ A\ n$ by recursion on $n$ as $\Unit$ or $A\times\mathit{Vec}\ A\ (n-1)$; or prove $\mathsf{zero}\neq\mathsf{succ}\,n$ by defining a type family that is $\Unit$ at zero and $\bot$ at successors.
+
+\section{The meaning explanation}
+
+Martin-Löf justified the rules by a \emph{meaning explanation} (1979, 1984): a type is defined by what its canonical elements are and when two canonical elements are equal; a non-canonical term is an element if it evaluates to a canonical one. The rules are then evident consequences of these meanings, rather than axioms. This is a verificationist semantics: to know a proposition is to know what counts as a proof of it. It underlies NuPRL's computational type theory (Allen, Constable, Harper), where types are partial equivalence relations on untyped terms (realizability), and recent \emph{computational} cubical type theories (RedPRL, Angiuli and Harper).
+
+\section{Intensional and extensional type theory}
+
+\emph{Extensional} type theory (ETT; Martin-Löf 1979--84, NuPRL) adds the \emph{equality reflection} rule:
+\[
+  \inferrule{\Gamma\vdash p:\Id_A(a,b)}{\Gamma\vdash a\equiv b:A}
+\]
+Propositional and definitional equality coincide. This gives function extensionality, uniqueness of identity proofs and quotient types easily, but type checking becomes undecidable (definitional equality may require proving arbitrary equations), so derivations, not just terms, must be stored.
+
+\emph{Intensional} type theory (ITT; Martin-Löf 1973, 1986) omits reflection: definitional equality is decidable computation; propositional equality is the identity type. Type checking is decidable, but function extensionality and UIP are not provable, and working with quotients and setoids is cumbersome. Agda, Lean (with modifications), Rocq and the cubical theories are intensional. Hofmann's thesis (1995) showed ETT is conservative over ITT extended with function extensionality and UIP (in a precise sense), and \cref{ch:equality3} surveys attempts to get the benefits of both.
+
+\begin{keyidea}
+MLTT is defined by four mutually inductive judgements, with each type former given by formation, introduction, elimination and computation rules. Universes stratified by levels make types first class without paradox. The meaning explanation justifies the rules computationally. The central design choice is between extensional (equality reflection, undecidable checking) and intensional (decidable checking, weak equality) theories.
+\end{keyidea}
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Judgements: type formation, typing, and definitional equality of types and terms.
+    \item Type formers: $\Pi$, $\Sigma$, $\Nat$, empty, unit, sums, identity types (J), W-types.
+    \item Universes: Russell or Tarski style, stratified, cumulative or not, polymorphic; enable large elimination.
+    \item Meaning explanation: types defined by canonical elements; computational semantics.
+    \item Extensional vs intensional: equality reflection vs decidable type checking.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Using $\mathsf{ind}_\Nat$, define addition and prove $\Pi(n{:}\Nat).\,\Id(n+0,n)$ and $\Pi(n{:}\Nat).\,\Id(0+n,n)$ (one is $\refl$, the other needs induction).
+  \item Prove $\neg\Id_\Nat(\mathsf{zero},\mathsf{succ}\,n)$ using a large elimination into $\Type$.
+  \item Encode $\Nat$ as a W-type and explain which definitional equalities fail in ITT.
+  \item Show that equality reflection implies function extensionality.
+  \item Explain Girard's paradox informally: why does $\Type:\Type$ allow the construction of a ``set of all well-founded sets''?
+\end{exercises}

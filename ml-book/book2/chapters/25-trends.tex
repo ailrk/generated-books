@@ -1,0 +1,41 @@
+\chapter{Trends}
+\label{ch:trends2}
+
+\epigraph{The future is already here; it's just not evenly distributed.}{William Gibson}
+
+This chapter surveys where classical machine learning is heading, as a bridge to Book~III.
+
+\section{Tabular foundation models}
+
+TabPFN (Hollmann, Müller, Eggensperger, Hutter, 2023; v2 in \emph{Nature}, 2025) is a transformer pretrained on millions of synthetic datasets drawn from a prior over structural causal models. Given a new small dataset (up to roughly ten thousand rows), it performs in-context learning, approximating Bayesian prediction in a single forward pass, and matches or beats tuned gradient boosting on many benchmarks. Other approaches (CARTE, TabICL, LLM-based tabular reasoning) are emerging. Whether foundation models will displace boosted trees on large tabular data remains open.
+
+\section{AutoML and LLM-assisted data science}
+
+AutoML systems (Auto-sklearn, AutoGluon, H2O, FLAML) automate model selection, tuning and ensembling; AutoGluon's stacked ensembles are strong out of the box. Large language models now write analysis code, suggest features, and act as agents that carry out entire workflows, raising questions about verification and leakage.
+
+\section{Uncertainty and reliability}
+
+Conformal prediction gives distribution-free prediction sets with coverage guarantees; its adoption accelerated in the 2020s. Calibration, out-of-distribution detection and selective prediction are increasingly required in deployment.
+
+\section{Causal and decision-focused learning}
+
+Prediction is increasingly combined with causal inference (treatment effect estimation with double machine learning and causal forests, uplift modelling) and with optimization (predict-then-optimize, decision-focused learning).
+
+\section{Responsible ML and regulation}
+
+The EU AI Act (adopted 2024, phased application from 2025) imposes requirements on high-risk systems (credit, employment, medical devices): data governance, documentation, transparency, human oversight. Fairness auditing, privacy (differential privacy, federated learning), and interpretable models for high-stakes decisions are part of standard practice.
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Tabular foundation models (TabPFN) challenge boosted trees on small data.
+    \item AutoML and LLM agents automate workflows.
+    \item Conformal prediction and calibration for reliability.
+    \item Causal and decision-focused learning.
+    \item Regulation (EU AI Act) shapes practice.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Compare TabPFN (or another tabular foundation model) with XGBoost on three small datasets.
+  \item Apply split conformal prediction to a regression model and verify empirical coverage.
+\end{exercises}

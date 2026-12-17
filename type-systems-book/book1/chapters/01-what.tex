@@ -1,0 +1,92 @@
+\chapter{What Is a Type?}
+\label{ch:what}
+
+\epigraph{A type system is a tractable syntactic method for proving the absence of certain program behaviors by classifying phrases according to the kinds of values they compute.}{Benjamin C.\ Pierce, \emph{Types and Programming Languages}, 2002}
+
+Pierce's definition, the most quoted in the field, packs a lot into one sentence. This chapter unpacks it.
+
+\section{Kinds of values}
+
+Inside a computer, everything is bits. The same 64 bits might be an integer, a floating-point number, four characters of text, or the memory address of some other data. The hardware does not know which. If a program treats the bits of a text string as an address and follows it, it reads garbage or crashes. If it adds the bits of two addresses as if they were numbers, it gets a meaningless result.
+
+A \term{type} is a classification of values by what they are and what you can do with them. \texttt{Int} is the type of integers: you can add them, compare them, print them. \texttt{String} is the type of text: you can concatenate, search, measure length. A function from integers to booleans has type \texttt{Int -> Bool}: you can apply it to an integer and get a boolean back. Types let us say, of every piece of a program, what kind of value it will produce.
+
+\begin{intuition}[Types as units]
+Physicists check equations by units: if one side is in metres and the other in seconds, something is wrong, whatever the numbers. Types do the same for programs. Adding a string to an integer is like adding metres to seconds. The analogy goes further: some languages and libraries let you give distinct types to quantities in different units, so that the compiler catches the metre--foot confusion that destroyed NASA's Mars Climate Orbiter in 1999.
+\end{intuition}
+
+\section{Phrases, not just values}
+
+Pierce's definition says types classify \emph{phrases}: pieces of program text, like \texttt{x + 1} or \texttt{f(y)}. That is the crucial step. Values exist only when the program runs; phrases exist before. Assigning a type to the phrase \texttt{x + 1} is a prediction: whenever this expression is evaluated, it will produce an integer. A type system is a way of making such predictions for every phrase in a program, systematically, from the types of its parts.
+
+\begin{lstlisting}[language=Java]
+int square(int n) { return n * n; }
+String s = square(7);   // error: int cannot be converted to String
+\end{lstlisting}
+
+The Java compiler knows, without running anything, that \texttt{square(7)} will produce an \texttt{int}, because \texttt{square} is declared to return one. Assigning it to a \texttt{String} variable is therefore wrong, and the compiler says so.
+
+\section{Proving absence}
+
+The heart of the definition is ``proving the absence of certain program behaviors''. A type checker does not test a program by running it on some inputs. It examines the program text and proves that, \emph{for all possible inputs}, certain bad things cannot happen. Testing can show the presence of bugs; a type checker shows the absence of a particular class of them.
+
+Which class? It depends on the type system. A simple one rules out applying a number as if it were a function, or adding a string to a boolean. Richer ones rule out much more:
+\begin{itemize}
+  \item null pointer dereferences (Kotlin, Swift, Rust, TypeScript with strict settings);
+  \item use of memory after it has been freed, and data races between threads (Rust);
+  \item forgetting to handle a case of a data type (Haskell, OCaml, Rust, Scala);
+  \item leaking secret data to public outputs (information-flow type systems);
+  \item array accesses out of bounds, or division by zero (dependent and refinement types);
+  \item any deviation from a full mathematical specification (proof assistants like Lean, Rocq and Agda, whose type systems can express arbitrary theorems).
+\end{itemize}
+
+\begin{keyidea}
+A type system is a lightweight, automatic proof method. Every program it accepts is guaranteed, without running it, to be free of some class of errors. The richer the types, the larger the class.
+\end{keyidea}
+
+\section{Tractable and syntactic}
+
+Two more words in the definition matter. \emph{Syntactic} means the method works on the program text, by rules about how phrases combine. \emph{Tractable} means it is fast enough to run every time you compile, typically in time roughly proportional to program size.
+
+Tractability has a price. A fundamental result of computability theory (Rice's theorem, 1953) says that no algorithm can decide any nontrivial property of what arbitrary programs do. So any type checker that always finishes must sometimes reject programs that would actually have run fine. For example:
+
+\begin{lstlisting}[language=Python]
+def f(flag):
+    if flag:
+        return 1 + 2
+    else:
+        return 1 + "two"   # never executed if flag is always True
+\end{lstlisting}
+
+If \texttt{f} is only ever called with \texttt{True}, the bad branch never runs. A dynamically typed Python program runs happily. A static type checker rejects it, because it cannot know (and in general could not compute) that the bad branch is dead. Type systems are \emph{conservative}: they accept only programs they can prove safe. The art of type system design is to make the provable programs include almost all the programs people actually want to write.
+
+\section{Static and dynamic}
+
+Languages differ in \emph{when} types are checked.
+\begin{itemize}
+  \item \term{Static typing} checks types before the program runs, at compile time (Java, C, Rust, Haskell, TypeScript, Go).
+  \item \term{Dynamic typing} checks at run time: each value carries a tag saying what it is, and each operation checks the tags of its arguments (Python, JavaScript, Ruby, Lisp). Adding a string to a number raises an error when, and only if, that line is executed.
+\end{itemize}
+A third category, \emph{untyped} languages such as assembly or (largely) C's treatment of memory, check nothing: wrong operations silently produce garbage. Both static and dynamic typing are forms of safety; they differ in when errors are caught and what they cost. \Cref{ch:staticdynamic} explores the trade-offs, and \cref{ch:practice} the hybrid ``gradual'' systems that mix them.
+
+\section{What types are for}
+
+Catching errors is the most obvious purpose of types, but not the only one.
+\begin{description}[leftmargin=1.2em, style=nextline]
+  \item[Documentation] A function's type is a short, always-up-to-date summary of its interface. \texttt{lookup : Map<K,V> -> K -> Option<V>} tells you it may fail to find the key.
+  \item[Abstraction] Types can hide representations. If a module exports a type \texttt{Account} without revealing it is a record with a \texttt{balance} field, clients cannot corrupt the balance directly.
+  \item[Tooling] Editors use types for autocompletion, navigation and safe refactoring. Much of TypeScript's popularity comes from this.
+  \item[Efficiency] Knowing that a variable always holds a 32-bit integer lets the compiler store it in a register and use machine instructions directly, without tags or checks.
+  \item[Design] Thinking in types shapes how programmers model problems: ``make illegal states unrepresentable'' is a common slogan.
+  \item[Proof] In the richest systems, types are propositions and programs are proofs (\cref{ch:proofs}).
+\end{description}
+
+\begin{summarybox}
+  \begin{itemize}
+    \item A type classifies values by what they are and what can be done with them; type systems assign types to program phrases.
+    \item A type system proves, without running the program, that certain errors cannot occur.
+    \item Because general program properties are undecidable, type checkers are conservative: they reject some safe programs.
+    \item Static typing checks before running; dynamic typing checks during. Untyped code checks nothing.
+    \item Types also serve as documentation, abstraction, tooling support, efficiency and design.
+  \end{itemize}
+\end{summarybox}

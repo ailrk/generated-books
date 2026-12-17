@@ -1,0 +1,74 @@
+\chapter{The Quantum World}
+\label{ch:quantum}
+
+\epigraph{I think I can safely say that nobody understands quantum mechanics.}{Richard Feynman, 1964}
+
+Quantum mechanics is the most successful theory in physics. It explains atoms, chemistry, the colours of things, the stability of matter, lasers, transistors and the shining of stars, and it has never failed an experimental test. It is also the strangest: particles behave like waves, outcomes are fundamentally probabilistic, and measurement plays a role no classical theory needed. This chapter explains the key ideas.
+
+\section{Quanta}
+
+In 1900 Max Planck explained the spectrum of light from hot objects (black-body radiation) by assuming, reluctantly, that energy is emitted in discrete packets, \emph{quanta}, with energy proportional to frequency: $E = hf$, where $h$ is Planck's constant ($6.6\times10^{-34}$ joule-seconds). In 1905 Einstein went further: light itself consists of quanta, later called \emph{photons}. This explained the \emph{photoelectric effect}: light knocks electrons out of metals only if its frequency is above a threshold, however bright it is, because each photon must individually carry enough energy. (This, not relativity, won Einstein his 1921 Nobel Prize.)
+
+\section{Atoms and spectra}
+
+Ernest Rutherford's experiments (1909--11) showed atoms have a tiny, dense, positive nucleus with electrons around it. Classically, orbiting electrons should radiate energy and spiral into the nucleus in a fraction of a second; atoms should not be stable. Niels Bohr (1913) proposed that electrons occupy only certain allowed orbits with definite energies and emit or absorb light only when jumping between them, producing the sharp spectral lines that identify each element. Bohr's model was a stopgap, but it pointed the way.
+
+\section{Waves and particles}
+
+Louis de Broglie (1924) proposed that if light waves can act like particles, particles might act like waves, with wavelength $\lambda = h/p$ (Planck's constant over momentum). In 1927, Davisson and Germer, and G.\ P.\ Thomson, observed electrons diffracting from crystals like waves.
+
+\begin{intuition}[The double-slit experiment]
+Fire electrons one at a time at a barrier with two slits and record where each lands on a screen. Each electron arrives at a single point, like a particle. But after many electrons, the pattern of arrivals shows interference fringes, as if each electron passed through both slits as a wave and interfered with itself. If you check which slit each electron goes through, the fringes vanish. Feynman called this ``a phenomenon which is impossible, absolutely impossible, to explain in any classical way, and which has in it the heart of quantum mechanics.''
+\end{intuition}
+
+\section{The wavefunction}
+
+In 1925--26 Werner Heisenberg (matrix mechanics) and Erwin Schrödinger (wave mechanics) created equivalent formulations of quantum mechanics. A particle is described by a \emph{wavefunction} $\psi$, which evolves smoothly according to the Schrödinger equation. Max Born proposed the interpretation: the probability of finding the particle at a place is proportional to $|\psi|^2$ there. Quantum mechanics predicts probabilities, not definite outcomes. Einstein objected (``God does not play dice''), but every experiment since has supported the probabilistic theory.
+
+\section{Superposition and uncertainty}
+
+A quantum system can be in a \emph{superposition} of states: an electron can be in a combination of ``here'' and ``there'', or ``spin up'' and ``spin down''. Measurement gives one definite result, with probabilities set by the superposition.
+
+Heisenberg's \emph{uncertainty principle} (1927): certain pairs of quantities, such as position and momentum, cannot both have definite values. The more precisely position is defined, the more spread out momentum must be:
+\[
+  \Delta x\,\Delta p\geq\frac{\hbar}{2},
+\]
+where $\hbar = h/2\pi$. This is not a limitation of measuring instruments but a property of nature, a consequence of wave behaviour (a wave localized in space must contain many wavelengths). It explains why atoms do not collapse: confining an electron close to the nucleus would give it a large momentum spread and hence high kinetic energy; the atom's size is the balance point.
+
+\begin{keyidea}
+In quantum mechanics, systems are described by wavefunctions that evolve deterministically but predict only probabilities for measurement outcomes. Superposition, interference and uncertainty are fundamental, not artefacts of ignorance.
+\end{keyidea}
+
+\section{Spin and the Pauli principle}
+
+Electrons have an intrinsic angular momentum, \emph{spin}, which can be ``up'' or ``down'' along any axis. Wolfgang Pauli's \emph{exclusion principle} (1925) says no two electrons can occupy the same quantum state. This single rule explains the periodic table: electrons fill shells around nuclei in order, and an element's chemistry depends on its outermost electrons. It also explains why matter takes up space and resists compression: electrons cannot be squeezed into the same states. White dwarf stars are held up against gravity by this ``degeneracy pressure''.
+
+\section{Entanglement}
+
+Two quantum systems can be \emph{entangled}: their joint state cannot be described as separate states for each. Measuring one instantly determines what a measurement on the other will show, however far apart. Einstein, Podolsky and Rosen (1935) argued this meant quantum mechanics was incomplete (``spooky action at a distance''). John Bell (1964) showed that any theory with local hidden variables must satisfy certain inequalities that quantum mechanics violates. Experiments by John Clauser (1972), Alain Aspect (1982) and Anton Zeilinger (1990s), culminating in loophole-free tests in 2015, confirmed quantum mechanics and ruled out local hidden variables (Nobel Prize 2022). Entanglement cannot be used to send signals faster than light, but it is a resource for quantum computing, cryptography and teleportation of quantum states.
+
+\section{Tunnelling}
+
+A quantum particle can pass through an energy barrier it classically could not surmount, because its wavefunction leaks through. \emph{Tunnelling} explains radioactive alpha decay (George Gamow, 1928), allows the nuclear fusion that powers the Sun (protons tunnel through their electric repulsion), and is used in flash memory, scanning tunnelling microscopes (which image individual atoms) and the superconducting qubits of quantum computers.
+
+\section{What does it mean?}
+
+Quantum mechanics works perfectly as a recipe for predictions. What it says about reality is disputed. The \emph{measurement problem}: the wavefunction evolves smoothly by the Schrödinger equation, yet measurements give definite results; what counts as a measurement, and what happens then? Interpretations include:
+\begin{itemize}
+  \item \emph{Copenhagen} (Bohr, Heisenberg): the wavefunction represents knowledge; measurement causes ``collapse''; don't ask what happens between measurements.
+  \item \emph{Many worlds} (Everett, 1957): no collapse; all outcomes occur, in branching worlds.
+  \item \emph{Pilot wave} (de Broglie, Bohm): particles have definite positions guided by the wave; nonlocal.
+  \item \emph{Objective collapse} (GRW, Penrose): the Schrödinger equation is modified so collapse happens physically.
+  \item \emph{QBism and relational} views: quantum states are agent-relative.
+\end{itemize}
+\emph{Decoherence} (Zeh, Zurek, 1970s--80s) explains why we never see macroscopic superpositions: interaction with the environment rapidly destroys interference. It explains the appearance of classicality but not, by itself, why one outcome occurs. The question remains open (\cref{ch:frontiers}).
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Energy and light come in quanta ($E = hf$); atoms have discrete energy levels.
+    \item Particles have wave properties; the double-slit experiment shows interference of single particles.
+    \item The wavefunction gives probabilities ($|\psi|^2$); superposition and uncertainty are fundamental.
+    \item Spin and the Pauli principle explain the periodic table and the stability of matter.
+    \item Entanglement violates Bell inequalities; tunnelling enables fusion and electronics. Interpretation remains debated.
+  \end{itemize}
+\end{summarybox}

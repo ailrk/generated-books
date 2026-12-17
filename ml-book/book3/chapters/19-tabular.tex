@@ -1,0 +1,42 @@
+\chapter{Learning on Tabular Data}
+\label{ch:tabular3}
+
+\epigraph{Tabular data is the dark matter of machine learning: everywhere, and poorly understood.}{A common remark}
+
+Most real-world data are tables. This chapter examines the state of the art for tabular learning: benchmarks, why tree ensembles dominate, deep tabular models, tabular foundation models, and open questions.
+
+\section{Benchmarks}
+
+Systematic comparisons: Fernández-Delgado et al.\ (2014) evaluated 179 classifiers on 121 UCI datasets (random forests and SVMs topped); Kaggle competitions on tabular data are mostly won by gradient boosting ensembles; OpenML-CC18 and AutoML benchmarks (Gijsbers et al., 2019--24); Grinsztajn, Oyallon and Varoquaux (2022) curated medium-size benchmarks showing tree-based models outperform deep models; McElfresh et al.\ (2023) compared 19 algorithms on 176 datasets, finding the best method is dataset-dependent and that light hyperparameter tuning of boosted trees often matters more than the choice between neural networks and trees. Benchmarking pitfalls: leakage, small test sets, inconsistent tuning budgets.
+
+\section{Why trees win}
+
+Grinsztajn et al.\ (2022) identified inductive biases:
+\begin{itemize}
+  \item \emph{Irregular target functions}: tabular targets often have sharp thresholds and non-smooth dependence; neural networks are biased toward smooth functions (spectral bias, Rahaman et al., 2019).
+  \item \emph{Uninformative features}: trees ignore irrelevant columns; MLPs degrade with them.
+  \item \emph{Non-rotation-invariance}: tabular features are individually meaningful; rotation-invariant learners (MLPs) waste capacity learning the original basis back.
+\end{itemize}
+Additional factors: heterogeneous feature types and scales, missing values, categorical variables with many levels, and modest sample sizes.
+
+\section{Deep tabular models}
+
+Architectures designed for tables: TabNet (Arik and Pfister, 2019, attentive feature selection), NODE (differentiable oblivious trees), FT-Transformer (Gorishniy et al., 2021, feature tokenization with transformers), SAINT, TabR (retrieval-augmented), and well-tuned MLPs with regularization cocktails (Kadra et al., 2021) and numerical feature embeddings (Gorishniy, Rubachev, Babenko, 2022). With careful tuning, these close much of the gap on some benchmarks, and ensembles of trees and neural networks often beat either alone. TabM (Gorishniy et al., 2024), a parameter-efficient ensemble of MLPs, was among the strongest deep baselines.
+
+\section{Tabular foundation models}
+
+\emph{Prior-fitted networks} (Müller et al., 2022) train a transformer on synthetic datasets sampled from a prior, so that its in-context predictions approximate the Bayesian posterior predictive. TabPFN (Hollmann et al., 2023) used priors over structural causal models and Bayesian neural networks, giving strong performance on small classification tasks in a forward pass; TabPFN v2 (\emph{Nature}, 2025) extended to regression and datasets up to roughly 10{,}000 samples and 500 features, outperforming tuned gradient boosting on many benchmarks of that size. Other directions: TabICL, CARTE (graph-based table representations transferable across tables), and LLM-based approaches that serialize rows as text (TabLLM, 2023) and use world knowledge from column names, helpful in few-shot settings. Limitations: scaling to large datasets, interpretability, and robustness to distribution shift.
+
+\section{Practical state of the art}
+
+For a new tabular problem in 2026: start with a strong gradient boosting library with modest tuning; for small datasets, try a tabular foundation model; for larger ones, consider ensembling boosting with a tuned deep model; use AutoML (AutoGluon) for strong default ensembles. Feature engineering informed by domain knowledge remains valuable.
+
+\begin{frontier}[Open questions]
+A theory of when trees beat neural networks; scalable tabular foundation models and their priors; transfer learning across tables with different schemas; learning from relational databases (multi-table data; relational deep learning, Fey et al., 2024); robust tabular learning under shift; and interpretability of foundation-model predictions.
+\end{frontier}
+
+\begin{exercises}
+  \item Reproduce a small-scale version of the Grinsztajn et al.\ experiment: add uninformative features to a dataset and compare a random forest with an MLP.
+  \item Apply a random rotation to the features of a tabular dataset and compare the change in performance for gradient boosting and an MLP.
+  \item Explain how a prior-fitted network approximates Bayesian inference and what determines its inductive bias.
+\end{exercises}

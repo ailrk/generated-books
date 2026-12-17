@@ -1,0 +1,41 @@
+\chapter{Reproducing Kernel Hilbert Spaces}
+\label{ch:rkhs3}
+
+\epigraph{A kernel is a similarity measure that is also an inner product.}{A working definition}
+
+This chapter develops RKHS theory for learning: construction and characterization, Mercer's theorem, universality, kernel ridge regression and its rates, kernel mean embeddings, and the neural tangent kernel.
+
+\section{Construction}
+
+A symmetric $k:\X\times\X\to\R$ is positive definite if all Gram matrices are PSD. The RKHS $\mathcal H_k$ is the completion of $\mathrm{span}\{k(\cdot,x)\}$ under $\inner{k(\cdot,x)}{k(\cdot,x')} = k(x,x')$; it is the unique Hilbert space of functions with the reproducing property $f(x) = \inner f{k(\cdot,x)}$ (Aronszajn, 1950). Point evaluations are bounded, so norm convergence implies pointwise convergence.
+
+\paragraph{Mercer's theorem.} For continuous $k$ on a compact $\X$ with a measure $\mu$, the integral operator $T_kf = \int k(\cdot,x)f(x)\dd\mu(x)$ is compact, positive and self-adjoint, with eigenpairs $(\mu_j,\phi_j)$, and $k(x,x') = \sum_j\mu_j\phi_j(x)\phi_j(x')$ uniformly. Then $\mathcal H_k = \{\sum a_j\phi_j: \sum a_j^2/\mu_j<\infty\}$: the RKHS norm penalizes components along eigenfunctions with small eigenvalues. Eigenvalue decay encodes smoothness: Gaussian kernels have exponential decay; Matérn-$\nu$ kernels in $\R^d$ have polynomial decay $j^{-(2\nu+d)/d}$, and their RKHS is the Sobolev space $H^{\nu+d/2}$.
+
+\paragraph{Bochner's theorem.} A continuous shift-invariant kernel $k(x-x')$ on $\R^d$ is positive definite iff it is the Fourier transform of a finite nonnegative measure (its spectral density). Random Fourier features sample from this measure.
+
+\section{Universality and characteristic kernels}
+
+A kernel is \emph{universal} if $\mathcal H_k$ is dense in $C(\X)$ for compact $\X$ (Gaussian, Laplacian, Matérn), so kernel methods can approximate any continuous function (Steinwart, 2001; Micchelli, Xu, Zhang, 2006). A kernel is \emph{characteristic} if the mean embedding $P\mapsto\mu_P = \E_Pk(\cdot,X)$ is injective on probability measures; then the maximum mean discrepancy $\mathrm{MMD}(P,Q) = \|\mu_P-\mu_Q\|_{\mathcal H}$ is a metric, used for two-sample tests (Gretton et al., 2012), independence tests (HSIC), and generative modelling.
+
+\section{Kernel ridge regression: rates}
+
+For $y = f^*(x)+\epsilon$, kernel ridge regression $\hat f = \argmin\frac1n\sum(y_i-f(x_i))^2+\lambda\|f\|_{\mathcal H}^2$ has error governed by the \emph{effective dimension} $N(\lambda) = \sum_j\frac{\mu_j}{\mu_j+\lambda}$. If $\mu_j\asymp j^{-b}$ ($b>1$) and $f^*\in\mathcal H$ (or satisfies a source condition $f^* = T_k^rg$), then with $\lambda\asymp n^{-b/(b+1)}$, $\|\hat f-f^*\|_{L^2}^2 = O(n^{-b/(b+1)})$, minimax optimal (Caponnetto and De Vito, 2007). Early-stopped gradient descent and spectral filtering algorithms achieve the same rates (Yao, Rosasco, Caponnetto, 2007; Bauer, Pereverzev, Rosasco). Nyström and random features with $O(\sqrt n\log n)$ components preserve optimal rates (Rudi, Camoriano, Rosasco, 2015; Rudi and Rosasco, 2017).
+
+In high dimensions with $n\asymp d^\kappa$, kernel ridge regression with rotation-invariant kernels learns only polynomial approximations of degree $<\kappa$ (Ghorbani, Mei, Misiakiewicz, Montanari, 2021): a ``staircase'' of learnable components, highlighting kernels' limitations versus feature learning.
+
+\section{Kernels and neural networks}
+
+Infinitely wide random networks are Gaussian processes (Neal, 1996), with \emph{NNGP} kernels computable layer by layer. Training a wide network with gradient descent and small learning rate in the appropriate parameterization approximates kernel regression with the \emph{neural tangent kernel} $\Theta(x,x') = \inner{\nabla_\theta f(x;\theta_0)}{\nabla_\theta f(x';\theta_0)}$ (Jacot, Gabriel, Hongler, 2018): the ``lazy'' regime. Real networks often operate outside it (feature learning, mean-field regime), and outperform their NTKs, but the NTK gives tractable models of optimization and generalization (Arora et al., 2019).
+
+\begin{frontier}[Kernel methods research]
+Learning kernels from data (multiple kernel learning, deep kernels); kernel methods at scale on GPUs (EigenPro, FALKON); the theory of feature learning beyond kernels; kernel-based tests and causal discovery; kernel methods for operator learning and dynamical systems (Koopman operators); and connections with attention in transformers (attention as kernel smoothing).
+\end{frontier}
+
+\begin{exercises}
+  \item Prove the reproducing property and that point evaluation is a bounded functional with norm $\sqrt{k(x,x)}$.
+  \item Show that $\mathcal H_k$ for the linear kernel on $\R^d$ is the space of linear functions with $\|w^\top\cdot\|_{\mathcal H} = \|w\|$.
+  \item Compute the Mercer eigenvalues of the kernel $\min(x,x')$ on $[0,1]$ (Brownian motion covariance).
+  \item Show that MMD with a characteristic kernel is zero iff $P = Q$, and write the unbiased U-statistic estimator.
+  \item Show that the effective dimension $N(\lambda)\asymp\lambda^{-1/b}$ when $\mu_j\asymp j^{-b}$.
+  \item Compute the NTK of a two-layer ReLU network with fixed second layer at initialization.
+\end{exercises}

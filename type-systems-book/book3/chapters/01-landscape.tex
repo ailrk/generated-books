@@ -1,0 +1,59 @@
+\chapter{The Research Landscape}
+\label{ch:landscape3}
+
+\epigraph{Type theory is a unifying framework for logic, computation and mathematics.}{After Per Martin-Löf}
+
+Type systems research is pursued by overlapping communities with different goals. This chapter surveys them, the questions that drive them, and how they relate.
+
+\section{Communities}
+
+\paragraph{Programming languages (PL).} Designers and theorists of practical type systems: inference, polymorphism, subtyping, effects, ownership, gradual typing, refinement types. Venues: POPL, PLDI, ICFP, OOPSLA, ECOOP, ESOP. Typical results: a new type system feature with a soundness proof (often mechanized), an inference algorithm, an implementation in a real language or compiler, and an evaluation.
+
+\paragraph{Type theory and logic.} Foundations: dependent type theories, their semantics, normalization and decidability, univalence and cubical methods, modal and multimodal type theories, the relationship to set theory and category theory. Venues: LICS, FSCD, TYPES, CSL, MSCS. Typical results: a new type theory with a model proving consistency and a normalization proof establishing decidable type checking.
+
+\paragraph{Proof assistants and formalization.} Engineers and users of Rocq, Lean, Agda, Isabelle and others: elaboration, unification, tactic languages, automation, libraries, large formalizations. Venues: ITP, CPP, CICM. Increasingly, mathematicians formalizing research mathematics in Lean.
+
+\paragraph{Verification.} Program logics and verification tools that use or interact with types: separation logic, refinement types, SMT-based verifiers. Venues: CAV, TACAS, VMCAI, and PL venues.
+
+\paragraph{Semantics.} Denotational and categorical models of typed languages, including game semantics, realizability, presheaf models, and the semantics of effects and concurrency.
+
+\section{Driving questions}
+
+\begin{itemize}
+  \item \emph{Expressiveness versus automation.} How much can types express while remaining checkable (or inferable)? Refinement types trade expressiveness for SMT automation; dependent types trade automation for expressiveness; gradual types trade static guarantees for flexibility.
+  \item \emph{Equality.} What should it mean for two things to be equal in type theory? Intensional, extensional, observational, univalent, cubical: each answer has costs.
+  \item \emph{Resources and effects.} How can types track what programs do, not just what they compute: memory, ownership, communication, side effects, cost, privacy?
+  \item \emph{Semantics and soundness at scale.} How can we prove soundness for realistic languages with state, concurrency, unsafe code and foreign function interfaces? Semantic type soundness via logical relations and separation logic is the leading answer.
+  \item \emph{Usability.} How do we make powerful type systems usable: inference, error messages, gradual adoption, tooling?
+  \item \emph{Trust.} How do proof assistants guarantee correctness, and how can AI-generated code and proofs be trusted? Types and kernels are central.
+\end{itemize}
+
+\section{Methods}
+
+The field's main technical tools, each a chapter or more of this book:
+\begin{itemize}
+  \item syntactic soundness (progress and preservation), now usually mechanized;
+  \item logical relations, unary and binary, step-indexed and Kripke, for normalization, parametricity, equivalence and semantic soundness;
+  \item separation logic, especially Iris, for higher-order concurrent programs and semantic typing;
+  \item normalization by evaluation, for deciding definitional equality and proving normalization;
+  \item bidirectional typing and elaboration, for designing and implementing checkers;
+  \item categorical semantics (categories with families, natural models, presheaves, fibrations) for models and independence results;
+  \item constraint solving, from unification to SMT, for inference and refinement checking.
+\end{itemize}
+
+\begin{keyidea}
+Type systems research spans practical language design, logical foundations, proof assistant engineering and verification. Its unifying methods are logical relations, separation logic, normalization by evaluation, bidirectional elaboration and categorical semantics; its unifying questions are about expressiveness, equality, resources, soundness, usability and trust.
+\end{keyidea}
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Communities: PL, type theory and logic, proof assistants, verification, semantics.
+    \item Questions: expressiveness vs automation, equality, resources and effects, soundness at scale, usability, trust.
+    \item Methods: syntactic and semantic soundness, logical relations, separation logic, NbE, bidirectional typing, categorical models, constraint solving.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Read the abstracts of the most recent POPL proceedings and classify the type-related papers by community and method.
+  \item Choose a type system feature (e.g.\ GADTs, effect handlers, ownership) and list the properties listed in Chapter~1 of Book~II it preserves or breaks.
+\end{exercises}

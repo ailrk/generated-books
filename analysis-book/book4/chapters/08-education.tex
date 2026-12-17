@@ -1,0 +1,37 @@
+\chapter{Learning and Teaching Analysis}
+\label{ch:education4}
+
+\epigraph{Young man, in mathematics you don't understand things. You just get used to them.}{John von Neumann, to a student}
+
+Real analysis is a notorious rite of passage for mathematics students. This chapter discusses why it is hard, how it is taught, and how teaching has evolved.
+
+\section{Why analysis is hard}
+
+Students arriving from calculus know how to compute derivatives and integrals; analysis asks them to prove why. The difficulties are well documented in mathematics education research:
+\begin{itemize}
+  \item \emph{Quantifiers}: the definition of a limit has three nested quantifiers ($\forall\epsilon\,\exists N\,\forall n$); reversing their order changes the meaning (continuity versus uniform continuity).
+  \item \emph{Concept image versus concept definition} (Tall and Vinner, 1981): students' intuitive images (a limit is ``approached but never reached''; a continuous function is drawn without lifting the pen) conflict with formal definitions.
+  \item \emph{Infinity}: $0.999\ldots = 1$, countable versus uncountable, and the existence of pathological functions challenge intuition.
+  \item \emph{Proof writing}: many students meet rigorous proof for the first time in analysis.
+\end{itemize}
+
+\section{How it has been taught}
+
+Hardy's \emph{A Course of Pure Mathematics} (1908) brought continental rigour to English-speaking universities. Rudin's \emph{Principles of Mathematical Analysis} (1953), terse and elegant, became the standard for generations (``baby Rudin''). Spivak's \emph{Calculus} (1967) taught rigour through calculus. Later books emphasized motivation: Abbott's \emph{Understanding Analysis} (2001), Bressoud's historically motivated \emph{A Radical Approach to Real Analysis} (1994), Tao's \emph{Analysis I--II} (2006) building from the Peano axioms. Problem-based and inquiry-based approaches (the Moore method of R.~L.\ Moore and its modified versions) have students prove theorems themselves. Visualization and computer exploration help with intuition.
+
+\section{Alternatives and debates}
+
+Some argue for teaching calculus with infinitesimals via nonstandard analysis (Robinson, 1960s; Keisler's \emph{Elementary Calculus}, 1976), which makes Leibniz's reasoning rigorous through hyperreal numbers; experiments showed students can learn it, but it has not spread widely. Others propose teaching proofs earlier in transition courses. The rise of proof assistants offers another route: students can write proofs in Lean and get immediate feedback on logical errors; Kevin Buzzard's Natural Number Game (2019) and Lean-based courses in analysis (e.g.\ at Imperial College London and elsewhere) explore this. AI tutors began to be used for proof feedback in the mid-2020s, raising questions about learning and assessment.
+
+\section{Analysis outside mathematics departments}
+
+Engineers, physicists and economists learn analysis differently: through calculus, differential equations and transforms, often without proofs. Courses in mathematical methods emphasize technique and intuition. A common complaint is that these students meet rigour only when their tools fail, as with divergent Fourier series or ill-posed inverse problems. Applied analysis courses (functional analysis for PDEs, measure-theoretic probability for statistics, convex analysis for optimization) increasingly appear in engineering and data science curricula.
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Analysis is hard because of quantifiers, intuition clashes, infinity and proof writing.
+    \item Classic textbooks (Hardy, Rudin, Spivak) and motivated modern ones (Abbott, Bressoud, Tao) shape teaching.
+    \item Inquiry-based methods, nonstandard analysis, proof assistants and AI tutors are alternatives.
+    \item Non-mathematicians learn analysis as technique and meet rigour when tools fail.
+  \end{itemize}
+\end{summarybox}

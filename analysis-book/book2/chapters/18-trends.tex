@@ -1,0 +1,43 @@
+\chapter{Where Analysis Goes Next}
+\label{ch:trends2}
+
+\epigraph{The art of doing mathematics consists in finding that special case which contains all the germs of generality.}{David Hilbert}
+
+This book has covered the core of real analysis and opened several gateways. This chapter sketches where each leads, as a map for further study and a preview of Book~III.
+
+\section{Measure and integration}
+
+General measure spaces, product measures, signed measures and the Radon--Nikodym theorem, and the differentiation theory of Lebesgue (a monotone function is differentiable almost everywhere; $\frac{1}{2h}\int_{x-h}^{x+h}f\to f(x)$ a.e.) built on maximal functions. Measure theory is the foundation of probability, ergodic theory and geometric measure theory.
+
+\section{Functional analysis}
+
+Banach and Hilbert spaces, bounded linear operators, the three pillars (Hahn--Banach, uniform boundedness, open mapping), duality and weak topologies, spectral theory for compact and self-adjoint operators. Distributions (Schwartz) make sense of derivatives of non-differentiable functions and of the Dirac delta; Sobolev spaces measure functions by integrability of their weak derivatives. These are the language of PDE and quantum mechanics.
+
+\section{Harmonic analysis}
+
+The Fourier transform on $\R^n$, Plancherel's theorem, singular integrals (the Hilbert transform; Calderón--Zygmund theory), Littlewood--Paley theory, and the frontier problems of restriction, Kakeya and decoupling. Harmonic analysis on groups connects with representation theory and number theory.
+
+\section{Complex analysis}
+
+Conformal mapping and the Riemann mapping theorem, harmonic functions and potential theory, Riemann surfaces, several complex variables, and the analytic theory of numbers (the zeta function and $L$-functions).
+
+\section{Differential equations}
+
+Elliptic equations (Laplace, minimal surfaces), parabolic (heat, Ricci flow), hyperbolic and dispersive (waves, Schrödinger, Einstein's equations), and fluid equations (Euler, Navier--Stokes). Modern PDE theory uses functional analysis, harmonic analysis and geometric methods. Dynamical systems and ergodic theory study long-time behaviour.
+
+\section{Probability and stochastic analysis}
+
+Brownian motion, martingales, stochastic integrals and SDEs, and their connections with PDE (Feynman--Kac) and with geometry. Random matrices, random geometry and statistical mechanics are active fields where probability and analysis meet.
+
+\section{Computation and formalization}
+
+Numerical analysis provides rigorous error bounds for algorithms. Computer-assisted proofs use interval arithmetic to verify estimates. Proof assistants such as Lean (with its mathlib library, which contains much of the content of this book) check analysis proofs mechanically, and AI systems increasingly assist in finding and formalizing them.
+
+\begin{keyidea}
+The ideas of this book (completeness, compactness, uniform estimates, convergence theorems, the derivative as a linear map, orthogonal expansions) are the working tools of all of these fields. What changes is the setting: from $\R$ to infinite-dimensional spaces, manifolds and random processes.
+\end{keyidea}
+
+\begin{exercises}
+  \item Choose one of the fields above and find a recent survey article (for example in the \emph{Bulletin of the AMS}); summarize its main open problem.
+  \item Look up the Lean mathlib statement of the dominated convergence theorem and compare it with the statement in Chapter~\ref{ch:lebesgue2}.
+\end{exercises}

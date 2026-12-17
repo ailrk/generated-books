@@ -1,0 +1,52 @@
+\chapter{Variational Inference}
+\label{ch:variational3}
+
+\epigraph{Approximate the posterior by the closest tractable distribution.}{The variational principle}
+
+Variational inference (VI) turns posterior inference into optimization. This chapter covers the ELBO, mean-field coordinate ascent, stochastic and black-box VI, reparameterization, amortization, the theory of VI, and alternatives to KL.
+
+\section{The ELBO}
+
+For a model $p(x,z)$ with latent $z$ and observed $x$, and a family $\mathcal Q$,
+\[
+  \log p(x) = \underbrace{\E_q[\log p(x,z)]-\E_q[\log q(z)]}_{\mathrm{ELBO}(q)}+\mathrm{KL}(q\|p(z\mid x)).
+\]
+Maximizing the ELBO over $q\in\mathcal Q$ minimizes the KL to the posterior. Reverse KL ($q$ in the first argument) is mode-seeking: $q$ underestimates variance and may lock onto one mode of a multimodal posterior.
+
+\section{Mean field and CAVI}
+
+With $q(z) = \prod_jq_j(z_j)$, coordinate ascent gives $q_j^*(z_j)\propto\exp(\E_{q_{-j}}[\log p(x,z)])$. In conditionally conjugate exponential family models, updates are closed form (natural parameter updates), as for LDA topic models (Blei, Ng, Jordan, 2003), Bayesian mixtures, and hierarchical models. Each update increases the ELBO; convergence is to a local optimum.
+
+\section{Stochastic and black-box VI}
+
+\emph{Stochastic VI} (Hoffman, Blei, Wang, Paisley, 2013) uses natural gradients on global parameters with mini-batches, scaling LDA to millions of documents. \emph{Black-box VI} (Ranganath, Gerrish, Blei, 2014) estimates ELBO gradients for any model with the score-function estimator $\E_q[\nabla\log q(z)(\log p(x,z)-\log q(z))]$, high variance mitigated by control variates. The \emph{reparameterization trick} (Kingma and Welling, 2014; Rezende, Mohamed, Wierstra, 2014) writes $z = g(\epsilon,\phi)$ with $\epsilon\sim p(\epsilon)$ (e.g.\ $z = \mu+\sigma\odot\epsilon$), giving low-variance pathwise gradients $\E_\epsilon[\nabla_\phi\log p(x,g(\epsilon,\phi))-\nabla_\phi\log q(g(\epsilon,\phi))]$. Automatic differentiation VI (ADVI, Kucukelbir et al., 2017) automates this in Stan and PyMC.
+
+\section{Richer families and amortization}
+
+Beyond mean field: full-rank Gaussians, structured families preserving dependencies, mixtures, normalizing flows (Rezende and Mohamed, 2015), and implicit distributions. \emph{Amortized inference} learns an encoder $q_\phi(z\mid x)$ mapping each observation to its variational parameters, the basis of variational autoencoders; it introduces an amortization gap (Cremer, Li, Duvenaud, 2018).
+
+\section{Theory}
+
+VI posterior means can be consistent and asymptotically normal, but VI covariances are typically too narrow (for Gaussian targets, mean field gives the inverse of the diagonal of the precision matrix). Wang and Blei (2019) proved a Bernstein--von Mises theorem for VI: the VI posterior converges to the KL projection of the limiting Gaussian onto the family. Contraction rates for variational posteriors match the true posterior under conditions (Zhang and Gao, 2020; Alquier and Ridgway, 2020). Diagnostics: Pareto-$\hat k$ for importance weights (Yao et al., 2018), simulation-based calibration.
+
+\section{Alternatives and refinements}
+
+\begin{itemize}
+  \item \emph{Expectation propagation} (Minka, 2001) minimizes local forward KL, matching moments; often better calibrated, but without convergence guarantees.
+  \item \emph{$\alpha$-divergences and Rényi bounds} interpolate between mode-seeking and mass-covering (Li and Turner, 2016); importance-weighted bounds (IWAE, Burda et al., 2016) tighten the ELBO.
+  \item \emph{$\chi$-divergence} upper bounds give sandwich estimates of the evidence.
+  \item \emph{Stein variational gradient descent} (Liu and Wang, 2016) evolves a set of particles toward the posterior using kernelized Stein discrepancy.
+  \item \emph{Wasserstein gradient flow} views of VI (Lambert et al., 2022) give convergence guarantees for Gaussian VI on log-concave targets.
+\end{itemize}
+
+\begin{frontier}[VI research]
+Guarantees for non-log-concave targets; calibrated uncertainty for large models (Laplace and VI for neural networks); combining VI with MCMC (variational MCMC, Markov chain score ascent); simulation-based inference with neural posterior estimators; and VI for scientific models with expensive likelihoods.
+\end{frontier}
+
+\begin{exercises}
+  \item Derive the ELBO decomposition.
+  \item Derive CAVI updates for a Bayesian Gaussian mixture with known variance.
+  \item For a bivariate Gaussian target, compute the mean-field Gaussian approximation and show it underestimates marginal variances.
+  \item Derive the score-function and reparameterization gradient estimators and compare their variances on a 1D Gaussian example.
+  \item Show that the importance-weighted bound with $K$ samples is a tighter lower bound than the ELBO and increases with $K$.
+\end{exercises}

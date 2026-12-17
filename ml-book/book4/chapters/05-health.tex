@@ -1,0 +1,41 @@
+\chapter{Health and Medicine}
+\label{ch:health4}
+
+\epigraph{First, do no harm.}{Medical maxim}
+
+Machine learning promises earlier diagnosis, better triage and more efficient care, but healthcare has also produced some of the clearest examples of ML failing in deployment. This chapter covers risk prediction, imaging, operations, regulation, and lessons learned.
+
+\section{Clinical risk prediction}
+
+Scores predicting deterioration, sepsis, readmission, mortality and disease risk long predate ML (the Framingham risk score, 1998; APACHE ICU scores). Modern models use electronic health record data with logistic regression and boosted trees. Cautionary tales:
+\begin{itemize}
+  \item The Epic Sepsis Model, deployed in hundreds of US hospitals, was found in an external validation (Wong et al., 2021) to have much lower discrimination than claimed and to miss most sepsis cases while generating many alerts.
+  \item A commercial algorithm used to allocate care management to millions of US patients used healthcare \emph{costs} as a proxy for health \emph{needs}; because less money is spent on Black patients with the same level of illness, it systematically underestimated their needs (Obermeyer, Powers, Vogeli, Mullainathan, \emph{Science} 2019). Changing the label reduced the bias substantially.
+  \item Models can exploit artefacts: a pneumonia risk model learned that asthma patients had lower risk, because they were sent directly to intensive care (Caruana et al., 2015), a pattern visible only with an interpretable model.
+\end{itemize}
+
+\section{Imaging and signals}
+
+Deep learning dominates medical imaging: diabetic retinopathy screening (the first FDA-authorized autonomous AI diagnostic, IDx-DR, 2018), mammography, pathology slides, dermatology, and ECG analysis. Over 1000 AI-enabled medical devices had been authorized by the FDA by 2025, most in radiology. Prospective trials, such as the Swedish MASAI mammography trial (2023--25), showed AI-supported screening could reduce radiologist workload while maintaining or improving cancer detection.
+
+\section{Operations}
+
+Forecasting emergency department arrivals, bed occupancy and staffing needs; scheduling operating rooms; predicting no-shows. These lower-stakes applications are among the most successful.
+
+\section{Regulation and evaluation}
+
+In the US, the FDA regulates software as a medical device, with guidance on predetermined change control plans for updating ML models (2024). The EU Medical Device Regulation and AI Act apply in Europe. Reporting standards (TRIPOD+AI, 2024; CONSORT-AI and SPIRIT-AI for trials, 2020) require transparent development and validation. Key requirements: external validation on data from different sites and time periods, calibration assessment, subgroup analysis, and ideally prospective impact studies showing improved outcomes, not just accuracy.
+
+\begin{keyidea}
+In medicine, the hard part is rarely the algorithm. It is choosing the right label, validating across sites and time, integrating into clinical workflow without alert fatigue, and showing that patients actually benefit.
+\end{keyidea}
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Risk scores are widespread; external validations reveal failures (Epic sepsis model).
+    \item Proxy labels can encode bias (cost versus need).
+    \item Imaging AI is the most mature area, with growing prospective evidence.
+    \item Operations forecasting is a quieter success.
+    \item Regulation and reporting standards demand external validation and outcome evidence.
+  \end{itemize}
+\end{summarybox}

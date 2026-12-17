@@ -1,0 +1,79 @@
+\chapter{Work, Energy and Momentum}
+\label{ch:conservation2}
+
+\epigraph{Energy is eternal delight.}{William Blake}
+
+Newton's laws can be integrated to give conservation laws for energy, momentum and angular momentum, which often solve problems more easily than forces do. This chapter develops work and energy, potential energy and conservative forces, momentum and collisions, and angular momentum and torque.
+
+\section{Work and kinetic energy}
+
+The \term{work} done by a force $\vb{F}$ along a path is $W = \int\vb{F}\cdot\dd\vb{r}$. Only the component of force along the motion does work; a force perpendicular to motion (like the normal force on a sliding block, or the magnetic force on a charge) does none. The \emph{work--energy theorem} follows from $F = ma$:
+\[
+  W_{\mathrm{net}} = \Delta\left(\tfrac12mv^2\right) = \Delta K.
+\]
+
+\section{Potential energy and conservative forces}
+
+A force is \emph{conservative} if the work it does between two points is independent of path (equivalently, zero around any closed loop, or $\curl\vb{F} = 0$). Then we can define a \term{potential energy} $U(\vb{r})$ with $\vb{F} = -\grad U$, and total mechanical energy $E = K+U$ is conserved:
+\begin{itemize}
+  \item uniform gravity: $U = mgh$;
+  \item spring (Hooke's law $F = -kx$): $U = \frac12kx^2$;
+  \item Newtonian gravity: $U = -GMm/r$ (zero at infinity);
+  \item electrostatics: $U = kq_1q_2/r$.
+\end{itemize}
+Friction and drag are non-conservative: they convert mechanical energy to heat. Including thermal and other forms, total energy is still conserved.
+
+\paragraph{Energy diagrams.} Plotting $U(x)$ shows the motion qualitatively: a particle with energy $E$ moves where $U\leq E$, turning around where $U = E$. Minima of $U$ are stable equilibria; near a minimum, $U\approx U_0+\frac12U''(x_0)(x-x_0)^2$, so motion is approximately simple harmonic with $\omega = \sqrt{U''/m}$. This is why oscillations are everywhere.
+
+\begin{worked}[Escape velocity]
+A projectile escapes Earth's gravity if its total energy is non-negative: $\frac12mv^2-GMm/R\geq0$, so $v_{\mathrm{esc}} = \sqrt{2GM/R}\approx\SI{11.2}{km/s}$. For the Moon, 2.4~km/s, which is why it has no atmosphere: fast gas molecules escape. Setting $v_{\mathrm{esc}} = c$ gives $R = 2GM/c^2$, the Schwarzschild radius of a black hole (Michell, 1783, by this Newtonian argument; the correct relativistic result happens to agree).
+\end{worked}
+
+\section{Power}
+
+Power is $P = \dd W/\dd t = \vb{F}\cdot\vb{v}$. A car at constant speed $v$ against drag $\frac12C_D\rho Av^2$ needs power $\propto v^3$: doubling speed needs eight times the power, which is why fuel consumption rises steeply at high speeds.
+
+\section{Momentum and impulse}
+
+Integrating $\vb{F} = \dot{\vb{p}}$: the \emph{impulse} $\int\vb{F}\,\dd t = \Delta\vb{p}$. A large force over a short time and a small force over a long time can give the same impulse, which is why airbags, padded dashboards and bending knees on landing reduce injury.
+
+For an isolated system, total momentum is conserved. In \emph{collisions}:
+\begin{itemize}
+  \item \emph{Elastic}: kinetic energy also conserved. In 1D, a ball hitting an identical stationary ball stops and the second moves off with the first's velocity (Newton's cradle).
+  \item \emph{Perfectly inelastic}: objects stick together; maximum kinetic energy loss consistent with momentum conservation.
+  \item In 2D or 3D, momentum conservation applies to each component.
+\end{itemize}
+In the centre-of-mass frame, total momentum is zero, which simplifies collision analysis: an elastic collision just rotates the velocity directions.
+
+\begin{worked}[The ballistic pendulum]
+A bullet of mass $m$ at speed $v$ embeds in a block of mass $M$ hanging as a pendulum, which rises by height $h$. Momentum (collision): $mv = (m+M)V$. Energy (swing): $\frac12(m+M)V^2 = (m+M)gh$. So $v = \frac{m+M}{m}\sqrt{2gh}$. Energy is \emph{not} conserved in the collision (most becomes heat), which is why the two stages must be treated separately. Benjamin Robins used this in 1742 to measure musket ball speeds.
+\end{worked}
+
+\section{Angular momentum and torque}
+
+For a particle, angular momentum about a point is $\vb{L} = \vb{r}\times\vb{p}$; torque is $\vb{\tau} = \vb{r}\times\vb{F}$; and $\vb{\tau} = \dot{\vb{L}}$. For a central force (directed along $\vb{r}$), torque is zero and $\vb{L}$ is conserved, so motion is in a plane with constant areal velocity: Kepler's second law.
+
+For systems, internal forces exert no net torque (if they act along lines joining particles), so total angular momentum changes only by external torques. Conservation of angular momentum explains spinning skaters, the rotation of collapsing clouds into disks, pulsars spinning up to hundreds of revolutions per second, and the gyroscopic stability of spinning tops, bicycles (partly) and spacecraft.
+
+\section{Conservation and symmetry}
+
+These three conservation laws correspond to symmetries (Noether): energy to time-translation invariance, momentum to space translation, angular momentum to rotation. In systems lacking a symmetry, the corresponding quantity is not conserved: a ball rolling on a slope (not translation invariant) does not conserve horizontal momentum; a system with explicit time dependence does not conserve energy. \Cref{ch:lagrangian2} makes this precise.
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Work--energy theorem: net work equals change in kinetic energy.
+    \item Conservative forces have potentials; mechanical energy is conserved; non-conservative forces produce heat.
+    \item Energy diagrams reveal turning points and equilibria; small oscillations are harmonic.
+    \item Impulse changes momentum; momentum is conserved in isolated systems and collisions.
+    \item Torque changes angular momentum; central forces conserve it. Conservation laws reflect symmetries.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item A 2~kg block slides from rest down a 5~m frictionless ramp inclined at $30^\circ$, then across a rough floor with $\mu_k = 0.25$. How far does it slide?
+  \item Find the speed at the bottom of a loop-the-loop of radius $R$ needed for a frictionless car to stay on the track at the top.
+  \item A 1000~kg car at 20~m/s collides head-on with a 2000~kg truck at 10~m/s; they stick. Find the final velocity and the kinetic energy lost.
+  \item Show that in an elastic collision of a moving ball with an identical stationary one in 2D, the balls move off at right angles.
+  \item A skater spinning at 2 rev/s with moment of inertia 4~kg\,m$^2$ pulls in her arms to reduce it to 1.6~kg\,m$^2$. Find the new spin rate and the change in kinetic energy. Where does the energy come from?
+  \item Compute the escape velocity from the Sun at Earth's orbit.
+\end{exercises}

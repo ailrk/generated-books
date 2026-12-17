@@ -1,0 +1,45 @@
+\chapter{Graphical Models: Structure and Inference}
+\label{ch:graphical3}
+
+\epigraph{Probabilistic graphical models are a marriage between probability theory and graph theory.}{Michael Jordan, 1998}
+
+This chapter goes beyond Book~II: exponential families and the marginal polytope, the complexity of exact inference, loopy belief propagation and its variational interpretation, structure learning theory, and Gaussian graphical models.
+
+\section{Exponential families}
+
+An exponential family has density $p_\theta(x) = \exp(\theta^\top\phi(x)-A(\theta))$ with sufficient statistics $\phi$ and log-partition $A$. $A$ is convex, $\nabla A(\theta) = \E_\theta\phi(X)$ (mean parameters $\mu$), and $\nabla^2A = \Cov_\theta\phi(X)$. MRFs with potentials on cliques are exponential families. The set of realizable mean parameters is the \emph{marginal polytope} $\mathcal M$. Conjugate duality gives the variational representation
+\[
+  A(\theta) = \sup_{\mu\in\mathcal M}\theta^\top\mu+H(\mu),
+\]
+where $H$ is the entropy of the maximum-entropy distribution with mean $\mu$ (Wainwright and Jordan, 2008). Exact inference = computing $\nabla A$ = solving this problem. Both $\mathcal M$ and $H$ are intractable in general, and approximate inference methods correspond to approximations of each.
+
+\section{Complexity of exact inference}
+
+Marginal inference in general graphical models is \#P-hard; even approximating marginals within a constant factor is NP-hard (Dagum and Luby, 1993). Junction tree inference is exponential in treewidth. Tractable special cases: trees, low-treewidth graphs, planar Ising models without external field (computing $Z$ via Pfaffians: Kasteleyn, Fisher, 1961), determinantal point processes, and models with submodular energies (MAP by graph cuts: Greig, Porteous, Seheult 1989; Boykov, Veksler, Zabih 2001). Approximate counting for ferromagnetic Ising models is polynomial (Jerrum and Sinclair, 1993); for antiferromagnetic models, there is a sharp computational transition at the uniqueness threshold of the infinite tree (Weitz, 2006; Sly, 2010).
+
+\section{Loopy belief propagation and variational methods}
+
+Belief propagation on graphs with cycles is not guaranteed to converge or be exact, yet often works well (turbo and LDPC decoding approach Shannon capacity). Yedidia, Freeman and Weiss (2001) showed BP fixed points are stationary points of the \emph{Bethe free energy}: the variational problem with $\mathcal M$ replaced by the local polytope (pairwise-consistent pseudo-marginals) and $H$ by the Bethe entropy approximation. Generalized BP corresponds to Kikuchi approximations. Tree-reweighted BP (Wainwright, Jaakkola, Willsky, 2005) gives convex upper bounds on $A$. \emph{Mean field} restricts to fully factorized distributions, giving a lower bound on $A$. LP relaxations for MAP inference use the local polytope; tightening with cycle constraints (Sontag et al., 2008).
+
+\paragraph{Statistical physics.} The cavity method and replica method predict exact phase transitions for inference on random graphs (e.g.\ community detection in the stochastic block model: the Kesten--Stigum threshold, conjectured by Decelle, Krzakala, Moore, Zdeborová 2011 and proved by Mossel, Neeman, Sly and Massoulié, 2013--15). Approximate message passing (AMP; Donoho, Maleki, Montanari, 2009) gives provably optimal algorithms in dense high-dimensional models with exact asymptotic performance (state evolution).
+
+\section{Structure learning}
+
+Learning the graph from data. For trees, the Chow--Liu algorithm (1968) finds the maximum likelihood tree via a maximum spanning tree on mutual informations. For Ising models, the sample complexity of structure recovery depends on degree and interaction strengths; Bresler (2015) gave the first polynomial-time algorithm for bounded-degree Ising models with optimal dependence on the number of variables; interaction screening (Vuffray et al., 2016) and logistic-regression-based neighbourhood selection (Ravikumar, Wainwright, Lafferty, 2010) are standard. For DAGs, structure is identifiable only up to Markov equivalence without further assumptions; score-based (GES, Chickering 2002), constraint-based (PC), and continuous (NOTEARS, Zheng et al., 2018) methods are used.
+
+\section{Gaussian graphical models}
+
+For $x\sim\N(\mu,\Sigma)$, zeros in the precision matrix $\Theta = \Sigma^{-1}$ correspond to conditional independences: $\Theta_{ij} = 0$ iff $x_i\perp x_j\mid x_{\text{rest}}$. The \emph{graphical lasso} (Friedman, Hastie, Tibshirani, 2008; Yuan and Lin, 2007) estimates a sparse precision matrix by $\max_\Theta\log\det\Theta-\operatorname{tr}(S\Theta)-\lambda\|\Theta\|_1$; neighbourhood selection via lasso regressions (Meinshausen and Bühlmann, 2006). Rates: $\|\hat\Theta-\Theta\|_\infty = O(\sqrt{\log d/n})$ under incoherence (Ravikumar et al., 2011). Applications: gene regulatory networks, brain connectivity, finance.
+
+\begin{frontier}[Graphical models]
+Computational--statistical tradeoffs in structure learning; sampling and counting at phase transitions; message passing for structured high-dimensional inference; causal structure learning with interventions; and graphical models as interpretable components combined with neural networks.
+\end{frontier}
+
+\begin{exercises}
+  \item Show that $\nabla A(\theta) = \E_\theta\phi(X)$ and $\nabla^2A(\theta) = \Cov_\theta\phi(X)$.
+  \item Derive the Chow--Liu algorithm from the maximum likelihood objective.
+  \item Show that BP on a tree computes exact marginals in two passes.
+  \item Derive the mean-field updates for an Ising model.
+  \item Show that $\Theta_{ij} = 0$ iff $x_i$ and $x_j$ are conditionally independent given the rest, for a Gaussian.
+  \item (Computational) Apply the graphical lasso to stock return data and visualize the estimated graph.
+\end{exercises}

@@ -1,0 +1,33 @@
+\chapter{Mathematical Toolkit}
+\label{app:toolkit}
+
+\section*{Linear algebra}
+\begin{itemize}
+  \item Symmetric $A$ has orthonormal eigenvectors: $A = Q\Lambda Q^\top$. $A\succeq0$ iff all eigenvalues $\geq0$ iff $x^\top Ax\geq0$.
+  \item SVD: $X = UDV^\top$; rank, pseudoinverse $X^+ = VD^+U^\top$; best rank-$k$ approximation by truncation (Eckart--Young).
+  \item Projection onto the column space of $X$: $X(X^\top X)^{-1}X^\top$. Trace $\operatorname{tr}(AB) = \operatorname{tr}(BA)$.
+  \item Woodbury: $(A+UCV)^{-1} = A^{-1}-A^{-1}U(C^{-1}+VA^{-1}U)^{-1}VA^{-1}$.
+  \item Block inverse and Schur complements (used in Gaussian conditioning).
+\end{itemize}
+
+\section*{Calculus}
+\begin{itemize}
+  \item $\nabla_x(a^\top x) = a$; $\nabla_x(x^\top Ax) = (A+A^\top)x$; $\nabla_x\|Ax-b\|^2 = 2A^\top(Ax-b)$.
+  \item $\nabla_A\log|A| = A^{-\top}$; $\nabla_A\operatorname{tr}(AB) = B^\top$.
+  \item Chain rule for vector functions: Jacobians multiply. Taylor: $f(x+h)\approx f(x)+\nabla f^\top h+\frac12h^\top\nabla^2fh$.
+  \item Sigmoid: $\sigma' = \sigma(1-\sigma)$; softmax Jacobian $\mathrm{diag}(p)-pp^\top$.
+\end{itemize}
+
+\section*{Probability}
+\begin{itemize}
+  \item Bayes's rule; law of total probability; independence; conditional expectation.
+  \item Gaussian density, conditioning and marginalization formulas (Chapter~\ref{ch:probability2}).
+  \item Jensen: $f(\E X)\leq\E f(X)$ for convex $f$.
+  \item Hoeffding, Chebyshev, Markov inequalities; union bound.
+\end{itemize}
+
+\section*{Optimization}
+\begin{itemize}
+  \item Convexity criteria; KKT conditions; Lagrange duality (Chapter~\ref{ch:optimization2}).
+  \item Gradient descent convergence for $L$-smooth convex functions with step $1/L$.
+\end{itemize}

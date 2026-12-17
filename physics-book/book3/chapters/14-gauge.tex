@@ -1,0 +1,55 @@
+\chapter{Gauge Theories and QCD}
+\label{ch:gauge3}
+
+\epigraph{Symmetry dictates interaction.}{Chen Ning Yang}
+
+The forces of the Standard Model are gauge theories. This chapter develops non-abelian gauge theory, quantum chromodynamics, confinement and chiral symmetry breaking, lattice QCD, and QCD at high temperature and density.
+
+\section{Yang--Mills theory}
+
+Yang and Mills (1954) generalized electromagnetism to non-abelian symmetry groups $G$ (e.g.\ $SU(N)$). Matter fields transform as $\psi\to U(x)\psi$ with $U(x)\in G$. The covariant derivative $D_\mu = \partial_\mu-igA_\mu^aT^a$ involves gauge fields $A_\mu^a$, one per generator $T^a$ (with $[T^a,T^b] = if^{abc}T^c$), transforming as $A_\mu\to UA_\mu U^{-1}+\frac{i}{g}(\partial_\mu U)U^{-1}$. The field strength
+\[
+  F_{\mu\nu}^a = \partial_\mu A_\nu^a-\partial_\nu A_\mu^a+gf^{abc}A_\mu^bA_\nu^c
+\]
+contains a nonlinear term: gauge bosons carry charge and interact with each other, with three- and four-gluon vertices. The Lagrangian $-\frac14F^a_{\mu\nu}F^{a\mu\nu}+\bar\psi(i\gamma^\mu D_\mu-m)\psi$ is fixed by symmetry up to the coupling and masses. Massless gauge bosons were long thought fatal for physical applications, until asymptotic freedom (for confining theories) and the Higgs mechanism (for massive gauge bosons). 't Hooft and Veltman proved Yang--Mills theories renormalizable (1971; Nobel Prize 1999). Geometrically, gauge fields are connections on principal bundles; instantons (BPST, 1975) are self-dual solutions labelled by an integer winding number.
+
+\section{Quantum chromodynamics}
+
+QCD is $SU(3)$ gauge theory with six quark flavours in the fundamental representation (three colours) and eight gluons. Its properties:
+\begin{itemize}
+  \item \emph{Asymptotic freedom}: at high momentum transfer, $\alpha_s$ is small and perturbation theory works: deep inelastic scattering, jet production at colliders, Higgs production via gluon fusion (computed to N3LO in 2015).
+  \item \emph{Confinement}: at low energies, colour-charged objects are bound into colour-singlet hadrons. The potential between static quarks rises linearly at large distance ($\sigma\approx0.9$~GeV/fm, the string tension), as seen in lattice simulations; the flux between quarks forms a tube. Proving confinement from Yang--Mills theory (with a mass gap) is a Millennium Prize problem.
+  \item \emph{Chiral symmetry breaking}: with nearly massless $u$, $d$ (and $s$) quarks, QCD has an approximate $SU(N_f)_L\times SU(N_f)_R$ symmetry, spontaneously broken by a quark condensate $\langle\bar qq\rangle\neq0$ to $SU(N_f)_V$. Pions (and kaons, eta) are pseudo-Goldstone bosons, light because quark masses break the symmetry slightly: $m_\pi^2\propto(m_u+m_d)$ (Gell-Mann--Oakes--Renner). Most of the nucleon mass arises dynamically.
+  \item \emph{The $U(1)_A$ problem}: the $\eta'$ is heavy because the axial $U(1)$ is broken by the anomaly and instantons ('t Hooft, 1976; Witten--Veneziano).
+  \item \emph{The strong CP problem}: QCD allows a term $\theta\frac{g^2}{32\pi^2}F\tilde F$ violating CP; the neutron electric dipole moment bounds $|\bar\theta|<10^{-10}$. Why so small? The Peccei--Quinn solution (1977) introduces a dynamical field whose quantum is the \emph{axion} (Weinberg, Wilczek 1978), also a dark matter candidate (\cref{ch:dark3}).
+\end{itemize}
+
+\section{Hadron structure}
+
+Parton distribution functions (PDFs) describe the momentum fractions carried by quarks and gluons inside protons, measured in deep inelastic scattering and evolved in scale by the DGLAP equations; global fits (CT, NNPDF, MSHT) underpin all LHC predictions. Gluons carry about half the proton's momentum at high scales. The proton's spin decomposes into quark spin (only about 30\%, the ``spin crisis'' of 1988), gluon spin and orbital angular momentum, a focus of the future Electron--Ion Collider at Brookhaven (2030s). The proton radius, mass decomposition and three-dimensional structure (generalized parton distributions) are active topics. Exotic hadrons (tetraquarks and pentaquarks) discovered at Belle and LHCb since 2003 (X(3872), $P_c$ pentaquarks 2015, $T_{cc}^+$ 2021) probe the dynamics of confinement.
+
+\section{Lattice QCD}
+
+Wilson (1974) formulated QCD on a discrete Euclidean spacetime lattice, with gauge fields as link variables, making it amenable to Monte Carlo simulation. Decades of algorithmic and computational progress (hybrid Monte Carlo, improved actions, chiral fermions, exascale computing) now give the hadron spectrum to about 1\% (BMW, 2008), quark masses, decay constants and form factors needed for flavour physics, the neutron--proton mass difference including electromagnetism (2015), and the hadronic vacuum polarization contribution to the muon $g-2$ (BMW 2020 and confirmations by 2025), which brought theory into agreement with experiment. Challenges remain for real-time dynamics and finite baryon density, where the ``sign problem'' prevents Monte Carlo simulation.
+
+\section{QCD matter}
+
+At high temperature, hadrons melt into a \emph{quark--gluon plasma}. Lattice QCD shows a smooth crossover at $T_c\approx155$~MeV (about $2\times10^{12}$~K), the state of the universe a few microseconds after the Big Bang. Heavy-ion collisions at RHIC (from 2000) and the LHC create it; it behaves as a nearly perfect fluid with shear viscosity to entropy ratio near the holographic bound $\eta/s = 1/4\pi$ (Kovtun, Son and Starinets, 2005), and quenches high-energy jets. At high baryon density, theory predicts colour superconductivity and possibly a critical point, sought in RHIC's beam energy scan; neutron star observations (masses, radii, tidal deformabilities from GW170817) constrain the dense-matter equation of state.
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Yang--Mills: non-abelian gauge fields self-interact; renormalizable.
+    \item QCD: asymptotic freedom, confinement (mass gap unproven), chiral symmetry breaking with pions as pseudo-Goldstones.
+    \item Anomaly and $\eta'$; strong CP problem and axions.
+    \item Hadron structure: PDFs, spin puzzle, exotic hadrons.
+    \item Lattice QCD computes hadron properties to percent level; quark--gluon plasma is a near-perfect fluid.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Show that $F^a_{\mu\nu}T^a$ transforms covariantly, $F\to UFU^{-1}$.
+  \item Count the gluons of $SU(N)$ and explain why there are eight for $SU(3)$.
+  \item Use the Gell-Mann--Oakes--Renner relation to estimate how the pion mass scales if quark masses doubled.
+  \item Explain why the $\Delta^{++}$ requires colour.
+  \item Estimate the energy density of a quark--gluon plasma at 300~MeV using the Stefan--Boltzmann formula with 47.5 effective degrees of freedom.
+\end{exercises}

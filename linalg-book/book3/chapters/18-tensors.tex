@@ -1,0 +1,81 @@
+\chapter{Tensor Decompositions}
+\label{ch:tensors3}
+
+\epigraph{Most tensor problems are NP-hard.}{Christopher Hillar and Lek-Heng Lim, title of a 2013 paper}
+
+A tensor of order $d$ is a $d$-way array. Matrices ($d = 2$) have the SVD, an essentially complete theory. Higher-order tensors have several competing decompositions, each generalizing one aspect of the SVD, and each losing some of its good properties. This chapter covers CP decomposition and tensor rank, Tucker and the HOSVD, tensor trains and tensor networks, uniqueness, algorithms and applications.
+
+\section{CP decomposition and tensor rank}
+
+The \term{canonical polyadic} (CP, also CANDECOMP/PARAFAC) decomposition writes $\mathcal{T}\in\R^{n_1\times n_2\times n_3}$ as
+\[
+  \mathcal{T} = \sum_{r=1}^R\vect{a}_r\otimes\vect{b}_r\otimes\vect{c}_r,\qquad T_{ijk} = \sum_ra_{ir}b_{jr}c_{kr}.
+\]
+The least such $R$ is the \term{rank}. Differences from matrices:
+\begin{itemize}
+  \item \emph{Rank can exceed every dimension}: a $2\times2\times2$ real tensor can have rank 3; the maximal rank of $n\times n\times n$ tensors is about $n^2/3$.
+  \item \emph{Rank depends on the field}: some real $2\times2\times2$ tensors have real rank 3 but complex rank 2.
+  \item \emph{Generic rank}: over $\C$, almost every tensor has the same rank (for $n\times n\times n$, $\lceil n^3/(3n-2)\rceil$ except $n = 3$, where it is 5); over $\R$ there can be several \emph{typical ranks}, each occurring on a set of positive measure ($2\times2\times2$: 2 and 3).
+  \item \emph{Rank is NP-hard to compute} (Håstad, 1990, over finite fields; Hillar and Lim, 2013, over $\R$ and $\C$), as are the spectral norm, best rank-1 approximation and eigenvalues of symmetric tensors.
+  \item \emph{Best low-rank approximation may not exist}: the set of rank-$\leq R$ tensors is not closed. The tensor $W$ of \cref{ch:matmul3} has rank 3 but is a limit of rank-2 tensors, so ``best rank-2 approximation of $W$'' has no minimizer; numerical algorithms trying to compute it exhibit \emph{degeneracy}, with diverging rank-one terms nearly cancelling (de Silva and Lim, 2008).
+\end{itemize}
+
+\section{Uniqueness}
+
+The good news: CP decompositions are often \emph{unique} (up to permuting and scaling terms), unlike matrix factorizations, which have rotational freedom $\mat{A}\mat{B}\T = (\mat{A}\mat{Q})(\mat{B}\mat{Q})\T$.
+
+\begin{theorem}[Kruskal, 1977]
+Let the $k$-rank $k_{\mat{A}}$ of a matrix be the largest $k$ such that every $k$ columns are independent. If $k_{\mat{A}}+k_{\mat{B}}+k_{\mat{C}}\geq2R+2$, then the rank-$R$ CP decomposition with factor matrices $\mat{A},\mat{B},\mat{C}$ is unique.
+\end{theorem}
+For generic factors with $R\leq\min(n_1,n_2)$ and $n_3\geq2$, uniqueness holds and the decomposition can be computed by \emph{simultaneous diagonalization} (Jennrich's algorithm; Harshman 1970): contract the third mode with two random vectors to get $\mat{T}_1 = \mat{A}\mat{D}_1\mat{B}\T$, $\mat{T}_2 = \mat{A}\mat{D}_2\mat{B}\T$; then $\mat{T}_1\mat{T}_2\pinv = \mat{A}\mat{D}_1\mat{D}_2\inv\mat{A}\pinv$, whose eigenvectors are the columns of $\mat{A}$. This is polynomial time and, with care, stable (Bhaskara, Charikar, Moitra and Vijayaraghavan, 2014).
+
+Uniqueness is why CP is used for \emph{identification}: in chemometrics (fluorescence spectroscopy, where Bro's PARAFAC separates mixtures into pure chemical components), psychometrics (where Harshman and Carroll introduced it), signal separation and latent variable models.
+
+\section{Tensor methods for latent variable models}
+
+Anandkumar, Ge, Hsu, Kakade and Telgarsky (2014) showed that for many latent variable models (Gaussian mixtures with spherical covariance, topic models, hidden Markov models, independent component analysis), low-order moments $\E[\vect{x}\otimes\vect{x}\otimes\vect{x}]$ (suitably corrected) have the form $\sum_rw_r\vect{\mu}_r^{\otimes3}$, an \emph{orthogonally decomposable} tensor after whitening. Its components can be found by a \emph{tensor power method} $\vect{v}\gets\mathcal{T}(\mat{I},\vect{v},\vect{v})/\norm{\cdot}$, with provable guarantees. This gives polynomial-time, consistent estimators where maximum likelihood (EM) can get stuck. Overcomplete cases ($R>n$) need higher-order moments or sum-of-squares methods (Ma, Shi and Steurer, 2016).
+
+\section{Tucker decomposition and HOSVD}
+
+The \term{Tucker} decomposition writes
+\[
+  \mathcal{T} = \mathcal{G}\times_1\mat{U}_1\times_2\mat{U}_2\times_3\mat{U}_3,\qquad T_{ijk} = \sum_{pqr}G_{pqr}(\mat{U}_1)_{ip}(\mat{U}_2)_{jq}(\mat{U}_3)_{kr},
+\]
+with a small core $\mathcal{G}\in\R^{r_1\times r_2\times r_3}$ and factor matrices. The \term{multilinear rank} $(r_1,r_2,r_3)$ is the ranks of the three \emph{unfoldings} (matricizations), each computable by SVD. The \term{higher-order SVD} (De Lathauwer, De Moor and Vandewalle, 2000) takes $\mat{U}_k$ = left singular vectors of the mode-$k$ unfolding and $\mathcal{G} = \mathcal{T}\times_1\mat{U}_1\T\times_2\mat{U}_2\T\times_3\mat{U}_3\T$. Truncating gives a quasi-optimal approximation: error at most $\sqrt d$ times the best multilinear rank approximation. Unlike CP, the set of tensors of multilinear rank $\leq(r_1,r_2,r_3)$ is closed, so best approximations exist (computed by alternating methods like HOOI). Tucker is good for compression; CP for interpretation.
+
+\section{Tensor trains and tensor networks}
+
+For high order $d$, Tucker's core has $r^d$ entries, still exponential. The \term{tensor train} (TT; Oseledets, 2011), known in physics as a \emph{matrix product state} (MPS), writes
+\[
+  T_{i_1i_2\cdots i_d} = \mat{G}_1(i_1)\mat{G}_2(i_2)\cdots\mat{G}_d(i_d),
+\]
+where $\mat{G}_k(i_k)$ is an $r_{k-1}\times r_k$ matrix ($r_0 = r_d = 1$). Storage is $\Oh(dnr^2)$. The TT ranks are the ranks of the unfoldings separating indices $1..k$ from $k+1..d$, and \emph{TT-SVD} (successive SVDs of unfoldings) computes a quasi-optimal approximation with error at most $\sqrt{d-1}$ times optimal. Arithmetic (addition, Hadamard products, matrix--vector products in TT-operator form) can be done directly on cores with rank truncation. The DMRG algorithm (White, 1992) from physics optimizes TT cores one or two at a time, sweeping back and forth.
+
+\paragraph{Physics.} The ground state of a gapped 1D quantum spin chain obeys an \emph{area law} for entanglement (Hastings, 2007): its MPS ranks are bounded independently of length, so DMRG is efficient. In 2D, \emph{projected entangled pair states} (PEPS) and other tensor networks generalize MPS, but contraction becomes \#P-hard in general. Tree tensor networks (hierarchical Tucker) and MERA (multi-scale entanglement renormalization) are other geometries.
+
+\paragraph{Numerics.} \emph{Quantized TT} (QTT; Khoromskij, Oseledets) reshapes a vector of length $2^d$ into a $2\times\cdots\times2$ tensor; smooth functions have low QTT rank, giving logarithmic-complexity representations. TT methods solve high-dimensional PDEs (Fokker--Planck, chemical master equation), parametric PDEs in uncertainty quantification, and are used to compress neural network layers.
+
+\begin{frontier}[Quantum-inspired and machine-learning uses of tensor networks]
+Tensor network contractions are the main classical method for simulating quantum circuits, and improved contraction orderings and approximations repeatedly narrowed claimed quantum advantages (e.g.\ for Google's 2019 Sycamore experiment, classically simulated with tensor networks by Pan, Chen and Zhang, 2022). Conversely, ideas such as TT cross approximation and tensor networks as generative models are entering machine learning. Theoretical questions remain on the approximation power of tensor networks for natural function classes, and on stable, scalable algorithms for 2D networks.
+\end{frontier}
+
+\section{Algorithms for CP}
+
+The workhorse is \emph{alternating least squares}: fix $\mat{B},\mat{C}$ and solve for $\mat{A}$ by linear least squares using the Khatri--Rao product, $\mat{T}_{(1)}\approx\mat{A}(\mat{C}\odot\mat{B})\T$; cycle. It is simple but can converge slowly (``swamps''), especially near degeneracy. Alternatives: Gauss--Newton and Levenberg--Marquardt with exploited structure; gradient methods; randomized sketching of the Khatri--Rao least-squares problems (Battaglino, Ballard and Kolda, 2018; Larsen and Kolda, 2022). Software: Tensorlab (MATLAB), TensorLy (Python), and the Tensor Toolbox (Bader and Kolda).
+
+\begin{summarybox}
+  \begin{itemize}
+    \item CP rank generalizes matrix rank but can exceed dimensions, depends on the field, is NP-hard, and best approximations may not exist (border rank).
+    \item CP decompositions are often unique (Kruskal), enabling identification; Jennrich's algorithm computes them in the undercomplete case.
+    \item Moment tensors of latent variable models are low-rank, giving provable learning algorithms.
+    \item Tucker/HOSVD compresses with closed sets and quasi-optimal truncation; tensor trains handle high order and connect to quantum physics.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Show that the $2\times2\times2$ tensor with slices $\begin{pmatrix}1&0\\0&1\end{pmatrix}$ and $\begin{pmatrix}0&-1\\1&0\end{pmatrix}$ has real rank 3 but complex rank 2.
+  \item Prove Jennrich's algorithm recovers $\mat{A}$ when $\mat{A}$, $\mat{B}$ have full column rank and the ratios of the diagonal entries of $\mat{D}_1\mat{D}_2\inv$ are distinct.
+  \item Show that the multilinear rank $(r_1,r_2,r_3)$ satisfies $r_1\leq r_2r_3$.
+  \item Write the TT decomposition of $T_{i_1\cdots i_d} = i_1+i_2+\cdots+i_d$ with TT ranks 2.
+  \item (Computer) Run ALS on a random rank-3 $10\times10\times10$ tensor and on the tensor $W$ with target rank 2; observe degeneracy in the second case.
+\end{exercises}

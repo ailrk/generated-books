@@ -1,0 +1,58 @@
+\chapter{Elliptic and Parabolic Equations}
+\label{ch:elliptic3}
+
+\epigraph{The regularity of solutions is the heart of the theory of elliptic equations.}{After Ennio De Giorgi}
+
+This chapter surveys the regularity theory of elliptic and parabolic PDE: harmonic functions, Schauder and $L^p$ theory, De Giorgi--Nash--Moser, fully nonlinear equations, free boundary problems, and geometric flows.
+
+\section{Harmonic functions}
+
+Harmonic functions ($\Delta u = 0$) satisfy the mean value property, the maximum principle, Harnack's inequality ($\sup_{B_{r/2}}u\leq C\inf_{B_{r/2}}u$ for $u\geq0$), interior derivative estimates $|\nabla^ku(x)|\leq C_kr^{-k}\sup_{B_r(x)}|u|$, and are real analytic. Liouville: bounded harmonic functions on $\R^n$ are constant. The Dirichlet problem on a ball is solved by the Poisson kernel; on general domains by Perron's method or variationally.
+
+\section{Linear theory}
+
+For $Lu = a^{ij}\partial_{ij}u+b^i\partial_iu+cu$ uniformly elliptic:
+\begin{itemize}
+  \item \emph{Schauder estimates}: if $a^{ij},b,c,f\in C^\alpha$, solutions of $Lu = f$ satisfy $\|u\|_{C^{2,\alpha}(B_{1/2})}\lesssim\|u\|_{C^0(B_1)}+\|f\|_{C^\alpha(B_1)}$. Proof by perturbation from constant coefficients (Campanato, or Simon's blowup argument).
+  \item \emph{Calderón--Zygmund estimates}: if $a^{ij}$ are continuous (or VMO), $\|u\|_{W^{2,p}}\lesssim\|u\|_{L^p}+\|f\|_{L^p}$ for $1<p<\infty$, from singular integral bounds for the Newtonian potential.
+  \item \emph{Divergence form} $\partial_i(a^{ij}\partial_ju) = f$: weak solutions in $H^1$ by Lax--Milgram; with smooth coefficients, bootstrap gives smoothness.
+\end{itemize}
+These fail at the endpoints: $\Delta u\in C^0$ does not imply $u\in C^2$, and $\Delta u\in L^\infty$ does not imply $u\in W^{2,\infty}$.
+
+\section{De Giorgi--Nash--Moser}
+
+\begin{theorem}[De Giorgi 1957, Nash 1958, Moser 1960]
+Weak solutions of $\partial_i(a^{ij}(x)\partial_ju) = 0$ with merely measurable, bounded, uniformly elliptic coefficients are Hölder continuous, with estimates depending only on the ellipticity constants and dimension.
+\end{theorem}
+De Giorgi's method: energy (Caccioppoli) inequalities on level sets plus an iteration show $L^2\to L^\infty$ bounds and oscillation decay. Moser's: iteration of Sobolev inequality over powers of $u$, plus a Harnack inequality via John--Nirenberg. Nash's: parabolic estimates via entropy and moments. This solved Hilbert's 19th problem: minimizers of $\int F(\nabla u)$ with smooth uniformly convex $F$ are smooth (differentiate the Euler--Lagrange equation, apply De Giorgi to derivatives, then Schauder). The result fails for systems: De Giorgi (1968) constructed an unbounded solution of a linear elliptic system with bounded measurable coefficients in $n\geq3$.
+
+The method extends to parabolic equations, degenerate and singular equations ($p$-Laplacian: $C^{1,\alpha}$ regularity, Uraltseva, Uhlenbeck, Evans, DiBenedetto), nonlocal equations (Caffarelli--Chan--Vasseur, Silvestre; kinetic equations via Golse--Imbert--Mouhot--Vasseur, 2019), and fluid problems (Caffarelli--Vasseur on quasi-geostrophic equations, 2010).
+
+\section{Fully nonlinear equations}
+
+For $F(D^2u) = 0$ with $F$ uniformly elliptic, \emph{viscosity solutions} (Crandall--Lions, 1983; Ishii; Jensen's uniqueness) provide existence and uniqueness via comparison principles. \emph{Krylov--Safonov} (1979) Harnack inequality for non-divergence equations with measurable coefficients gives $C^\alpha$, and Evans--Krylov (1982) gives $C^{2,\alpha}$ for concave $F$. Caffarelli (1989) developed the regularity theory by perturbation. Without concavity, Nadirashvili and Vlăduţ (2007--13) constructed singular viscosity solutions in dimensions $\geq5$.
+
+The \emph{Monge--Ampère equation} $\det D^2u = f$: Alexandrov and Pogorelov's geometric theory, Caffarelli's interior regularity (1990), and De Philippis--Figalli's $W^{2,1}$ estimates (2013). It appears in optimal transport, affine geometry, and Kähler geometry (complex Monge--Ampère, Yau 1978).
+
+\section{Free boundary problems}
+
+In the \emph{obstacle problem} $\min(-\Delta u,u-\phi) = 0$, the free boundary $\partial\{u>\phi\}$ is unknown. Caffarelli (1977) proved it is smooth near regular points; singular points lie on $C^1$ manifolds (Caffarelli, 1998). Figalli, Ros-Oton and Serra (2020) proved that for generic boundary data, the singular set in $\R^n$ has dimension $\leq n-4$, and in $\R^3$ and $\R^4$ is empty for almost every member of a monotone family. The Stefan problem (melting ice), Bernoulli-type problems (Alt--Caffarelli, 1981) and thin obstacle problems (Signorini; fractional obstacle problems for American options with jumps) are related.
+
+\section{Parabolic equations and geometric flows}
+
+The heat equation smooths instantly; parabolic Schauder, $L^p$ and De Giorgi--Nash theory parallel the elliptic case. Nonlinear parabolic equations exhibit blowup ($u_t = \Delta u+u^p$, Fujita exponent $1+2/n$, Giga--Kohn self-similar analysis) and pattern formation (reaction--diffusion, Turing).
+
+\paragraph{Geometric flows.} \emph{Mean curvature flow} moves a surface with normal velocity equal to mean curvature. Huisken (1984): convex surfaces shrink to round points. Singularities are modelled by shrinkers; Colding and Minicozzi (2012) showed generic singularities are cylinders and spheres; for mean-convex surfaces, White's theory and surgery (Huisken--Sinestrari; Brendle--Huisken) give a complete picture; Bamler and Kleiner (2023) proved the multiplicity-one conjecture for mean curvature flow of surfaces in $\R^3$, which makes the flow through singularities generically well posed. \emph{Ricci flow} $\partial_tg = -2\mathrm{Ric}$ (Hamilton, 1982) with Perelman's entropy, non-collapsing and surgery proved Thurston's geometrization and the Poincaré conjecture (2002--03); Bamler and Kleiner proved the generalized Smale conjecture using Ricci flow through singularities (2019). Bamler's compactness and partial regularity theory for Ricci flows in all dimensions (2020) is the foundation of the higher-dimensional theory.
+
+\begin{frontier}[Elliptic and parabolic regularity]
+Open problems: regularity of solutions to fully nonlinear equations in dimensions 3 and 4 (no counterexamples known); optimal regularity of free boundaries in the Stefan and thin obstacle problems; the structure of singular sets of mean curvature flow in higher dimensions; Ricci flow in dimension 4 and beyond; the Hele-Shaw and Muskat problems; and De Giorgi's conjecture on monotone solutions of the Allen--Cahn equation (proved for $n\leq8$ under a limit condition by Savin, 2009; counterexample for $n\geq9$ by del Pino, Kowalczyk and Wei, 2011; open without the limit condition for $4\leq n\leq8$).
+\end{frontier}
+
+\begin{exercises}
+  \item Prove the mean value property for harmonic functions and deduce the strong maximum principle.
+  \item Prove Liouville's theorem using interior derivative estimates.
+  \item Derive the Caccioppoli inequality $\int_{B_{r}}|\nabla u|^2\lesssim r^{-2}\int_{B_{2r}}|u|^2$ for weak solutions of divergence-form equations.
+  \item Show that $u = x_1x_2\ln|x|$ satisfies $\Delta u\in C^0$ near 0 in $\R^2$ but $u\notin C^2$.
+  \item Show that a convex closed curve under curve-shortening flow encloses area decreasing at rate $2\pi$.
+  \item Verify that $u(x) = \frac{|x|^2}{2}$ solves $\det D^2u = 1$ and compute the Brenier map it generates.
+\end{exercises}

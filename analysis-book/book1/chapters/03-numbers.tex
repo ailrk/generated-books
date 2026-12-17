@@ -1,0 +1,66 @@
+\chapter{The Real Numbers}
+\label{ch:numbers}
+
+\epigraph{God made the integers; all else is the work of man.}{Leopold Kronecker}
+
+Before limits can be defined, we need numbers for them to converge to. This chapter explains why the rational numbers are not enough, what makes the real numbers special (completeness), how they can be constructed, and how big infinity is.
+
+\section{The gap in the rationals}
+
+The rational numbers (fractions $p/q$) seem to fill the number line densely: between any two there is another. Yet the Pythagoreans discovered, perhaps around 500 BCE, that the diagonal of a unit square, $\sqrt2$, is not rational.
+
+\begin{worked}[$\sqrt2$ is irrational]
+Suppose $\sqrt2 = p/q$ in lowest terms. Then $p^2 = 2q^2$, so $p^2$ is even, so $p$ is even, say $p = 2r$. Then $4r^2 = 2q^2$, so $q^2 = 2r^2$ is even and $q$ is even. Both even contradicts lowest terms. So no such fraction exists.
+\end{worked}
+
+So the rationals have holes. The sequence 1, 1.4, 1.41, 1.414, \ldots\ of rational approximations to $\sqrt2$ gets closer and closer together, but there is no rational number for it to approach. Most numbers are like this: $\pi$, $e$, $\sqrt3$, $\log2$ are irrational, and in a precise sense almost all real numbers are.
+
+\section{Completeness}
+
+The real numbers fill the holes. Their defining property, beyond the usual arithmetic and ordering, is \emph{completeness}, which can be stated in several equivalent ways:
+\begin{itemize}
+  \item \emph{Least upper bound property}: every nonempty set of reals that is bounded above has a least upper bound (supremum). The set of rationals whose square is less than 2 has no least upper bound in the rationals, but in the reals its supremum is $\sqrt2$.
+  \item \emph{Monotone convergence}: every increasing sequence that is bounded above converges.
+  \item \emph{Nested intervals}: a sequence of closed intervals, each inside the last and shrinking to zero length, contains exactly one common point.
+  \item \emph{Cauchy completeness}: every sequence whose terms get arbitrarily close to each other converges (Chapter~\ref{ch:limits}).
+\end{itemize}
+
+\begin{keyidea}
+Completeness is what makes analysis work. Without it, sequences that ``should'' converge would have nothing to converge to, and theorems like the intermediate value theorem would fail. The real numbers are, essentially, the unique complete ordered field.
+\end{keyidea}
+
+\section{Constructing the reals}
+
+What \emph{is} a real number? Two classic constructions (1872) build them from the rationals:
+\begin{itemize}
+  \item \emph{Dedekind cuts}: a real number is a way of cutting the rationals into a lower set and an upper set. $\sqrt2$ is the cut where the lower set is all rationals that are negative or have square less than 2. The cut has no rational at its boundary, but the cut itself is the new number.
+  \item \emph{Cauchy sequences} (Cantor, Méray): a real number is an equivalence class of sequences of rationals whose terms get arbitrarily close, two sequences being equivalent if their difference tends to zero. $\sqrt2$ is the class containing 1, 1.4, 1.41, \ldots
+\end{itemize}
+Both give the same structure. In practice, analysts rarely think about the construction; they use the axioms, especially completeness.
+
+\section{Decimals}
+
+Every real number has a decimal expansion, possibly infinite, and every infinite decimal defines a real number (by completeness: the truncations form an increasing bounded sequence). A rational number has an eventually repeating decimal; an irrational one does not. Some numbers have two expansions:
+\[
+  0.999\ldots = 1.
+\]
+This often surprises people, but it follows from what an infinite decimal means: the limit of $0.9$, $0.99$, $0.999$, \ldots, which is 1. Equivalently, if $0.999\ldots$ were less than 1, there would be a number strictly between them, and there is none.
+
+\section{Sizes of infinity}
+
+Georg Cantor (1874, 1891) asked whether all infinite sets are the same size, comparing sets by one-to-one correspondence.
+\begin{itemize}
+  \item The natural numbers, the integers and the rationals are all \emph{countable}: they can be listed in a sequence. (List fractions by the sum of numerator and denominator.)
+  \item The real numbers are \emph{uncountable}. Cantor's \emph{diagonal argument}: suppose all reals between 0 and 1 were listed. Build a new number whose $n$-th decimal digit differs from the $n$-th digit of the $n$-th listed number. It differs from every number on the list, a contradiction.
+\end{itemize}
+So there are more real numbers than rational ones, even though rationals are dense. Algebraic numbers (roots of polynomials with integer coefficients, like $\sqrt2$) are countable, so almost all reals are \emph{transcendental} (Liouville found the first explicit example in 1844; $e$ and $\pi$ were proved transcendental in 1873 and 1882). Cantor also showed that every set has strictly more subsets than elements, giving an endless hierarchy of infinities. Whether there is a size strictly between the integers and the reals (the \emph{continuum hypothesis}) cannot be decided from the standard axioms of mathematics (Gödel 1940, Cohen 1963).
+
+\begin{summarybox}
+  \begin{itemize}
+    \item The rationals have holes: $\sqrt2$ is irrational.
+    \item Completeness (least upper bounds) is the defining property of the reals.
+    \item Reals can be constructed by Dedekind cuts or Cauchy sequences.
+    \item Infinite decimals are limits; $0.999\ldots = 1$.
+    \item The reals are uncountable (Cantor's diagonal argument); there are infinitely many sizes of infinity.
+  \end{itemize}
+\end{summarybox}

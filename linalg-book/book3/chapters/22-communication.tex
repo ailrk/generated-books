@@ -1,0 +1,68 @@
+\chapter{Communication Lower Bounds and Algorithms}
+\label{ch:communication3}
+
+\epigraph{Arithmetic is cheap; bandwidth is money; latency is physics.}{Mark Hoemmen, paraphrasing a common saying}
+
+On modern computers, moving a number from main memory costs roughly 100 times more time and energy than an arithmetic operation, and sending it between processors costs more still. This chapter develops the theory of communication costs in linear algebra: the red--blue pebble game, lower bounds via geometric inequalities, algorithms that attain them, and their extensions to parallel machines and beyond matrix multiplication.
+
+\section{A model of memory}
+
+Consider a two-level memory: a fast memory of size $M$ words and an unbounded slow memory. Computation happens only on data in fast memory. The cost of interest is the number of words moved between levels (\emph{bandwidth cost} $W$) and the number of messages (\emph{latency cost} $S$, if words are transferred in blocks). Hong and Kung (1981) formalized this as the \emph{red--blue pebble game} on the computation DAG and proved the first lower bound:
+
+\begin{theorem}[Hong--Kung; Irony--Toledo--Tiskin]
+Any schedule of classical $n\times n$ matrix multiplication (all $n^3$ products $a_{ik}b_{kj}$ computed) with fast memory $M$ moves $W = \Omega(n^3/\sqrt M)$ words.
+\end{theorem}
+\begin{proof}[Proof via Loomis--Whitney]
+Split the execution into segments in which exactly $M$ words are moved. During a segment, at most $2M$ distinct entries of each of $\mat{A}$, $\mat{B}$ and $\mat{C}$ are available (those in fast memory at the start plus those read). The products $a_{ik}b_{kj}$ computed correspond to lattice points $(i,j,k)$, and their projections onto the three coordinate planes are the entries of $\mat{A}$, $\mat{B}$, $\mat{C}$ used. The discrete Loomis--Whitney inequality says a finite set $V\subset\Z^3$ satisfies $|V|\leq\sqrt{|V_{xy}||V_{yz}||V_{xz}|}$. So each segment performs at most $\sqrt{(2M)^3} = \Oh(M^{3/2})$ products, and there must be $\Omega(n^3/M^{3/2})$ segments, each moving $M$ words.
+\end{proof}
+
+Blocked matrix multiplication with $b\times b$ blocks, $3b^2\leq M$, attains this: it moves $\Oh(n^3/b) = \Oh(n^3/\sqrt M)$ words. This is the theoretical basis of the blocking strategies in the BLAS described in Book~II.
+
+\section{Generalizing: all of dense linear algebra}
+
+Ballard, Demmel, Holtz and Schwartz (2011) showed that the same bound $W = \Omega(\#\text{flops}/\sqrt M)$ applies to essentially all classical ``three nested loops'' algorithms: LU, Cholesky, QR, eigenvalue and SVD reductions, and their compositions, sequential or parallel, dense or sparse (with $\#$flops counting only the multiply--adds actually performed). The argument identifies, in each algorithm, operations of the form $c_{ij}\gets c_{ij}+\sum_ka_{ik}b_{kj}$ on some index set and applies Loomis--Whitney. The more general \emph{Hölder--Brascamp--Lieb} inequalities give analogous bounds for any nested-loop program with affine array accesses (Christ, Demmel, Knight, Scanlon and Yelick, 2013), extending to tensor contractions, $N$-body computations and convolutional neural network layers.
+
+Many classical implementations do \emph{not} attain these bounds. LAPACK's blocked LU with partial pivoting can attain the bandwidth bound with a suitable block size, but its pivot searches need $\Theta(n)$ messages, one per column, far above the latency lower bound; its QR has similar latency issues. Communication-avoiding (CA) algorithms fix this:
+\begin{itemize}
+  \item \emph{TSQR} (tall-skinny QR; Demmel, Grigori, Hoemmen and Langou, 2012): factor blocks of rows independently, then combine the small $\mat{R}$ factors in a reduction tree. One message per level instead of one per column, and as stable as Householder QR.
+  \item \emph{CALU} with \emph{tournament pivoting} (Grigori, Demmel and Xiang, 2011): choose $b$ pivot rows for a panel by a reduction tree of small GEPP factorizations. Stable in practice, with a weaker worst-case growth bound than partial pivoting.
+  \item \emph{Recursive} (cache-oblivious) algorithms: recursive LU and Cholesky attain the bandwidth bound for every level of a memory hierarchy without knowing $M$ (Toledo, 1997; Frigo, Leiserson, Prokop and Ramachandran, 1999).
+  \item \emph{Two-stage and successive band reductions} for eigenproblems (\cref{ch:eigensolvers3}).
+\end{itemize}
+
+\section{Parallel machines}
+
+With $P$ processors each holding $M$ words, matrix multiplication requires each processor to communicate $\Omega(n^3/(P\sqrt M))$ words. If $M = \Theta(n^2/P)$ (just enough to hold the matrices once), this is $\Omega(n^2/\sqrt P)$, attained by Cannon's algorithm (1969) and SUMMA (van de Geijn and Watts, 1997) on a $\sqrt P\times\sqrt P$ grid. If extra memory is available, \emph{2.5D} algorithms (Solomonik and Demmel, 2011) replicate the matrices $c$ times on a $\sqrt{P/c}\times\sqrt{P/c}\times c$ grid, reducing communication by $\sqrt c$, up to the 3D limit $c = P^{1/3}$, where communication is $\Oh(n^2/P^{2/3})$. A memory-independent lower bound shows this is optimal: one cannot go below $\Omega(n^2/P^{2/3})$ regardless of memory. 2.5D LU and Cholesky exist too, though latency cost then increases for LU, a proven trade-off (Solomonik, Carson, Knight and Demmel, 2014).
+
+\section{Fast matrix multiplication and communication}
+
+Strassen-like algorithms have a different computation DAG. Ballard, Demmel, Holtz and Schwartz (2012) proved that Strassen's algorithm needs $W = \Omega\big((n/\sqrt M)^{\log_27}M\big)$ words, via \emph{edge expansion} of its computation graph (the encoding and decoding graphs are expanders), and that a recursive implementation attains it. Communication-optimal parallel Strassen (CAPS) followed. The general principle: lower flop counts come with lower communication too, provided recursion is organized well.
+
+\section{Sparse and iterative methods}
+
+For sparse matrix--vector products and Krylov methods, communication is dominated by reading the matrix and by global reductions (\cref{ch:krylov3}). Lower bounds depend on the sparsity graph: for a matrix from a $d$-dimensional grid, $s$ steps of a Krylov method can be computed with communication proportional to one step's (the \emph{matrix powers kernel}), using ghost zones of width $s$, as long as $s$ is small relative to the subdomain size. The challenge is numerical stability of the resulting $s$-step bases, discussed earlier. For sparse direct factorization, nested dissection orderings minimize both flops and communication on grids (George's analysis extends).
+
+\section{Energy}
+
+Communication dominates energy too. A 64-bit floating-point multiply--add costs on the order of 10 picojoules on recent chips, while reading 64 bits from off-chip DRAM costs on the order of 1000 picojoules and moving data across a large chip costs hundreds. On AI accelerators, the ``systolic array'' design keeps operands moving between adjacent multiply--add units so each value fetched from memory is reused hundreds of times, the hardware realization of the data reuse that the Hong--Kung bound requires. Hardware--algorithm co-design for linear algebra is now driven as much by energy as by time.
+
+\begin{frontier}[Lower bounds beyond the classical model]
+Open questions include tight communication lower bounds for algorithms with data-dependent operations (pivoting, sparse factorizations with dynamic structure), for randomized algorithms (sketching changes the DAG and can reduce communication below classical bounds for approximate answers), and for the matrix multiplication algorithms with exponent below Strassen's. Another direction: models with non-uniform memory costs, persistent memory, and processing-in-memory hardware, where arithmetic happens inside memory arrays.
+\end{frontier}
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Classical matrix multiplication needs $\Omega(n^3/\sqrt M)$ words moved (Hong--Kung, via Loomis--Whitney); blocking attains it.
+    \item The bound extends to virtually all classical dense and sparse linear algebra (Ballard et al.) and to general loop nests (Hölder--Brascamp--Lieb).
+    \item CA algorithms (TSQR, CALU, recursive and two-stage methods) attain the bounds; 2.5D algorithms trade memory for communication.
+    \item Strassen's communication is bounded via graph expansion; Krylov methods use matrix powers kernels; energy costs mirror communication costs.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Prove the discrete Loomis--Whitney inequality $|V|^2\leq|V_{xy}||V_{yz}||V_{xz}|$ for finite $V\subset\Z^3$. (Use Cauchy--Schwarz twice, or induction.)
+  \item Count words moved by naive $ijk$-loop matrix multiplication when $M\ll n$, and by blocked multiplication with block size $b$.
+  \item Show that TSQR's reduction tree produces a valid QR factorization: if $\mat{A}_1 = \mat{Q}_1\mat{R}_1$, $\mat{A}_2 = \mat{Q}_2\mat{R}_2$ and $\begin{pmatrix}\mat{R}_1\\ \mat{R}_2\end{pmatrix} = \mat{Q}_{12}\mat{R}$, then $\begin{pmatrix}\mat{A}_1\\ \mat{A}_2\end{pmatrix} = \diag(\mat{Q}_1,\mat{Q}_2)\mat{Q}_{12}\mat{R}$.
+  \item For Cannon's algorithm on a $\sqrt P\times\sqrt P$ grid, compute words and messages per processor.
+  \item Using published energy figures for a recent processor, estimate the ratio of DRAM access energy to FMA energy, and the arithmetic intensity at which compute and memory energy balance.
+\end{exercises}

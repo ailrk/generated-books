@@ -1,0 +1,40 @@
+\chapter{Science}
+\label{ch:science4}
+
+\epigraph{The fourth paradigm: data-intensive scientific discovery.}{Jim Gray, 2007}
+
+Science increasingly relies on machine learning to analyse data, guide experiments and model systems. This chapter covers physics, astronomy, biology, chemistry and materials, climate, and the risks of ML in science.
+
+\section{Physics}
+
+Particle physics was an early adopter: boosted decision trees and neural networks select rare signal events from enormous backgrounds. BDTs were used in analyses contributing to the 2012 Higgs boson discovery; the Higgs Machine Learning Challenge (2014) on Kaggle was won with ensembles. Simulation-based inference with neural density estimators, anomaly detection for new physics, and fast ML in hardware triggers (FPGAs) are now standard.
+
+\section{Astronomy}
+
+Surveys produce billions of objects: random forests and neural networks classify galaxies (Galaxy Zoo labels trained many models), estimate photometric redshifts, detect transients and supernovae in real time (the Vera Rubin Observatory's alert stream, starting in 2025--26, is designed to issue millions of alerts per night), and find exoplanets in light curves.
+
+\section{Biology and medicine}
+
+Genomics uses ML for variant calling (DeepVariant), gene expression analysis, and single-cell clustering; polygenic risk scores are penalized regressions over millions of variants. Protein structure prediction was transformed by AlphaFold 2 (2020--21; Nobel Prize in Chemistry 2024 to Hassabis and Jumper, with Baker for protein design), a deep learning system, but classical ideas (coevolution statistics, Potts models from graphical modelling) laid the groundwork.
+
+\section{Chemistry and materials}
+
+Quantitative structure--activity relationship models (random forests, kernel methods on molecular fingerprints) have guided drug discovery for decades. Gaussian process surrogates and Bayesian optimization drive autonomous ``self-driving'' laboratories for materials and chemistry. Machine-learned interatomic potentials (Behler--Parrinello, 2007; Gaussian approximation potentials, Bartók et al., 2010) bring near-quantum accuracy to large simulations.
+
+\section{Earth and climate}
+
+ML downscales climate projections, parameterizes sub-grid processes, fills gaps in satellite records, and forecasts weather: learned models (GraphCast, 2023; ECMWF's AIFS, operational 2025) now rival physics-based forecasts at a fraction of the cost. Random forests remain workhorses for land cover classification and ecological species distribution models.
+
+\section{Risks}
+
+Kapoor and Narayanan (2023) documented leakage and reproducibility failures in hundreds of ML-based science papers across fields, a ``reproducibility crisis'' driven by data leakage, improper splits and over-optimistic evaluation. Other risks: models that predict without explaining, spurious correlations from confounded data, and the temptation to replace scientific understanding with black-box prediction. Good practice: careful validation, uncertainty quantification, and integration with domain knowledge.
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Physics and astronomy use ML for event selection, classification and inference.
+    \item Biology: genomics, single-cell analysis, protein structure (AlphaFold).
+    \item Chemistry and materials: QSAR, Bayesian optimization, ML potentials.
+    \item Climate and weather: learned forecasting and parameterization.
+    \item Leakage and reproducibility are serious risks in ML-based science.
+  \end{itemize}
+\end{summarybox}

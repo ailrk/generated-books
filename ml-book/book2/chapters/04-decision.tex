@@ -1,0 +1,50 @@
+\chapter{Decision Theory}
+\label{ch:decision2}
+
+\epigraph{It is better to be roughly right than precisely wrong.}{Attributed to John Maynard Keynes}
+
+Predictions are used to make decisions. This chapter treats statistical decision theory: losses and risks, cost-sensitive classification, the reject option, proper scoring rules, and calibration.
+
+\section{Losses, actions and Bayes decisions}
+
+An action $a$ (a prediction or decision) incurs loss $L(a,y)$ when the truth is $y$. Given the posterior $p(y\mid x)$, the Bayes decision minimizes expected loss: $a^*(x) = \argmin_a\sum_yL(a,y)p(y\mid x)$.
+
+\paragraph{Cost-sensitive classification.} For binary classification with costs $c_{FP}$ for false positives and $c_{FN}$ for false negatives, predict positive iff $p(y = 1\mid x)>\frac{c_{FP}}{c_{FP}+c_{FN}}$. Equal costs give threshold $\frac12$; in fraud or medical screening, missing a positive is costlier, lowering the threshold.
+
+\paragraph{Reject option.} If abstaining costs $c_r<\frac12$, the optimal rule abstains when $\max_yp(y\mid x)<1-c_r$ (Chow, 1970). Selective prediction and human-in-the-loop systems use this.
+
+\section{Classification metrics and the ROC curve}
+
+For a scoring classifier with threshold $t$: true positive rate (recall, sensitivity) $\mathrm{TPR} = TP/(TP+FN)$; false positive rate $\mathrm{FPR} = FP/(FP+TN)$; precision $TP/(TP+FP)$. The ROC curve plots TPR versus FPR as $t$ varies; its area (AUC) equals the probability that a random positive scores above a random negative. The precision--recall curve is more informative for rare positives. Optimal operating points depend on costs and class prevalence.
+
+\section{Proper scoring rules}
+
+A scoring rule $S(q,y)$ evaluates a probabilistic forecast $q$ against outcome $y$. It is \emph{proper} if the expected score is optimized by reporting the true distribution: $\E_{y\sim p}S(p,y)\leq\E_{y\sim p}S(q,y)$ (for losses). Examples: log loss $-\log q(y)$ (strictly proper; local); Brier score $\sum_k(q_k-\one[y = k])^2$ (strictly proper). Accuracy is not proper for probabilities. Proper scoring rules incentivize honest forecasts and are the right training and evaluation criteria for probabilistic predictions (Gneiting and Raftery, 2007).
+
+\section{Calibration}
+
+A classifier is \emph{calibrated} if $\Prob(y = 1\mid\hat p(x) = q) = q$. Reliability diagrams plot observed frequency against predicted probability. Logistic regression tends to be well calibrated; boosted trees, SVMs and naive Bayes often are not. Recalibration methods: Platt scaling (fit a logistic regression on scores), isotonic regression, and temperature scaling. Expected calibration error summarizes miscalibration but depends on binning. Calibration and discrimination (AUC) are distinct: a model can rank well and be poorly calibrated, or be calibrated and useless (predicting the base rate).
+
+\section{Regression decisions}
+
+Squared loss leads to the conditional mean, absolute loss to the median, and the \emph{pinball loss} $\rho_\tau(u) = u(\tau-\one[u<0])$ to the $\tau$-quantile: quantile regression (Koenker and Bassett, 1978) gives prediction intervals and is standard in forecasting (energy demand, retail).
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Bayes decisions minimize posterior expected loss; costs shift classification thresholds.
+    \item Abstaining is optimal when confidence is low relative to the reject cost.
+    \item ROC/AUC and precision--recall curves summarize threshold tradeoffs.
+    \item Proper scoring rules (log loss, Brier) reward honest probabilities.
+    \item Calibration is separate from discrimination; Platt, isotonic, temperature scaling.
+    \item Quantile loss yields quantile regression for intervals.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Derive the optimal threshold for cost-sensitive binary classification.
+  \item Prove that the AUC equals $\Prob(s(x^+)>s(x^-))$.
+  \item Show that the Brier score is a proper scoring rule.
+  \item Show that the minimizer of $\E\rho_\tau(y-a)$ is the $\tau$-quantile of $y$.
+  \item A classifier outputs 0.8 for 100 cases, of which 60 are positive. Is it calibrated at that score? How would Platt scaling adjust it?
+  \item Show that a classifier always predicting the base rate is perfectly calibrated with AUC 0.5.
+\end{exercises}

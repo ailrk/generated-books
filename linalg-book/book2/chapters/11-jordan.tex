@@ -1,0 +1,99 @@
+\chapter{The Jordan Form and the Minimal Polynomial}
+\label{ch:jordan2}
+
+\epigraph{The Jordan canonical form is the high point of the algebraic theory, and the low point of its numerical relevance.}{After Gene Golub and James Wilkinson}
+
+Not every matrix is diagonalizable. The Jordan form says what the next best thing is: every complex matrix is similar to a block diagonal matrix whose blocks are as close to diagonal as possible. This chapter develops generalized eigenvectors, the minimal polynomial, the Cayley--Hamilton theorem and the Jordan form, and explains why numerical analysts treat the Jordan form with suspicion.
+
+\section{Generalized eigenspaces}
+
+For $\mat{N} = \begin{pmatrix}0&1\\0&0\end{pmatrix}$, the only eigenvector direction is $\vect{e}_1$, but $\vect{e}_2$ satisfies $\mat{N}^2\vect{e}_2 = \vect{0}$. This suggests:
+
+\begin{definition}
+$\vect{v}\neq\vect{0}$ is a \term{generalized eigenvector} of $T$ for $\lambda$ if $(T-\lambda I)^k\vect{v} = \vect{0}$ for some $k\geq1$. The \term{generalized eigenspace} is $G_\lambda = \ker(T-\lambda I)^n$, $n = \dim V$.
+\end{definition}
+(The kernels $\ker(T-\lambda I)^k$ increase with $k$ and stabilize by $k = n$, since each strict increase raises the dimension.)
+
+\begin{theorem}[Generalized eigenspace decomposition]
+If $V$ is a finite-dimensional complex vector space and $T$ has distinct eigenvalues $\lambda_1,\ldots,\lambda_m$, then
+\[
+  V = G_{\lambda_1}\oplus\cdots\oplus G_{\lambda_m},
+\]
+each $G_{\lambda_j}$ is invariant under $T$, $\dim G_{\lambda_j}$ is the algebraic multiplicity of $\lambda_j$, and $T - \lambda_j I$ is nilpotent on $G_{\lambda_j}$.
+\end{theorem}
+\begin{proof}[Sketch]
+For any operator $S$, $V = \ker S^n\oplus\im S^n$ (the kernels and images stabilize, and rank--nullity plus a check that the intersection is trivial gives the direct sum). Apply this with $S = T-\lambda_1 I$: $V = G_{\lambda_1}\oplus\im(T-\lambda_1I)^n$, both pieces invariant under $T$. On the second piece $\lambda_1$ is not an eigenvalue; induct on dimension.
+\end{proof}
+
+So every operator splits into pieces, each of the form ``$\lambda I$ plus a nilpotent''. It remains to understand nilpotent operators.
+
+\section{Nilpotent operators}
+
+An operator $N$ is \term{nilpotent} if $N^k = 0$ for some $k$. Its only eigenvalue is 0. The model is the \term{shift}: on a basis $\vect{b}_1,\ldots,\vect{b}_k$, $N\vect{b}_1 = \vect{0}$, $N\vect{b}_j = \vect{b}_{j-1}$. Its matrix has ones on the superdiagonal. The chain $\vect{b}_k\mapsto\vect{b}_{k-1}\mapsto\cdots\mapsto\vect{b}_1\mapsto\vect{0}$ is a \term{Jordan chain}.
+
+\begin{theorem}
+For every nilpotent $N$ on $V$ there are vectors $\vect{w}_1,\ldots,\vect{w}_s$ and integers $k_1,\ldots,k_s$ such that the vectors $N^j\vect{w}_i$ ($0\leq j<k_i$) form a basis of $V$ and $N^{k_i}\vect{w}_i = \vect{0}$.
+\end{theorem}
+In this basis $N$ is block diagonal with shift blocks of sizes $k_1,\ldots,k_s$. The proof is by induction on $\dim V$, applying the hypothesis to $N$ restricted to $\im N$ and then lifting chains; Axler gives a slick version. The sizes are determined by $N$: the number of blocks of size at least $j$ equals $\dim\ker N^j - \dim\ker N^{j-1}$.
+
+\section{The Jordan form}
+
+Putting the pieces together:
+
+\begin{theorem}[Jordan canonical form]
+Every $\mat{A}\in\C^{n\times n}$ is similar to
+\[
+  \mat{J} = \begin{pmatrix}\mat{J}_{k_1}(\lambda_1) && \\ & \ddots & \\ && \mat{J}_{k_s}(\lambda_s)\end{pmatrix},\qquad \mat{J}_k(\lambda) = \begin{pmatrix}\lambda & 1 && \\ & \lambda & \ddots & \\ && \ddots & 1 \\ &&& \lambda\end{pmatrix}\in\C^{k\times k},
+\]
+unique up to the order of the blocks. (The $\lambda_i$ need not be distinct.)
+\end{theorem}
+
+For each eigenvalue: the number of blocks is the geometric multiplicity; the total size of the blocks is the algebraic multiplicity; the size of the largest block is the multiplicity of $\lambda$ in the minimal polynomial. $\mat{A}$ is diagonalizable iff every block is $1\times1$.
+
+Two matrices are similar iff they have the same Jordan form. This solves the classification problem for operators on finite-dimensional complex spaces: the Jordan form is a complete invariant.
+
+\section{The minimal polynomial and Cayley--Hamilton}
+
+The polynomials $q$ with $q(\mat{A}) = \mat{0}$ form an ideal; its monic generator of least degree is the \term{minimal polynomial} $m_{\mat{A}}$. Since the $n^2+1$ matrices $\mat{I},\mat{A},\ldots,\mat{A}^{n^2}$ are dependent, $m_{\mat{A}}$ exists and has degree at most $n^2$; in fact much less:
+
+\begin{theorem}[Cayley--Hamilton]
+$p_{\mat{A}}(\mat{A}) = \mat{0}$. Hence $m_{\mat{A}}$ divides $p_{\mat{A}}$ and has degree at most $n$.
+\end{theorem}
+\begin{proof}
+By Schur, $\mat{A} = \mat{U}\mat{T}\mat{U}\Hm$, so it suffices to prove $p(\mat{T}) = \prod_i(\mat{T}-t_{ii}\mat{I}) = \mat{0}$ for triangular $\mat{T}$. Show by induction on $k$ that $\prod_{i\leq k}(\mat{T}-t_{ii}\mat{I})$ kills $\vect{e}_1,\ldots,\vect{e}_k$: the factor $\mat{T}-t_{kk}\mat{I}$ maps $\vect{e}_k$ into $\spn(\vect{e}_1,\ldots,\vect{e}_{k-1})$, which the earlier factors kill (the factors commute).
+\end{proof}
+
+From the Jordan form, $m_{\mat{A}}(\lambda) = \prod_j(\lambda-\lambda_j)^{\ell_j}$ where $\ell_j$ is the size of the largest Jordan block for $\lambda_j$. Hence: \emph{$\mat{A}$ is diagonalizable iff its minimal polynomial has no repeated roots}. Cayley--Hamilton also shows $\mat{A}\inv$ is a polynomial in $\mat{A}$ (of degree $n-1$), a fact used by Krylov subspace methods (\cref{ch:iterative2}).
+
+\section{Over other fields: rational canonical form}
+
+Over $\R$, or any field where $p_{\mat{A}}$ may not split, the Jordan form is unavailable. The \term{rational canonical form} uses companion matrices of the invariant factors instead and works over any field; over $\R$ there is also a real Jordan form with $2\times2$ blocks $\begin{pmatrix}a&-b\\b&a\end{pmatrix}$ for pairs $a\pm ib$. Both come from the structure theory of finitely generated modules over a principal ideal domain, applied to $\F[x]$ acting on $V$ via $x\cdot\vect{v} = T\vect{v}$, which Book~III develops.
+
+\section{Why numerical analysts avoid it}
+
+The Jordan form is discontinuous in the entries of the matrix. $\begin{pmatrix}0&1\\ \eps&0\end{pmatrix}$ has distinct eigenvalues $\pm\sqrt\eps$ and is diagonalizable for every $\eps>0$; at $\eps = 0$ it is a single Jordan block. An arbitrarily small perturbation changes the Jordan structure. In floating point, where every matrix is perturbed by rounding, the Jordan form cannot be reliably computed. Worse, the eigenvalues of a Jordan block are extremely sensitive: perturbing the $(k,1)$ entry of $\mat{J}_k(0)$ by $\eps$ moves its eigenvalues to the $k$-th roots of $\eps$, magnitude $\eps^{1/k}$. For $k=10$ and $\eps = 10^{-16}$, that is $0.025$.
+
+The numerically sound substitutes are the Schur form (always computable stably) and, when one needs invariant subspaces, block-diagonalizations that keep the condition number of the transformation under control.
+
+\begin{keyidea}
+Generalized eigenspaces split any complex operator into ``eigenvalue plus nilpotent'' pieces, and Jordan chains describe the nilpotent parts. The result is a complete similarity invariant. But the Jordan structure is infinitely sensitive to perturbations, so in computation one uses Schur forms instead.
+\end{keyidea}
+
+\begin{summarybox}
+  \begin{itemize}
+    \item $V$ is the direct sum of generalized eigenspaces; on each, $T = \lambda I + $ nilpotent.
+    \item Nilpotent operators decompose into shift chains; this yields the Jordan form, a complete invariant for similarity over $\C$.
+    \item Cayley--Hamilton: $p_{\mat{A}}(\mat{A}) = \mat{0}$. $\mat{A}$ is diagonalizable iff its minimal polynomial has simple roots.
+    \item The Jordan form is discontinuous and numerically unstable; Schur is the practical substitute.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Find the Jordan form of $\begin{pmatrix}5&4&2&1\\0&1&-1&-1\\-1&-1&3&0\\1&1&-1&2\end{pmatrix}$. (Its characteristic polynomial is $(\lambda-1)(\lambda-2)(\lambda-4)^2$.)
+  \item Show that $\mat{J}_k(\lambda)^m$ has entries $\binom{m}{j}\lambda^{m-j}$ on the $j$-th superdiagonal. Deduce that $\mat{A}^m\to\mat{0}$ iff all $|\lambda|<1$.
+  \item Show that every square matrix is similar to its transpose.
+  \item Prove that if $\mat{A}^2 = \mat{A}$ then $\mat{A}$ is diagonalizable with eigenvalues in $\{0,1\}$.
+  \item Find all possible Jordan forms of a $5\times5$ matrix with characteristic polynomial $(\lambda-2)^5$ and minimal polynomial $(\lambda-2)^2$.
+  \item Compute the eigenvalues of $\mat{J}_{10}(0) + 10^{-10}\vect{e}_{10}\vect{e}_1\T$.
+  \item Use Cayley--Hamilton to express $\mat{A}\inv$ for $\mat{A} = \begin{pmatrix}2&1\\1&1\end{pmatrix}$ as a polynomial in $\mat{A}$.
+\end{exercises}

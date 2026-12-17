@@ -1,0 +1,60 @@
+\chapter{Quantum Many-Body Physics}
+\label{ch:condensed3}
+
+\epigraph{The ability to reduce everything to simple fundamental laws does not imply the ability to start from those laws and reconstruct the universe.}{Philip W.\ Anderson}
+
+Condensed matter physics studies emergent phenomena in systems of many interacting particles. This chapter covers the conceptual framework (quasiparticles, Fermi liquids, broken symmetry), superconductivity in depth, strongly correlated electrons, quantum phase transitions, and computational methods.
+
+\section{Quasiparticles and Fermi liquids}
+
+Interacting electrons in a metal are strongly coupled, yet metals often behave like free electron gases. Landau's \emph{Fermi liquid theory} (1956) explains why: low-energy excitations near the Fermi surface are \emph{quasiparticles}, adiabatically connected to free electrons, with renormalized mass and residual interactions (Landau parameters), and lifetimes diverging as $1/(E-E_F)^2$ near the Fermi surface, because phase space for scattering vanishes. Fermi liquid theory explains helium-3, most metals, and nuclear matter. In the modern view (Shankar, Polchinski, 1990s), it is the renormalization-group fixed point of interacting fermions: interactions are marginal or irrelevant except the BCS pairing channel, which is marginally relevant for attraction, producing superconductivity at low temperature.
+
+\section{Broken symmetry and order}
+
+Phases are classified by symmetry breaking (Landau): crystals break translation symmetry, magnets rotation symmetry, superfluids and superconductors the phase symmetry. Consequences: order parameters, Goldstone modes (phonons, magnons; in superconductors, the Goldstone mode is eaten by the photon), topological defects (dislocations, domain walls, vortices), rigidity (crystals resist shear, superfluids sustain persistent currents). Not all phases fit this paradigm: topological order (\cref{ch:topological3}) is not characterized by symmetry breaking.
+
+\section{Superconductivity}
+
+BCS theory: an arbitrarily weak attraction (from phonons) destabilizes the Fermi surface (the Cooper instability), forming pairs with opposite momenta and spins. The ground state is a coherent superposition, with an energy gap $\Delta\approx1.76\,\kB T_c$ and $T_c\approx1.13\,\hbar\omega_De^{-1/N(0)V}$. The isotope effect ($T_c\propto M^{-1/2}$) confirmed the phonon mechanism. Ginzburg--Landau theory (1950), derived from BCS by Gor'kov (1959), describes the order parameter $\psi$ with charge $2e$, giving the London penetration depth $\lambda$ and coherence length $\xi$; their ratio separates type I from type II superconductors, which admit quantized vortices in an Abrikosov lattice (1957), essential for high-field magnets. Eliashberg theory extends BCS to strong coupling. Conventional superconductors reach $T_c\approx39$~K at ambient pressure (MgB$_2$, 2001); under megabar pressures, hydrides reach about 250~K (H$_3$S at 203~K, Drozdov et al.\ 2015; LaH$_{10}$, 2019), predicted by ab initio calculations, though some claims (including room-temperature lutetium hydride, 2023) were retracted.
+
+\section{Strongly correlated electrons}
+
+When interactions dominate kinetic energy, new phenomena arise:
+\begin{itemize}
+  \item \emph{Mott insulators}: half-filled bands that should conduct but don't, because double occupancy costs energy $U$. The Hubbard model $H = -t\sum c_i^\dagger c_j+U\sum n_{i\uparrow}n_{i\downarrow}$ is the paradigm; at strong coupling it reduces to an antiferromagnetic Heisenberg model.
+  \item \emph{High-temperature superconductivity}: cuprates are doped Mott insulators with d-wave pairing (confirmed by phase-sensitive experiments, 1994). Their phase diagram includes a pseudogap, strange metal with resistivity linear in temperature down to low $T$, charge density waves and nematicity. Whether the 2D Hubbard model superconducts at all was contested; large-scale numerical studies (2019--24) found competing stripe orders with delicate dependence on next-neighbour hopping. Iron-based superconductors (2008) and nickelates (2019; superconductivity near 80~K under pressure in La$_3$Ni$_2$O$_7$, 2023) add data.
+  \item \emph{Heavy fermions}: f-electron compounds with quasiparticle masses hundreds of times the electron's, quantum criticality and unconventional superconductivity.
+  \item \emph{Quantum spin liquids}: magnets that do not order even at zero temperature, with fractionalized excitations and emergent gauge fields (Anderson's 1973 RVB proposal; Kitaev's exactly solvable honeycomb model, 2006, realized approximately in $\alpha$-RuCl$_3$, with contested thermal Hall evidence).
+  \item \emph{Moiré materials}: twisted bilayer graphene near the magic angle has flat bands where interactions dominate, producing correlated insulators and superconductivity (Cao, Jarillo-Herrero et al., 2018), with exquisite tunability by gate voltage.
+\end{itemize}
+
+\section{Quantum phase transitions}
+
+At zero temperature, varying a parameter (pressure, field, doping) can drive a transition between quantum ground states. Near a \emph{quantum critical point}, quantum fluctuations in imaginary time map a $d$-dimensional quantum system to a $(d+z)$-dimensional classical one ($z$ the dynamical exponent), and the finite-temperature region above it shows universal scaling, possibly explaining strange metals (Sachdev, \emph{Quantum Phase Transitions}, 1999). The transverse-field Ising model is the canonical example. Deconfined quantum criticality (Senthil et al., 2004) proposes transitions between differently ordered phases beyond Landau theory. The Sachdev--Ye--Kitaev model (2015) of randomly interacting Majoranas is solvable, maximally chaotic and dual to 2D gravity, linking strange metals to black holes.
+
+\section{Computational methods}
+
+\begin{itemize}
+  \item \emph{Density functional theory} (Hohenberg--Kohn--Sham, 1964--65): ground-state properties from the electron density; workhorse of materials science; fails for strong correlation. DFT+DMFT (dynamical mean-field theory, Georges and Kotliar, 1990s) adds local correlations.
+  \item \emph{Quantum Monte Carlo}: exact for bosons and some fermion problems; the fermion sign problem (NP-hard in general, Troyer and Wiese 2005) blocks most strongly correlated fermion systems.
+  \item \emph{Tensor networks}: DMRG (White, 1992) is nearly exact for 1D systems obeying the area law; PEPS and MERA for 2D and critical systems.
+  \item \emph{Neural-network quantum states} (Carleo and Troyer, 2017) and machine-learned interatomic potentials extend reach; quantum simulators (cold atoms, \cref{ch:amo3}) and quantum computers may eventually solve problems beyond classical methods.
+\end{itemize}
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Fermi liquids: quasiparticles near the Fermi surface; an RG fixed point.
+    \item Broken symmetry: order parameters, Goldstone modes, defects, rigidity.
+    \item BCS and Ginzburg--Landau superconductivity; type II vortices; hydride superconductors under pressure.
+    \item Strong correlation: Mott insulators, cuprates, heavy fermions, spin liquids, moiré materials.
+    \item Quantum criticality and SYK; computational methods and their limits (sign problem).
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Explain why quasiparticle decay rate scales as $(E-E_F)^2$ in a Fermi liquid.
+  \item Solve the Cooper problem: two electrons above a filled Fermi sea with weak attraction form a bound state for any attraction strength.
+  \item Show that the Hubbard model at half filling and large $U$ maps to a Heisenberg model with $J = 4t^2/U$.
+  \item For the transverse-field Ising chain, use duality to locate the critical point at $h = J$.
+  \item Explain why the fermion sign problem makes quantum Monte Carlo exponentially hard.
+\end{exercises}

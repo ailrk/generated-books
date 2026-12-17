@@ -1,0 +1,31 @@
+\chapter{Finance}
+\label{ch:finance4}
+
+\epigraph{It's tough to make predictions, especially about the future.}{Yogi Berra}
+
+Finance was an early and intensive user of statistical learning. This chapter covers credit, fraud, trading and risk, and the regulatory constraints that shape models.
+
+\section{Credit}
+
+Lenders predict default probability from application and bureau data. Logistic regression scorecards with binned features (weight of evidence) remain common because they are transparent and stable; gradient boosted trees improve accuracy and are increasingly approved by regulators with explanation tools (SHAP-based reason codes). Regulation shapes everything: in the US, the Equal Credit Opportunity Act requires \emph{adverse action notices} with principal reasons for denial, and prohibits discrimination on protected characteristics; the Consumer Financial Protection Bureau stated (2022) that complex models do not exempt lenders from explaining decisions. Model risk management guidance (Federal Reserve SR 11-7, 2011) requires validation, documentation and monitoring. Alternative data (rent, utility payments, cash-flow data) can extend credit to people without credit histories, but raises fairness and privacy questions.
+
+\section{Fraud detection}
+
+Card networks and banks score every transaction in real time using features of the transaction, the card's history, the merchant and the device. Models combine boosted trees, neural networks and rules; class imbalance is extreme (fraud rates around 0.1\%), labels arrive with delay (chargebacks), and fraudsters adapt, causing concept drift. Graph features capture fraud rings. Systems balance detection against false declines, which cost revenue and customer goodwill.
+
+\section{Trading and asset management}
+
+Quantitative funds (Renaissance Technologies, Two Sigma, D.\ E.\ Shaw and others) use statistical learning to find weak predictive signals in prices, fundamentals and alternative data (satellite images, card spending, text). Signal-to-noise ratios are tiny and non-stationarity severe, so overfitting is the central danger: backtest overfitting (Bailey, Borwein, López de Prado, Zhu, 2014) and multiple testing make most discovered ``anomalies'' spurious (Harvey, Liu, Zhu, 2016 argued for $t$-statistics above 3). Gu, Kelly and Xiu (2020) found trees and neural networks improve return prediction over linear models in large cross-sections. High-frequency trading uses ML for execution and market making under strict latency constraints.
+
+\section{Risk and compliance}
+
+Market and credit risk models, anti-money-laundering transaction monitoring (where ML reduces the overwhelming false positive rates of rule-based systems), sanctions screening with fuzzy matching, and stress testing. Regulators require explainability and audit trails; the EU AI Act classifies creditworthiness assessment of individuals as high-risk.
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Credit scoring: logistic scorecards and boosted trees under strict explanation and fairness rules.
+    \item Fraud detection: real-time, imbalanced, adversarial, drifting.
+    \item Quant trading: tiny signals, severe overfitting risk.
+    \item Risk and compliance: AML, model risk management, regulation.
+  \end{itemize}
+\end{summarybox}

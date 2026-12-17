@@ -1,0 +1,56 @@
+\chapter{Anomaly Detection and Recommendation}
+\label{ch:anomalyrec2}
+
+\epigraph{People who bought this also bought\ldots}{Every online shop}
+
+This chapter covers two widely deployed unsupervised or weakly supervised tasks: detecting anomalies and recommending items.
+
+\section{Anomaly detection}
+
+Anomalies (outliers, novelties) are observations unlikely under the normal data distribution. Settings: unsupervised (no labels), semi-supervised (only normal data for training: novelty detection), or supervised with extreme class imbalance.
+
+\paragraph{Methods.}
+\begin{itemize}
+  \item \emph{Statistical}: z-scores, robust versions with median and MAD; Mahalanobis distance with robust covariance (minimum covariance determinant, Rousseeuw, 1984); extreme value theory for tails.
+  \item \emph{Density and distance}: kernel density, $k$-NN distance, local outlier factor (LOF; Breunig et al., 2000), which compares a point's local density with its neighbours'.
+  \item \emph{Isolation forest} (Liu, Ting, Zhou, 2008): random trees with random splits; anomalies are isolated in few splits, so short average path length signals anomaly. Linear time, effective in high dimensions.
+  \item \emph{One-class SVM} and support vector data description: estimate a region containing most normal data.
+  \item \emph{Reconstruction-based}: PCA or autoencoder reconstruction error.
+  \item \emph{Time series}: residuals from forecasting models, change-point detection (CUSUM, Page 1954; Bayesian online change-point detection, Adams and MacKay 2007).
+\end{itemize}
+
+\paragraph{Evaluation and practice.} With rare anomalies, use precision--recall curves and precision at top $k$. Labels are scarce and anomalies diverse, so human review and feedback loops are essential. Applications: credit card fraud, network intrusion, manufacturing defects, medical monitoring, data quality.
+
+\section{Recommender systems}
+
+Given users, items, and observed interactions (ratings, clicks, purchases), predict unseen preferences and rank items.
+
+\paragraph{Content-based} methods use item features and user profiles (e.g.\ TF--IDF of item descriptions). \paragraph{Collaborative filtering} uses the interaction matrix $R$:
+\begin{itemize}
+  \item \emph{Neighbourhood methods}: user--user or item--item similarity (Amazon's item-to-item collaborative filtering, Linden, Smith, York, 2003).
+  \item \emph{Matrix factorization}: $R_{ui}\approx p_u^\top q_i+b_u+b_i+\mu$, fitted by minimizing squared error on observed entries plus $\ell^2$ penalties, via SGD or alternating least squares (Koren, Bell, Volinsky, 2009; popularized by the Netflix Prize).
+  \item \emph{Implicit feedback}: clicks are not ratings; weighted matrix factorization with confidence weights (Hu, Koren, Volinsky, 2008) and pairwise ranking losses (BPR, Rendle et al., 2009).
+  \item \emph{Factorization machines} (Rendle, 2010) model pairwise feature interactions with low-rank factors, generalizing matrix factorization to side information.
+\end{itemize}
+
+\paragraph{Matrix completion theory.} If a rank-$r$ $n\times n$ matrix is incoherent, nuclear norm minimization recovers it exactly from $O(nr\log^2n)$ random entries (Candès and Recht, 2009; Candès and Tao, 2010; Recht, 2011).
+
+\paragraph{Practice.} Cold start (new users or items), popularity bias, feedback loops (recommendations shape future data), diversity and novelty, offline versus online evaluation (A/B tests, interleaving), and bandit methods for exploration (Li et al., 2010, news recommendation with contextual bandits). Industrial systems use two stages: candidate retrieval (approximate nearest neighbour search over embeddings) and ranking (boosted trees or neural networks).
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Anomaly detection: statistical, density/distance (LOF), isolation forests, one-class SVM, reconstruction, change-point methods.
+    \item Evaluate with precision-focused metrics; human feedback is key.
+    \item Recommendation: content-based and collaborative filtering; matrix factorization; implicit feedback; factorization machines.
+    \item Matrix completion via nuclear norm has recovery guarantees.
+    \item Practical issues: cold start, bias, feedback loops, online evaluation and exploration.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Show that the expected path length of a point in an isolation tree built on $n$ uniform points grows like $2\ln n$.
+  \item Derive the ALS updates for regularized matrix factorization.
+  \item Show that the nuclear norm is the convex envelope of rank on the spectral-norm unit ball (state and discuss).
+  \item Explain why accuracy is a bad metric for anomaly detection with 0.1\% anomalies.
+  \item (Computational) Fit matrix factorization to the MovieLens 100k dataset and compare RMSE with a baseline of user and item biases.
+\end{exercises}

@@ -1,0 +1,76 @@
+\chapter{Overfitting and Regularization}
+\label{ch:overfitting}
+
+\epigraph{With four parameters I can fit an elephant, and with five I can make him wiggle his trunk.}{John von Neumann, as recalled by Enrico Fermi}
+
+The central tension in machine learning is between fitting the data and generalizing beyond it. This chapter explains overfitting, the bias--variance tradeoff, regularization, and how to choose model complexity.
+
+\section{Overfitting}
+
+A model overfits when it learns noise or quirks of the training data that do not hold in general. Signs: training error much lower than validation error. Causes: too flexible a model, too little data, too many features relative to examples, or training too long.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}
+  \begin{axis}[width=5cm, height=4cm, axis lines=left, xmin=0, xmax=1, ymin=-1.6, ymax=1.6, ticks=none, title={\small underfit}]
+    \addplot[only marks, mark=*, mark size=1.3pt, accent] coordinates {(0.05,0.2)(0.15,0.9)(0.25,1.1)(0.35,0.6)(0.45,0.1)(0.55,-0.6)(0.65,-1.0)(0.75,-0.8)(0.85,-0.3)(0.95,0.2)};
+    \addplot[accent2, thick, domain=0:1] {0.7-1.2*x};
+  \end{axis}
+\end{tikzpicture}
+\begin{tikzpicture}
+  \begin{axis}[width=5cm, height=4cm, axis lines=left, xmin=0, xmax=1, ymin=-1.6, ymax=1.6, ticks=none, title={\small good fit}]
+    \addplot[only marks, mark=*, mark size=1.3pt, accent] coordinates {(0.05,0.2)(0.15,0.9)(0.25,1.1)(0.35,0.6)(0.45,0.1)(0.55,-0.6)(0.65,-1.0)(0.75,-0.8)(0.85,-0.3)(0.95,0.2)};
+    \addplot[accent2, thick, domain=0:1, samples=50] {sin(deg(2*pi*x))};
+  \end{axis}
+\end{tikzpicture}
+\begin{tikzpicture}
+  \begin{axis}[width=5cm, height=4cm, axis lines=left, xmin=0, xmax=1, ymin=-1.6, ymax=1.6, ticks=none, title={\small overfit}]
+    \addplot[only marks, mark=*, mark size=1.3pt, accent] coordinates {(0.05,0.2)(0.15,0.9)(0.25,1.1)(0.35,0.6)(0.45,0.1)(0.55,-0.6)(0.65,-1.0)(0.75,-0.8)(0.85,-0.3)(0.95,0.2)};
+    \addplot[accent2, thick, smooth, tension=0.7] coordinates {(0,-0.9)(0.05,0.2)(0.1,1.5)(0.15,0.9)(0.2,0.5)(0.25,1.1)(0.3,1.4)(0.35,0.6)(0.4,-0.2)(0.45,0.1)(0.5,0.4)(0.55,-0.6)(0.6,-1.5)(0.65,-1.0)(0.7,-0.3)(0.75,-0.8)(0.8,-1.2)(0.85,-0.3)(0.9,0.8)(0.95,0.2)(1,-1)};
+  \end{axis}
+\end{tikzpicture}
+\caption{Underfitting misses the pattern; overfitting chases noise between the training points.}
+\end{figure}
+
+\section{Bias and variance}
+
+Prediction error splits into three parts:
+\begin{itemize}
+  \item \emph{Bias}: error from the model's simplifying assumptions (a straight line fitted to a curve).
+  \item \emph{Variance}: error from sensitivity to the particular training sample (a wiggly curve changes a lot with different data).
+  \item \emph{Noise}: irreducible randomness in the outputs.
+\end{itemize}
+Simple models have high bias and low variance; flexible models the reverse. The best model balances them, and the balance point shifts with the amount of data: more data reduces variance, permitting more flexible models.
+
+\begin{intuition}[Darts]
+Bias is aiming at the wrong spot; variance is a shaky hand. A good model aims at the bullseye with a steady hand. Averaging many shaky throws (ensembles, Chapter~\ref{ch:ensembles}) reduces variance.
+\end{intuition}
+
+\section{Regularization}
+
+Regularization limits flexibility by penalizing complexity during training:
+\begin{itemize}
+  \item \emph{Ridge regression} adds a penalty proportional to the sum of squared weights, shrinking weights toward zero and stabilizing estimates with correlated features.
+  \item \emph{Lasso} penalizes the sum of absolute weights, which sets many weights exactly to zero: automatic feature selection.
+  \item \emph{Elastic net} combines the two.
+  \item For trees: limiting depth, minimum leaf size, pruning. For boosting: small learning rates and early stopping.
+\end{itemize}
+The strength of regularization is a \emph{hyperparameter}, chosen by validation or cross-validation.
+
+\section{Choosing complexity}
+
+Tune hyperparameters (regularization strength, tree depth, number of neighbours) by trying values and measuring validation error, typically with cross-validation, then evaluate the final choice once on the test set. Simpler models are preferable when performance is similar (Occam's razor): they are easier to explain and often more robust when conditions change.
+
+\section{A modern twist: double descent}
+
+Classical theory predicts that test error rises once models become flexible enough to fit the training data exactly. But very large models, trained carefully, sometimes improve again beyond that point: \emph{double descent} (Belkin et al., 2019). It is seen in neural networks and also in linear models and random forests. It does not overturn the bias--variance idea but shows that ``number of parameters'' is a poor measure of effective complexity; the training algorithm's implicit preferences matter.
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Overfitting: learning noise; training error far below validation error.
+    \item Error = bias + variance + noise; more data reduces variance.
+    \item Regularization (ridge, lasso, tree limits, early stopping) controls complexity.
+    \item Choose hyperparameters by cross-validation; prefer simpler models when similar.
+    \item Double descent shows effective complexity is subtler than parameter count.
+  \end{itemize}
+\end{summarybox}

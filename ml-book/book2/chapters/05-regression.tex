@@ -1,0 +1,57 @@
+\chapter{Linear Regression}
+\label{ch:regression2}
+
+\epigraph{The method of least squares is the automobile of modern statistical analysis.}{Stephen Stigler}
+
+This chapter develops linear regression: least squares and its geometry, statistical properties, inference, diagnostics, feature expansions, and generalized linear models.
+
+\section{Least squares}
+
+Model $y = X\beta+\epsilon$ with $X\in\R^{n\times d}$ (including a column of ones for the intercept). Least squares minimizes $\|y-X\beta\|^2$; setting the gradient $-2X^\top(y-X\beta)$ to zero gives the \emph{normal equations} $X^\top X\hat\beta = X^\top y$, so $\hat\beta = (X^\top X)^{-1}X^\top y$ when $X$ has full column rank.
+
+\paragraph{Geometry.} $\hat y = X\hat\beta = Hy$ with the hat matrix $H = X(X^\top X)^{-1}X^\top$, the orthogonal projection onto the column space of $X$. Residuals $y-\hat y$ are orthogonal to every column. $R^2 = 1-\frac{\|y-\hat y\|^2}{\|y-\bar y\|^2}$ is the fraction of variance explained.
+
+\paragraph{Computation.} Avoid forming $(X^\top X)^{-1}$: use the QR decomposition $X = QR$, giving $R\hat\beta = Q^\top y$, or the SVD, which also handles rank deficiency (minimum-norm solution $X^+y$). For large $n$, use iterative methods (conjugate gradient, stochastic gradient).
+
+\section{Statistical properties}
+
+Assume $\E[\epsilon] = 0$, $\Var(\epsilon) = \sigma^2I$, $X$ fixed. Then $\hat\beta$ is unbiased with $\Var(\hat\beta) = \sigma^2(X^\top X)^{-1}$. \emph{Gauss--Markov}: $\hat\beta$ has the smallest variance among linear unbiased estimators (BLUE). $\hat\sigma^2 = \|y-\hat y\|^2/(n-d)$ is unbiased. With Gaussian errors, $\hat\beta$ is the MLE, $\hat\beta\sim\N(\beta,\sigma^2(X^\top X)^{-1})$, and $t$- and $F$-tests and confidence intervals follow. Prediction error at a new $x_0$: $\Var(\hat y_0-y_0) = \sigma^2(1+x_0^\top(X^\top X)^{-1}x_0)$.
+
+\section{Problems and diagnostics}
+
+\begin{itemize}
+  \item \emph{Collinearity}: nearly dependent columns make $X^\top X$ ill-conditioned, inflating variances (variance inflation factor). Remedies: remove or combine features, ridge regression.
+  \item \emph{Heteroscedasticity}: non-constant error variance; use robust (sandwich) standard errors or weighted least squares.
+  \item \emph{Outliers and leverage}: high-leverage points (large $H_{ii}$) can dominate the fit; Cook's distance measures influence. Robust regression (Huber loss, least absolute deviations) reduces sensitivity.
+  \item \emph{Non-linearity}: residual plots reveal it; add transformed features.
+  \item \emph{Dependence}: correlated errors (time series, clustered data) invalidate standard errors.
+\end{itemize}
+
+\section{Feature expansions}
+
+Linear in parameters, not in inputs: polynomial features, splines (piecewise polynomials joined smoothly at knots; natural cubic splines), interactions, indicator variables for categories, and basis functions $\phi_j(x)$, giving $y\approx\sum_j\beta_j\phi_j(x)$. Generalized additive models (Hastie and Tibshirani, 1986) fit $\sum_jf_j(x_j)$ with smooth $f_j$, balancing flexibility and interpretability.
+
+\section{Generalized linear models}
+
+GLMs model $\E[y\mid x] = g^{-1}(x^\top\beta)$ with $y$ from an exponential family: Gaussian with identity link (linear regression), Bernoulli with logit link (logistic regression), Poisson with log link (count data), Gamma (positive skewed data). Fitting by maximum likelihood via iteratively reweighted least squares (Newton's method). Deviance generalizes residual sum of squares.
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Normal equations; least squares is orthogonal projection; compute via QR or SVD.
+    \item Unbiased, BLUE (Gauss--Markov); Gaussian errors give exact inference.
+    \item Diagnose collinearity, heteroscedasticity, influence, non-linearity, dependence.
+    \item Basis expansions, splines and GAMs add flexibility.
+    \item GLMs extend regression to binary, count and positive responses.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Derive the normal equations and show $H$ is symmetric and idempotent.
+  \item Show that $\operatorname{tr}H = d$ and interpret it as degrees of freedom.
+  \item Prove the Gauss--Markov theorem.
+  \item Show that the least squares fit passes through $(\bar x,\bar y)$ when an intercept is included.
+  \item For simple regression $y = a+bx$, show $\hat b = \frac{\sum(x_i-\bar x)(y_i-\bar y)}{\sum(x_i-\bar x)^2}$ and $\hat b = r\,s_y/s_x$.
+  \item Show that leave-one-out residuals for least squares are $\frac{y_i-\hat y_i}{1-H_{ii}}$.
+  \item Derive the IRLS update for Poisson regression.
+  \item (Computational) Fit polynomial regressions of degree 1 to 15 to noisy samples of $\sin(2\pi x)$ and plot training and test error.
+\end{exercises}

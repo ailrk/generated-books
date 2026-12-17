@@ -1,0 +1,40 @@
+\chapter{Analysis and Machine Learning}
+\label{ch:ml4}
+
+\epigraph{All models are wrong, but some are useful.}{George Box}
+
+Machine learning is applied analysis at enormous scale: approximation of functions, optimization in high dimensions, probability and statistics. This chapter describes how analysis underpins machine learning, and how machine learning poses new questions for analysis.
+
+\section{Approximation}
+
+A neural network computes a function by composing linear maps with nonlinear activations. \emph{Universal approximation theorems} (Cybenko, 1989; Hornik, 1991) show that a single hidden layer can approximate any continuous function on a compact set, an application of Hahn--Banach and Stone--Weierstrass-type arguments. These say nothing about efficiency; Barron (1993) showed functions with integrable Fourier transform moments are approximated at rate $n^{-1/2}$ independent of dimension, and later work explains the advantages of depth (Telgarsky, 2016; Eldan--Shamir) and approximation of functions with compositional structure.
+
+\section{Optimization}
+
+Training minimizes a loss over billions of parameters by \emph{stochastic gradient descent}, an algorithm analysed by Robbins and Monro (1951). Convex optimization theory (Nesterov's accelerated methods, 1983; mirror descent) gives guarantees for convex problems, but neural network losses are non-convex. Analysis explains why training nonetheless works in some regimes: overparameterized networks behave like kernel methods in the \emph{neural tangent kernel} limit (Jacot, Gabriel, Hongler, 2018); mean-field limits describe two-layer networks as Wasserstein gradient flows of measures (Mei, Montanari, Nguyen; Chizat and Bach, 2018). Adam and related optimizers, normalization and residual connections were discovered empirically; their theoretical understanding is partial. \emph{Automatic differentiation} (reverse mode, Linnainmaa 1970; backpropagation, Rumelhart, Hinton, Williams, 1986) computes gradients at the cost of a few function evaluations.
+
+\section{Generalization}
+
+Why do networks with more parameters than data points generalize? Classical learning theory (VC dimension, Rademacher complexity) uses probability and functional analysis (covering numbers of function classes); it predicts overfitting that is not observed. ``Double descent'' (Belkin et al., 2019) and benign overfitting (Bartlett, Long, Lugosi, Tsigler, 2020) analyse high-dimensional interpolation with random matrix theory. Implicit regularization by gradient descent selects particular solutions. These remain active research areas.
+
+\section{Generative models}
+
+\emph{Diffusion models} (Sohl-Dickstein et al., 2015; Song and Ermon, 2019; Ho et al., 2020), behind many image and video generators, add noise to data by a stochastic differential equation and learn to reverse it; generation solves a reverse-time SDE (Anderson, 1982) or the associated probability-flow ODE, with the learned \emph{score} $\nabla\log p_t$. Flow matching and stochastic interpolants (2022--23) connect them with optimal transport. Wasserstein GANs use the Kantorovich--Rubinstein duality. Normalizing flows use change of variables with Jacobian determinants. Transformers use attention, a kernel smoother; analysing them as interacting particle systems on spheres is a recent theme (Geshkovski, Letrouit, Polyanskiy, Rigollet, 2023).
+
+\section{Machine learning for analysis}
+
+The flow also goes the other way: machine learning helps find singular PDE solutions, constructs extremal examples, discovers conjectures, and assists theorem proving (Book~III, chapter on computer-assisted proof). Neural operators (Fourier neural operator, 2020) learn solution maps of PDEs, using Fourier analysis in their architecture.
+
+\begin{keyidea}
+Machine learning rests on approximation theory, optimization, probability and high-dimensional analysis. Its empirical success has outrun its theory, creating a rich field of new analytic questions.
+\end{keyidea}
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Universal approximation and dimension-free rates for neural networks.
+    \item SGD, automatic differentiation, NTK and mean-field theories of training.
+    \item Generalization in overparameterized models; double descent; random matrix analysis.
+    \item Diffusion models are SDEs; flows and GANs use transport and change of variables.
+    \item Machine learning now helps analysts discover and prove.
+  \end{itemize}
+\end{summarybox}

@@ -1,0 +1,136 @@
+\chapter{Differentiation}
+\label{ch:differentiation2}
+
+\epigraph{The derivative is the best linear approximation.}{The modern viewpoint}
+
+This chapter develops the derivative: definition and rules, the mean value theorem and its consequences, L'Hôpital's rule, Taylor's theorem with remainder, and some pathologies.
+
+\section{The derivative}
+
+\begin{definition}
+$f: (a,b)\to\R$ is \emph{differentiable at} $c$ if $f'(c) = \lim_{h\to0}\frac{f(c+h)-f(c)}{h}$ exists.
+\end{definition}
+
+Equivalently, $f(c+h) = f(c)+f'(c)h+r(h)$ with $r(h)/h\to0$: $f$ is approximated by an affine function with error $o(h)$. This formulation generalizes to several variables (Chapter~\ref{ch:several2}).
+
+\begin{proposition}
+Differentiability at $c$ implies continuity at $c$.
+\end{proposition}
+\begin{proof}
+$f(c+h)-f(c) = \frac{f(c+h)-f(c)}{h}\cdot h\to f'(c)\cdot0 = 0$.
+\end{proof}
+
+\begin{theorem}[Rules]
+If $f,g$ are differentiable at $c$: $(f+g)' = f'+g'$; $(fg)' = f'g+fg'$; $(f/g)' = (f'g-fg')/g^2$ if $g(c)\neq0$. Chain rule: if $g$ is differentiable at $c$ and $f$ at $g(c)$, then $(f\circ g)'(c) = f'(g(c))g'(c)$.
+\end{theorem}
+\begin{proof}[Proof of the chain rule]
+Define $\phi(y) = \frac{f(y)-f(g(c))}{y-g(c)}$ for $y\neq g(c)$ and $\phi(g(c)) = f'(g(c))$; $\phi$ is continuous at $g(c)$. Then $f(g(x))-f(g(c)) = \phi(g(x))(g(x)-g(c))$ for all $x$ (both sides vanish when $g(x) = g(c)$). Divide by $x-c$ and let $x\to c$.
+\end{proof}
+(The naive proof, multiplying and dividing by $g(x)-g(c)$, fails when $g(x) = g(c)$ for $x$ near $c$.)
+
+\begin{theorem}[Inverse function rule]
+If $f$ is continuous and strictly monotone on an interval, differentiable at $c$ with $f'(c)\neq0$, then $f^{-1}$ is differentiable at $d = f(c)$ with $(f^{-1})'(d) = 1/f'(c)$.
+\end{theorem}
+
+\section{The mean value theorem}
+
+\begin{theorem}[Fermat]
+If $f$ has a local extremum at an interior point $c$ and is differentiable there, then $f'(c) = 0$.
+\end{theorem}
+\begin{proof}
+At a local maximum, the difference quotient is $\leq0$ for $h>0$ and $\geq0$ for $h<0$; the limit is both.
+\end{proof}
+
+\begin{theorem}[Rolle]
+If $f$ is continuous on $[a,b]$, differentiable on $(a,b)$, and $f(a) = f(b)$, then $f'(c) = 0$ for some $c\in(a,b)$.
+\end{theorem}
+\begin{proof}
+By the extreme value theorem $f$ attains a max and a min. If both are at endpoints, $f$ is constant. Otherwise one is interior; apply Fermat.
+\end{proof}
+
+\begin{theorem}[Mean value theorem]
+If $f$ is continuous on $[a,b]$ and differentiable on $(a,b)$, there is $c\in(a,b)$ with $f(b)-f(a) = f'(c)(b-a)$.
+\end{theorem}
+\begin{proof}
+Apply Rolle to $g(x) = f(x)-\frac{f(b)-f(a)}{b-a}(x-a)$.
+\end{proof}
+
+\begin{theorem}[Cauchy mean value theorem]
+Under the same hypotheses on $f$ and $g$, there is $c$ with $(f(b)-f(a))g'(c) = (g(b)-g(a))f'(c)$.
+\end{theorem}
+
+\begin{corollary}
+On an interval: $f' = 0$ implies $f$ constant; $f'\geq0$ implies $f$ increasing; $|f'|\leq M$ implies $f$ is $M$-Lipschitz.
+\end{corollary}
+
+\begin{theorem}[Darboux]
+Derivatives have the intermediate value property: if $f$ is differentiable on $[a,b]$ and $f'(a)<y<f'(b)$, then $f'(c) = y$ for some $c$.
+\end{theorem}
+\begin{proof}
+$g(x) = f(x)-yx$ has $g'(a)<0<g'(b)$, so its minimum on $[a,b]$ is interior; there $g' = 0$.
+\end{proof}
+So derivatives, though not necessarily continuous, cannot have jump discontinuities.
+
+\section{L'Hôpital's rule}
+
+\begin{theorem}
+Suppose $f,g$ are differentiable on $(a,b)$, $g'\neq0$, and either $f,g\to0$ or $|g|\to\infty$ as $x\to a^+$. If $f'(x)/g'(x)\to L$, then $f(x)/g(x)\to L$.
+\end{theorem}
+\begin{proof}[Proof of the $0/0$ case]
+Extend $f(a) = g(a) = 0$. By Cauchy's MVT, $\frac{f(x)}{g(x)} = \frac{f'(c_x)}{g'(c_x)}$ with $c_x\in(a,x)$; as $x\to a$, $c_x\to a$.
+\end{proof}
+
+\section{Taylor's theorem}
+
+\begin{theorem}[Taylor, Lagrange remainder]
+If $f$ is $n+1$ times differentiable on an interval containing $a$ and $x$, then
+\[
+  f(x) = \sum_{k=0}^n\frac{f^{(k)}(a)}{k!}(x-a)^k+\frac{f^{(n+1)}(\xi)}{(n+1)!}(x-a)^{n+1}
+\]
+for some $\xi$ between $a$ and $x$.
+\end{theorem}
+\begin{proof}
+Let $P$ be the Taylor polynomial and choose $M$ with $f(x) = P(x)+M(x-a)^{n+1}$. Let $g(t) = f(t)-P(t)-M(t-a)^{n+1}$. Then $g^{(k)}(a) = 0$ for $k\leq n$ and $g(x) = 0$. Rolle gives $x_1$ between $a$ and $x$ with $g'(x_1) = 0$; again $x_2$ between $a$ and $x_1$ with $g''(x_2) = 0$; and so on to $\xi = x_{n+1}$ with $g^{(n+1)}(\xi) = 0$, that is $f^{(n+1)}(\xi) = (n+1)!M$.
+\end{proof}
+
+\begin{example}
+For $e^x$ on $[0,1]$, the remainder after $n$ terms is at most $e/(n+1)!$, so $\sum_{k\leq n}1/k!$ approximates $e$ with error below $3/(n+1)!$. For $\sin x$, $|\sin x-x|\leq|x|^3/6$.
+\end{example}
+
+The remainder can also be written in integral form, $\frac{1}{n!}\int_a^x(x-t)^nf^{(n+1)}(t)\,\dd t$ (Chapter~\ref{ch:riemann2}).
+
+\section{Convexity}
+
+$f$ is \emph{convex} on an interval if $f(tx+(1-t)y)\leq tf(x)+(1-t)f(y)$ for $t\in[0,1]$. For differentiable $f$, convexity is equivalent to $f'$ increasing, and for twice differentiable $f$ to $f''\geq0$. Convex functions lie above their tangent lines. \emph{Jensen's inequality}: $f\left(\sum t_ix_i\right)\leq\sum t_if(x_i)$ for weights $t_i\geq0$ summing to 1. Applied to $-\ln$, it gives AM--GM.
+
+\section{Pathologies}
+
+\begin{itemize}
+  \item $x^2\sin(1/x)$ (with value 0 at 0) is differentiable everywhere with $f'(0) = 0$, but $f'$ is discontinuous at 0.
+  \item $e^{-1/x^2}$ is $C^\infty$ with all derivatives 0 at 0; its Taylor series does not represent it.
+  \item There are continuous nowhere differentiable functions (exercise 9).
+  \item A differentiable function with $f'(0)>0$ need not be increasing near 0: $x+2x^2\sin(1/x)$.
+\end{itemize}
+
+\begin{summarybox}
+  \begin{itemize}
+    \item The derivative is the best affine approximation; differentiability implies continuity.
+    \item Product, quotient, chain and inverse rules.
+    \item Fermat, Rolle, mean value and Cauchy MVT; Darboux's theorem for derivatives.
+    \item L'Hôpital's rule; Taylor's theorem with Lagrange remainder.
+    \item Convexity and Jensen's inequality; pathologies show the limits of intuition.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Prove from the definition that $(x^n)' = nx^{n-1}$.
+  \item Show that $f(x) = x|x|$ is differentiable everywhere but not twice differentiable at 0.
+  \item Prove $|\sin x-\sin y|\leq|x-y|$.
+  \item Prove that $\ln(1+x)\leq x$ for $x>-1$ and $e^x\geq1+x$ for all $x$.
+  \item Compute $\lim_{x\to0}\frac{x-\sin x}{x^3}$ by L'Hôpital and by Taylor.
+  \item Show that if $f''$ exists and $f''>0$ on an interval, then $f$ lies above its tangent lines.
+  \item Prove that $x^2\sin(1/x)$ is differentiable at 0 with derivative 0, and that its derivative is discontinuous there.
+  \item If $f$ is differentiable on $\R$ and $|f'(x)|\leq k<1$, prove $f$ has a unique fixed point.
+  \item Let $\phi(x) = |x|$ on $[-1,1]$ extended with period 2, and $f(x) = \sum_{n\geq0}(3/4)^n\phi(4^nx)$. Show $f$ is continuous and differentiable nowhere.
+  \item Prove Jensen's inequality for differentiable convex functions using the tangent line at the weighted mean.
+\end{exercises}

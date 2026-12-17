@@ -1,0 +1,71 @@
+\chapter{Refinement Types and SMT at the Frontier}
+\label{ch:refinement3}
+
+\epigraph{Make verification a type-checking problem, and type checking an SMT problem.}{The refinement types programme}
+
+This chapter treats refinement types in depth: their formal foundations, Horn clause solving, refinement reflection, abstract and bounded refinements, refinement types for imperative and low-level code, and the relationship to dependent types and program logics.
+
+\section{Foundations}
+
+A refinement type system has base types $\{v:B\mid p\}$ with $p$ in a decidable logic $\mathcal{L}$, dependent function types $x{:}T_1\to T_2$, and subtyping by implication. Its soundness proof interprets a refinement type as the set of values of the base type satisfying the predicate, and refinement subtyping as inclusion, using a logical relation; the key lemma is that the logic's validity entails semantic inclusion. Two classic presentations: Freeman and Pfenning's \emph{refinement types for ML} (1991), refining ML datatypes by intersection-style sorts, and Xi and Pfenning's DML (1998--99), with \emph{index refinements} drawn from a constraint domain (linear integer arithmetic). Modern systems are descended from \emph{liquid types} (Rondon, Kawaguchi and Jhala, 2008).
+
+\section{Constrained Horn clauses}
+
+Liquid type inference generates \emph{constrained Horn clauses} (CHCs): implications of the form $\varphi\wedge\kappa_1(\vec x)\wedge\cdots\Rightarrow\kappa(\vec y)$ (or $\Rightarrow\varphi'$), where the $\kappa$s are unknown refinement predicates. Solving CHCs is the same problem as inferring loop invariants and procedure summaries in software verification. Liquid types solve them by predicate abstraction over qualifiers; general CHC solvers (Spacer in Z3, Eldarica, Golem) use interpolation and property-directed reachability (IC3/PDR) to find invariants without fixed qualifier templates. Cosman and Jhala's \emph{local refinement typing} (2017) formulates liquid inference uniformly as CHC solving with a fixed-point solver (liquid-fixpoint) used by Liquid Haskell and other tools.
+
+\section{Abstract and bounded refinements}
+
+\emph{Abstract refinements} (Vazou, Rondon and Jhala, 2013) quantify over refinement predicates: $\mathit{max}:\forall\langle p:\Int\to\ty{Prop}\rangle.\,\Int\langle p\rangle\to\Int\langle p\rangle\to\Int\langle p\rangle$, so that the maximum of two values satisfying any property $p$ satisfies $p$. They allow data structure invariants to be parameterized (lists whose consecutive elements satisfy a relation, giving sorted lists as an instance) while keeping the logic decidable (abstract predicates are uninterpreted). \emph{Bounded refinements} (Vazou, Bakst and Jhala, 2015) add Horn-clause constraints between abstract refinements, expressing, e.g., that function composition preserves a relation.
+
+\section{Refinement reflection and proofs}
+
+Liquid Haskell's \emph{refinement reflection} (Vazou, Tondwalkar, Choudhury, Scott, Newton, Wadler and Jhala, 2018) reflects terminating Haskell functions into the logic as uninterpreted functions with equations that are unfolded one step at a time at call sites, keeping SMT queries decidable. Proofs are written as Haskell functions returning unit with refined types, combining equational reasoning (\texttt{===} chains), induction (recursion) and SMT automation. \emph{Proof by logical evaluation} (PLE) automatically unfolds reflected functions on ground arguments until a fixed point, which with an SMT solver makes many proofs fully automatic. This turned Liquid Haskell into a lightweight theorem prover; it has been used to verify parallelism laws, typeclass laws, security properties (LWeb), and correctness of distributed systems data types (CRDTs).
+
+\section{Beyond functional programs}
+
+\begin{itemize}
+  \item \emph{Imperative and low-level code}: Rondon, Bakst, Kawaguchi and Jhala's CSolve (Low-Level Liquid Types, 2012) for C; refinement types for JavaScript (Vekris, Cosman and Jhala's RSC for TypeScript, 2016); Flux for Rust (Lehmann, Geller, Vazou and Jhala, 2023), which exploits Rust's ownership so that refinements on mutable references remain sound and verification conditions stay simple, verifying, e.g., bounds safety in Tock OS components.
+  \item \emph{Resource analysis}: refinement types with potential annotations (Knoth, Wang, Polikarpova and Hoffmann's ReSyn, 2019) verify and synthesize programs with resource bounds; automatic amortized resource analysis (Hoffmann's RaML) infers polynomial bounds by LP.
+  \item \emph{Security}: LIO and LWeb-style information flow with refinements; verified sanitization.
+  \item \emph{Smart contracts}: refinement types for Solidity-like languages to prevent arithmetic and access errors.
+\end{itemize}
+
+\section{F* and the spectrum to dependent types}
+
+F* (Swamy, Hriţcu, Keller, Rastogi, Delignat-Lavaud, Forest, Bhargavan, Fournet, Strub, Kohlweiss, Zinzindohoue and Zanella-Béguelin, 2016) combines full dependent types with refinements and a lattice of effects (Pure, Ghost, Div, ST, ML), discharging proof obligations by SMT and allowing manual proofs and tactics (Meta-F*, 2019) when SMT fails. Its \emph{Dijkstra monads} (Swamy et al., 2013; Ahman et al., 2017; Maillard et al., 2019) generalize weakest preconditions as indices of effectful computation types, so that a stateful function's type carries its specification. Low* (a subset compiled to C via KaRaMeL) produces verified, efficient C used in HACL*, EverCrypt and EverParse. \emph{Pulse} (2023--) adds concurrent separation logic to F*.
+
+The spectrum from simple types to dependent types:
+\begin{center}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Approach & Expressiveness & Automation \\ \midrule
+simple types & low & full inference \\
+liquid types & decidable predicates & inference via CHC \\
+refinement reflection & recursive functions & SMT + PLE + manual lemmas \\
+F*, Dafny & full logic & SMT + manual \\
+Lean, Rocq, Agda & full dependent types & tactics, manual, AI \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{pitfall}[Unpredictability]
+SMT-based verification can be \emph{brittle}: semantically irrelevant changes (renaming, reordering assertions, solver version updates) can flip a proof from passing to timing out, because quantifier instantiation heuristics are sensitive. Practitioners mitigate with careful trigger annotations, opaque definitions, fuel limits and proof stability tools (Dafny's verification ``brittleness'' metrics; Zhou, Fournet et al.'s Mariposa benchmark, 2023, which measured instability across thousands of queries).
+\end{pitfall}
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Refinement types: base types with decidable predicates; soundness via semantic interpretation; descended from DML and liquid types.
+    \item Inference generates constrained Horn clauses, solved by predicate abstraction or general CHC solvers.
+    \item Abstract and bounded refinements parameterize invariants decidably.
+    \item Refinement reflection and PLE turn Liquid Haskell into a theorem prover.
+    \item Extensions to C, TypeScript, Rust (Flux), resources and security; F* spans to full dependent types with Dijkstra monads.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Write the CHCs generated for a recursive function summing $1..n$ with an unknown refinement for its result, and solve them.
+  \item Use an abstract refinement to give a type to list \texttt{insert} that preserves sortedness.
+  \item Prove in Liquid Haskell (or on paper in its style) that \texttt{reverse (reverse xs) == xs} using reflection and induction.
+  \item Explain why Rust's ownership simplifies refinement types for mutable references compared with C.
+  \item Give an F*-style Dijkstra monad type for a function that increments a global counter.
+\end{exercises}

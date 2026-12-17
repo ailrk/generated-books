@@ -1,0 +1,61 @@
+\chapter{Machines Built for Matrices}
+\label{ch:hardware4}
+
+\epigraph{The free lunch is over.}{Herb Sutter, 2005, on the end of single-core speedups}
+
+Computer hardware has been shaped by linear algebra more than by any other workload. This chapter tells the story from vector supercomputers to tensor cores, explains the economics, and describes the geopolitics that now surround matrix-multiplication chips.
+
+\section{From vectors to caches to GPUs}
+
+The Cray-1 (1976) had vector registers holding 64 numbers and pipelines that could add or multiply whole vectors, ideal for the inner loops of linear algebra. Through the 1980s, vector supercomputers from Cray, NEC, Fujitsu and Hitachi dominated scientific computing. Then commodity microprocessors, with caches and rapidly increasing clock speeds, overtook them on price and eventually performance; clusters of such processors (the Beowulf model, 1994) became the standard supercomputer.
+
+Around 2005, clock speeds stopped rising (power density limits), and performance growth came from parallelism: multiple cores, wider SIMD vector units (AVX-512 performs 16 double-precision fused multiply--adds per instruction per unit), and accelerators. Graphics processors, designed to transform and shade millions of vertices and pixels in parallel, turned out to be excellent at dense linear algebra. NVIDIA's CUDA (2006) made them programmable; double-precision support arrived in 2008; by the 2010s most top supercomputers used GPUs.
+
+\section{Tensor cores and systolic arrays}
+
+\paragraph{Tensor cores.} NVIDIA's Volta V100 (2017) introduced units that compute $\mat{D} = \mat{A}\mat{B}+\mat{C}$ on small matrix tiles ($4\times4$ in FP16, accumulating in FP32) in one operation. Each generation since (Ampere 2020, Hopper 2022, Blackwell 2024--25) added lower-precision formats (TF32, BF16, FP8, FP6, FP4) and higher throughput. A Blackwell-generation GPU delivers on the order of $10^{16}$ low-precision operations per second, while its FP64 rate is two to three orders of magnitude lower. AMD (Instinct MI series), Intel (AMX on CPUs, Gaudi accelerators) and ARM (SME) have similar matrix units.
+
+\paragraph{Systolic arrays.} H.\ T.\ Kung and Charles Leiserson proposed systolic arrays in 1978: a grid of simple processing elements through which data flows rhythmically, each element multiplying and accumulating and passing operands to its neighbours. Google's first Tensor Processing Unit (2015, described publicly in 2017) was a $256\times256$ systolic array of 8-bit multiply--accumulate units; operands enter from the edges and partial sums flow through, so each weight fetched from memory is used 256 times. Later TPUs added floating point, high-bandwidth memory and optical interconnects among thousands of chips. Systolic designs are also used by Amazon (Trainium), Tesla (Dojo) and many start-ups.
+
+\paragraph{Wafer-scale and other designs.} Cerebras builds a single chip from a whole silicon wafer, with hundreds of thousands of cores and on-chip memory, avoiding off-chip communication for many workloads. Groq's chips use deterministic, compiler-scheduled dataflow. Analog in-memory computing (performing multiply--accumulate in resistive memory arrays) and photonic matrix multipliers are research and early-commercial directions promising large energy savings for low-precision matrix products.
+
+\section{Benchmarks and what they measure}
+
+The HPL benchmark (dense LU in FP64) rewards peak floating-point throughput. Critics, including Dongarra himself, pointed out that real applications are often memory-bound, so in 2013 the HPCG benchmark (sparse conjugate gradient with multigrid preconditioning) was introduced; machines typically achieve only 1--3\% of their HPL speed on HPCG, a stark illustration of the memory wall. The HPL-MxP benchmark (2019, originally HPL-AI) measures mixed-precision LU with iterative refinement; leading machines achieve several times their HPL score. For AI, MLPerf (2018--) measures training and inference time on standard models.
+
+\begin{center}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Year & Fastest (HPL) & Rmax \\ \midrule
+1993 & Thinking Machines CM-5 (Los Alamos) & 59.7 Gflop/s \\
+1997 & Intel ASCI Red (Sandia) & 1.07 Tflop/s \\
+2008 & IBM Roadrunner (Los Alamos) & 1.03 Pflop/s \\
+2011 & K computer (RIKEN) & 10.5 Pflop/s \\
+2016 & Sunway TaihuLight (Wuxi) & 93 Pflop/s \\
+2020 & Fugaku (RIKEN) & 442 Pflop/s \\
+2022 & Frontier (Oak Ridge) & 1.1 Eflop/s \\
+2024--25 & El Capitan (Livermore) & 1.7 Eflop/s \\
+\bottomrule
+\end{tabular}
+\end{center}
+Private AI clusters built by technology companies are not usually submitted to the TOP500 but, in aggregate low-precision throughput, exceed every listed machine.
+
+\section{Economics}
+
+A leading AI accelerator sold for tens of thousands of dollars in 2024--25, and companies bought them by the hundreds of thousands. NVIDIA's data-centre revenue grew from about \$15 billion in fiscal 2023 to well over \$100 billion annualized by 2025, with gross margins above 70\%. Its advantage was not only hardware but software: CUDA and libraries like cuBLAS and cuDNN, refined over fifteen years, which competitors had to emulate (AMD's ROCm, Intel's oneAPI, open compilers like Triton and MLIR).
+
+Matrix multiplication's energy cost is now a planetary concern: AI data centres' electricity use, projected to reach several percent of national consumption in the US by the late 2020s, is mostly spent multiplying matrices and moving their entries. This is why low precision, sparsity and in-memory computing attract so much investment.
+
+\section{Geopolitics}
+
+Because AI capability depends on matrix-multiplication throughput, the chips have become strategic goods. From October 2022 the United States restricted exports to China of advanced AI accelerators and of the equipment to make them, with thresholds defined partly by ``total processing performance'', essentially the rate of multiply--accumulate operations times bit width. The rules were tightened in 2023 and 2024--25. China invested in domestic accelerators (Huawei's Ascend series) and in software to use them. Supercomputer rankings became politically sensitive: China stopped submitting new systems to the TOP500 after 2021--22. Linear algebra, an abstract subject in 1930, is now part of trade policy.
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Hardware evolved from vector supercomputers through cache-based clusters to GPUs and dedicated matrix units.
+    \item Tensor cores and systolic arrays perform small matrix products in low precision at enormous rates.
+    \item HPL, HPCG, HPL-MxP and MLPerf measure different aspects; real applications are often memory-bound.
+    \item AI accelerators are a vast market, dominated by NVIDIA's hardware and software ecosystem; energy use is a growing concern.
+    \item Export controls now regulate chips by matrix-multiplication throughput.
+  \end{itemize}
+\end{summarybox}

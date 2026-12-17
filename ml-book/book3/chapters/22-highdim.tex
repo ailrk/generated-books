@@ -1,0 +1,44 @@
+\chapter{High-Dimensional Statistics}
+\label{ch:highdim3}
+
+\epigraph{In high dimensions, intuition fails, but concentration rescues.}{A common observation}
+
+When the number of parameters is comparable to or exceeds the sample size, classical asymptotics break down. This chapter covers concentration of measure, sparse linear regression theory, covariance estimation and random matrices, proportional asymptotics, and computational--statistical gaps.
+
+\section{Concentration of measure}
+
+Lipschitz functions of many independent variables concentrate: for $X\sim\N(0,I_d)$ and $L$-Lipschitz $f$, $\Prob(|f(X)-\E f|>t)\leq2e^{-t^2/2L^2}$, independent of $d$ (Tsirelson--Ibragimov--Sudakov; Borell). Talagrand's convex distance inequality, log-Sobolev inequalities, and the entropy method extend this. Sub-Gaussian and sub-exponential random variables, Bernstein's inequality, and matrix concentration (matrix Bernstein, Tropp 2012) are the workhorses. Consequences: norms of random vectors concentrate around $\sqrt d$; random points are nearly orthogonal; empirical processes concentrate around their means.
+
+\section{Sparse linear regression}
+
+Model $y = X\beta^*+\epsilon$ with $\beta^*$ $s$-sparse, $d\gg n$.
+\begin{itemize}
+  \item \emph{Lasso}: with $\lambda\asymp\sigma\sqrt{\log d/n}$ and the \emph{restricted eigenvalue} condition (Bickel, Ritov, Tsybakov, 2009), $\|\hat\beta-\beta^*\|_2^2\lesssim\frac{s\log d}{n}\sigma^2$ and prediction error $\frac1n\|X(\hat\beta-\beta^*)\|^2\lesssim\frac{s\log d}{n}$. Random Gaussian designs satisfy RE with $n\gtrsim s\log(d/s)$ (Raskutti, Wainwright, Yu, 2010).
+  \item \emph{Support recovery} requires stronger irrepresentability conditions and minimum signal $\beta_{\min}\gtrsim\sqrt{\log d/n}$ (Zhao and Yu 2006; Wainwright 2009).
+  \item \emph{Minimax rate}: $\frac{s\log(d/s)}{n}$, achieved by best subset (computationally hard in general) and approximately by lasso and SLOPE (Su and Candès, 2016).
+  \item \emph{Inference}: debiased lasso (Zhang and Zhang 2014; van de Geer, Bühlmann, Ritov, Dezeure 2014; Javanmard and Montanari 2014) gives asymptotically normal estimates of individual coefficients; knockoffs control FDR in variable selection (Barber and Candès 2015; model-X knockoffs, Candès et al.\ 2018).
+\end{itemize}
+
+\section{Covariance and random matrices}
+
+The sample covariance is a poor estimator when $d/n\not\to0$: eigenvalues spread according to the Marchenko--Pastur law. Structured estimators: banding and tapering (Bickel and Levina, 2008), thresholding for sparse covariances, graphical lasso for sparse precision, shrinkage (Ledoit and Wolf, 2004; nonlinear shrinkage, 2012--20), low-rank plus sparse (POET, Fan, Liao, Mincheva, 2013). Spiked models and the BBP transition determine when PCA detects signal; sparse PCA exhibits a computational barrier: optimal detection requires $n\gtrsim s\log d$ samples but polynomial-time algorithms appear to need $n\gtrsim s^2$ (Berthet and Rigollet, 2013, via reduction from planted clique).
+
+\section{Proportional asymptotics}
+
+When $n,d\to\infty$ with $d/n\to\gamma$, exact limiting risks can be computed: for ridge regression via random matrix theory (Dobriban and Wager, 2018; Hastie et al., 2022), for M-estimators and logistic regression via approximate message passing and the convex Gaussian min-max theorem (Thrampoulidis, Oymak, Hassibi, 2015). Classical results fail: the logistic MLE is biased and its variance is inflated, and it does not exist when $\gamma$ exceeds a phase transition (Sur and Candès, 2019). Replica and cavity predictions from statistical physics (Gardner, Krzakala, Zdeborová) have been made rigorous in many such models.
+
+\section{Computational--statistical gaps}
+
+Some problems are information-theoretically solvable with fewer samples than any known efficient algorithm needs: sparse PCA, planted clique, tensor PCA, community detection in some regimes, and robust estimation. Evidence for hardness comes from reductions (planted clique), restricted models of computation (statistical query lower bounds, sum-of-squares lower bounds, low-degree polynomial lower bounds: Hopkins 2018; Kunisky, Wein, Bandeira 2019), and the overlap gap property (Gamarnik, 2021). The low-degree conjecture predicts hardness thresholds in many problems, though counterexamples to strong versions exist.
+
+\section{Robust statistics}
+
+High-dimensional robust estimation with a fraction $\epsilon$ of adversarial outliers: classical estimators (Tukey median) are optimal but NP-hard to compute; Diakonikolas, Kamath, Kane, Li, Moitra, Stewart (2016) and Lai, Rao, Vempala (2016) gave the first polynomial-time algorithms with dimension-independent error $O(\epsilon\sqrt{\log(1/\epsilon)})$ for Gaussian mean estimation, launching algorithmic robust statistics. Heavy-tailed mean estimation via median-of-means achieves sub-Gaussian rates (Lugosi and Mendelson, 2019; Hopkins 2020 efficient).
+
+\begin{exercises}
+  \item Prove that $\|X\|_2$ for $X\sim\N(0,I_d)$ concentrates around $\sqrt d$ with $O(1)$ fluctuations.
+  \item Derive the lasso error bound under the restricted eigenvalue condition.
+  \item Simulate the eigenvalue histogram of a sample covariance with $d/n = 0.5$ and compare with Marchenko--Pastur.
+  \item Show that the logistic MLE does not exist when the data are linearly separable, and estimate by simulation the separability threshold in $d/n$ for Gaussian features with no signal (it is $\frac12$, Cover 1965).
+  \item Implement median-of-means and compare with the sample mean under Pareto noise.
+\end{exercises}

@@ -1,0 +1,58 @@
+\documentclass[11pt,twoside,openright]{book}
+\input{../preamble}
+
+\title{Learning from Data, Book I: First Encounters}
+\begin{document}
+
+\frontmatter
+\begin{titlepage}
+  \centering
+  \vspace*{2.2cm}
+  {\sffamily\color{accent}\large\scshape A Reader's Guide to Machine Learning\par}
+  \vspace{0.8cm}
+  {\sffamily\bfseries\fontsize{38}{44}\selectfont Learning\\[4pt] from Data\par}
+  \vspace{0.8cm}
+  {\color{accent}\rule{0.35\textwidth}{1.2pt}\par}
+  \vspace{0.8cm}
+  {\large\itshape How computers learn patterns from examples:\\ the classical ideas of machine learning\par}
+  \vfill
+  \begin{tikzpicture}[scale=1.0]
+    \foreach \x/\y in {0.3/1.6,0.6/2.1,0.9/1.3,1.1/2.4,1.4/1.8,0.5/2.7,1.7/2.6,0.8/0.9} { \fill[accent] (\x,\y) circle (0.07); }
+    \foreach \x/\y in {2.6/0.5,3.0/1.1,3.3/0.4,2.8/1.6,3.6/0.9,3.9/1.5,3.2/2.0,2.3/0.3} { \fill[accent2] (\x,\y) circle (0.07); }
+    \draw[ink!70, thick] (0.6,0) -- (3.6,2.9);
+  \end{tikzpicture}
+  \vfill
+  {\sffamily\large\color{accent}Book I \quad\textbullet\quad First Encounters\par}\vspace{4pt}
+  {\sffamily\small December 2026\par}
+\end{titlepage}
+
+\cleardoublepage
+\tableofcontents
+
+\input{chapters/00-preface}
+
+\mainmatter
+
+\part{Foundations}
+\input{chapters/01-what}
+\input{chapters/02-history}
+\input{chapters/03-problem}
+
+\part{The Core Methods}
+\input{chapters/04-linear}
+\input{chapters/05-overfitting}
+\input{chapters/06-neighbors-trees}
+\input{chapters/07-kernels}
+\input{chapters/08-ensembles}
+\input{chapters/09-probabilistic}
+\input{chapters/10-unsupervised}
+
+\part{Learning in Practice}
+\input{chapters/11-practice}
+\input{chapters/12-today}
+\input{chapters/13-frontiers}
+
+\backmatter
+\input{chapters/99-reading}
+
+\end{document}

@@ -1,0 +1,68 @@
+\chapter{Model Selection and Validation}
+\label{ch:selection2}
+
+\epigraph{An approximate answer to the right problem is worth a good deal more than an exact answer to an approximate problem.}{John Tukey}
+
+How do we choose among models and hyperparameters, and estimate how well the chosen model will do? This chapter covers the bias--variance decomposition, cross-validation, information criteria, and the bootstrap.
+
+\section{Bias--variance decomposition}
+
+For regression with $y = f(x)+\epsilon$, $\E\epsilon = 0$, $\Var\epsilon = \sigma^2$, and an estimator $\hat f$ trained on random data,
+\[
+  \E[(y-\hat f(x))^2] = \sigma^2+(f(x)-\E\hat f(x))^2+\Var(\hat f(x)).
+\]
+\begin{example}[$k$-nearest neighbours]
+With fixed design, $\Var(\hat f(x)) = \sigma^2/k$ and the bias grows with $k$ as farther neighbours are included. $k$ controls the tradeoff.
+\end{example}
+\begin{example}[Ridge regression]
+Increasing $\lambda$ shrinks coefficients, increasing bias and decreasing variance. Along the eigenbasis of $X^\top X$ with eigenvalues $d_j^2$, ridge shrinks the $j$-th component by $\frac{d_j^2}{d_j^2+\lambda}$; effective degrees of freedom $\sum_j\frac{d_j^2}{d_j^2+\lambda}$.
+\end{example}
+
+\section{Cross-validation}
+
+\emph{$K$-fold CV}: split data into $K$ folds; for each, train on the other $K-1$ and evaluate on it; average. $K = 5$ or 10 is common; leave-one-out (LOO, $K = n$) is nearly unbiased but can have high variance and is expensive except for linear smoothers, where LOO error has a closed form $\frac1n\sum\left(\frac{y_i-\hat y_i}{1-H_{ii}}\right)^2$; generalized CV replaces $H_{ii}$ by $\operatorname{tr}H/n$.
+
+Practical points:
+\begin{itemize}
+  \item All preprocessing (scaling, feature selection, imputation) must be inside the CV loop, fitted on training folds only.
+  \item Use \emph{grouped} CV for clustered data and \emph{time-series} CV (rolling origin) for temporal data.
+  \item \emph{Nested CV}: an inner loop selects hyperparameters, an outer loop estimates the performance of the whole procedure.
+  \item The one-standard-error rule: choose the simplest model within one SE of the best CV score.
+\end{itemize}
+CV estimates the expected error of the procedure averaged over training sets, rather than the error of the specific fitted model (Bates, Hastie, Tibshirani, 2023), and naive CV standard errors are too small.
+
+\section{Information criteria}
+
+For likelihood-based models with $k$ parameters:
+\begin{itemize}
+  \item AIC $= -2\log\hat L+2k$ (Akaike, 1973) estimates expected out-of-sample log-likelihood; asymptotically equivalent to LOO CV.
+  \item BIC $= -2\log\hat L+k\log n$ (Schwarz, 1978) approximates the log marginal likelihood; consistent for selecting the true model if it is in the set.
+  \item Mallows' $C_p$ for linear regression; WAIC and PSIS-LOO for Bayesian models.
+\end{itemize}
+
+\section{The bootstrap}
+
+Resample $n$ points with replacement from the data, recompute the statistic, and repeat $B$ times; the spread estimates its sampling variability (Efron, 1979). Bootstrap confidence intervals (percentile, BCa) and the .632+ estimator of prediction error (Efron and Tibshirani, 1997) follow. The bootstrap underlies bagging.
+
+\section{Hyperparameter search}
+
+Grid search, random search (Bergstra and Bengio, 2012: random search is often more efficient because few hyperparameters matter), Bayesian optimization with Gaussian processes or tree-structured Parzen estimators (Optuna, Hyperopt), successive halving and Hyperband for early termination of poor configurations.
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Expected error = noise + bias$^2$ + variance; complexity parameters trade bias for variance.
+    \item $K$-fold CV, LOO shortcuts, grouped and time-series CV, nested CV.
+    \item AIC, BIC and related criteria for likelihood models.
+    \item The bootstrap estimates variability and prediction error.
+    \item Random search and Bayesian optimization for hyperparameters.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Derive the bias--variance decomposition.
+  \item Derive the ridge effective degrees of freedom formula.
+  \item Show that performing feature selection on the full data before CV gives optimistically biased error estimates, with a simulation using pure-noise features.
+  \item Show that the probability a given point is absent from a bootstrap sample tends to $1/e\approx0.368$.
+  \item Derive the LOO shortcut for linear smoothers.
+  \item Compare AIC and BIC for selecting polynomial degree on simulated data; which picks larger models?
+\end{exercises}

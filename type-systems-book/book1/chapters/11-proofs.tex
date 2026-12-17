@@ -1,0 +1,82 @@
+\chapter{Types as Propositions, Programs as Proofs}
+\label{ch:proofs}
+
+\epigraph{Propositions as types is a notion with depth. It describes a correspondence between a given logic and a given programming language.}{Philip Wadler, ``Propositions as Types'', 2015}
+
+There is a hidden identity between logic and programming: a type can be read as a proposition, and a program of that type as a proof of it. This \emph{Curry--Howard correspondence} turns type checkers into proof checkers, and leads, through dependent types, to proof assistants that verify software and mathematics. This chapter explains the idea.
+
+\section{The correspondence}
+
+Read the type $A\to B$ as ``$A$ implies $B$''. A function of that type takes evidence for $A$ and produces evidence for $B$: exactly what a proof of an implication does. Read a pair type $A\times B$ as ``$A$ and $B$'': a pair contains evidence for both. Read a sum type $A+B$ as ``$A$ or $B$'': a value is evidence for one or the other, tagged with which. The empty type (no values) is ``false'': there is no evidence. The unit type (one value) is ``true''.
+
+\begin{center}
+\begin{tabular}{@{}ll@{}}
+\toprule
+Logic & Programming \\ \midrule
+proposition & type \\
+proof & program (term) of that type \\
+$A\Rightarrow B$ & function type $A\to B$ \\
+$A\wedge B$ & product (pair) $A\times B$ \\
+$A\vee B$ & sum (tagged union) $A+B$ \\
+true / false & unit / empty type \\
+proof simplification & program evaluation \\
+$\forall x.\,P(x)$ & dependent function type $\Pi x{:}A.\,P(x)$ \\
+$\exists x.\,P(x)$ & dependent pair type $\Sigma x{:}A.\,P(x)$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{worked}[A proof as a program]
+The proposition ``if $A$ and $B$ then $B$ and $A$'' becomes the type $A\times B\to B\times A$. A proof is the program
+\begin{lstlisting}[language=Haskell]
+swap :: (a, b) -> (b, a)
+swap (x, y) = (y, x)
+\end{lstlisting}
+The proposition ``$A$ implies $(B$ implies $A)$'' becomes $A\to B\to A$, proved by \texttt{\textbackslash x y -> x}. But ``$A$ or not $A$'' (the law of excluded middle) has no program in a pure language: there is no way to produce either an $A$ or a function from $A$ to the empty type without knowing anything about $A$. The correspondence is with \emph{intuitionistic} (constructive) logic, where a proof of ``or'' must say which. Classical logic corresponds to programs with control operators like \texttt{call/cc} (Griffin, 1990).
+\end{worked}
+
+Curry noticed the correspondence for combinators in 1934; William Howard described it for natural deduction and the simply typed lambda calculus in 1969 (circulated as notes, published 1980). Simplifying a proof by removing detours corresponds exactly to running a program. Strong normalization of the simply typed lambda calculus (every program terminates) corresponds to consistency of the logic (no proof of false).
+
+\section{Dependent types}
+
+Ordinary types cannot express ``for all natural numbers $n$'' or ``this list has length $n$''. \term{Dependent types} allow types to depend on values. In Lean or Agda:
+\begin{lstlisting}[language=Lean]
+inductive Vec (α : Type) : Nat → Type where
+  | nil  : Vec α 0
+  | cons : α → Vec α n → Vec α (n + 1)
+
+def head : Vec α (n + 1) → α
+  | .cons x _ => x
+\end{lstlisting}
+\texttt{Vec α n} is the type of lists of exactly $n$ elements. \texttt{head} accepts only nonempty vectors, so it can never fail; the type checker verifies this. Appending a \texttt{Vec α m} and a \texttt{Vec α n} gives a \texttt{Vec α (m + n)}, checked at compile time.
+
+With dependent types, the correspondence extends to full predicate logic. A function of type $(n : \Nat)\to P(n)$ is a proof that $P$ holds for all $n$; a pair $(n, p)$ with $p : P(n)$ is a proof that some $n$ satisfies $P$. Recursion on natural numbers is proof by induction. Per Martin-Löf's intuitionistic type theory (1971--84) developed this into a foundation for constructive mathematics.
+
+\section{Proof assistants}
+
+A \term{proof assistant} is a programming language with a dependent type system expressive enough for mathematics, plus tools that help write proofs. The type checker, a small trusted \emph{kernel}, verifies every proof. Leading systems:
+\begin{itemize}
+  \item \emph{Rocq} (formerly Coq; Coquand and Huet, from 1984 at INRIA), based on the Calculus of Inductive Constructions. Used for the CompCert verified C compiler and the four colour theorem and Feit--Thompson theorem formalizations.
+  \item \emph{Agda} (Chalmers, from 2007 in its current form), a dependently typed programming language closer to Haskell in style, popular for research in type theory itself.
+  \item \emph{Lean} (Leonardo de Moura, Microsoft Research, from 2013; Lean 4 in 2021--23, now developed by the Lean FRO), with \emph{mathlib}, a library of over a million lines of formalized mathematics maintained by a large community.
+  \item \emph{Isabelle/HOL} and \emph{HOL4} use simple type theory (higher-order logic) rather than dependent types, and were used to verify the seL4 microkernel and the Kepler conjecture (with HOL Light).
+  \item \emph{Idris} and \emph{F*} are dependently typed languages aimed at programming; F* was used to verify cryptographic code deployed in Firefox, Linux and Windows.
+\end{itemize}
+
+\begin{industry}[From software to mathematics]
+CompCert (Xavier Leroy, 2006--) is a C compiler proved correct in Rocq: compiled code behaves as the source specifies. A 2011 study (Yang et al., Csmith) that found hundreds of bugs in GCC and LLVM by random testing found none in CompCert's verified parts. In mathematics, Peter Scholze challenged formalizers in 2020 to verify a key theorem of his ``condensed mathematics''; the Liquid Tensor Experiment completed it in Lean in 2022. Terence Tao led formalizations of new results in Lean in 2023--24, and Kevin Buzzard began a multi-year project to formalize Fermat's Last Theorem. In 2024 Google DeepMind's AlphaProof solved International Mathematical Olympiad problems by generating Lean proofs, which the Lean kernel then checked.
+\end{industry}
+
+\section{Homotopy type theory}
+
+In 2006--09, Vladimir Voevodsky, Steve Awodey and Michael Warren discovered that Martin-Löf type theory has a geometric interpretation: types are spaces, elements are points, and proofs of equality are paths between points. Voevodsky proposed the \emph{univalence axiom}, which says that equivalent types are equal, matching mathematical practice where isomorphic structures are interchangeable. The resulting \emph{homotopy type theory} (HoTT) was developed during a special year at the Institute for Advanced Study (2012--13), producing a collaborative book. Cubical type theory (2015--) gave univalence computational meaning. Book~III treats these in detail.
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Curry--Howard: propositions are types, proofs are programs, proof simplification is evaluation.
+    \item The correspondence is with constructive logic; classical logic corresponds to control operators.
+    \item Dependent types let types depend on values, expressing precise specifications and full predicate logic.
+    \item Proof assistants (Rocq, Agda, Lean, Isabelle) check proofs with small trusted kernels; they verify compilers, kernels, cryptography and mathematics.
+    \item Homotopy type theory reads types as spaces and adds univalence.
+  \end{itemize}
+\end{summarybox}

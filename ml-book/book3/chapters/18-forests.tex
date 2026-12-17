@@ -1,0 +1,43 @@
+\chapter{Theory of Random Forests}
+\label{ch:forests3}
+
+\epigraph{Random forests are an interesting puzzle for theory: simple to state, hard to analyse.}{Gérard Biau}
+
+This chapter surveys what is known about why random forests work: consistency, rates, the adaptive nearest neighbour view, honest forests and inference, variable importance theory, and generalized forests.
+
+\section{Simplified models}
+
+Breiman's forests are hard to analyse because splits depend on the data in complex ways. Simplified models clarify mechanisms:
+\begin{itemize}
+  \item \emph{Purely random forests}: split points chosen independently of the data. Consistent if cells shrink and contain growing numbers of points; rates for Lipschitz functions are suboptimal in $d$ (Breiman 2004; Biau, Devroye, Lugosi 2008; Arlot and Genuer 2014 showed forest averaging improves rates over single random trees).
+  \item \emph{Centred forests}: split at the midpoint of a randomly chosen coordinate; when only $s$ of $d$ features matter and splits concentrate on them, the rate depends on $s$ rather than $d$ (Biau, 2012).
+  \item \emph{Mondrian forests} (Lakshminarayanan, Roy, Teh, 2014): splits from a Mondrian process; achieve minimax rates for Lipschitz and $C^2$ functions with appropriate tuning (Mourtada, Gaïffas, Scornet, 2020), where averaging is essential for the $C^2$ rate.
+\end{itemize}
+
+\section{Breiman's forests}
+
+Scornet, Biau and Vert (2015) proved consistency of Breiman's original algorithm (with subsampling) for additive regression models. Inconsistency examples exist for fully grown trees without subsampling. Klusowski (2021) and Chi, Vossler, Fan and Lv (2022) obtained rates for CART and forests under sufficient impurity decrease conditions, showing adaptivity to sparsity. Variance reduction from decorrelation is the main benefit of feature subsampling ($m_{try}$), with implicit regularization effects (Mentch and Zhou, 2020): randomization acts like shrinkage, explaining why forests excel at low signal-to-noise ratios.
+
+\section{Adaptive nearest neighbours}
+
+A forest prediction is $\hat f(x) = \sum_iw_i(x)y_i$ with weights $w_i(x) = \frac1B\sum_b\frac{\one[x_i\in L_b(x)]}{|L_b(x)|}$, the average co-membership in leaves (Lin and Jeon, 2006). Forests are thus kernel smoothers with data-adaptive, supervised kernels: neighbourhoods stretch along irrelevant directions and shrink along relevant ones. This view underlies quantile regression forests (Meinshausen, 2006), forest-based conditional density estimation, and generalized random forests.
+
+\section{Honest forests and inference}
+
+A tree is \emph{honest} if each training point is used either to choose splits or to estimate leaf values, not both. Wager and Athey (2018) proved that honest, regular (subsampled) forests are pointwise consistent and asymptotically Gaussian, with variance estimable by the infinitesimal jackknife (Wager, Hastie, Efron, 2014), giving confidence intervals for predictions and heterogeneous treatment effects (causal forests). \emph{Generalized random forests} (Athey, Tibshirani, Wager, 2019) solve local estimating equations $\sum_iw_i(x)\psi_{\theta(x)}(O_i) = 0$ with forest weights, covering quantile regression, instrumental variables and treatment effect estimation.
+
+\section{Variable importance theory}
+
+MDI is biased toward high-cardinality features (Strobl et al., 2007) and its population limit relates to sums of impurity decreases (Louppe et al., 2013). Permutation importance measures the drop in performance when breaking a feature's association, but extrapolates when features are correlated (Hooker, Mentch, Zhou, 2021, ``Please stop permuting features''); conditional and leave-one-covariate-out (LOCO) importances, and Shapley-based measures, have clearer targets. Inference on importance via model-agnostic frameworks (Williamson et al., 2021) is developing.
+
+\begin{frontier}[Forest theory]
+Minimax rates for Breiman's forests with data-dependent splits; the precise role of $m_{try}$ and bootstrap; inference for importance measures; forests under distribution shift; and the relationship between forests, boosting and neural networks on tabular data.
+\end{frontier}
+
+\begin{exercises}
+  \item Show that forest predictions can be written as weighted averages of training responses and that weights sum to one.
+  \item For a centred forest in $[0,1]^d$ splitting on uniformly random coordinates, compute the expected diameter of a leaf after $k$ splits.
+  \item Explain why honesty is needed for asymptotic normality in Wager--Athey forests.
+  \item Simulate correlated features and compare permutation and conditional importance.
+  \item (Computational) Fit quantile regression forests and evaluate interval coverage.
+\end{exercises}

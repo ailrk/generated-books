@@ -1,0 +1,103 @@
+\chapter{The Singular Value Decomposition}
+\label{ch:svd}
+
+\epigraph{The SVD is absolutely a high point of linear algebra.}{Gilbert Strang}
+
+If you remember one theorem from linear algebra, make it this one. The singular value decomposition (SVD) says that every matrix, of any shape, whatever its entries, is a rotation followed by a stretch along perpendicular axes followed by another rotation. It is the simplest possible description of a linear map, it exists for every matrix, and it powers data compression, recommendation systems, statistics, image processing, and the analysis of how sensitive a problem is to errors.
+
+\section{Every matrix sends a circle to an ellipse}
+
+Apply a $2\times2$ matrix to all the vectors of length 1, the unit circle. Linearity guarantees the result is an ellipse (possibly flattened to a segment, if the matrix is singular). An ellipse has two perpendicular axes, a longest and a shortest. Call their half-lengths $\sigma_1 \geq \sigma_2 \geq 0$, and their directions $\vect{u}_1, \vect{u}_2$ (unit vectors). Each axis is the image of some unit vector on the circle; call those $\vect{v}_1, \vect{v}_2$. The remarkable fact is that $\vect{v}_1$ and $\vect{v}_2$ are perpendicular too. So
+\[
+  \mat{A}\vect{v}_1 = \sigma_1\vect{u}_1, \qquad \mat{A}\vect{v}_2 = \sigma_2\vect{u}_2,
+\]
+with both $\{\vect{v}_1,\vect{v}_2\}$ and $\{\vect{u}_1,\vect{u}_2\}$ orthonormal.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[scale=0.85]
+  \begin{scope}
+    \draw[ink!50] (0,0) circle (1);
+    \draw[vec, accent] (0,0) -- (0.83,0.56) node[above right, font=\small] {$\vect{v}_1$};
+    \draw[vec, accent2] (0,0) -- (-0.56,0.83) node[above left, font=\small] {$\vect{v}_2$};
+  \end{scope}
+  \draw[arr] (1.7,0) -- node[above] {$\mat{A}$} (3.3,0);
+  \begin{scope}[xshift=5.5cm, rotate=20]
+    \draw[ink!50] (0,0) ellipse (2 and 0.7);
+    \draw[vec, accent] (0,0) -- (2,0) node[right, font=\small] {$\sigma_1\vect{u}_1$};
+    \draw[vec, accent2] (0,0) -- (0,0.7) node[above, font=\small] {$\sigma_2\vect{u}_2$};
+  \end{scope}
+\end{tikzpicture}
+\caption{Every matrix maps the unit circle to an ellipse. The perpendicular directions $\vect{v}_1,\vect{v}_2$ go to the ellipse's perpendicular axes, stretched by the singular values $\sigma_1,\sigma_2$.}
+\end{figure}
+
+In matrix form, collecting the $\vect{v}$'s as columns of $\mat{V}$, the $\vect{u}$'s as columns of $\mat{U}$, and the $\sigma$'s on the diagonal of $\mat{\Sigma}$:
+\[
+  \mat{A} = \mat{U}\mat{\Sigma}\mat{V}\T .
+\]
+Read right to left: rotate (by $\mat{V}\T$) so that the special directions $\vect{v}_i$ line up with the axes; stretch along the axes by $\sigma_i$; rotate (by $\mat{U}$) into the output directions $\vect{u}_i$. The same holds for any $m\times n$ matrix, with $\min(m,n)$ singular values.
+
+\begin{keyidea}
+  Every matrix $\mat{A}$ factors as $\mat{U}\mat{\Sigma}\mat{V}\T$: rotation, axis-aligned stretch, rotation. The \term{singular values} $\sigma_1 \geq \sigma_2 \geq \cdots \geq 0$ measure how much $\mat{A}$ stretches in each of its principal directions.
+\end{keyidea}
+
+How does this differ from eigenvectors? Eigenvectors are directions that $\mat{A}$ maps to \emph{themselves}; they need not be perpendicular, may be complex, and may not exist in sufficient number. Singular vectors are two \emph{different} perpendicular sets, input and output, and they always exist. For symmetric positive matrices, the two notions coincide.
+
+\section{What the singular values tell you}
+
+The singular values are a matrix's fingerprint.
+\begin{itemize}
+  \item The number of nonzero singular values is the \emph{rank}.
+  \item The largest, $\sigma_1$, is the most the matrix can stretch any vector: the matrix's ``size'', or norm.
+  \item The ratio $\sigma_1/\sigma_n$ (largest to smallest) is the \term{condition number}. It measures how close the matrix is to singular, and how much errors in $\vect{b}$ can be amplified when solving $\mat{A}\vect{x} = \vect{b}$. A condition number of $10^{8}$ means you can lose up to eight digits of accuracy.
+  \item The product of the singular values is $|\det\mat{A}|$, the volume factor.
+\end{itemize}
+
+\section{The best low-rank approximation}
+
+Write the SVD as a sum:
+\[
+  \mat{A} = \sigma_1\vect{u}_1\vect{v}_1\T + \sigma_2\vect{u}_2\vect{v}_2\T + \cdots + \sigma_r\vect{u}_r\vect{v}_r\T .
+\]
+Each term $\vect{u}_i\vect{v}_i\T$ is a rank-one matrix, the simplest kind: every row is a multiple of the same row, every column a multiple of the same column. The SVD writes $\mat{A}$ as a sum of rank-one pieces, ordered by importance.
+
+\begin{theorem}[Eckart--Young, 1936]
+  Keeping the first $k$ terms gives the best possible approximation of $\mat{A}$ by a matrix of rank $k$.
+\end{theorem}
+
+``Best'' here means the approximation error, measured in the natural ways, is as small as possible; and the error is given by the discarded singular values. If the singular values drop off quickly, a few terms capture almost everything.
+
+\begin{worked}[Compressing an image]
+  A $1000\times1000$ greyscale photo is a matrix with a million entries. Its singular values typically fall off fast: the first few capture the broad shapes, later ones the fine detail, and the last hundreds are mostly noise. Keeping 50 terms stores $50\times(1000 + 1000 + 1) \approx 100{,}000$ numbers, a tenth of the original, and the picture is usually recognisable and fairly sharp. (Real image formats use other transforms that are faster to compute and exploit local structure, but the principle of keeping the important components and discarding the rest is the same.)
+\end{worked}
+
+\section{Principal component analysis}
+
+Take a data table: rows are people, columns are measurements (height, weight, age, income, \ldots), with each column's average subtracted. The first right singular vector $\vect{v}_1$ is the direction in measurement space along which the data varies most; $\vect{v}_2$, perpendicular to it, the direction of next most variation; and so on. These are the \term{principal components}, and the singular values say how much variation each explains.
+
+Principal component analysis (PCA, Karl Pearson 1901, Harold Hotelling 1933) is the oldest and still the most used method for finding structure in high-dimensional data. A famous example: when the genomes of Europeans are analysed, with hundreds of thousands of genetic markers per person, and the first two principal components are plotted, the result is a recognisable map of Europe. Geography, without anyone telling the method about it, is the dominant pattern of genetic variation.
+
+\section{Recommendation systems}
+
+Return to the matrix of users by films, with most entries missing (no one has seen most films). If tastes are driven by a few factors, the full matrix is approximately low rank. Fill in the missing entries by finding the low-rank matrix that best matches the known ones, and you have predicted how much each user will like each unseen film.
+
+\begin{industry}[The Netflix Prize]
+  In 2006 Netflix offered a million dollars to anyone who could improve its film-rating predictions by 10\%. The data was 100 million ratings from 480{,}000 users on 17{,}770 films. Low-rank matrix factorization, essentially an SVD adapted to missing data, quickly became the backbone of the leading entries. The prize was won in 2009 by a team that blended hundreds of models, with matrix factorization at the core. The same ideas still run inside recommendation systems for shopping, music and video.
+\end{industry}
+
+\section{Solving the unsolvable: the pseudoinverse}
+
+The SVD also gives the cleanest answer to $\mat{A}\vect{x} = \vect{b}$ in every case. Invert the nonzero singular values, leave the zeros as zeros, and reverse the rotations: $\mat{A}\pinv = \mat{V}\mat{\Sigma}\pinv\mat{U}\T$. This \term{pseudoinverse} gives the least-squares solution when there are too many equations, and the smallest solution when there are too many unknowns. When some singular values are tiny but not zero, setting them to zero (``truncating'') gives a stable answer to problems that would otherwise amplify noise enormously, a technique called \emph{regularization} that is used in medical imaging, geophysics and machine learning.
+
+\begin{history}[A theorem discovered five times]
+  The SVD was found independently by Eugenio Beltrami (1873) and Camille Jordan (1874) for square matrices, extended by Sylvester (1889), Erhard Schmidt (1907, for integral operators) and Hermann Weyl (1912). Eckart and Young (1936) proved the approximation theorem. But it was a theoretical curiosity until Gene Golub and William Kahan (1965) found a stable, efficient algorithm to compute it. Golub's license plate read ``PROF SVD''.
+\end{history}
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Every matrix is $\mat{U}\mat{\Sigma}\mat{V}\T$: rotation, stretch along perpendicular axes, rotation.
+    \item The singular values give rank, size, condition number and volume factor.
+    \item Truncating the SVD gives the best low-rank approximation (Eckart--Young).
+    \item PCA, image compression, recommendation systems and regularization are all applications of truncated SVD.
+  \end{itemize}
+\end{summarybox}

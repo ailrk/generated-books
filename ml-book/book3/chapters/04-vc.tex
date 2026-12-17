@@ -1,0 +1,72 @@
+\chapter{VC Dimension and Uniform Convergence}
+\label{ch:vc3}
+
+\epigraph{The VC dimension measures how much a class can fit, not how big it is.}{A standard gloss}
+
+This chapter defines shattering and VC dimension, proves the Sauer--Shelah lemma and the VC generalization bound by symmetrization, and gives lower bounds and extensions.
+
+\section{Shattering and VC dimension}
+
+$\Hyp$ \emph{shatters} a set $C = \{x_1,\ldots,x_m\}$ if every labelling of $C$ is realized by some $h\in\Hyp$. The \emph{growth function} $\Pi_\Hyp(m) = \max_{|C| = m}|\Hyp_C|$ counts realized labellings. The \emph{VC dimension} is the largest $m$ with $\Pi_\Hyp(m) = 2^m$.
+
+\begin{example}
+Thresholds on $\R$: 1. Intervals: 2. Halfspaces in $\R^d$: $d+1$ (Radon's theorem shows $d+2$ points cannot be shattered). Axis-aligned rectangles in $\R^2$: 4. Convex polygons: $\infty$. $\{x\mapsto\sign(\sin(\omega x))\}$: $\infty$ with one parameter, so VC dimension is not parameter count.
+\end{example}
+
+\section{Sauer--Shelah}
+
+\begin{lemma}[Sauer 1972; Shelah 1972; Vapnik--Chervonenkis 1971]
+If $\VC(\Hyp) = d$, then $\Pi_\Hyp(m)\leq\sum_{i=0}^d\binom mi\leq\left(\frac{em}{d}\right)^d$ for $m\geq d$.
+\end{lemma}
+\begin{proof}[Idea]
+Induction on $m$ via a shifting argument, or prove the stronger statement that $|\Hyp_C|$ is at most the number of subsets of $C$ shattered by $\Hyp$ (Pajor).
+\end{proof}
+Polynomial growth, rather than exponential, is what makes learning possible.
+
+\section{The VC bound}
+
+\begin{theorem}
+With probability at least $1-\delta$, for all $h\in\Hyp$,
+\[
+  R(h)\leq\hat R(h)+\sqrt{\frac{8\left(d\log\frac{2em}{d}+\log\frac4\delta\right)}{m}}.
+\]
+\end{theorem}
+\begin{proof}[Proof sketch]
+(1) \emph{Symmetrization}: introduce a ghost sample $S'$; $\Prob(\sup_h|R(h)-\hat R_S(h)|>\epsilon)\leq2\Prob(\sup_h|\hat R_{S'}(h)-\hat R_S(h)|>\epsilon/2)$ for $m\epsilon^2\geq2$. (2) The supremum now involves only the restriction of $\Hyp$ to $2m$ points: at most $\Pi_\Hyp(2m)$ distinct behaviours. (3) For each, randomly swapping points between $S$ and $S'$ (Rademacher signs) and Hoeffding give exponential tail bounds. (4) Union bound over $\Pi_\Hyp(2m)$ and Sauer--Shelah.
+\end{proof}
+Chaining (Dudley's entropy integral) removes the $\log m$ factor in the agnostic bound: excess risk $O(\sqrt{d/m})$ (Talagrand, 1994).
+
+\section{Lower bounds}
+
+\begin{theorem}
+For any learner and $\VC(\Hyp) = d$, there is a distribution with realizable labels such that $\Omega\left(\frac{d+\log(1/\delta)}{\epsilon}\right)$ samples are needed, and in the agnostic case $\Omega\left(\frac{d+\log(1/\delta)}{\epsilon^2}\right)$.
+\end{theorem}
+Proof idea: put mass on a shattered set; the learner cannot know labels of unseen points; for agnostic, use Le Cam or Assouad with nearly balanced labels. So VC dimension characterizes sample complexity up to constants.
+
+\section{Extensions}
+
+\begin{itemize}
+  \item \emph{Real-valued classes}: pseudo-dimension, fat-shattering dimension at scale $\gamma$, covering numbers.
+  \item \emph{Neural networks}: VC dimension of networks with $W$ weights and piecewise-linear activations is $\Theta(WL\log W)$ for depth $L$ (Bartlett, Harvey, Liaw, Mehrabian, 2019): far larger than the number of training points in modern networks, so VC bounds are vacuous there.
+  \item \emph{Structural risk minimization}: choose among nested classes $\Hyp_1\subset\Hyp_2\subset\cdots$ by minimizing empirical risk plus a complexity penalty.
+  \item \emph{Local and data-dependent bounds}: localized complexities give fast rates (Chapter~\ref{ch:rademacher3}).
+\end{itemize}
+
+\begin{summarybox}
+  \begin{itemize}
+    \item VC dimension: the largest shattered set; not parameter count.
+    \item Sauer--Shelah: growth is polynomial $(em/d)^d$.
+    \item Symmetrization and union bounds give $\sqrt{d\log m/m}$; chaining removes the log.
+    \item Matching lower bounds: VC dimension characterizes binary classification sample complexity.
+    \item Extensions to real-valued classes; VC bounds are vacuous for large neural networks.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Show that the VC dimension of halfspaces in $\R^d$ (with offset) is $d+1$.
+  \item Show that the VC dimension of axis-aligned rectangles in $\R^2$ is 4.
+  \item Prove the Sauer--Shelah lemma by induction.
+  \item Show that $\{\sign(\sin(\omega x)):\omega\in\R\}$ has infinite VC dimension.
+  \item Show that if $\Hyp_1$, $\Hyp_2$ have VC dimension $d$, then $\{h_1\wedge h_2\}$ has VC dimension $O(d\log d)$.
+  \item Prove the realizable lower bound $\Omega(d/\epsilon)$ using a distribution on a shattered set.
+\end{exercises}

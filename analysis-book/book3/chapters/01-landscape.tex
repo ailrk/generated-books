@@ -1,0 +1,49 @@
+\chapter{The Landscape of Modern Analysis}
+\label{ch:landscape3}
+
+\epigraph{Analysis is the art of estimating.}{After Hardy and Littlewood}
+
+Modern analysis is vast. This chapter offers a map: the main areas, their central questions, how they connect, and the tools they share.
+
+\section{A map}
+
+\begin{description}[style=nextline, leftmargin=1.2em]
+  \item[Measure and integration] Abstract measures, $L^p$ spaces, differentiation of integrals, maximal functions. The language of everything that follows.
+  \item[Functional analysis] Banach and Hilbert spaces, operators, spectra, duality, distributions, Sobolev spaces. Infinite-dimensional linear algebra with topology.
+  \item[Harmonic analysis] Fourier analysis and its generalizations: singular integrals, Littlewood--Paley theory, oscillatory integrals, restriction and Kakeya, additive combinatorics.
+  \item[Complex analysis] One and several complex variables, conformal geometry, value distribution, analytic number theory.
+  \item[Geometric analysis] Geometric measure theory, minimal surfaces, curvature flows, optimal transport, analysis on metric spaces.
+  \item[Partial differential equations] Elliptic regularity, parabolic flows, hyperbolic and dispersive equations, fluids, general relativity.
+  \item[Dynamics and ergodic theory] Long-time behaviour, invariant measures, entropy, homogeneous dynamics, applications to number theory.
+  \item[Probability and stochastic analysis] Brownian motion, martingales, stochastic PDE, random matrices, random geometry.
+\end{description}
+
+\section{Shared tools}
+
+A few techniques recur across all areas:
+\begin{itemize}
+  \item \emph{Inequalities and estimates}: Hölder, Young, Sobolev, Hardy--Littlewood--Sobolev, isoperimetric, Poincaré, log-Sobolev. Much research is proving sharp estimates.
+  \item \emph{Decomposition}: split a function or operator into pieces at different scales (dyadic, Littlewood--Paley, wavelets, Calderón--Zygmund), frequencies or locations; estimate each; recombine.
+  \item \emph{Compactness}: weak compactness in reflexive spaces, Rellich--Kondrachov, concentration compactness, Prokhorov.
+  \item \emph{Duality}: estimates for an operator are equivalent to estimates for its adjoint; $L^p$ and $L^{p'}$; the dual of a restriction estimate is an extension estimate.
+  \item \emph{Interpolation}: Riesz--Thorin and Marcinkiewicz deduce intermediate estimates from endpoint ones.
+  \item \emph{Symmetry and invariance}: scaling, translation, rotation, conformal and Galilean symmetries constrain possible estimates and organize the analysis.
+  \item \emph{Induction on scales} and \emph{multiscale analysis}: the modern engine behind decoupling, Kakeya progress and regularity theory.
+\end{itemize}
+
+\section{Connections}
+
+Analysis is entangled with the rest of mathematics. Number theory uses harmonic analysis (exponential sums, the circle method, decoupling), complex analysis ($L$-functions), and ergodic theory (equidistribution, Green--Tao). Geometry uses PDE (Ricci flow and Perelman's proof of the Poincaré conjecture, 2002--03; minimal surfaces). Probability is measure theory and stochastic analysis. Mathematical physics uses functional analysis (quantum mechanics, spectral theory), PDE (general relativity, fluids) and probability (statistical mechanics). Computer science uses Fourier analysis on the Boolean cube, high-dimensional geometry, optimal transport and concentration of measure.
+
+\section{Recent Fields Medals in analysis}
+
+A rough indicator of where the action has been: Bourgain (1994; harmonic analysis, PDE), Gowers (1998; Banach spaces, combinatorics), Tao (2006; harmonic analysis, PDE, additive combinatorics), Lindenstrauss (2010; ergodic theory), Villani (2010; transport, Boltzmann), Smirnov (2010; conformal invariance), Avila (2014; dynamics), Hairer (2014; stochastic PDE), Figalli (2018; transport, free boundaries), Viazovska (2022; Fourier analysis and sphere packing), Duminil-Copin (2022; percolation and phase transitions).
+
+\begin{frontier}[Trends]
+Several currents shape analysis today: the polynomial method and induction on scales in harmonic analysis; regularity and singularity formation in nonlinear PDE; computer-assisted and machine-guided discovery of singular solutions; the convergence of probability, statistical physics and geometry; and formalization of analysis in proof assistants.
+\end{frontier}
+
+\begin{exercises}
+  \item Pick two areas in the map and describe a theorem that connects them.
+  \item Find the citations for the Fields Medals of 2018 and 2022 and identify the analytic content of each.
+\end{exercises}

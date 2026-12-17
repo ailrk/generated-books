@@ -1,0 +1,60 @@
+\chapter{Decision Trees}
+\label{ch:trees2}
+
+\epigraph{A tree is known by its fruit.}{Matthew 12:33}
+
+Decision trees partition the input space into rectangles and fit a simple model in each. This chapter covers tree growing with impurity measures, pruning, handling of categorical and missing data, interpretability and instability.
+
+\section{The model}
+
+A tree recursively splits on a feature $j$ and threshold $s$: $\{x_j\leq s\}$ versus $\{x_j>s\}$. Leaves $R_1,\ldots,R_M$ partition $\X$; the prediction is a constant per leaf: the mean response (regression) or class proportions (classification). So $\hat f(x) = \sum_mc_m\one[x\in R_m]$.
+
+\section{Growing}
+
+Finding the optimal tree is NP-hard (Hyafil and Rivest, 1976), so trees are grown greedily: at each node choose $(j,s)$ minimizing the weighted impurity of the children. For regression, minimize the sum of squared errors $\sum_{x_i\in R_L}(y_i-\bar y_L)^2+\sum_{x_i\in R_R}(y_i-\bar y_R)^2$; sorting each feature allows scanning all thresholds in $O(n\log n)$. For classification with class proportions $p_k$ in a node:
+\begin{itemize}
+  \item misclassification $1-\max_kp_k$;
+  \item Gini impurity $\sum_kp_k(1-p_k)$;
+  \item entropy $-\sum_kp_k\log p_k$ (information gain = entropy reduction).
+\end{itemize}
+Gini and entropy are differentiable and favour pure children; misclassification rate is insensitive to useful splits. Splitting continues until nodes are small or pure.
+
+\section{Pruning}
+
+Large trees overfit. \emph{Cost-complexity pruning} (CART): for $\alpha\geq0$, minimize $\sum_m\sum_{x_i\in R_m}\ell(y_i,c_m)+\alpha M$ over subtrees; weakest-link pruning produces a nested sequence of optimal subtrees as $\alpha$ increases; choose $\alpha$ by cross-validation. C4.5 uses pessimistic error estimates. Alternatively, pre-pruning by maximum depth, minimum leaf size or minimum impurity decrease.
+
+\section{Practical details}
+
+\begin{itemize}
+  \item \emph{Categorical features}: for regression or binary classification, ordering categories by mean response makes the best binary split findable in linear time (Fisher, 1958); high-cardinality categories risk overfitting.
+  \item \emph{Missing values}: surrogate splits (CART), sending missing values down a learned default direction (XGBoost), or fractional weights (C4.5).
+  \item \emph{Scale invariance}: monotone transformations of features do not change the tree.
+  \item \emph{Bias in split selection}: features with many possible splits are favoured; conditional inference trees (Hothorn et al., 2006) correct this with statistical tests.
+\end{itemize}
+
+\section{Interpretability and instability}
+
+Small trees are among the most interpretable models: each prediction is a short rule. But trees are unstable (high variance): a small change in the data can change the top split and the whole tree. They approximate smooth or diagonal boundaries with staircases. Optimal sparse trees found by modern optimization (Bertsimas and Dunn's optimal classification trees, 2017; GOSDT, 2020) can match greedy trees with fewer leaves and are advocated for high-stakes interpretable modelling (Rudin, 2019).
+
+\section{Variants}
+
+\emph{Model trees} fit linear models in leaves (M5). \emph{Oblique trees} split on linear combinations of features. \emph{Bayesian CART} and BART (Chipman, George, McCulloch, 2010) place priors on trees; BART sums many small trees and gives posterior uncertainty, popular in causal inference.
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Trees partition space into rectangles with constant predictions.
+    \item Greedy growth by squared error, Gini or entropy; optimal trees are NP-hard in general.
+    \item Cost-complexity pruning chooses subtree size by CV.
+    \item Handle categories, missing values; invariant to monotone transforms.
+    \item Interpretable but unstable; optimal sparse trees and BART are modern variants.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Show that Gini impurity equals the expected error of a random classifier that predicts class $k$ with probability $p_k$.
+  \item Give an example where no split reduces misclassification error but a split reduces Gini impurity.
+  \item Show that the best regression split on a single feature can be found in $O(n)$ after sorting.
+  \item Prove that ordering categories by mean response gives the optimal binary partition for squared error.
+  \item Show that a depth-$D$ binary tree can represent any Boolean function of $D$ variables, and that XOR of $D$ variables requires depth $D$.
+  \item (Computational) Grow a full tree on a noisy dataset, then prune with cost-complexity and plot CV error versus $\alpha$.
+\end{exercises}

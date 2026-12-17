@@ -1,0 +1,60 @@
+\documentclass[11pt,twoside,openright]{book}
+\input{../preamble}
+
+\title{Well-Typed, Book IV: Types in the World}
+\begin{document}
+
+\frontmatter
+\begin{titlepage}
+  \centering
+  \vspace*{2.2cm}
+  {\sffamily\color{accent}\large\scshape A Reader's Guide to Type Systems\par}
+  \vspace{0.8cm}
+  {\sffamily\bfseries\fontsize{38}{44}\selectfont Well-Typed\par}
+  \vspace{0.8cm}
+  {\color{accent}\rule{0.35\textwidth}{1.2pt}\par}
+  \vspace{0.8cm}
+  {\large\itshape TypeScript, Rust, Haskell, verified software and formal mathematics:\\ how types changed industry and science\par}
+  \vfill
+  \begin{tikzpicture}[x=0.55cm,y=0.55cm]
+    \foreach \i/\h in {0/0.4,1/0.5,2/0.7,3/0.9,4/1.0,5/1.4,6/1.9,7/2.4,8/2.8,9/3.3,10/3.8} {
+      \fill[accent!\the\numexpr 30+6*\i\relax] (\i*1.1,0) rectangle ++(0.8,\h);
+    }
+    \draw[ink!50] (-0.3,0) -- (11.6,0);
+  \end{tikzpicture}
+  \vfill
+  {\sffamily\large\color{accent}Book IV \quad\textbullet\quad Types in the World\par}\vspace{4pt}
+  {\sffamily\small December 2026\par}
+\end{titlepage}
+
+\cleardoublepage
+\tableofcontents
+
+\input{chapters/00-preface}
+
+\mainmatter
+
+\part{The Big Picture}
+\input{chapters/01-landscape}
+\input{chapters/02-pendulum}
+
+\part{Types Go Mainstream}
+\input{chapters/03-typescript}
+\input{chapters/04-rust}
+\input{chapters/05-functional}
+\input{chapters/06-mainstream}
+\input{chapters/07-python}
+
+\part{Types for Trust}
+\input{chapters/08-verified}
+\input{chapters/09-mathematics}
+\input{chapters/10-ai}
+
+\part{People and Prospects}
+\input{chapters/11-people}
+\input{chapters/12-outlook}
+
+\backmatter
+\input{chapters/99-sources}
+
+\end{document}

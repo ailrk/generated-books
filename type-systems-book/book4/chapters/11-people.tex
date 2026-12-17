@@ -1,0 +1,42 @@
+\chapter{People and Culture}
+\label{ch:people4}
+
+\epigraph{The best way to have a good idea is to have lots of ideas.}{Linus Pauling}
+
+Type systems research is a small field with outsized influence. This chapter sketches some of the people, institutions and cultural features that shaped it.
+
+\section{Some people}
+
+\textbf{Alonzo Church} (1903--1995) invented the lambda calculus and simple type theory. \textbf{Haskell Curry} (1900--1982) developed combinatory logic and noticed the formulas-as-types correspondence. \textbf{Per Martin-Löf} (b.\ 1942) created intuitionistic type theory, the foundation of most modern proof assistants. \textbf{Jean-Yves Girard} (b.\ 1947) invented System F and linear logic. \textbf{John Reynolds} (1935--2013) independently invented polymorphism, formulated parametricity, and co-invented separation logic. \textbf{Robin Milner} (1934--2010) created ML, type inference and the LCF approach, and received the 1991 Turing Award. \textbf{Roger Hindley} (b.\ 1938) discovered principal types for combinatory logic.
+
+Among those who shaped modern practice: \textbf{Philip Wadler} (type classes, monads in programming, theorems for free, Java generics, propositions as sessions); \textbf{Simon Peyton Jones} (GHC's lead designer for three decades, System FC, OutsideIn); \textbf{Benjamin Pierce} (\emph{Types and Programming Languages}, \emph{Software Foundations}); \textbf{Robert Harper} (Standard ML's definition, LF, \emph{Practical Foundations}); \textbf{Xavier Leroy} (OCaml, CompCert); \textbf{Thierry Coquand} and \textbf{Gérard Huet} (Calculus of Constructions, Coq); \textbf{Christine Paulin-Mohring} (inductive types in Coq); \textbf{Vladimir Voevodsky} (1966--2017; univalent foundations; Fields Medal 2002 for motivic cohomology); \textbf{Anders Hejlsberg} (Turbo Pascal, Delphi, C\#, TypeScript); \textbf{Graydon Hoare} (Rust); \textbf{Martin Odersky} (Scala, Java generics compiler); \textbf{Leonardo de Moura} (Z3, Lean); \textbf{Derek Dreyer} and \textbf{Ralf Jung} (Iris, RustBelt); \textbf{Amal Ahmed} (step-indexed logical relations, gradual typing semantics); \textbf{Jeremy Siek} (gradual typing); \textbf{Ranjit Jhala} (liquid types); \textbf{Stephanie Weirich} and \textbf{Richard Eisenberg} (dependent types in Haskell); \textbf{Conor McBride} (dependently typed programming, QTT); \textbf{Edwin Brady} (Idris); \textbf{Ulf Norell} (Agda 2); \textbf{Frank Pfenning} (logical frameworks, session types as linear logic); \textbf{Kohei Honda} (1959--2012; session types) and \textbf{Nobuko Yoshida} (multiparty session types).
+
+\section{Institutions and venues}
+
+Key research centres have included Edinburgh (LCF, ML, LF), Cambridge (ML implementations, HOL, Isabelle with Munich), INRIA (Coq/Rocq, OCaml, CompCert), Chalmers and Gothenburg (Agda, QuickCheck, Martin-Löf type theory), Carnegie Mellon (Standard ML, logical frameworks, session types), Penn (POPLmark, Software Foundations, Weirich's group), MPI-SWS (Iris, RustBelt), Microsoft Research Cambridge and Redmond (GHC, F\#, F*, Z3, Lean, TypeScript, Koka), Aarhus and Copenhagen (Iris, guarded type theory), Nottingham (observational and quotient type theory), and the Institute for Advanced Study (the 2012--13 univalent foundations year).
+
+The community's main venues are POPL (Principles of Programming Languages, since 1973), ICFP (functional programming), PLDI, OOPSLA, ESOP and ECOOP for languages; LICS, FSCD and TYPES for logic and type theory; ITP and CPP for proof assistants. ACM SIGPLAN's artifact evaluation process (since 2011) encourages reproducible, mechanized results.
+
+\section{Culture}
+
+Type systems research has a distinctive culture:
+\begin{itemize}
+  \item \emph{Proofs are expected}: a type system paper without a soundness proof, increasingly a mechanized one, is rarely accepted at top venues.
+  \item \emph{Theory and practice interweave}: many researchers build real languages (GHC, OCaml, Rocq, Lean, Agda, Koka, Rust's type system has academic contributors), and industrial languages borrow research quickly.
+  \item \emph{Open source}: nearly all major type checkers, proof assistants and libraries are open source.
+  \item \emph{Strong opinions}: debates (static vs dynamic, sound vs pragmatic, intensional vs extensional, set theory vs type theory) are vigorous.
+  \item \emph{Diversity challenges}: like computer science generally, the field has worked to broaden participation (PLMW mentoring workshops, SIGPLAN's diversity initiatives).
+\end{itemize}
+
+\section{Industry and academia}
+
+Many advances crossed over through people moving between them: Peyton Jones and Wadler were at Microsoft Research and universities; de Moura moved from Microsoft to AWS and the Lean FRO; Hejlsberg brought academic ideas into C\# and TypeScript; Jane Street funds OCaml research and hires PL researchers; Rust's design benefited from academic collaborations. Industrial labs (Microsoft Research, Meta, Google, AWS, Jane Street, Galois) are major employers of type theorists.
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Founders: Church, Curry, Martin-Löf, Girard, Reynolds, Milner, Hindley.
+    \item Modern shapers span academia and industry: Wadler, Peyton Jones, Pierce, Harper, Leroy, Coquand, Voevodsky, Hejlsberg, Hoare, Odersky, de Moura, Dreyer, Jung and many others.
+    \item Centres: Edinburgh, Cambridge, INRIA, Chalmers, CMU, Penn, MPI-SWS, Microsoft Research and more; venues POPL, ICFP, LICS, ITP.
+    \item Culture: proofs expected, theory--practice interplay, open source, vigorous debate.
+  \end{itemize}
+\end{summarybox}

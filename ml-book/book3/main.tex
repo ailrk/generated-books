@@ -1,0 +1,85 @@
+\documentclass[11pt,twoside,openright]{book}
+\input{../preamble}
+
+\title{Learning from Data, Book III: Foundations for Research}
+\begin{document}
+
+\frontmatter
+\begin{titlepage}
+  \centering
+  \vspace*{2.2cm}
+  {\sffamily\color{accent}\large\scshape A Reader's Guide to Machine Learning\par}
+  \vspace{0.8cm}
+  {\sffamily\bfseries\fontsize{38}{44}\selectfont Learning\\[4pt] from Data\par}
+  \vspace{0.8cm}
+  {\color{accent}\rule{0.35\textwidth}{1.2pt}\par}
+  \vspace{0.8cm}
+  {\large\itshape Learning theory, optimization, kernels, probabilistic inference,\\ causality and the frontiers of classical machine learning\par}
+  \vfill
+  \begin{tikzpicture}[scale=1.0]
+    \draw[ink!40] (0,0) -- (5,0); \draw[ink!40] (0,0) -- (0,2.6);
+    \draw[accent, thick, domain=0.75:5, samples=60] plot (\x,{0.25+1.8/\x});
+    \draw[accent2, thick, domain=0.3:5, samples=60] plot (\x,{0.25+0.9/sqrt(\x)});
+    \draw[ink!40, dashed] (0,0.25) -- (5,0.25);
+  \end{tikzpicture}
+  \vfill
+  {\sffamily\large\color{accent}Book III \quad\textbullet\quad Foundations for Research\par}\vspace{4pt}
+  {\sffamily\small December 2026\par}
+\end{titlepage}
+
+\cleardoublepage
+\tableofcontents
+
+\input{chapters/00-preface}
+
+\mainmatter
+
+\part{Orientation}
+\input{chapters/01-landscape}
+\input{chapters/02-history}
+
+\part{Learning Theory}
+\input{chapters/03-pac}
+\input{chapters/04-vc}
+\input{chapters/05-rademacher}
+\input{chapters/06-stability}
+\input{chapters/07-online}
+
+\part{Optimization}
+\input{chapters/08-convex}
+\input{chapters/09-stochastic}
+
+\part{Kernels and Nonparametrics}
+\input{chapters/10-rkhs}
+\input{chapters/11-gp}
+\input{chapters/12-nonparametric}
+
+\part{Probabilistic Inference}
+\input{chapters/13-graphical}
+\input{chapters/14-variational}
+\input{chapters/15-mcmc}
+\input{chapters/16-bnp}
+
+\part{Ensembles and Tabular Learning}
+\input{chapters/17-boosting}
+\input{chapters/18-forests}
+\input{chapters/19-tabular}
+
+\part{Beyond IID Prediction}
+\input{chapters/20-causal}
+\input{chapters/21-conformal}
+\input{chapters/22-highdim}
+\input{chapters/23-trust}
+
+\part{Perspectives}
+\input{chapters/24-classical-deep}
+\input{chapters/25-open-problems}
+
+\appendix
+\input{chapters/A1-notation}
+\input{chapters/A2-answers}
+
+\backmatter
+\input{chapters/99-bibliography}
+
+\end{document}

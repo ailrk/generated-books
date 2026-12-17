@@ -1,0 +1,106 @@
+\chapter{Ordinary Differential Equations}
+\label{ch:odes2}
+
+\epigraph{If you know the present exactly, you can calculate the future.}{After Laplace; made precise by Picard and Lindelöf}
+
+This chapter proves existence and uniqueness theorems for ordinary differential equations, studies dependence on initial data, linear systems, and qualitative behaviour, showing how the tools of earlier chapters (completeness, contractions, compactness) combine.
+
+\section{The initial value problem}
+
+Given $F: U\to\R^n$ continuous on an open $U\subseteq\R\times\R^n$ and $(t_0,x_0)\in U$, the \emph{initial value problem} is
+\[
+  x'(t) = F(t,x(t)),\qquad x(t_0) = x_0.
+\]
+A $C^1$ solution on an interval is equivalent to a continuous solution of the integral equation
+\[
+  x(t) = x_0+\int_{t_0}^tF(s,x(s))\,\dd s.
+\]
+Higher-order equations reduce to first-order systems: $y'' = g(t,y,y')$ becomes $(y,v)' = (v,g(t,y,v))$.
+
+\section{Picard--Lindelöf}
+
+$F$ is \emph{Lipschitz in $x$} on $U$ if $\|F(t,x)-F(t,y)\|\leq L\|x-y\|$. A $C^1$ function is locally Lipschitz.
+
+\begin{theorem}[Picard--Lindelöf]
+If $F$ is continuous and Lipschitz in $x$ on $R = [t_0-a,t_0+a]\times\bar B(x_0,b)$ with $\|F\|\leq M$ there, then the IVP has a unique solution on $[t_0-h,t_0+h]$, $h = \min(a,b/M)$.
+\end{theorem}
+\begin{proof}
+Let $X$ be the set of continuous $x: [t_0-h,t_0+h]\to\bar B(x_0,b)$, a complete metric space under the weighted norm $\|x\|_L = \sup_te^{-2L|t-t_0|}\|x(t)\|$ (equivalent to the sup norm). Define $(Tx)(t) = x_0+\int_{t_0}^tF(s,x(s))\,\dd s$. Then $\|Tx(t)-x_0\|\leq M|t-t_0|\leq b$, so $T: X\to X$. For $t\geq t_0$,
+\[
+  \|Tx(t)-Ty(t)\|\leq L\int_{t_0}^t\|x(s)-y(s)\|\dd s\leq L\|x-y\|_L\int_{t_0}^te^{2L(s-t_0)}\dd s\leq\tfrac12e^{2L(t-t_0)}\|x-y\|_L,
+\]
+and similarly for $t<t_0$. So $\|Tx-Ty\|_L\leq\frac12\|x-y\|_L$, and the contraction mapping theorem gives a unique fixed point.
+\end{proof}
+
+The iterates $x_{k+1} = Tx_k$ starting from $x_0$ are \emph{Picard iterates}. For $x' = x$, $x(0) = 1$, they are the partial sums of $e^t$.
+
+\begin{example}[Non-uniqueness]
+$x' = 2\sqrt{|x|}$, $x(0) = 0$ has solutions $x\equiv0$ and $x = t^2$ ($t\geq0$), and infinitely many others. $\sqrt{|x|}$ is not Lipschitz at 0.
+\end{example}
+
+\section{Peano's theorem}
+
+\begin{theorem}[Peano]
+If $F$ is merely continuous, the IVP has at least one solution on some interval around $t_0$.
+\end{theorem}
+\begin{proof}[Sketch]
+Construct Euler polygons with step $1/k$. They are uniformly bounded and equi-Lipschitz (slope at most $M$), so by Arzelà--Ascoli a subsequence converges uniformly; the limit satisfies the integral equation.
+\end{proof}
+
+\section{Maximal solutions and blowup}
+
+Local solutions extend to a \emph{maximal interval} $(\alpha,\beta)$. If $\beta<\infty$, the solution leaves every compact subset of $U$ as $t\to\beta$: for $U = \R\times\R^n$, $\|x(t)\|\to\infty$. Example: $x' = x^2$, $x(0) = 1$ has $x = \frac{1}{1-t}$, which blows up at $t = 1$, although $F$ is smooth everywhere. Linear growth bounds $\|F(t,x)\|\leq a+b\|x\|$ prevent blowup.
+
+\section{Gronwall and continuous dependence}
+
+\begin{lemma}[Gronwall]
+If $u$ is continuous, nonnegative, and $u(t)\leq A+L\int_{t_0}^tu(s)\,\dd s$ for $t\geq t_0$, then $u(t)\leq Ae^{L(t-t_0)}$.
+\end{lemma}
+
+\begin{theorem}
+If $x,y$ solve $x' = F(t,x)$ with $F$ $L$-Lipschitz, then $\|x(t)-y(t)\|\leq\|x(t_0)-y(t_0)\|e^{L|t-t_0|}$.
+\end{theorem}
+Solutions depend continuously on initial data, but errors can grow exponentially: the mathematical root of chaos (sensitive dependence, Lorenz 1963). With $C^1$ dependence of $F$ on parameters, solutions are $C^1$ in initial data and parameters.
+
+\section{Linear systems}
+
+For $x' = A(t)x+b(t)$ with continuous $A,b$, solutions exist on the whole interval of continuity, and the solutions of the homogeneous equation form an $n$-dimensional vector space. For constant $A$,
+\[
+  x(t) = e^{tA}x_0,\qquad e^{tA} = \sum_{k\geq0}\frac{t^kA^k}{k!},
+\]
+which converges absolutely in operator norm. Diagonalizing (or using the Jordan form) computes $e^{tA}$: eigenvalues with negative real part give decay, positive real part growth, imaginary parts oscillation. Variation of constants handles $b$: $x(t) = e^{tA}x_0+\int_0^te^{(t-s)A}b(s)\,\dd s$.
+
+\section{Qualitative theory}
+
+For autonomous systems $x' = F(x)$:
+\begin{itemize}
+  \item \emph{Equilibria} $F(x^*) = 0$; linearization $x' = DF(x^*)(x-x^*)$ determines local stability when no eigenvalue has zero real part (Hartman--Grobman).
+  \item \emph{Lyapunov functions} $V$ with $V$ decreasing along solutions prove stability without solving.
+  \item \emph{Conserved quantities} (energy in Hamiltonian systems) confine solutions to level sets.
+  \item In the plane, the \emph{Poincaré--Bendixson theorem} says bounded solutions not approaching equilibria approach periodic orbits; chaos requires dimension $\geq3$.
+\end{itemize}
+
+\begin{example}[The pendulum]
+$\theta'' = -\sin\theta$ has energy $E = \frac12\theta'^2-\cos\theta$ conserved. Level sets show oscillations ($E<1$), separatrices ($E = 1$) and rotations ($E>1$). The equilibrium $\theta = 0$ is stable (center), $\theta = \pi$ a saddle.
+\end{example}
+
+\begin{summarybox}
+  \begin{itemize}
+    \item IVPs are equivalent to integral equations.
+    \item Picard--Lindelöf: Lipschitz $F$ gives unique local solutions via contraction mapping.
+    \item Peano: continuous $F$ gives existence via Euler polygons and Arzelà--Ascoli.
+    \item Maximal solutions may blow up; Gronwall gives continuous dependence with exponential error growth.
+    \item Linear systems are solved by matrix exponentials; qualitative theory studies equilibria, stability and phase portraits.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Compute the Picard iterates for $x' = 2tx$, $x(0) = 1$, and identify the limit.
+  \item Show that $x' = x^{1/3}$, $x(0) = 0$ has infinitely many solutions.
+  \item Prove Gronwall's lemma by differentiating $e^{-Lt}\int_{t_0}^tu$.
+  \item Show that solutions of $x' = \sin(x)+t$ exist for all time.
+  \item Compute $e^{tA}$ for $A = \begin{pmatrix}0&1\\-1&0\end{pmatrix}$ and $A = \begin{pmatrix}\lambda&1\\0&\lambda\end{pmatrix}$.
+  \item Show that if $A$ and $B$ commute, $e^{A+B} = e^Ae^B$; give a counterexample when they do not.
+  \item Find a Lyapunov function proving stability of the origin for $x' = -y-x^3$, $y' = x-y^3$.
+  \item Sketch the phase portrait of the Lotka--Volterra system $x' = x(1-y)$, $y' = y(x-1)$ and find a conserved quantity.
+\end{exercises}

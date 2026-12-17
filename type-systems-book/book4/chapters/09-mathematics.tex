@@ -1,0 +1,54 @@
+\chapter{Types and the Formalization of Mathematics}
+\label{ch:mathematics4}
+
+\epigraph{I want to see mathematicians' theorems checked by computer within my lifetime.}{Kevin Buzzard}
+
+Proof assistants based on type theory are changing how some mathematicians work. This chapter tells the story of formalized mathematics, from the four colour theorem to Lean's mathlib and the collaborative projects of the 2020s.
+
+\section{Early milestones}
+
+De Bruijn's Automath (1967--) formalized a textbook on analysis (Landau's \emph{Grundlagen}, by Jutting, 1977). The Mizar project (Trybulec, 1973--) built a large library in set theory. In 2005, Georges Gonthier completed a Rocq formalization of the four colour theorem, whose 1976 proof by Appel and Haken relied on computer checking of nearly 2000 configurations that no one could verify by hand; the formal proof removed doubts. Gonthier's team then formalized the Feit--Thompson odd order theorem (2012), a 255-page proof central to the classification of finite simple groups, a six-year effort that produced the Mathematical Components library. Thomas Hales's proof of the Kepler conjecture (1998), whose referees were only ``99\% certain'', was formally verified by the Flyspeck project (HOL Light and Isabelle, completed 2014, published 2017).
+
+\section{Lean and mathlib}
+
+Lean (Leonardo de Moura at Microsoft Research, 2013--) attracted mathematicians, notably Kevin Buzzard (Imperial College London), who from 2017 recruited undergraduates and colleagues to formalize mathematics in Lean 3. The community library \emph{mathlib} grew rapidly: by the mid-2020s it contained well over a million lines covering much of a standard undergraduate and early graduate curriculum (algebra, analysis, topology, measure theory, number theory, category theory) and was maintained by hundreds of contributors with continuous integration, code review and a style guide. Lean 4 (2021--23), rewritten in itself with fast compiled code and powerful metaprogramming, required porting all of mathlib, completed in 2023. The Lean Focused Research Organization (2023) supports development.
+
+\section{Landmark projects}
+
+\begin{itemize}
+  \item \emph{Liquid Tensor Experiment} (2020--22): Peter Scholze challenged formalizers to check a key theorem of his and Dustin Clausen's condensed mathematics, about which he had residual doubts. A team led by Johan Commelin completed it in Lean, and Scholze reported that the process clarified the proof.
+  \item \emph{Sphere eversion} (2022), \emph{perfectoid spaces} (2019), the \emph{cap set} bound, and many research-level formalizations.
+  \item \emph{Polynomial Freiman--Ruzsa conjecture}: proved by Gowers, Green, Manners and Tao in November 2023; formalized in Lean within about three weeks by a collaborative project led by Tao, using a ``blueprint'' that breaks the proof into small lemmas tracked on a dependency graph.
+  \item \emph{Fermat's Last Theorem}: Buzzard began a five-year project (2024--) to formalize a modern proof, reducing it to results known by the 1980s.
+  \item \emph{Equational Theories Project} (Tao and collaborators, 2024): determined all implications between about 4700 equational laws for magmas, over 22 million implications, by a crowd-sourced mix of human proofs, automated theorem provers and Lean verification.
+  \item \emph{Carleson's theorem} and other harmonic analysis results formalized in 2024--25.
+\end{itemize}
+
+\section{How it changes mathematics}
+
+Formalization has effects beyond certainty:
+\begin{itemize}
+  \item \emph{Collaboration at scale}: the blueprint method lets dozens of people, including non-experts, contribute to a proof, because the proof assistant checks every piece. Tao has argued this enables new modes of mathematical collaboration.
+  \item \emph{Clarity}: formalization forces precise definitions and exposes gaps; several published errors have been found and fixed.
+  \item \emph{Libraries as infrastructure}: mathlib is a shared, checked encyclopedia.
+  \item \emph{Teaching}: courses use Lean to teach proof (Buzzard's natural number game, Massot's Lean-based analysis course).
+  \item \emph{AI}: formal libraries provide training data and a verifier for AI (\cref{ch:ai4}).
+\end{itemize}
+Limitations remain: formalization is still slow (weeks to years for a single result), many areas are thinly covered, and type-theoretic foundations require care with definitional equality and coercions that mathematicians find unfamiliar.
+
+\section{Foundations debates}
+
+Mathematicians usually work informally in set theory (ZFC). Proof assistants use different foundations: Lean and Rocq use dependent type theory, Isabelle/HOL uses simple type theory, Mizar and Metamath use set theory. Homotopy type theory's univalent foundations (Voevodsky) proposed type theory as a new foundation better matched to modern mathematics, where isomorphic structures are interchangeable. In practice, Lean's mathlib uses a classical type theory with choice and quotients, and most mathematicians find the foundational differences matter less than library coverage and automation.
+
+\begin{keyidea}
+Type-theoretic proof assistants have verified landmark theorems and, through Lean's mathlib and collaborative blueprints, are becoming a working tool for research mathematicians. Formalization enables large-scale collaboration, clarifies proofs and builds checked infrastructure, while remaining labour-intensive.
+\end{keyidea}
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Milestones: four colour theorem (2005), Feit--Thompson (2012), Kepler (2014--17).
+    \item Lean's mathlib grew into a million-line community library; Lean 4 was completed in 2023.
+    \item Liquid Tensor Experiment, PFR (formalized in weeks), FLT project, Equational Theories Project.
+    \item Formalization enables collaboration, clarity, infrastructure and AI training; it remains slow.
+  \end{itemize}
+\end{summarybox}

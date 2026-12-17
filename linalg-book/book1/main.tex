@@ -1,0 +1,63 @@
+\documentclass[11pt,twoside,openright]{book}
+\input{../preamble}
+
+\title{The Shape of Space, Book I: First Encounters}
+\begin{document}
+
+\frontmatter
+\begin{titlepage}
+  \centering
+  \vspace*{2.2cm}
+  {\sffamily\color{accent}\large\scshape A Reader's Guide to Linear Algebra\par}
+  \vspace{0.8cm}
+  {\sffamily\bfseries\fontsize{38}{44}\selectfont The Shape\\[4pt] of Space\par}
+  \vspace{0.8cm}
+  {\color{accent}\rule{0.35\textwidth}{1.2pt}\par}
+  \vspace{0.8cm}
+  {\large\itshape Vectors, matrices and transformations:\\ the mathematics behind almost everything computed\par}
+  \vfill
+  \begin{tikzpicture}[scale=0.9]
+    \foreach \x in {-2,...,2} { \draw[gridline] (\x,-2) -- (\x,2); \draw[gridline] (-2,\x) -- (2,\x); }
+    \begin{scope} \clip (-2,-2) rectangle (2,2);
+      \foreach \t in {-4,...,4} { \draw[accent!35, thin] (\t-4,-2) -- (\t+4,2); \draw[accent!35, thin] (-2,{\t*0.5-1}) -- (2,{\t*0.5+1}); }
+    \end{scope}
+    \draw[vec, ink!70] (0,0) -- (1,0); \draw[vec, ink!70] (0,0) -- (0,1);
+    \draw[vec, accent] (0,0) -- (1.5,0.5); \draw[vec, accent2] (0,0) -- (0.5,1.5);
+  \end{tikzpicture}
+  \vfill
+  {\sffamily\large\color{accent}Book I \quad\textbullet\quad First Encounters\par}\vspace{4pt}
+  {\sffamily\small December 2026\par}
+\end{titlepage}
+
+\cleardoublepage
+\tableofcontents
+
+\input{chapters/00-preface}
+
+\mainmatter
+
+\part{Foundations}
+\input{chapters/01-what}
+\input{chapters/02-history}
+
+\part{The Core Ideas}
+\input{chapters/03-vectors}
+\input{chapters/04-matrices}
+\input{chapters/05-systems}
+\input{chapters/06-spaces}
+\input{chapters/07-determinants}
+
+\part{The Deep Structure}
+\input{chapters/08-eigen}
+\input{chapters/09-orthogonality}
+\input{chapters/10-svd}
+
+\part{Linear Algebra at Work}
+\input{chapters/11-computing}
+\input{chapters/12-everywhere}
+\input{chapters/13-frontiers}
+
+\backmatter
+\input{chapters/99-reading}
+
+\end{document}

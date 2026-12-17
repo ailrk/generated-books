@@ -1,0 +1,58 @@
+\chapter{Stochastic Analysis}
+\label{ch:stochastic3}
+
+\epigraph{God does not play dice, but analysts do.}{After Einstein}
+
+Stochastic analysis applies the tools of analysis to random processes. This chapter covers Brownian motion, martingales, Itô calculus and SDEs, connections with PDE, rough paths, singular stochastic PDE and regularity structures, and random matrices.
+
+\section{Brownian motion}
+
+Brownian motion $B_t$ is the continuous process with independent Gaussian increments $B_t-B_s\sim N(0,t-s)$. Construction: Wiener (1923) as a measure on $C[0,\infty)$; Lévy--Ciesielski via Haar/Schauder series with Gaussian coefficients; Donsker's invariance principle as the scaling limit of random walks (via Prokhorov tightness). Properties: Hölder continuous of every order $<\frac12$ but nowhere differentiable (Paley--Wiener--Zygmund, 1933); quadratic variation $\sum(B_{t_{i+1}}-B_{t_i})^2\to t$; law of the iterated logarithm $\limsup\frac{B_t}{\sqrt{2t\log\log t}} = 1$; scale and time-inversion invariance; strong Markov property and the reflection principle; the zero set is a Cantor-like set of dimension $\frac12$; planar Brownian paths have dimension 2, and the frontier has dimension $\frac43$ (Mandelbrot's conjecture, proved by Lawler, Schramm and Werner, 2001, using SLE).
+
+\section{Martingales}
+
+$(M_t)$ is a martingale if $\mathbb E[M_t|\mathcal F_s] = M_s$. Doob's maximal inequality $\|\sup_{s\leq t}|M_s|\|_p\leq p'\|M_t\|_p$, optional stopping, martingale convergence ($L^1$-bounded martingales converge a.s.), Burkholder--Davis--Gundy inequalities $\mathbb E\sup|M|^p\sim\mathbb E\langle M\rangle^{p/2}$. Martingale methods parallel harmonic analysis: Burkholder's sharp martingale transform inequality (1984) gives the sharp $L^p$ norm of the Beurling transform's real parts and connects to Iwaniec's conjecture on the norm of the Beurling transform (open, $\|B\|_p = p^*-1$ conjectured).
+
+\section{Itô calculus}
+
+For adapted $H$ with $\mathbb E\int H^2<\infty$, the \emph{Itô integral} $\int_0^tH_s\,\dd B_s$ is defined as an $L^2$ limit of left-point Riemann sums, with the isometry $\mathbb E(\int H\,\dd B)^2 = \mathbb E\int H^2\dd s$.
+
+\begin{theorem}[Itô's formula]
+For $f\in C^2$ and $X_t = X_0+\int b\,\dd s+\int\sigma\,\dd B$,
+\[
+  \dd f(X_t) = f'(X_t)\,\dd X_t+\tfrac12f''(X_t)\sigma^2\,\dd t.
+\]
+\end{theorem}
+The extra term comes from quadratic variation $(\dd B)^2 = \dd t$. Stratonovich integrals (midpoint sums) obey the ordinary chain rule. Other pillars: Lévy's characterization of Brownian motion; Girsanov's change of measure; martingale representation; Tanaka's formula and local time.
+
+\paragraph{SDEs.} $\dd X = b(X)\dd t+\sigma(X)\dd B$ has unique strong solutions for Lipschitz coefficients (Picard iteration in $L^2(\Omega)$). Weak solutions and martingale problems (Stroock--Varadhan, 1969) handle irregular coefficients. \emph{Regularization by noise}: $\dd X = b(X)\dd t+\dd B$ is well-posed for bounded measurable $b$ (Zvonkin 1974, Veretennikov 1981), and for $b\in L^q_tL^p_x$ with $\frac2q+\frac np<1$ (Krylov--Röckner, 2005), whereas the ODE may be ill-posed.
+
+\section{Connections with PDE}
+
+The generator of $X$ is $L = b\cdot\nabla+\frac12\sigma\sigma^\top:\nabla^2$. \emph{Kolmogorov's backward equation}: $u(t,x) = \mathbb E_x[f(X_t)]$ solves $u_t = Lu$. \emph{Feynman--Kac}: $\mathbb E_x[f(X_t)e^{-\int_0^tV(X_s)\dd s}]$ solves $u_t = Lu-Vu$. \emph{Dirichlet problem}: $u(x) = \mathbb E_x[g(B_\tau)]$ at the exit time $\tau$; regular boundary points are those Brownian motion exits immediately. \emph{Black--Scholes}: the option price is an expectation under the risk-neutral measure, solving a parabolic PDE. \emph{Malliavin calculus} (1976): differentiation on Wiener space; Hörmander's hypoellipticity theorem via Malliavin's probabilistic proof; densities of SDE solutions; Nualart--Peccati fourth moment theorems for central limits on Wiener chaos (2005).
+
+\section{Rough paths}
+
+Itô integration requires adaptedness and fails pathwise: $\int B\,\dd B$ is not a Riemann--Stieltjes integral, since $B$ has infinite variation. \emph{Lyons's rough path theory} (1998): enhance a path $X$ of Hölder regularity $\alpha\in(\frac13,\frac12]$ with its iterated integral $\mathbb X_{st} = \int_s^t(X_r-X_s)\otimes\dd X_r$, satisfying Chen's relation. Then rough differential equations $\dd Y = f(Y)\,\dd\mathbf X$ have unique solutions depending continuously on $(X,\mathbb X)$ in rough path metrics (the \emph{universal limit theorem}). Gubinelli's controlled rough paths (2004) simplified the theory. Applications: pathwise SDE solutions, Wong--Zakai theorems, SDEs driven by fractional Brownian motion, and signature methods in machine learning (the signature as a universal feature map for paths).
+
+\section{Singular stochastic PDE}
+
+Equations like the KPZ equation $\partial_th = \partial_x^2h+(\partial_xh)^2+\xi$ (space-time white noise $\xi$), the dynamical $\Phi^4_3$ model $\partial_t\phi = \Delta\phi-\phi^3+\xi$ in 3D, and the parabolic Anderson model involve products of distributions that are classically meaningless. Hairer's \emph{regularity structures} (2014, Fields Medal) provide a systematic theory: local Taylor-like expansions in terms of model distributions built from the noise, renormalization by subtracting divergent constants (via a renormalization group acting on models), and a fixed-point argument in modelled distribution spaces. Gubinelli, Imkeller and Perkowski's paracontrolled distributions (2015) give an alternative approach. Subsequent work established general existence of solution theories (Bruned, Hairer, Zambotti, 2019; Chandra and Hairer, 2016), global well-posedness of $\Phi^4_3$ (Mourrat--Weber, 2017), construction of Yang--Mills measures in 2D and 3D via stochastic quantization (Chandra, Chevyrev, Hairer, Shen, 2022--24), and the KPZ fixed point (Matetski, Quastel, Remenik, 2021) as the universal scaling limit of the KPZ class, with the directed landscape (Dauvergne, Ortmann, Virág, 2022).
+
+\section{Random matrices}
+
+Eigenvalues of large random matrices follow universal laws: Wigner's semicircle (1955), Tracy--Widom fluctuations of the largest eigenvalue (1994), sine-kernel local statistics. \emph{Universality} for Wigner matrices with general entry distributions was proved by Erdős, Schlein and Yau via Dyson Brownian motion and local laws, and by Tao and Vu via four-moment matching (2009--11). Random matrices connect with the zeros of the zeta function (Montgomery--Dyson), integrable systems (Painlevé equations), random growth (Johansson's link between last passage percolation and Tracy--Widom, 2000), and high-dimensional statistics. Recent breakthroughs include sharp bounds on the norm of random matrices with dependent structure (Bandeira, Boedihardjo, van Handel, 2023) and the resolution of spectral questions for random regular graphs (Huang, McKenzie and Yau, 2024, proved that about 69\% of random $d$-regular graphs are Ramanujan, as predicted by Tracy--Widom edge statistics).
+
+\begin{frontier}[Stochastic analysis]
+Open problems include the construction of $\Phi^4_4$ and nontrivial four-dimensional Euclidean field theories (Aizenman and Duminil-Copin proved triviality of $\Phi^4_4$ as a lattice limit, 2021); four-dimensional Yang--Mills; the KPZ equation's convergence from general interacting particle systems; universality for non-Hermitian and sparse random matrices; and rigorous analysis of the stochastic Navier--Stokes and turbulence.
+\end{frontier}
+
+\begin{exercises}
+  \item Show that the quadratic variation of Brownian motion on $[0,t]$ along dyadic partitions converges to $t$ a.s.
+  \item Compute $\int_0^tB_s\,\dd B_s$ via Itô's formula and compare with the Stratonovich integral.
+  \item Use Itô's formula to show $e^{\theta B_t-\theta^2t/2}$ is a martingale.
+  \item Solve the Ornstein--Uhlenbeck SDE $\dd X = -X\dd t+\dd B$ explicitly and find its stationary distribution.
+  \item Use Feynman--Kac to express the solution of $u_t = \frac12u_{xx}-x^2u$ as an expectation.
+  \item Show that the expected exit time of Brownian motion from the unit ball in $\R^n$ started at 0 is $1/n$.
+  \item Explain why the product $\xi\cdot h$ is ill-defined for space-time white noise $\xi$ and $h$ of regularity just below $\frac12$ in 1+1 dimensions.
+\end{exercises}

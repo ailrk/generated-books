@@ -1,0 +1,112 @@
+\chapter{Determinants}
+\label{ch:det2}
+
+\epigraph{Down with determinants!}{Sheldon Axler, title of a 1995 article}
+
+Axler's provocation has a point: almost nothing in linear algebra \emph{requires} determinants, and they are a poor computational tool. But they are the unique function with certain natural properties, they measure volume, and they are indispensable in analysis, geometry and combinatorics. This chapter defines them by their properties, proves the main theorems, and explains their geometric meaning.
+
+\section{The defining properties}
+
+\begin{theorem}
+There is exactly one function $\det: \F^{n\times n}\to\F$ such that
+\begin{enumerate}
+  \item it is linear in each column separately (\emph{multilinear});
+  \item it is zero if two columns are equal (\emph{alternating});
+  \item $\det\mat{I} = 1$ (\emph{normalized}).
+\end{enumerate}
+\end{theorem}
+
+Before proving this, note consequences of (1) and (2). Swapping two columns changes the sign: expand $\det(\ldots,\vect{a}+\vect{b},\ldots,\vect{a}+\vect{b},\ldots) = 0$ by multilinearity. Adding a multiple of one column to another does not change $\det$. If the columns are dependent, $\det = 0$ (write one column as a combination of the others and expand).
+
+\begin{proof}[Proof of uniqueness and existence]
+Write column $j$ as $\vect{a}_j = \sum_i a_{ij}\vect{e}_i$. By multilinearity,
+\[
+  \det(\vect{a}_1,\ldots,\vect{a}_n) = \sum_{i_1,\ldots,i_n} a_{i_1 1}\cdots a_{i_n n}\,\det(\vect{e}_{i_1},\ldots,\vect{e}_{i_n}).
+\]
+By alternation, terms with a repeated index vanish, so only permutations $\sigma: j\mapsto i_j$ survive, and $\det(\vect{e}_{\sigma(1)},\ldots,\vect{e}_{\sigma(n)}) = \sgn(\sigma)$, the sign of the permutation ($+1$ for an even number of swaps, $-1$ for odd), using normalization. Hence any such function must equal
+\[
+  \det\mat{A} = \sum_{\sigma\in S_n}\sgn(\sigma)\,a_{\sigma(1)1}a_{\sigma(2)2}\cdots a_{\sigma(n)n},
+\]
+the \term{Leibniz formula}. Conversely, one checks directly that this formula is multilinear, alternating (pairing each permutation with its composite with the transposition of the two equal columns) and normalized. The only subtle point is that $\sgn$ is well defined, i.e.\ a permutation cannot be both a product of an even and of an odd number of transpositions; this is a standard fact (count inversions).
+\end{proof}
+
+\section{Main theorems}
+
+\begin{theorem}
+\begin{enumerate}
+  \item $\det\mat{A}\T = \det\mat{A}$. So everything said about columns holds for rows.
+  \item $\det(\mat{A}\mat{B}) = \det\mat{A}\det\mat{B}$.
+  \item $\mat{A}$ is invertible iff $\det\mat{A}\neq0$, and then $\det\mat{A}\inv = 1/\det\mat{A}$.
+  \item The determinant of a triangular matrix is the product of its diagonal entries.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+(1) In the Leibniz formula, reindex by $\sigma\inv$, which has the same sign.
+(2) Fix $\mat{A}$ and consider $D(\mat{B}) = \det(\mat{A}\mat{B})$. The columns of $\mat{A}\mat{B}$ are $\mat{A}\vect{b}_j$, so $D$ is multilinear and alternating in the columns of $\mat{B}$. Any such function is $D(\mat{I})$ times $\det$ (by the uniqueness argument, dropping normalization). So $\det(\mat{A}\mat{B}) = \det(\mat{A})\det(\mat{B})$.
+(3) If $\mat{A}$ is singular its columns are dependent, so $\det\mat{A} = 0$. If invertible, $1 = \det\mat{I} = \det\mat{A}\det\mat{A}\inv$.
+(4) In the Leibniz formula only the identity permutation avoids picking an entry from the zero triangle.
+\end{proof}
+
+Since $\det(\mat{P}\inv\mat{A}\mat{P}) = \det\mat{A}$, the determinant is a property of the operator, not the matrix. From $\mat{P}\mat{A} = \mat{L}\mat{U}$ we get $\det\mat{A} = \pm\prod u_{ii}$, which is how it is computed.
+
+\section{Volume}
+
+\begin{theorem}
+For $\mat{A}\in\R^{n\times n}$, $|\det\mat{A}|$ is the $n$-dimensional volume of the parallelepiped $\{\mat{A}\vect{t}: \vect{t}\in[0,1]^n\}$ spanned by the columns. More generally, $\mat{A}$ multiplies the volume of every (measurable) region by $|\det\mat{A}|$.
+\end{theorem}
+\begin{proof}[Sketch]
+Volume of parallelepipeds, with a sign for orientation, is multilinear (scaling an edge scales the volume; shearing preserves it, by Cavalieri's principle), alternating (a flat box has no volume), and the unit cube has volume 1. By uniqueness it is $\det$. For general regions, approximate by small cubes, each of which $\mat{A}$ maps to a parallelepiped of volume $|\det\mat{A}|$ times the cube's.
+\end{proof}
+
+This is the source of the Jacobian in multivariable calculus: a smooth map $\vect{f}$ is approximately linear near each point, with matrix $D\vect{f}$, so it scales small volumes by $|\det D\vect{f}|$, and
+\[
+  \int_{\vect{f}(\Omega)} g(\vect{y})\,\dd\vect{y} = \int_\Omega g(\vect{f}(\vect{x}))\,|\det D\vect{f}(\vect{x})|\,\dd\vect{x}.
+\]
+For non-square $\mat{A}\in\R^{m\times n}$ with $m>n$, the $n$-volume of the parallelepiped spanned by its columns is $\sqrt{\det(\mat{A}\T\mat{A})}$ (the \emph{Gram determinant}).
+
+\section{Cofactors, Cramer and the adjugate}
+
+Expanding the Leibniz formula along column $j$ gives the \term{cofactor expansion}
+\[
+  \det\mat{A} = \sum_{i=1}^n (-1)^{i+j}a_{ij}\det\mat{A}_{ij},
+\]
+where $\mat{A}_{ij}$ deletes row $i$ and column $j$. The \term{adjugate} $\operatorname{adj}\mat{A}$ has $(j,i)$ entry $(-1)^{i+j}\det\mat{A}_{ij}$ (note the transpose), and satisfies $\mat{A}\operatorname{adj}\mat{A} = (\det\mat{A})\mat{I}$. So
+\[
+  \mat{A}\inv = \frac{1}{\det\mat{A}}\operatorname{adj}\mat{A},
+\]
+and Cramer's rule $x_i = \det\mat{A}_i/\det\mat{A}$ follows. These formulas are computationally useless beyond $3\times3$ but theoretically valuable: they show that the entries of $\mat{A}\inv$ are rational functions of the entries of $\mat{A}$, hence continuous (indeed smooth) wherever $\det\mat{A}\ne0$. They also show that if $\mat{A}$ has integer entries and $\det\mat{A} = \pm1$, then $\mat{A}\inv$ has integer entries.
+
+\section{Two famous determinants}
+
+\paragraph{Vandermonde.} For distinct $x_1,\ldots,x_n$,
+\[
+  \det\begin{pmatrix} 1 & x_1 & x_1^2 & \cdots & x_1^{n-1}\\ \vdots &&&& \vdots\\ 1 & x_n & x_n^2 & \cdots & x_n^{n-1}\end{pmatrix} = \prod_{i<j}(x_j - x_i) \neq 0.
+\]
+Consequently there is exactly one polynomial of degree less than $n$ through $n$ points with distinct $x$-coordinates. (Proof: the determinant is a polynomial in $x_n$ of degree $n-1$ vanishing at $x_1,\ldots,x_{n-1}$; induct.)
+
+\paragraph{The matrix-tree theorem.} Let $\mat{L}$ be the Laplacian of a connected graph (degrees on the diagonal, $-1$ for each edge off the diagonal). Delete any row and the matching column. The determinant of what remains equals the number of spanning trees. Kirchhoff found this in 1847 while analysing electrical networks. For the complete graph $K_n$ it gives Cayley's formula $n^{n-2}$.
+
+\begin{pitfall}[Determinants as a measure of singularity]
+$\det(\alpha\mat{A}) = \alpha^n\det\mat{A}$, so the determinant's size says as much about scaling as about singularity. The distance from $\mat{A}$ to the nearest singular matrix, in the natural norm, is its smallest singular value $\sigma_n$, not $|\det\mat{A}| = \sigma_1\cdots\sigma_n$.
+\end{pitfall}
+
+\begin{summarybox}
+  \begin{itemize}
+    \item $\det$ is the unique multilinear, alternating, normalized function of the columns; the Leibniz formula follows.
+    \item $\det(\mat{A}\mat{B}) = \det\mat{A}\det\mat{B}$, $\det\mat{A}\T = \det\mat{A}$, and $\det\mat{A} \neq 0$ iff $\mat{A}$ is invertible.
+    \item $|\det\mat{A}|$ is the volume-scaling factor; this gives the Jacobian in change of variables.
+    \item Cofactors give $\mat{A}\inv = \operatorname{adj}\mat{A}/\det\mat{A}$: theoretically useful, computationally not.
+    \item Compute determinants by LU: $\det\mat{A} = \pm\prod u_{ii}$.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Prove that swapping two rows negates the determinant, using only the three defining properties.
+  \item Compute the Vandermonde determinant for $n = 3$ by elimination and check the product formula.
+  \item Show that $\det\begin{pmatrix}\mat{A} & \mat{B}\\ \mat{0} & \mat{D}\end{pmatrix} = \det\mat{A}\det\mat{D}$ for square blocks $\mat{A}$, $\mat{D}$.
+  \item Show that if $\mat{A}$ is $n\times n$ and skew-symmetric with $n$ odd, then $\det\mat{A} = 0$.
+  \item Use the matrix-tree theorem to count the spanning trees of a 4-cycle, and check by listing them.
+  \item Show that the area of the triangle with vertices $(x_1,y_1),(x_2,y_2),(x_3,y_3)$ is $\tfrac12\left|\det\begin{pmatrix}1&x_1&y_1\\1&x_2&y_2\\1&x_3&y_3\end{pmatrix}\right|$.
+  \item Find a $2\times2$ matrix with determinant $1$ whose smallest singular value is $10^{-6}$.
+  \item Prove $\det(\mat{I} + \vect{u}\vect{v}\T) = 1 + \vect{v}\T\vect{u}$. (This \emph{matrix determinant lemma} is used constantly in statistics.)
+\end{exercises}

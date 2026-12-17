@@ -1,0 +1,36 @@
+\chapter{Advertising, Search and Recommendation}
+\label{ch:ads4}
+
+\epigraph{If you are not paying for it, you're not the customer; you're the product being sold.}{Andrew Lewis, 2010}
+
+The online economy runs on prediction: of clicks, purchases, relevance and engagement. This chapter covers ad click prediction, learning to rank, recommender systems, experimentation, and their social effects.
+
+\section{Ad click prediction}
+
+In real-time ad auctions, platforms rank ads by bid times predicted click-through (or conversion) probability. Prediction systems handle billions of examples with extremely sparse, high-cardinality features (user, ad, query, context and their crosses). Classical approaches: logistic regression with hashing and online learning (FTRL-Proximal, McMahan et al., 2013), factorization machines, and boosted trees feeding logistic regression. Calibration matters because predictions set prices. These systems shifted to deep learning (wide-and-deep networks, 2016; deep learning recommendation models) but retained classical ideas. Privacy changes (Apple's App Tracking Transparency, 2021; restrictions on third-party cookies) reduced available data, increasing reliance on aggregate and on-device modelling.
+
+\section{Learning to rank}
+
+Search engines order results by predicted relevance, learned from human judgements and click data. Approaches: pointwise (regression on relevance), pairwise (RankNet, RankSVM), and listwise (LambdaRank, LambdaMART: gradient boosted trees optimizing NDCG-like metrics; the Yahoo Learning to Rank Challenge, 2010, was won by boosted tree ensembles). Clicks are biased by position; unbiased learning to rank corrects with propensity weighting (Joachims, Swaminathan, Schnabel, 2017). Modern search adds neural retrieval and language models but often keeps a boosted-tree ranker for combining signals.
+
+\section{Recommender systems}
+
+E-commerce, streaming, news and social media recommend items using collaborative filtering, matrix factorization, and increasingly neural sequence models; production systems use candidate generation (embedding retrieval) followed by ranking. Netflix estimated (2015) that its recommender saves over \$1 billion per year in reduced churn. YouTube's recommendations drive a majority of watch time on the platform.
+
+\section{Experimentation}
+
+Large platforms run thousands of randomized controlled experiments (A/B tests) per year to evaluate changes (Kohavi, Tang, Xu, \emph{Trustworthy Online Controlled Experiments}, 2020). Challenges: small effects requiring large samples, variance reduction (CUPED), interference between users (network effects, marketplaces), novelty effects, and metric selection. Bandits allocate traffic adaptively; off-policy evaluation assesses new ranking policies from logs.
+
+\section{Social effects}
+
+Optimizing for engagement can amplify sensational or polarizing content and create feedback loops; evidence on ``filter bubbles'' and polarization is mixed (large-scale experiments on Facebook and Instagram during the 2020 US election found limited effects of feed algorithm changes on polarization, Guess et al., 2023). Concerns include manipulation, addiction-like use, discrimination in ad delivery (housing and employment ads; Meta settled with the US Department of Justice in 2022 and built a variance reduction system), and opacity. The EU Digital Services Act (2022) requires large platforms to explain recommender systems and offer a non-profiling option.
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Ad auctions depend on calibrated click prediction at massive scale.
+    \item Learning to rank evolved from boosted trees (LambdaMART) to hybrid neural systems.
+    \item Recommenders drive engagement and revenue; two-stage retrieval and ranking.
+    \item A/B testing is the evaluation backbone; interference and bias complicate it.
+    \item Engagement optimization raises social concerns; regulation is increasing.
+  \end{itemize}
+\end{summarybox}

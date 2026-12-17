@@ -1,0 +1,78 @@
+\chapter{Recursive Types}
+\label{ch:recursive2}
+
+\epigraph{A list is either empty or an element followed by a list.}{Every recursive type definition}
+
+Lists, trees, abstract syntax, objects whose methods return the same kind of object: all need types defined in terms of themselves. This chapter introduces $\mu$-types, the iso-recursive and equi-recursive approaches, subtyping for recursive types, and the distinction between inductive and coinductive types.
+
+\section{$\mu$-types}
+
+A recursive type is written $\mu\alpha.\,\tau$, where $\alpha$ may occur in $\tau$ and stands for the whole type. Lists of naturals:
+\[
+  \ty{NatList} = \mu\alpha.\,\Unit+\Nat\times\alpha.
+\]
+The defining property: $\mu\alpha.\tau$ should be equivalent to its \emph{unfolding} $[\mu\alpha.\tau/\alpha]\tau$. $\ty{NatList}\cong\Unit+\Nat\times\ty{NatList}$: a list is unit (empty) or a natural paired with a list.
+
+\section{Iso-recursive types}
+
+In the \term{iso-recursive} approach, $\mu\alpha.\tau$ and its unfolding are \emph{isomorphic} but distinct types, with explicit coercions:
+\begin{mathpar}
+  \inferrule{\hast{\Gamma}{e}{[\mu\alpha.\tau/\alpha]\tau}}{\hast{\Gamma}{\kw{fold}\ e}{\mu\alpha.\tau}}
+  \and
+  \inferrule{\hast{\Gamma}{e}{\mu\alpha.\tau}}{\hast{\Gamma}{\kw{unfold}\ e}{[\mu\alpha.\tau/\alpha]\tau}}
+  \and
+  \kw{unfold}\ (\kw{fold}\ v)\step v
+\end{mathpar}
+This is how ML and Haskell data types work: constructors include an implicit \kw{fold} and pattern matching an implicit \kw{unfold}. Type checking stays simple and syntax-directed, and type equality remains syntactic (up to alpha).
+
+\section{Equi-recursive types}
+
+In the \term{equi-recursive} approach, $\mu\alpha.\tau$ and its unfolding are \emph{equal}: types are regular infinite trees, and $\mu$-expressions are finite representations. No fold/unfold is needed. Type equality becomes nontrivial: $\mu\alpha.\,\Int\to\alpha$ equals $\Int\to\mu\beta.\,\Int\to\Int\to\beta$, since both unfold to the infinite tree $\Int\to\Int\to\Int\to\cdots$. Equality is decided by a \emph{coinductive} algorithm: compare structure, and when a pair of types is revisited, assume it equal (Amadio and Cardelli, 1993; Brandt and Henglein's coinductive axiomatization, 1998). Equivalently, minimize both types as finite automata and compare. Equi-recursive types suit structural type systems (OCaml objects and polymorphic variants; TypeScript's recursive type aliases behave largely equi-recursively; Go interfaces).
+
+\section{Subtyping recursive types}
+
+How do recursive types interact with subtyping? Amadio and Cardelli's rule: $\mu\alpha.S<:\mu\beta.T$ if, assuming $\alpha<:\beta$, we can show $S<:T$:
+\[
+  \inferrule{\Gamma,\alpha<:\beta\vdash S<:T}{\Gamma\vdash\mu\alpha.S<:\mu\beta.T}
+\]
+(sound when $\alpha$ and $\beta$ occur only positively, or more generally via the coinductive tree interpretation). The coinductive view: subtyping on infinite trees is the greatest relation closed under the structural rules, decided by exploring pairs with memoization of assumptions; Gapeyev, Levin and Pierce (2002) give a clear treatment. With equi-recursive types plus subtyping plus function types, the algorithm must handle contravariance carefully (assumptions flip direction).
+
+\section{Recursion from recursive types}
+
+Recursive types alone reintroduce nontermination into a normalizing calculus. With $D = \mu\alpha.\,\alpha\to\alpha$, self-application becomes typable:
+\[
+  \lam{x{:}D}{(\kw{unfold}\ x)\,x}:D\to D,
+\]
+and $\Omega$ and the Y combinator can be typed. This is because $\alpha$ occurs \emph{negatively} (to the left of an arrow) in $\alpha\to\alpha$. Under Curry--Howard, negative recursive types make the logic inconsistent, which is why proof assistants require \emph{strict positivity} for inductive definitions: the type being defined may appear only to the right of arrows in constructor arguments. The classic counterexample to admitting negative occurrences is $\mathit{Bad} = \mu\alpha.\,\alpha\to\bot$, whose constructor lets one derive $\bot$.
+
+\section{Inductive and coinductive types}
+
+In a total (normalizing) language, recursive types split into two kinds:
+\begin{itemize}
+  \item \emph{Inductive} types, least fixed points $\mu\alpha.F\alpha$: finite data built by constructors (lists, trees, naturals). Consumed by \emph{folds} (catamorphisms) or structural recursion, which always terminate.
+  \item \emph{Coinductive} types, greatest fixed points $\nu\alpha.F\alpha$: possibly infinite data observed by destructors (streams, infinite trees, processes). Produced by \emph{unfolds} (anamorphisms) or guarded corecursion, which are always \emph{productive}: each observation returns in finite time.
+\end{itemize}
+In a language with general recursion and lazy evaluation (Haskell), the distinction collapses: Haskell lists can be finite or infinite. In proof assistants it matters: Rocq, Agda and Lean distinguish \texttt{Inductive} from \texttt{CoInductive} (Lean via quotients of polynomial functors), and coinduction is the basis for reasoning about streams, processes and bisimulation (Book~III).
+
+These are the initial algebras and final coalgebras of category theory: for a functor $F$, $\mu F$ is the initial $F$-algebra (with a unique fold out of it into any other algebra), $\nu F$ the final $F$-coalgebra (with a unique unfold into it). Generic programming libraries (recursion schemes) build on this view.
+
+\begin{keyidea}
+Recursive types define a type as a fixed point of a type operator. Iso-recursive types use explicit fold/unfold and syntactic equality; equi-recursive types treat types as infinite trees with coinductive equality and subtyping. Negative recursion breaks normalization and logical consistency; total languages split recursion into inductive (finite, folded) and coinductive (infinite, unfolded) types.
+\end{keyidea}
+
+\begin{summarybox}
+  \begin{itemize}
+    \item $\mu\alpha.\tau$ is equivalent to its unfolding; iso-recursive types make this an explicit isomorphism, equi-recursive an equality.
+    \item Equi-recursive equality and subtyping are decided coinductively (Amadio--Cardelli).
+    \item Negative recursive types make self-application, $\Omega$ and $Y$ typable; proof assistants require strict positivity.
+    \item Inductive types (least fixed points, folds) and coinductive types (greatest fixed points, unfolds) are distinguished in total languages.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Write \kw{nil}, \kw{cons} and a $\mathit{length}$ function for $\ty{NatList}$ using explicit \kw{fold}/\kw{unfold} (with \kw{fix} for recursion).
+  \item Show that $\mu\alpha.\,\Int\to\alpha$ and $\mu\beta.\,\Int\to\Int\to\beta$ are equal as infinite trees, by running the coinductive equality algorithm.
+  \item Type the Y combinator using $D = \mu\alpha.\,\alpha\to\alpha$ (iso-recursively).
+  \item Show how to derive a closed term of type $\bot$ from the (illegal) inductive type $\mathit{Bad}$ with constructor $\mathit{mk}:(\mathit{Bad}\to\bot)\to\mathit{Bad}$.
+  \item Define the type of infinite streams of naturals as a coinductive type and write the stream of all naturals by unfold.
+\end{exercises}

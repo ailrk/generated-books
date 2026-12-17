@@ -1,0 +1,37 @@
+\chapter{The Hidden Mathematics}
+\label{ch:hidden4}
+
+\epigraph{The unreasonable effectiveness of mathematics in the natural sciences.}{Eugene Wigner, 1960}
+
+This chapter follows a single day and points out the analysis behind it.
+
+\section{Morning}
+
+Your phone alarm rings. The sound is synthesized from samples, 44{,}100 or 48{,}000 per second, a rate chosen using the sampling theorem (Chapter~\ref{ch:signals4}). The weather forecast you check came from a supercomputer solving discretized versions of the equations of fluid dynamics: the Navier--Stokes equations on a rotating sphere, with numerical methods whose stability and convergence were analysed by mathematicians from von Neumann onward. The forecast's uncertainty band comes from ensembles of runs, because the equations amplify small errors exponentially, a phenomenon first understood through the analysis of differential equations (Lorenz, 1963).
+
+\section{Commuting}
+
+Your car's engine management, anti-lock brakes and stability control use feedback control, whose theory (Nyquist, Bode, Kalman) rests on Laplace and Fourier transforms and on the stability theory of differential equations. Your navigation app finds your position with GPS: solving nonlinear equations for position from satellite signal times (Newton's method), filtering noisy measurements (the Kalman filter), and correcting clocks for relativity. Route planning is optimization.
+
+\section{At work}
+
+Emails and video calls travel as signals encoded by Fourier-based modulation (OFDM in Wi-Fi and 4G/5G), compressed by transform coding (video codecs use discrete cosine transforms), and protected by error-correcting codes. The spreadsheet you open computes interest with exponentials and logarithms, defined by series. Any engineering simulation (a bridge, an aircraft wing, a chip's heat dissipation) solves partial differential equations by finite element methods, whose mathematical foundation is Sobolev spaces and functional analysis.
+
+\section{Health}
+
+A hospital MRI reconstructs images from Fourier data; newer scanners use compressed sensing to scan faster. CT scanners invert the Radon transform (1917), an integral transform whose inversion Cormack and Hounsfield made practical. Ultrasound uses wave equations. Drug dosage models use differential equations; clinical trial statistics rest on measure-theoretic probability.
+
+\section{Evening}
+
+Streaming video arrives compressed; the recommendation algorithm suggesting what to watch was trained by gradient descent, optimizing a function of millions of variables. If you ask an AI assistant a question, a neural network performs billions of multiplications whose training relied on derivatives computed by automatic differentiation. Your savings are invested by funds that price risk with stochastic calculus.
+
+\begin{keyidea}
+Analysis is everywhere and visible almost nowhere. Its results are embedded in algorithms, standards and devices: the Fourier transform, numerical methods for differential equations, optimization, probability and approximation theory.
+\end{keyidea}
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Weather, sound, navigation, communication, engineering, medicine, finance and AI all depend on analysis.
+    \item The key tools: Fourier analysis, differential equations and their numerical solution, optimization, probability and approximation.
+  \end{itemize}
+\end{summarybox}

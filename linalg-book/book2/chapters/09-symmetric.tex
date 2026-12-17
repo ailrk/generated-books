@@ -1,0 +1,115 @@
+\chapter{Symmetric Matrices and Positive Definiteness}
+\label{ch:symmetric2}
+
+\epigraph{Symmetric matrices are the most important matrices in the world.}{Gilbert Strang}
+
+Real symmetric matrices have every property one could wish for: real eigenvalues, orthogonal eigenvectors, a variational characterization of each eigenvalue, and a clean theory of positivity. They arise as covariance matrices, Hessians, stiffness matrices, graph Laplacians, kernels and quantum Hamiltonians. This chapter proves the spectral theorem, develops quadratic forms and positive definiteness, and states the min--max characterization of eigenvalues.
+
+\section{The spectral theorem}
+
+\begin{theorem}[Spectral theorem]
+If $\mat{A}\in\R^{n\times n}$ is symmetric, then $\mat{A} = \mat{Q}\mat{\Lambda}\mat{Q}\T$ with $\mat{Q}$ orthogonal and $\mat{\Lambda}$ real diagonal. Equivalently, $\R^n$ has an orthonormal basis of eigenvectors of $\mat{A}$, and
+\[
+  \mat{A} = \sum_{i=1}^n\lambda_i\vect{q}_i\vect{q}_i\T .
+\]
+\end{theorem}
+\begin{proof}
+\emph{Eigenvalues are real}: if $\mat{A}\vect{v} = \lambda\vect{v}$ with $\vect{v}\in\C^n$ nonzero, then $\bar{\vect{v}}\T\mat{A}\vect{v} = \lambda\norm{\vect{v}}^2$; taking the conjugate transpose of the left side and using $\mat{A}\T = \mat{A}$ real shows it equals $\bar\lambda\norm{\vect{v}}^2$, so $\lambda = \bar\lambda$. Real eigenvalues have real eigenvectors (solve $(\mat{A}-\lambda\mat{I})\vect{v} = \vect{0}$ over $\R$).
+
+\emph{Induction}: take a unit eigenvector $\vect{q}_1$. Its orthogonal complement $\vect{q}_1^\perp$ is invariant: if $\vect{q}_1\T\vect{x} = 0$ then $\vect{q}_1\T\mat{A}\vect{x} = (\mat{A}\vect{q}_1)\T\vect{x} = \lambda_1\vect{q}_1\T\vect{x} = 0$. Restricted to this $(n-1)$-dimensional space, $\mat{A}$ is still symmetric (with respect to the inherited inner product), so by induction it has an orthonormal eigenbasis there. (Alternatively: the real Schur form of a symmetric matrix is symmetric and triangular, hence diagonal.)
+\end{proof}
+
+Geometrically, a symmetric matrix stretches space by $\lambda_i$ along $n$ perpendicular axes $\vect{q}_i$. The sum form says $\mat{A}$ is a weighted sum of orthogonal projections onto its eigenvectors. Eigenvectors for distinct eigenvalues are automatically orthogonal: $\lambda_i\vect{q}_j\T\vect{q}_i = \vect{q}_j\T\mat{A}\vect{q}_i = \lambda_j\vect{q}_j\T\vect{q}_i$.
+
+\section{Quadratic forms}
+
+A symmetric matrix defines a \term{quadratic form} $q(\vect{x}) = \vect{x}\T\mat{A}\vect{x} = \sum_{i,j}a_{ij}x_ix_j$. In eigenvector coordinates $\vect{y} = \mat{Q}\T\vect{x}$,
+\[
+  q = \lambda_1y_1^2 + \cdots + \lambda_ny_n^2,
+\]
+a sum of squares with no cross terms: the \term{principal axes theorem}. The level set $q = 1$ is an ellipse (or ellipsoid) when all $\lambda_i > 0$, with semi-axes $1/\sqrt{\lambda_i}$ along $\vect{q}_i$; a hyperbola when signs are mixed.
+
+\begin{theorem}[Sylvester's law of inertia]
+If $\mat{A} = \mat{S}\T\mat{D}\mat{S}$ with $\mat{S}$ invertible and $\mat{D}$ diagonal, then the numbers of positive, negative and zero entries of $\mat{D}$ do not depend on $\mat{S}$. They equal the numbers of positive, negative and zero eigenvalues of $\mat{A}$.
+\end{theorem}
+This means you can determine the signs of eigenvalues by any symmetric elimination, such as $\mat{L}\mat{D}\mat{L}\T$, without computing the eigenvalues. Counting the negative pivots of $\mat{A} - \sigma\mat{I}$ tells you how many eigenvalues lie below $\sigma$; bisection on $\sigma$ then locates eigenvalues to any precision.
+
+\section{Positive definite matrices}
+
+\begin{definition}
+Symmetric $\mat{A}$ is \term{positive definite} (SPD) if $\vect{x}\T\mat{A}\vect{x} > 0$ for all $\vect{x}\neq\vect{0}$, and \term{positive semidefinite} (PSD) if $\geq0$.
+\end{definition}
+
+\begin{theorem}
+For symmetric $\mat{A}$ the following are equivalent:
+\begin{enumerate}
+  \item $\mat{A}$ is positive definite;
+  \item all eigenvalues are positive;
+  \item all pivots in elimination (without row exchanges) are positive;
+  \item all leading principal minors $\det\mat{A}_{1:k,1:k}$ are positive (Sylvester's criterion);
+  \item $\mat{A} = \mat{R}\T\mat{R}$ for some $\mat{R}$ with independent columns (e.g.\ Cholesky).
+\end{enumerate}
+\end{theorem}
+\begin{proof}[Proof of some implications]
+(1)$\Leftrightarrow$(2): $\vect{x}\T\mat{A}\vect{x} = \sum\lambda_iy_i^2$. (2)$\Rightarrow$(5): $\mat{R} = \mat{\Lambda}^{1/2}\mat{Q}\T$. (5)$\Rightarrow$(1): $\vect{x}\T\mat{R}\T\mat{R}\vect{x} = \norm{\mat{R}\vect{x}}^2 > 0$. (3)$\Leftrightarrow$(4): the $k$-th pivot is the ratio of the $k$-th to the $(k-1)$-th leading minor. (1)$\Rightarrow$(4): the leading submatrices are themselves positive definite, so have positive eigenvalues and hence positive determinants.
+\end{proof}
+
+Where positive definite matrices appear:
+\begin{itemize}
+  \item \emph{Gram matrices} $\mat{G} = \mat{A}\T\mat{A}$, $g_{ij} = \inner{\vect{a}_i}{\vect{a}_j}$: always PSD, PD iff the columns are independent. Kernel matrices in machine learning are Gram matrices in a feature space.
+  \item \emph{Covariance matrices} $\E[(\vect{x}-\vect{\mu})(\vect{x}-\vect{\mu})\T]$: PSD, since $\vect{v}\T\mat{\Sigma}\vect{v} = \Var(\vect{v}\T\vect{x})\geq0$.
+  \item \emph{Hessians at a minimum}: $f$ has a strict local minimum at a critical point where its Hessian is PD. Convex functions have PSD Hessians everywhere.
+  \item \emph{Energy}: in mechanics the potential energy of small displacements is $\tfrac12\vect{x}\T\mat{K}\vect{x}$ with $\mat{K}$ the stiffness matrix, PD for a stable structure.
+\end{itemize}
+
+\begin{intuition}[Positive definite means bowl-shaped]
+The graph of $q(\vect{x}) = \vect{x}\T\mat{A}\vect{x}$ is a bowl if $\mat{A}$ is PD, a trough if PSD and singular, and a saddle if indefinite. Minimising $\tfrac12\vect{x}\T\mat{A}\vect{x} - \vect{b}\T\vect{x}$ for PD $\mat{A}$ means finding the bottom of a tilted bowl, which is the solution of $\mat{A}\vect{x} = \vect{b}$. This is the starting point of the conjugate gradient method (\cref{ch:iterative2}).
+\end{intuition}
+
+\section{Variational characterization}
+
+The \term{Rayleigh quotient} of symmetric $\mat{A}$ is $R(\vect{x}) = \vect{x}\T\mat{A}\vect{x}/\vect{x}\T\vect{x}$. With eigenvalues ordered $\lambda_1\geq\lambda_2\geq\cdots\geq\lambda_n$:
+\[
+  \lambda_1 = \max_{\vect{x}\ne\vect{0}}R(\vect{x}), \qquad \lambda_n = \min_{\vect{x}\ne\vect{0}}R(\vect{x}),
+\]
+attained at the corresponding eigenvectors. (In eigen-coordinates $R = \sum\lambda_iy_i^2/\sum y_i^2$, a weighted average of the $\lambda_i$.)
+
+\begin{theorem}[Courant--Fischer min--max]
+\[
+  \lambda_k = \max_{\dim S = k}\ \min_{\vect{x}\in S\setminus\{\vect{0}\}} R(\vect{x}) = \min_{\dim S = n-k+1}\ \max_{\vect{x}\in S\setminus\{\vect{0}\}} R(\vect{x}).
+\]
+\end{theorem}
+\begin{proof}[Proof of the first equality]
+Taking $S = \spn(\vect{q}_1,\ldots,\vect{q}_k)$ gives $\min R = \lambda_k$, so the max is $\geq\lambda_k$. For any $k$-dimensional $S$, the subspace $T = \spn(\vect{q}_k,\ldots,\vect{q}_n)$ has dimension $n-k+1$, so $S\cap T\neq\{\vect{0}\}$ by the dimension formula; on $T$, $R\leq\lambda_k$. So $\min_S R\leq\lambda_k$.
+\end{proof}
+
+Courant--Fischer is the source of many inequalities. Two important ones:
+\begin{itemize}
+  \item \emph{Weyl's inequality}: for symmetric $\mat{A}, \mat{E}$, $|\lambda_k(\mat{A}+\mat{E}) - \lambda_k(\mat{A})|\leq\norm{\mat{E}}_2$. Eigenvalues of symmetric matrices are perfectly conditioned: a perturbation of size $\eps$ moves them by at most $\eps$.
+  \item \emph{Cauchy interlacing}: the eigenvalues $\mu_1\geq\cdots\geq\mu_{n-1}$ of an $(n-1)\times(n-1)$ principal submatrix satisfy $\lambda_1\geq\mu_1\geq\lambda_2\geq\mu_2\geq\cdots\geq\mu_{n-1}\geq\lambda_n$.
+\end{itemize}
+Interlacing is behind the Lanczos method's convergence and, in a far-reaching generalization, the 2013 solution of the Kadison--Singer problem (Book~III).
+
+\section{Square roots and the Loewner order}
+
+Every PSD matrix has a unique PSD square root $\mat{A}^{1/2} = \mat{Q}\mat{\Lambda}^{1/2}\mat{Q}\T$. More generally $f(\mat{A}) = \mat{Q}f(\mat{\Lambda})\mat{Q}\T$ for any function $f$ on the eigenvalues. Write $\mat{A}\succeq\mat{B}$ if $\mat{A} - \mat{B}$ is PSD; this \term{Loewner order} is a partial order, and inequalities between matrices in this sense are central to semidefinite programming, control theory and quantum information.
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Symmetric matrices are orthogonally diagonalizable with real eigenvalues: $\mat{A} = \sum\lambda_i\vect{q}_i\vect{q}_i\T$.
+    \item Quadratic forms become sums of squares in eigen-coordinates; Sylvester's law of inertia says the sign pattern is invariant.
+    \item Positive definite: positive eigenvalues, positive pivots, positive leading minors, $\mat{R}\T\mat{R}$; all equivalent.
+    \item Eigenvalues are extrema of the Rayleigh quotient (Courant--Fischer); consequences include Weyl's perturbation bound and interlacing.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Diagonalize $\mat{A} = \begin{pmatrix} 2 & -1 & 0\\ -1 & 2 & -1\\ 0 & -1 & 2\end{pmatrix}$ orthogonally. (The eigenvalues are $2 - 2\cos(k\pi/4)$, $k = 1,2,3$.)
+  \item For which $b$ is $\begin{pmatrix} 1 & b\\ b & 4\end{pmatrix}$ positive definite? Sketch the level curve $q = 1$ for $b = 1$.
+  \item Show that if $\mat{A}$ is PD then so is $\mat{A}\inv$, and that $\mat{A}\succeq\mat{B}\succ0$ implies $\mat{B}\inv\succeq\mat{A}\inv$.
+  \item Prove that the diagonal entries of a PSD matrix are nonnegative and that $a_{ij}^2\leq a_{ii}a_{jj}$.
+  \item Show that the Hadamard (entrywise) product of two PSD matrices is PSD (Schur product theorem). Hint: write each as a sum of rank-one $\vect{v}\vect{v}\T$.
+  \item Verify Cauchy interlacing for the matrix of exercise 1 and its top-left $2\times2$ block.
+  \item Prove Weyl's inequality from Courant--Fischer.
+  \item Let $f(\vect{x}) = \tfrac12\vect{x}\T\mat{A}\vect{x} - \vect{b}\T\vect{x}$ with $\mat{A}$ SPD. Show that its unique minimizer solves $\mat{A}\vect{x} = \vect{b}$ and that $f(\vect{x}) - f(\vect{x}^*) = \tfrac12(\vect{x}-\vect{x}^*)\T\mat{A}(\vect{x}-\vect{x}^*)$.
+\end{exercises}

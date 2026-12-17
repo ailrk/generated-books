@@ -1,0 +1,59 @@
+\chapter{How Rigour Arrived}
+\label{ch:history2}
+
+\epigraph{It is true that a mathematician who is not also something of a poet will never be a perfect mathematician.}{Karl Weierstrass}
+
+Book~I told the long history of analysis. This chapter focuses on the nineteenth-century transformation that produced the definitions used in this book, and the problems that forced it.
+
+\section{The vibrating string}
+
+In the 1740s--50s d'Alembert, Euler and Daniel Bernoulli debated the vibrating string. D'Alembert found the general solution $u = F(x+t)+G(x-t)$ of the wave equation; Bernoulli claimed every solution is a sum of sines $\sum b_n\sin nx\cos nt$; Euler insisted that a plucked string (with a corner) could not be such a sum of smooth functions. The underlying questions (what is a function? can arbitrary functions be represented by series?) were not resolved for a century.
+
+\section{Fourier}
+
+Fourier's heat theory (1807, 1822) asserted that arbitrary functions on an interval have trigonometric expansions, with coefficients given by integrals. Lagrange, among the referees, objected. Fourier's formula $b_n = \frac{2}{\pi}\int_0^\pi f(x)\sin nx\,\dd x$ requires knowing what an integral of an ``arbitrary'' function is, and his series raised questions of convergence. Dirichlet (1829) proved convergence for piecewise monotone functions and, to show the limits of the theory, introduced the function that is 1 on rationals and 0 on irrationals.
+
+\section{Cauchy}
+
+Cauchy's \emph{Cours d'analyse} (1821) and \emph{Résumé} (1823) defined: a variable quantity has limit $L$ if its values approach $L$ indefinitely; a function is continuous if an infinitely small increment of the variable produces an infinitely small increment of the function; a series converges if its partial sums approach a limit (with the Cauchy criterion); the derivative as a limit of difference quotients; the integral of a continuous function as a limit of sums. He proved the intermediate value theorem and the mean value theorem in recognizably modern form. But Cauchy also ``proved'' that a convergent series of continuous functions has a continuous sum, a statement Abel noted (1826) was contradicted by Fourier series. The gap was the distinction between pointwise and uniform convergence, which Cauchy's language could not express.
+
+\section{Bolzano}
+
+Bernard Bolzano, a Prague priest, gave a purely analytic proof of the intermediate value theorem (1817), stated the Cauchy criterion before Cauchy, and constructed a continuous nowhere-differentiable function (around 1830, published only in 1922). His work was largely unknown in his lifetime.
+
+\section{Weierstrass}
+
+Karl Weierstrass, who taught secondary school until he was 40, gave lectures in Berlin from the 1860s that set the standard. He replaced ``infinitely small'' with the $\epsilon$--$\delta$ language, distinguished uniform convergence (\emph{gleichmäßige Konvergenz}, also seen by Seidel and Stokes in the 1840s), proved that a continuous function on a closed bounded interval attains its maximum, the Bolzano--Weierstrass theorem, and the approximation theorem (1885). His nowhere-differentiable function (presented 1872) demonstrated that geometric intuition is no guide to the possibilities.
+
+\section{Constructing the reals}
+
+Rigorous limits require knowing what limits are. In 1872, Dedekind (cuts), Cantor and Heine (Cauchy sequences), and Méray independently constructed the real numbers from the rationals. Dedekind wrote that he had long been dissatisfied teaching that a bounded increasing sequence converges by appeal to geometric evidence. Combined with Peano's axioms for the natural numbers (1889) and set theory, analysis was ``arithmetized'': reduced to statements about natural numbers and sets.
+
+\section{Riemann and the integral}
+
+Riemann's habilitation thesis (1854, published 1867) on trigonometric series defined the integral for a general bounded function and gave conditions for integrability. Darboux (1875) simplified the theory with upper and lower sums. Lebesgue (1902) gave the definitive extension (Chapter~\ref{ch:lebesgue2}).
+
+\section{Cantor and set theory}
+
+Cantor's study of the sets where a Fourier series can fail to converge (uniqueness sets, 1870s) led him to infinite sets, ordinal numbers, countability and the uncountability of $\R$. Set theory became the language of mathematics, though its paradoxes (Russell, 1901) prompted axiomatization (Zermelo 1908; Zermelo--Fraenkel with choice, ZFC). Analysis in this book can be formalized in ZFC.
+
+\begin{history}[The legacy]
+By 1900 analysis had the foundations used today: real numbers constructed from rationals; limits, continuity, derivatives and integrals defined by inequalities; uniform convergence distinguished from pointwise; and the language of sets. The twentieth century built measure theory, functional analysis and much more on this base.
+\end{history}
+
+\begin{summarybox}
+  \begin{itemize}
+    \item The vibrating string and Fourier series forced the questions: what is a function, an integral, convergence?
+    \item Cauchy defined limits and continuity but missed uniform convergence; Abel pointed out the gap.
+    \item Bolzano anticipated much; Weierstrass set the $\epsilon$--$\delta$ standard.
+    \item Dedekind and Cantor constructed the reals; Riemann and Darboux defined the integral.
+    \item Cantor's set theory grew from Fourier series questions.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Verify that $u = F(x+t)+G(x-t)$ satisfies $u_{tt} = u_{xx}$ for twice differentiable $F, G$.
+  \item Compute the Fourier sine coefficients of $f(x) = x$ on $(0,\pi)$.
+  \item Find the error in the claim ``a pointwise limit of continuous functions is continuous'' using $f_n(x) = x^n$.
+  \item Read Dedekind's \emph{Continuity and Irrational Numbers} (1872) and summarize his motivation in a paragraph.
+\end{exercises}

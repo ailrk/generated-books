@@ -1,0 +1,54 @@
+\chapter{Geometric Measure Theory}
+\label{ch:gmt3}
+
+\epigraph{Soap films solve hard problems effortlessly.}{After Joseph Plateau}
+
+Geometric measure theory studies sets and surfaces through measure, allowing singularities and rough objects. This chapter covers Hausdorff measure and dimension, rectifiability, the area and coarea formulas, sets of finite perimeter, currents and varifolds, and minimal surfaces and their regularity.
+
+\section{Hausdorff measure and dimension}
+
+For $s\geq0$, $\mathcal H^s(A) = \lim_{\delta\to0}\inf\{\sum c_s(\mathrm{diam}\,U_i)^s: A\subseteq\bigcup U_i,\ \mathrm{diam}\,U_i<\delta\}$. $\mathcal H^n$ is Lebesgue measure on $\R^n$ (with normalization), $\mathcal H^1$ is length of curves. The Hausdorff dimension $\dim_HA = \inf\{s: \mathcal H^s(A) = 0\}$. Self-similar sets satisfying the open set condition have dimension $s$ solving $\sum r_i^s = 1$ (Moran, Hutchinson 1981). Frostman's lemma: $\dim_HA>s$ iff $A$ supports a measure with $\mu(B(x,r))\leq r^s$ (for Borel $A$), and energy integrals $\iint|x-y|^{-s}\dd\mu\dd\mu$ connect dimension to Fourier analysis: $I_s(\mu) = c\int|\hat\mu(\xi)|^2|\xi|^{s-n}\dd\xi$.
+
+\paragraph{Projections and slicing.} \emph{Marstrand's projection theorem} (1954): for a Borel set $A\subseteq\R^2$, almost every orthogonal projection to a line has dimension $\min(\dim A,1)$. Exceptional set estimates (Kaufman, Bourgain, Orponen, Shmerkin) and the \emph{Falconer distance problem} (if $\dim A>n/2$, the distance set has positive measure; known for $\dim A>5/4$ in the plane, Guth--Iosevich--Ou--Wang 2020) are active, deeply connected to restriction theory.
+
+\section{Rectifiability}
+
+A set $E\subseteq\R^n$ is \emph{$m$-rectifiable} if it is covered, up to an $\mathcal H^m$-null set, by countably many Lipschitz images of $\R^m$. Rectifiable sets have approximate tangent planes a.e. \emph{Besicovitch--Federer structure theorem}: every set of finite $\mathcal H^m$ measure splits into a rectifiable part and a purely unrectifiable part, the latter having projections of measure zero onto almost every $m$-plane. \emph{Preiss's theorem} (1987): a measure with positive finite $m$-density at almost every point is rectifiable. Rectifiability also characterizes boundedness of singular integrals on sets (David--Semmes; Nazarov--Tolsa--Volberg; and Tolsa's solution of the Vitushkin problem on analytic capacity, 2003).
+
+\section{Area and coarea}
+
+\begin{theorem}[Area formula]
+For Lipschitz $f:\R^m\to\R^n$, $m\leq n$, $\int_{\R^m}g(x)Jf(x)\,\dd x = \int_{\R^n}\sum_{x\in f^{-1}(y)}g(x)\,\dd\mathcal H^m(y)$, with $Jf = \sqrt{\det(Df^\top Df)}$.
+\end{theorem}
+
+\begin{theorem}[Coarea formula]
+For Lipschitz $f:\R^n\to\R^m$, $m\leq n$, $\int g\,Jf\,\dd x = \int_{\R^m}\int_{f^{-1}(y)}g\,\dd\mathcal H^{n-m}\,\dd y$, with $Jf = \sqrt{\det(DfDf^\top)}$.
+\end{theorem}
+For $m = 1$: $\int|\nabla f| = \int_\R\mathcal H^{n-1}(\{f = t\})\,\dd t$. Combined with the isoperimetric inequality, coarea gives the sharp $L^1$ Sobolev inequality (Federer--Fleming, Maz'ya, 1960).
+
+\section{Sets of finite perimeter}
+
+De Giorgi (1950s) defined the perimeter of $E$ as the total variation of $\one_E$: $P(E) = \sup\{\int_E\operatorname{div}\phi: |\phi|\leq1,\ \phi\in C_c^1\}$. Sets of finite perimeter have a \emph{reduced boundary} $\partial^*E$, which is rectifiable, with $P(E) = \mathcal H^{n-1}(\partial^*E)$ and a measure-theoretic outer normal; the Gauss--Green formula holds. Compactness in $L^1$ and lower semicontinuity of perimeter give existence for isoperimetric and Plateau-type problems. The isoperimetric inequality $P(E)\geq n\omega_n^{1/n}|E|^{(n-1)/n}$ holds with equality only for balls (De Giorgi 1958); the sharp quantitative form $\frac{P(E)-P(B)}{P(B)}\gtrsim|E\triangle B|^2$ (suitably normalized) is due to Fusco, Maggi and Pratelli (2008).
+
+\section{Currents and varifolds}
+
+To solve Plateau's problem (minimal surface with given boundary) in all dimensions, Federer and Fleming (1960) introduced \emph{integral currents}: generalized oriented surfaces with integer multiplicities, acting on differential forms, with a compactness theorem. \emph{Varifolds} (Almgren, Allard) are unoriented generalized surfaces as measures on the Grassmann bundle, with first variation encoding mean curvature; Allard's regularity theorem (1972) shows stationary varifolds with density close to 1 are smooth near a point.
+
+\section{Regularity of minimal surfaces}
+
+Area-minimizing hypersurfaces in $\R^n$ are smooth outside a closed singular set of dimension $\leq n-8$ (De Giorgi, Fleming, Almgren, Simons, Federer, 1960s--70). The Simons cone $\{x_1^2+\cdots+x_4^2 = x_5^2+\cdots+x_8^2\}$ in $\R^8$ is area-minimizing (Bombieri, De Giorgi, Giusti, 1969) and singular at 0, so the bound is sharp; this also gave counterexamples to the Bernstein problem in dimension $\geq9$. In higher codimension, Almgren's monumental ``big regularity paper'' (1983, published 2000) showed the singular set of area-minimizing $m$-currents has dimension $\leq m-2$; De Lellis and Spadaro (2014--16) gave a streamlined proof, and De Lellis, Minter, Skorobogatova and others have since refined the structure of singular sets (rectifiability).
+
+\paragraph{Min--max and generic regularity.} Almgren--Pitts min--max produces minimal hypersurfaces in closed manifolds of dimension $3\leq n+1\leq7$; Marques--Neves's Morse theory, Irie--Marques--Neves's density theorem (2018) and Song's proof of Yau's conjecture (2018) followed. For generic metrics, singularities can be perturbed away in dimension 8 (Chodosh, Liokumovich, Spolaor, 2020); generic regularity in higher dimensions is an active frontier, with Chodosh, Mantoulidis and Schulze (2023) handling $n+1\leq10$ for area minimizers.
+
+\begin{frontier}[Geometric measure theory]
+Open problems: the structure of singular sets of stationary varifolds (Allard's regularity is only partial); uniqueness of tangent cones (known for isolated singularities, Simon 1983); the Falconer distance problem; Marstrand-type projection theorems with optimal exceptional set bounds (Ren--Wang 2023 resolved the planar Furstenberg problem, giving sharp Kaufman-type estimates); dimension of harmonic measure in $\R^n$; and rectifiability criteria for measures via square functions (Azzam--Tolsa, 2015).
+\end{frontier}
+
+\begin{exercises}
+  \item Compute the Hausdorff dimension of the middle-thirds Cantor set and of the Koch curve.
+  \item Show $\dim_H(A\times B)\geq\dim_HA+\dim_HB$, and give an example of strict inequality (sketch).
+  \item Prove that if $A$ supports a Frostman measure with exponent $s$, then $\dim_HA\geq s$.
+  \item Derive the formula $\int_{\R^n}|\nabla f| = \int_\R\mathcal H^{n-1}(\{f = t\})\dd t$ for smooth $f$ with nonvanishing gradient.
+  \item Show that the four-corner Cantor set (product of two quarter-Cantor sets) is purely 1-unrectifiable and has projections of measure zero in almost every direction.
+  \item Verify that the Simons cone has zero mean curvature away from the origin.
+\end{exercises}

@@ -1,0 +1,106 @@
+\chapter{Extending the Simply Typed Calculus}
+\label{ch:extensions2}
+
+\epigraph{A language that doesn't have everything is actually easier to program in than some that do.}{Dennis Ritchie}
+
+STLC with booleans is too small to program in. This chapter adds the standard features, one at a time, with typing and evaluation rules, noting what each does to the safety proof: base types, products, sums, records, let, general recursion, lists, and references.
+
+\section{Unit, let and sequencing}
+
+$\Unit$ has one value $()$. $\kw{let}\ x = e_1\ \kw{in}\ e_2$ is typed as $(\tlam{x}{\tau_1}{e_2})\,e_1$ would be, without needing the annotation:
+\[
+  \inferrule{\hast{\Gamma}{e_1}{\tau_1} \\ \hast{\Gamma,x{:}\tau_1}{e_2}{\tau_2}}{\hast{\Gamma}{\kw{let}\ x = e_1\ \kw{in}\ e_2}{\tau_2}}
+\]
+Sequencing $e_1;e_2$ abbreviates $\kw{let}\ \_ = e_1\ \kw{in}\ e_2$ with $e_1:\Unit$. Such \emph{derived forms} cost nothing in the metatheory.
+
+\section{Products}
+
+\begin{mathpar}
+  \inferrule{\hast{\Gamma}{e_1}{\tau_1} \\ \hast{\Gamma}{e_2}{\tau_2}}{\hast{\Gamma}{(e_1,e_2)}{\tau_1\times\tau_2}}
+  \and
+  \inferrule{\hast{\Gamma}{e}{\tau_1\times\tau_2}}{\hast{\Gamma}{e.1}{\tau_1}}
+  \and
+  \inferrule{\hast{\Gamma}{e}{\tau_1\times\tau_2}}{\hast{\Gamma}{e.2}{\tau_2}}
+\end{mathpar}
+with $(v_1,v_2).i\step v_i$ and congruence rules evaluating components left to right. Canonical forms: a value of product type is a pair of values. Records $\{l_1 = e_1,\ldots,l_n = e_n\}$ with types $\{l_1:\tau_1,\ldots,l_n:\tau_n\}$ generalize products with labels.
+
+\section{Sums}
+
+\begin{mathpar}
+  \inferrule{\hast{\Gamma}{e}{\tau_1}}{\hast{\Gamma}{\kw{inl}\ e}{\tau_1+\tau_2}}
+  \and
+  \inferrule{\hast{\Gamma}{e}{\tau_2}}{\hast{\Gamma}{\kw{inr}\ e}{\tau_1+\tau_2}}
+  \and
+  \inferrule{\hast{\Gamma}{e}{\tau_1+\tau_2} \\ \hast{\Gamma,x_1{:}\tau_1}{e_1}{\tau} \\ \hast{\Gamma,x_2{:}\tau_2}{e_2}{\tau}}{\hast{\Gamma}{\kw{case}\ e\ \kw{of}\ \kw{inl}\ x_1\Rightarrow e_1\mid\kw{inr}\ x_2\Rightarrow e_2}{\tau}}
+\end{mathpar}
+with $\kw{case}\ (\kw{inl}\ v)\ \kw{of}\ldots\step[v/x_1]e_1$ and symmetrically. Note that $\kw{inl}\ e$ has many types (any $\tau_2$ will do), breaking uniqueness of types; Church-style systems annotate it ($\kw{inl}_{\tau_2}\,e$), and inference systems leave $\tau_2$ to be determined. Variants $\langle l_1:\tau_1,\ldots\rangle$ generalize sums with labels, and $\Bool\cong\Unit+\Unit$.
+
+Under Curry--Howard, products are conjunction and sums disjunction. The $\kw{case}$ rule is disjunction elimination (proof by cases).
+
+\section{The empty type}
+
+$\mathbf{0}$ (or $\ty{Void}$) has no values and no introduction form. Its elimination $\kw{abort}\ e : \tau$ for any $\tau$ (given $e:\mathbf{0}$) corresponds to \emph{ex falso quodlibet}. In a normalizing language there are no closed terms of type $\mathbf{0}$: that is consistency.
+
+\section{General recursion}
+
+To regain Turing-completeness, add a fixed-point operator:
+\[
+  \inferrule{\hast{\Gamma,f{:}\tau}{e}{\tau}}{\hast{\Gamma}{\kw{fix}\ f{:}\tau.\,e}{\tau}}
+  \qquad
+  \kw{fix}\ f{:}\tau.\,e\step[\kw{fix}\ f{:}\tau.\,e/f]e
+\]
+Typically $\tau$ is a function type, giving recursive functions: $\kw{fix}\ \mathit{fact}{:}\Nat\to\Nat.\,\lam{n}{\ldots}$. Safety survives (the unfolding preserves types by substitution), but normalization fails: $\kw{fix}\ x{:}\tau.\,x$ loops and inhabits every type, including $\mathbf{0}$. As a logic, the system is now inconsistent; as a programming language it is complete. This is the fundamental divide between programming languages and proof assistants, which instead allow only \emph{structural} recursion (or recursion checked to terminate).
+
+\section{Lists and inductive types}
+
+Lists of $\tau$ with $\kw{nil}$, $\kw{cons}$ and a case construct, or with a built-in fold, extend the pattern. In general, \emph{inductive types} are least fixed points: $\ty{List}\ \tau = \mu\alpha.\,\Unit+\tau\times\alpha$, discussed in \cref{ch:recursive2}. A built-in \emph{fold} (iterator, catamorphism) preserves normalization; general recursion does not.
+
+\section{References}
+
+Mutable state brings genuinely new difficulties. Add
+\[
+  \tau ::= \ldots\mid\kw{Ref}\ \tau,\qquad e ::= \ldots\mid\kw{ref}\ e\mid\,!e\mid e_1 := e_2\mid\ell
+\]
+where $\ell$ ranges over \emph{locations}, which appear only at run time. Evaluation now acts on configurations $\langle e,\mu\rangle$ where the \emph{store} $\mu$ maps locations to values:
+\begin{mathpar}
+  \inferrule{\ell\notin\mathrm{dom}(\mu)}{\langle\kw{ref}\ v,\mu\rangle\step\langle\ell,\mu[\ell\mapsto v]\rangle}
+  \and
+  \inferrule{ }{\langle !\ell,\mu\rangle\step\langle\mu(\ell),\mu\rangle}
+  \and
+  \inferrule{ }{\langle\ell := v,\mu\rangle\step\langle(),\mu[\ell\mapsto v]\rangle}
+\end{mathpar}
+Typing locations needs a \emph{store typing} $\Sigma$ mapping locations to types: $\Gamma;\Sigma\vdash\ell : \kw{Ref}\ \Sigma(\ell)$. Why not just look up the stored value's type? Because the store may be cyclic (a location containing a function that dereferences it), making the definition circular.
+
+\begin{theorem}[Safety with references]
+Say $\mu$ is \emph{well typed} under $\Sigma$, written $\Gamma;\Sigma\vdash\mu$, if $\mathrm{dom}(\mu) = \mathrm{dom}(\Sigma)$ and $\Gamma;\Sigma\vdash\mu(\ell):\Sigma(\ell)$ for every $\ell$.
+\emph{Preservation}: if $\Gamma;\Sigma\vdash e:\tau$, $\Gamma;\Sigma\vdash\mu$ and $\langle e,\mu\rangle\step\langle e',\mu'\rangle$, then there is $\Sigma'\supseteq\Sigma$ with $\Gamma;\Sigma'\vdash e':\tau$ and $\Gamma;\Sigma'\vdash\mu'$.
+\emph{Progress}: a closed, well-typed $e$ with a well-typed store is a value or can step.
+\end{theorem}
+The store typing may grow (allocation) but never changes existing entries: assignment must store a value of the location's declared type. This monotonicity is essential.
+
+\begin{pitfall}[References and polymorphism]
+Combining references with ML-style polymorphism is unsound unless restricted. If $r = \kw{ref}\ []$ were given the polymorphic type $\forall\alpha.\,\kw{Ref}\ (\ty{List}\ \alpha)$, one could store a list of integers via $r$ at type $\ty{List}\ \Int$ and read it at type $\ty{List}\ \Bool$. ML's \emph{value restriction} (Wright, 1995) generalizes only syntactic values, so $\kw{ref}\ []$ gets a monomorphic type (\cref{ch:hm2}).
+\end{pitfall}
+
+\section{Exceptions}
+
+$\kw{raise}\ e$ and $\kw{try}\ e_1\ \kw{with}\ x\Rightarrow e_2$: \kw{raise} has any type; an exception propagates outward through evaluation contexts until caught. Progress must be weakened: a well-typed closed term is a value, can step, or is an uncaught $\kw{raise}\ v$. This ``safe up to declared errors'' form is how real language soundness theorems are stated.
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Unit, let, products, records, sums, variants and the empty type extend STLC; each adds a canonical form and a case to safety.
+    \item Products and sums are conjunction and disjunction; the empty type is falsity.
+    \item General recursion (\kw{fix}) gives Turing-completeness, keeps safety, and destroys normalization and logical consistency.
+    \item References need store typings; preservation allows the store typing to grow monotonically.
+    \item References plus polymorphism need the value restriction; exceptions weaken progress.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Write the full evaluation rules (including congruences) for sums and prove the new cases of progress and preservation.
+  \item Show that $\tau_1\times(\tau_2+\tau_3)$ and $\tau_1\times\tau_2+\tau_1\times\tau_3$ are isomorphic by writing functions in both directions.
+  \item Define $\mathit{isEven}$ and $\mathit{isOdd}$ by mutual recursion using a single \kw{fix} at a product type.
+  \item Show a closed term of type $\mathbf{0}$ in STLC with \kw{fix}.
+  \item Write a term that creates a cyclic store (a reference containing a function that reads the reference), and type it with a store typing.
+  \item Prove that if $\Sigma\subseteq\Sigma'$ and $\Gamma;\Sigma\vdash e:\tau$ then $\Gamma;\Sigma'\vdash e:\tau$.
+\end{exercises}

@@ -1,0 +1,111 @@
+\chapter{Differentiation in Several Variables}
+\label{ch:several2}
+
+\epigraph{The derivative of a map is a linear map.}{The modern definition}
+
+For functions $f:\R^n\to\R^m$, the derivative is a linear map: the best linear approximation to $f$ near a point. This chapter defines it, relates it to partial derivatives, proves the chain rule and the mean value inequality, symmetry of second derivatives, the inverse and implicit function theorems, and Lagrange multipliers.
+
+\section{The total derivative}
+
+\begin{definition}
+Let $U\subseteq\R^n$ be open. $f: U\to\R^m$ is \emph{differentiable at} $a\in U$ if there is a linear map $Df(a):\R^n\to\R^m$ with
+\[
+  \lim_{h\to0}\frac{\|f(a+h)-f(a)-Df(a)h\|}{\|h\|} = 0.
+\]
+\end{definition}
+
+$Df(a)$ is unique; its matrix is the \emph{Jacobian} $\left(\frac{\partial f_i}{\partial x_j}(a)\right)$. For $m = 1$, $Df(a)h = \nabla f(a)\cdot h$. Differentiable implies continuous and implies that all directional derivatives $D_vf(a) = \lim_{t\to0}\frac{f(a+tv)-f(a)}{t} = Df(a)v$ exist.
+
+\begin{pitfall}[Partial derivatives are not enough]
+$f(x,y) = \frac{xy}{x^2+y^2}$ ($f(0,0) = 0$) has both partial derivatives at the origin (both 0) but is not continuous there ($f = \frac12$ on the line $y = x$). $g(x,y) = \frac{x^2y}{x^4+y^2}$ has all directional derivatives at 0 but is discontinuous ($g = \frac12$ on $y = x^2$).
+\end{pitfall}
+
+\begin{theorem}
+If all partial derivatives of $f$ exist near $a$ and are continuous at $a$, then $f$ is differentiable at $a$.
+\end{theorem}
+\begin{proof}[Proof for $n = 2$, $m = 1$]
+Write $f(a+h)-f(a) = [f(a_1+h_1,a_2+h_2)-f(a_1,a_2+h_2)]+[f(a_1,a_2+h_2)-f(a_1,a_2)]$. By the one-variable MVT this is $\partial_1f(\xi_1,a_2+h_2)h_1+\partial_2f(a_1,\xi_2)h_2$ with $\xi_i$ between $a_i$ and $a_i+h_i$. By continuity of partials, this equals $\nabla f(a)\cdot h+o(\|h\|)$.
+\end{proof}
+Such $f$ is called $C^1$.
+
+\section{The chain rule}
+
+\begin{theorem}
+If $g$ is differentiable at $a$ and $f$ at $g(a)$, then $f\circ g$ is differentiable at $a$ and $D(f\circ g)(a) = Df(g(a))\circ Dg(a)$.
+\end{theorem}
+In coordinates: Jacobian matrices multiply. For example, $\frac{\dd}{\dd t}f(x(t),y(t)) = f_x\dot x+f_y\dot y$.
+
+\section{Mean value inequality}
+
+The mean value \emph{equation} fails for vector-valued functions ($t\mapsto(\cos t,\sin t)$ on $[0,2\pi]$), but an inequality holds:
+
+\begin{theorem}
+If $f$ is differentiable on an open convex set containing $a$ and $b$, then $\|f(b)-f(a)\|\leq\sup_{x\in[a,b]}\|Df(x)\|\,\|b-a\|$, using the operator norm.
+\end{theorem}
+\begin{proof}
+Let $v = f(b)-f(a)$ and $\phi(t) = v\cdot f(a+t(b-a))$, real-valued. By the MVT, $\|v\|^2 = \phi(1)-\phi(0) = \phi'(\tau) = v\cdot Df(\xi)(b-a)\leq\|v\|\|Df(\xi)\|\|b-a\|$.
+\end{proof}
+
+\section{Higher derivatives and Taylor}
+
+\begin{theorem}[Schwarz--Clairaut]
+If $\partial_i\partial_jf$ and $\partial_j\partial_if$ exist near $a$ and are continuous at $a$, they are equal at $a$.
+\end{theorem}
+\begin{proof}[Sketch]
+Both equal the limit of $\frac{f(a+se_i+te_j)-f(a+se_i)-f(a+te_j)+f(a)}{st}$ as $s,t\to0$, computed by applying the MVT in either order.
+\end{proof}
+The example of Chapter~\ref{ch:what2}, $xy\frac{x^2-y^2}{x^2+y^2}$, has unequal mixed partials at 0 because they are discontinuous there.
+
+For $C^2$ functions, the \emph{Hessian} $H_f(a) = (\partial_i\partial_jf(a))$ is symmetric, and
+\[
+  f(a+h) = f(a)+\nabla f(a)\cdot h+\tfrac12h^\top H_f(a)h+o(\|h\|^2).
+\]
+At a critical point ($\nabla f = 0$): positive definite Hessian implies a strict local minimum, negative definite a maximum, indefinite a saddle.
+
+\section{The inverse function theorem}
+
+\begin{theorem}[Inverse function theorem]
+Let $f: U\to\R^n$ be $C^1$ on open $U\subseteq\R^n$, and $Df(a)$ invertible. Then there are open $V\ni a$ and $W\ni f(a)$ such that $f: V\to W$ is a bijection with $C^1$ inverse, and $D(f^{-1})(f(x)) = Df(x)^{-1}$.
+\end{theorem}
+\begin{proof}[Sketch]
+WLOG $a = 0$, $f(0) = 0$, $Df(0) = I$. For $y$ near 0, solving $f(x) = y$ is equivalent to finding a fixed point of $T_y(x) = x-f(x)+y$. Since $DT_y = I-Df$ is small near 0 (by continuity of $Df$), $T_y$ is a contraction on a small closed ball, mapping it into itself for $y$ small. The contraction mapping theorem gives a unique solution. Differentiability of the inverse follows from the estimate $\|f(x)-f(x')-(x-x')\|\leq\frac12\|x-x'\|$.
+\end{proof}
+
+\begin{theorem}[Implicit function theorem]
+Let $F:\R^n\times\R^m\to\R^m$ be $C^1$ with $F(a,b) = 0$ and $D_yF(a,b)$ (the $m\times m$ block of partials in $y$) invertible. Then near $(a,b)$, the solutions of $F(x,y) = 0$ are the graph of a $C^1$ function $y = g(x)$, with $Dg = -(D_yF)^{-1}D_xF$.
+\end{theorem}
+\begin{proof}
+Apply the inverse function theorem to $(x,y)\mapsto(x,F(x,y))$.
+\end{proof}
+
+\begin{example}
+$x^2+y^2 = 1$ defines $y = \pm\sqrt{1-x^2}$ near any point with $y\neq0$; at $(\pm1,0)$, $\partial_yF = 0$ and the theorem does not apply (the circle is not a graph over $x$ there).
+\end{example}
+
+\section{Lagrange multipliers}
+
+\begin{theorem}
+If $f,g:\R^n\to\R$ are $C^1$ and $f$ restricted to $\{g = 0\}$ has a local extremum at $a$ with $\nabla g(a)\neq0$, then $\nabla f(a) = \lambda\nabla g(a)$ for some $\lambda\in\R$.
+\end{theorem}
+Geometrically: at a constrained extremum, the level sets of $f$ and $g$ are tangent. Proof via the implicit function theorem, which parametrizes $\{g = 0\}$ near $a$. Example: maximizing $x+y$ on $x^2+y^2 = 1$ gives $(1,1) = 2\lambda(x,y)$, so $x = y = 1/\sqrt2$. Multiple constraints give $\nabla f = \sum\lambda_i\nabla g_i$; inequality constraints lead to the Karush--Kuhn--Tucker conditions of optimization.
+
+\begin{summarybox}
+  \begin{itemize}
+    \item The derivative is a linear map; partial derivatives alone do not guarantee differentiability, continuous partials do.
+    \item Chain rule: Jacobians multiply. Mean value inequality with operator norms.
+    \item Mixed partials commute when continuous; the Hessian classifies critical points.
+    \item Inverse and implicit function theorems via contraction mapping.
+    \item Lagrange multipliers for constrained extrema.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Show that $f(x,y) = \frac{xy}{\sqrt{x^2+y^2}}$ (with $f(0,0) = 0$) is continuous, has partial derivatives at 0, but is not differentiable there.
+  \item Compute the Jacobian of polar coordinates $(r,\theta)\mapsto(r\cos\theta,r\sin\theta)$ and its determinant. Where is the inverse function theorem applicable?
+  \item Verify that $f(x,y) = xy\frac{x^2-y^2}{x^2+y^2}$ has $f_{xy}(0,0) = -1$ and $f_{yx}(0,0) = 1$.
+  \item Find and classify the critical points of $f(x,y) = x^3-3xy+y^3$.
+  \item Show that the equation $xe^y+y = 1$ defines $y$ as a $C^1$ function of $x$ near $(1,0)$, and compute $y'(1)$.
+  \item Maximize $xyz$ subject to $x+y+z = 1$, $x,y,z>0$, and deduce AM--GM for three numbers.
+  \item Show that the eigenvalues of a symmetric matrix $A$ are the critical values of $x^\top Ax$ on the unit sphere.
+  \item Prove that if $Df(x) = 0$ on an open connected set, then $f$ is constant.
+\end{exercises}

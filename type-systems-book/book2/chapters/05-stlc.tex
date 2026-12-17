@@ -1,0 +1,117 @@
+\chapter{The Simply Typed Lambda Calculus}
+\label{ch:stlc2}
+
+\epigraph{Type structure is a syntactic discipline for enforcing levels of abstraction.}{John C.\ Reynolds}
+
+The simply typed lambda calculus (STLC) is the hydrogen atom of type theory: the smallest interesting typed language, in which every property of \cref{ch:what2} holds and every proof technique can be seen clearly. This chapter defines it, proves type safety in full, and states its other key properties.
+
+\section{Syntax and typing}
+
+With a base type of booleans:
+\[
+\begin{array}{rcll}
+\tau &::=& \Bool\mid\tau_1\to\tau_2 & \text{types}\\
+e &::=& x\mid\tlam{x}{\tau}{e}\mid e_1\,e_2\mid\kw{true}\mid\kw{false}\mid\kw{if}\ e_1\ \kw{then}\ e_2\ \kw{else}\ e_3 & \text{terms}\\
+v &::=& \tlam{x}{\tau}{e}\mid\kw{true}\mid\kw{false} & \text{values}\\
+\Gamma &::=& \cdot\mid\Gamma,x{:}\tau & \text{contexts}
+\end{array}
+\]
+We assume variables in a context are distinct (rename bound variables if needed).
+\begin{mathpar}
+  \inferrule{x{:}\tau\in\Gamma}{\hast{\Gamma}{x}{\tau}}\;\rulename{T-Var}
+  \and
+  \inferrule{\hast{\Gamma,x{:}\tau_1}{e}{\tau_2}}{\hast{\Gamma}{\tlam{x}{\tau_1}{e}}{\tau_1\to\tau_2}}\;\rulename{T-Abs}
+  \and
+  \inferrule{\hast{\Gamma}{e_1}{\tau_1\to\tau_2} \\ \hast{\Gamma}{e_2}{\tau_1}}{\hast{\Gamma}{e_1\,e_2}{\tau_2}}\;\rulename{T-App}
+  \\
+  \inferrule{ }{\hast{\Gamma}{\kw{true}}{\Bool}}
+  \and
+  \inferrule{ }{\hast{\Gamma}{\kw{false}}{\Bool}}
+  \and
+  \inferrule{\hast{\Gamma}{e_1}{\Bool} \\ \hast{\Gamma}{e_2}{\tau} \\ \hast{\Gamma}{e_3}{\tau}}{\hast{\Gamma}{\kw{if}\ e_1\ \kw{then}\ e_2\ \kw{else}\ e_3}{\tau}}\;\rulename{T-If}
+\end{mathpar}
+Evaluation is call-by-value as in \cref{ch:untyped2}, plus the conditional rules of \cref{ch:judgements2}.
+
+\section{Structural properties}
+
+Three lemmas about contexts are used constantly.
+\begin{lemma}[Weakening]
+If $\hast{\Gamma}{e}{\tau}$ and $x\notin\mathrm{dom}(\Gamma)$, then $\hast{\Gamma,x{:}\sigma}{e}{\tau}$.
+\end{lemma}
+\begin{lemma}[Exchange]
+If $\hast{\Gamma,x{:}\sigma,y{:}\rho,\Delta}{e}{\tau}$ then $\hast{\Gamma,y{:}\rho,x{:}\sigma,\Delta}{e}{\tau}$.
+\end{lemma}
+\begin{lemma}[Contraction]
+If $\hast{\Gamma,x{:}\sigma,y{:}\sigma}{e}{\tau}$ then $\hast{\Gamma,x{:}\sigma}{[x/y]e}{\tau}$.
+\end{lemma}
+Each is proved by induction on the typing derivation. These are the \emph{structural rules} of logic. Substructural type systems (\cref{ch:linear2}) drop weakening (relevant types), contraction (affine types), both (linear types), or exchange (ordered types).
+
+\begin{lemma}[Substitution]
+If $\hast{\Gamma,x{:}\sigma}{e}{\tau}$ and $\hast{\Gamma}{e'}{\sigma}$, then $\hast{\Gamma}{[e'/x]e}{\tau}$.
+\end{lemma}
+\begin{proof}
+Induction on the derivation of $\hast{\Gamma,x{:}\sigma}{e}{\tau}$.
+\emph{Var}: if $e = x$ then $\tau = \sigma$ and $[e'/x]x = e'$, done. If $e = y\ne x$, then $[e'/x]y = y$ and $y{:}\tau\in\Gamma$.
+\emph{Abs}: $e = \tlam{y}{\tau_1}{e_0}$ with $y\neq x$ and $y$ not free in $e'$ (rename if necessary), $\hast{\Gamma,x{:}\sigma,y{:}\tau_1}{e_0}{\tau_2}$. By exchange and IH (with $e'$ weakened to $\Gamma,y{:}\tau_1$), $\hast{\Gamma,y{:}\tau_1}{[e'/x]e_0}{\tau_2}$; apply \rn{T-Abs}.
+\emph{App, If}: IH on subderivations.
+\end{proof}
+Substitution is the heart of the preservation proof, since beta-reduction is substitution. Under Curry--Howard it is the logical principle of \emph{cut}: a proof of $\sigma$ can be plugged in wherever $\sigma$ is assumed.
+
+\section{Type safety}
+
+\begin{lemma}[Inversion]
+If $\hast{\Gamma}{\tlam{x}{\tau_1}{e}}{\tau}$ then $\tau = \tau_1\to\tau_2$ with $\hast{\Gamma,x{:}\tau_1}{e}{\tau_2}$. If $\hast{\Gamma}{e_1\,e_2}{\tau}$ then for some $\tau_1$, $\hast{\Gamma}{e_1}{\tau_1\to\tau}$ and $\hast{\Gamma}{e_2}{\tau_1}$. Similarly for other forms.
+\end{lemma}
+\begin{lemma}[Canonical forms]
+A closed value of type $\Bool$ is $\kw{true}$ or $\kw{false}$; a closed value of type $\tau_1\to\tau_2$ is an abstraction $\tlam{x}{\tau_1}{e}$.
+\end{lemma}
+
+\begin{theorem}[Progress]
+If $\hast{\cdot}{e}{\tau}$ then $e$ is a value or $e\step e'$ for some $e'$.
+\end{theorem}
+\begin{proof}
+Induction on the derivation. \rn{T-Var} is impossible in the empty context. Abstractions and booleans are values. For $e_1\,e_2$: by IH, $e_1$ is a value or steps. If it steps, so does $e_1\,e_2$. Otherwise $e_1 = v_1$, and by IH $e_2$ is a value or steps; if it steps, $v_1\,e_2$ steps. If both are values, $v_1 : \tau_1\to\tau$, so by canonical forms $v_1 = \tlam{x}{\tau_1}{e_0}$, and $v_1\,v_2\step[v_2/x]e_0$. The \kw{if} case is as in \cref{ch:judgements2}.
+\end{proof}
+
+\begin{theorem}[Preservation]
+If $\hast{\Gamma}{e}{\tau}$ and $e\step e'$ then $\hast{\Gamma}{e'}{\tau}$.
+\end{theorem}
+\begin{proof}
+Induction on the derivation of $e\step e'$. The key case is beta: $(\tlam{x}{\tau_1}{e_0})\,v\step[v/x]e_0$. By inversion, $\hast{\Gamma,x{:}\tau_1}{e_0}{\tau}$ and $\hast{\Gamma}{v}{\tau_1}$; by substitution, $\hast{\Gamma}{[v/x]e_0}{\tau}$. Congruence cases use the IH and the typing rule for the enclosing form.
+\end{proof}
+
+\begin{corollary}[Safety]
+If $\hast{\cdot}{e}{\tau}$ and $e\steps e'$ then $e'$ is not stuck.
+\end{corollary}
+
+\section{Other properties}
+
+\paragraph{Uniqueness of types.} In Church-style STLC each term has at most one type in a given context, and type checking is a simple syntax-directed algorithm, linear in the size of the term.
+
+\paragraph{Strong normalization.} Every well-typed term terminates, under any reduction strategy (\cref{ch:normalization2}). So $\Omega$ is untypable: typing $x\,x$ would require $x : \sigma$ and $x : \sigma\to\tau$, but no type equals a function type containing itself. Consequently STLC is not Turing-complete; adding a fixed-point operator (\cref{ch:extensions2}) restores it at the cost of normalization.
+
+\paragraph{Curry--Howard.} STLC with $\to$ is exactly the implicational fragment of intuitionistic propositional logic in natural deduction. Beta-reduction is proof normalization (removing an introduction immediately followed by an elimination).
+
+\paragraph{Erasure.} The annotations on $\lambda$ do not affect evaluation: erasing them commutes with reduction. STLC's semantics is the untyped calculus's, restricted to typable terms; types are a static discipline only.
+
+\begin{worked}[Why both branches must agree]
+\rn{T-If} rejects $\kw{if}\ \kw{true}\ \kw{then}\ \kw{true}\ \kw{else}\ (\tlam{x}{\Bool}{x})$ although it evaluates safely. Allowing branch types to differ would require the checker to know which branch runs, which in general means evaluating the condition. This is the simplest instance of the conservatism forced by decidability. Union types, dependent types, or occurrence typing each relax it in different ways.
+\end{worked}
+
+\begin{summarybox}
+  \begin{itemize}
+    \item STLC adds type annotations and the arrow type to the lambda calculus.
+    \item Weakening, exchange and contraction are structural; substitution is the key lemma (logically, cut).
+    \item Safety = progress + preservation; the beta case of preservation uses substitution.
+    \item Types are unique, checking is linear, every typed term terminates, and the system is intuitionistic implicational logic.
+  \end{itemize}
+\end{summarybox}
+
+\begin{exercises}
+  \item Give a typing derivation for $\tlam{f}{\Bool\to\Bool}{\tlam{x}{\Bool}{f\,(f\,x)}}$.
+  \item Prove weakening and the substitution lemma in full, including the variable-renaming details.
+  \item Prove uniqueness of types.
+  \item Show that $\lam{x}{x\,x}$ has no simple type in a Curry-style system (no annotations).
+  \item Add a base type $\Unit$ with value $()$ and a sequencing construct $e_1;e_2$ (evaluate $e_1$ of type $\Unit$, then $e_2$). Give typing and evaluation rules and extend the safety proof.
+  \item Show that preservation fails if \rn{T-If} only requires $e_2$ and $e_3$ to be typable (with possibly different types), assigning the type of $e_2$.
+\end{exercises}

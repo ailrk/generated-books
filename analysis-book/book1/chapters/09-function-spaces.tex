@@ -1,0 +1,68 @@
+\chapter{Functions as Points: Fourier and Function Spaces}
+\label{ch:functionspaces}
+
+\epigraph{Mathematics compares the most diverse phenomena and discovers the secret analogies that unite them.}{Joseph Fourier}
+
+One of the great conceptual leaps of analysis is to treat functions as points in a space, with distances between them, and to decompose them into simpler pieces like vectors into components. This chapter introduces Fourier series, convergence of functions, and the idea of infinite-dimensional spaces.
+
+\section{Fourier's claim}
+
+Joseph Fourier, studying heat flow (1807), claimed that any function on an interval can be written as a sum of sines and cosines:
+\[
+  f(x) = \frac{a_0}{2}+\sum_{n=1}^\infty(a_n\cos nx+b_n\sin nx),\qquad a_n = \frac1\pi\int_{-\pi}^\pi f(x)\cos nx\,\dd x.
+\]
+Each term is a pure frequency; the coefficients say how much of each frequency the function contains. A square wave, for example, is
+\[
+  \frac4\pi\left(\sin x+\frac{\sin3x}{3}+\frac{\sin5x}{5}+\cdots\right).
+\]
+Smooth curves adding up to a function with jumps seemed absurd to Lagrange and others. Fourier's claim was partly right and partly wrong, and sorting out exactly when it holds drove much of nineteenth- and twentieth-century analysis.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}
+  \begin{axis}[width=9cm, height=4cm, axis lines=middle, xmin=-3.3, xmax=3.3, ymin=-1.4, ymax=1.4, ticks=none]
+    \addplot[ink!30, thick, domain=-3.14:0] {-1}; \addplot[ink!30, thick, domain=0:3.14] {1};
+    \addplot[accent2, domain=-3.14:3.14, samples=300] {4/pi*(sin(deg(x))+sin(deg(3*x))/3)};
+    \addplot[accent, thick, domain=-3.14:3.14, samples=400] {4/pi*(sin(deg(x))+sin(deg(3*x))/3+sin(deg(5*x))/5+sin(deg(7*x))/7+sin(deg(9*x))/9+sin(deg(11*x))/11+sin(deg(13*x))/13)};
+  \end{axis}
+\end{tikzpicture}
+\caption{Fourier partial sums of a square wave with 2 and 7 terms. The overshoot near the jumps (the Gibbs phenomenon, about 9\%) does not disappear as more terms are added.}
+\end{figure}
+
+\section{Modes of convergence}
+
+Convergence of functions is subtler than convergence of numbers. A sequence $f_n$ can converge to $f$:
+\begin{itemize}
+  \item \emph{pointwise}: $f_n(x)\to f(x)$ for each $x$ separately;
+  \item \emph{uniformly}: the maximum difference $\sup_x|f_n(x)-f(x)|\to0$;
+  \item \emph{in mean square}: $\int|f_n-f|^2\to0$.
+\end{itemize}
+Pointwise limits of continuous functions can be discontinuous ($x^n$ on $[0,1]$ converges to 0 for $x<1$ and 1 at $x = 1$). Uniform limits of continuous functions are continuous, and uniform convergence lets limits pass through integrals. Fourier series of continuous functions converge in mean square but may diverge at particular points (du Bois-Reymond, 1873); yet Carleson proved (1966) that for square-integrable functions they converge at almost every point, one of the deepest theorems of analysis.
+
+\section{Functions as vectors}
+
+The key idea: think of a function as a vector with infinitely many components. Sines and cosines are like perpendicular axes: the ``dot product'' $\int f(x)g(x)\,\dd x$ of two different frequencies is zero (orthogonality). Fourier coefficients are projections onto these axes, exactly as the coordinates of a vector are its projections onto basis vectors. The energy of a signal equals the sum of squares of its coefficients (Parseval's identity), the Pythagorean theorem in infinite dimensions.
+
+This viewpoint, developed by Hilbert, Riesz, Fischer and Banach around 1900--1930, turned analysis into geometry. The space $L^2$ of square-integrable functions is a \emph{Hilbert space}: an infinite-dimensional space with lengths, angles and completeness. Completeness of $L^2$ (Riesz--Fischer, 1907) requires Lebesgue integration: with Riemann integrals, Cauchy sequences of functions might converge to nothing in the space, as the rationals have holes. Other function spaces ($L^p$, spaces of continuous or differentiable functions, Sobolev spaces) measure functions in other ways and are the setting of modern analysis.
+
+\begin{keyidea}
+Functions can be treated as points in infinite-dimensional spaces, with distances and angles. Fourier analysis decomposes them into orthogonal frequency components. This geometric viewpoint underlies quantum mechanics, signal processing, PDE theory and much of modern mathematics.
+\end{keyidea}
+
+\section{Approximation}
+
+Can every continuous function be approximated by simpler ones? \emph{Weierstrass approximation theorem} (1885): every continuous function on a closed interval is a uniform limit of polynomials. Trigonometric polynomials likewise approximate continuous periodic functions (Fejér's averaging of Fourier partial sums converges uniformly, avoiding Gibbs overshoot). Approximation theory studies how fast: smoother functions are approximated faster, a principle behind numerical methods, data compression and the analysis of neural networks (which are universal approximators, Cybenko 1989).
+
+\section{The Fourier transform}
+
+For functions on the whole line, sums become integrals: the Fourier transform $\hat f(\xi) = \int f(x)e^{-2\pi ix\xi}\dd x$ decomposes $f$ into a continuum of frequencies. It turns differentiation into multiplication, convolution into products, and has an inverse. A function concentrated in space has a spread-out transform and vice versa: the uncertainty principle, mathematical root of Heisenberg's. The fast Fourier transform algorithm (Cooley and Tukey, 1965) makes it computable in $n\log n$ steps, enabling digital audio, images, radio and MRI (Book~IV).
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Fourier series write functions as sums of sines and cosines; jumps produce Gibbs overshoot.
+    \item Pointwise, uniform and mean-square convergence differ; Carleson's theorem gives almost-everywhere convergence.
+    \item Functions are vectors; sines and cosines are orthogonal axes; $L^2$ is a complete Hilbert space.
+    \item Weierstrass approximation: continuous functions are limits of polynomials.
+    \item The Fourier transform decomposes functions on the line; the FFT makes it practical.
+  \end{itemize}
+\end{summarybox}

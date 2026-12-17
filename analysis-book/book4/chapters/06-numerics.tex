@@ -1,0 +1,39 @@
+\chapter{Scientific Computing}
+\label{ch:numerics4}
+
+\epigraph{The purpose of computing is insight, not numbers.}{Richard Hamming}
+
+Numerical analysis is analysis made computational: approximating continuous problems with finite computations and proving that the approximations converge. This chapter covers its history, key ideas, and impact.
+
+\section{Origins}
+
+Numerical methods are old: Newton's method, Euler's method for ODEs, Gaussian elimination, Simpson's rule. Large-scale computation began with human ``computers'' producing tables, and with Richardson's attempt to forecast weather by hand (1922), which failed because of numerical instability that was not then understood. The electronic computer changed everything. Von Neumann, at Los Alamos and Princeton, analysed the stability of numerical schemes for hydrodynamics (von Neumann stability analysis, 1947), and with Goldstine studied rounding errors in matrix inversion (1947), launching modern numerical analysis. The first computer weather forecast ran on ENIAC in 1950 (Charney, Fjørtoft, von Neumann).
+
+\section{Key ideas}
+
+\begin{itemize}
+  \item \emph{Consistency, stability, convergence}: the Lax equivalence theorem (1956) states that for a consistent linear scheme, stability is equivalent to convergence. The CFL condition (Courant, Friedrichs, Lewy, 1928) limits time steps for explicit schemes for hyperbolic equations: information cannot travel faster in the scheme than in the equation.
+  \item \emph{Conditioning and backward stability}: Wilkinson (1960s) showed that well-designed algorithms compute the exact solution of a nearby problem, so errors are controlled by the problem's condition number.
+  \item \emph{Finite elements}: approximation in Sobolev spaces with error estimates from approximation theory (Chapter~\ref{ch:engineering4}).
+  \item \emph{Spectral methods}: expand in Fourier or Chebyshev bases; exponential convergence for smooth solutions (Gottlieb and Orszag, 1977; Trefethen's Chebfun, 2004).
+  \item \emph{Multigrid} (Fedorenko, Brandt, Hackbusch, 1960s--70s): solve elliptic problems in optimal $O(N)$ work by combining coarse and fine grids.
+  \item \emph{Fast multipole method} (Greengard and Rokhlin, 1987): $O(N)$ evaluation of $N$-body interactions using expansions of the Laplace kernel; named among the top ten algorithms of the twentieth century.
+  \item \emph{Monte Carlo} (Metropolis, Ulam, von Neumann, 1940s) and quasi-Monte Carlo: integration in high dimensions with error rates independent of dimension.
+\end{itemize}
+
+\section{Impact}
+
+Simulation became the third pillar of science, alongside theory and experiment. Climate models (millions of grid points, coupled atmosphere--ocean--ice--carbon), nuclear weapons stewardship (after testing stopped in 1992), aircraft design, drug discovery (molecular dynamics, quantum chemistry with density functional theory), astrophysics (galaxy formation, black hole mergers: the 2005 breakthrough in numerical relativity by Pretorius, and Campanelli and Baker's groups, made LIGO's template banks possible), and oil exploration (seismic inversion) all run on numerical analysis. Supercomputers reached the exaflop scale in 2022 (Frontier, Oak Ridge).
+
+\section{Analysis and computation today}
+
+Numerical analysis increasingly meets machine learning: neural network surrogates for expensive simulations, physics-informed neural networks, learned weather models (GraphCast, 2023; ECMWF's AIFS became operational in 2025) that rival traditional numerical forecasts at a fraction of the cost, and differentiable programming. At the same time, rigorous numerics give computer-assisted proofs (Book~III), and uncertainty quantification studies how errors and randomness propagate.
+
+\begin{summarybox}
+  \begin{itemize}
+    \item Von Neumann and colleagues founded modern numerical analysis with stability and rounding error analysis.
+    \item Lax equivalence, CFL, backward stability, finite elements, spectral methods, multigrid, FMM and Monte Carlo are key ideas.
+    \item Simulation is a pillar of science and engineering.
+    \item Machine learning is now combined with numerical methods, and rigorous numerics supports proofs.
+  \end{itemize}
+\end{summarybox}

@@ -1,0 +1,55 @@
+\chapter{Notation}
+\label{app:notation}
+
+\begin{center}
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{@{}ll@{}}
+\toprule
+Symbol & Meaning \\ \midrule
+$\F$, $\R$, $\C$ & a field; the real numbers; the complex numbers \\
+$\vect{v}$, $\mat{A}$ & vector (column); matrix \\
+$\vect{e}_i$ & $i$-th standard basis vector \\
+$\mat{I}$, $\mat{I}_n$ & identity matrix \\
+$\mat{A}\T$, $\mat{A}\Hm$ & transpose; conjugate transpose \\
+$\mat{A}\inv$, $\mat{A}\pinv$ & inverse; Moore--Penrose pseudoinverse \\
+$\spn(\cdot)$ & span \\
+$\dim V$ & dimension \\
+$\ker T$, $\nul\mat{A}$ & kernel / null space \\
+$\im T$, $\col\mat{A}$ & image / column space \\
+$\rank\mat{A}$ & rank \\
+$U\oplus W$, $U^\perp$ & direct sum; orthogonal complement \\
+$\inner{\vect{u}}{\vect{v}}$ & inner product \\
+$\norm{\vect{x}}_p$ & vector $p$-norm \\
+$\norm{\mat{A}}_2$, $\norm{\mat{A}}_F$, $\norm{\mat{A}}_*$ & spectral, Frobenius, nuclear norm \\
+$\det\mat{A}$, $\tr\mat{A}$ & determinant; trace \\
+$p_{\mat{A}}$, $m_{\mat{A}}$ & characteristic and minimal polynomials \\
+$\lambda_i$, $\sigma_i$ & eigenvalues; singular values (decreasing) \\
+$\rho(\mat{A})$ & spectral radius $\max|\lambda_i|$ \\
+$\kappa(\mat{A})$ & condition number $\norm{\mat{A}}\norm{\mat{A}\inv}$ \\
+$\mat{A}\succeq\mat{B}$ & $\mat{A}-\mat{B}$ is positive semidefinite \\
+$\mathcal{K}_k(\mat{A},\vect{b})$ & Krylov subspace \\
+$u$ & unit roundoff \\
+$\fl(\cdot)$ & computed floating-point result \\
+$\mathcal{L}(V,W)$ & linear maps $V\to W$ \\
+$V^*$ & dual space \\
+$\mathcal{P}_n$ & polynomials of degree at most $n$ \\
+$\Oh(\cdot)$ & order of magnitude \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\paragraph{Factorizations.}
+\begin{center}
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Name & Form & Cost (dense, $n\times n$) \\ \midrule
+LU with partial pivoting & $\mat{P}\mat{A} = \mat{L}\mat{U}$ & $\tfrac23n^3$ \\
+Cholesky & $\mat{A} = \mat{R}\T\mat{R}$ & $\tfrac13n^3$ \\
+QR (Householder) & $\mat{A} = \mat{Q}\mat{R}$ & $\tfrac43n^3$ ($2mn^2-\tfrac23n^3$ if $m\times n$) \\
+Symmetric eigendecomposition & $\mat{A} = \mat{Q}\mat{\Lambda}\mat{Q}\T$ & $\approx9n^3$ with vectors \\
+Schur & $\mat{A} = \mat{U}\mat{T}\mat{U}\Hm$ & $\approx25n^3$ with vectors \\
+SVD & $\mat{A} = \mat{U}\mat{\Sigma}\mat{V}\T$ & $\approx21n^3$ with vectors \\
+\bottomrule
+\end{tabular}
+\end{center}
